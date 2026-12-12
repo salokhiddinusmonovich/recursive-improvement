@@ -68,19 +68,19 @@ namespace NightBuild
             GUI.Label(new Rect(28 * k, 22 * k, 600 * k, 30 * k), night.ClockText, sSmall);
             var pc = night.Power < 0.2f ? new Color(1f, 0.3f, 0.25f) : sSmall.normal.textColor;
             var ps = new GUIStyle(sSmall); ps.normal.textColor = pc;
-            GUI.Label(new Rect(28 * k, 50 * k, 600 * k, 30 * k), "POWER " + power + (night.LampOn ? "   LAMP ON" : "   LAMP OFF"), ps);
+            GUI.Label(new Rect(28 * k, 50 * k, 700 * k, 30 * k), NBLoc.T("ui_power") + " " + power + "   " + NBLoc.T(night.LampOn ? "ui_lampon" : "ui_lampoff"), ps);
 
             // crosshair dot
             Rect(new Rect(W / 2 - 2 * k, H / 2 - 2 * k, 4 * k, 4 * k), new Color(1, 1, 1, 0.35f));
 
             if (night.TerminalOpen) { DrawTerminal(W, H, k); return; }
 
-            if (night.CanUseLaptop()) GUI.Label(new Rect(0, H * 0.62f, W, 30 * k), "[E] USE LAPTOP", sHint);
-            if (night.CanUseLamp()) GUI.Label(new Rect(0, H * 0.62f + 32 * k, W, 30 * k), night.LampOn ? "[F] TURN LAMP OFF" : "[F] TURN LAMP ON", sHint);
+            if (night.CanUseLaptop()) GUI.Label(new Rect(0, H * 0.62f, W, 30 * k), NBLoc.T("ui_laptop"), sHint);
+            if (night.CanUseLamp()) GUI.Label(new Rect(0, H * 0.62f + 32 * k, W, 30 * k), NBLoc.T(night.LampOn ? "ui_lamp_off" : "ui_lamp_on"), sHint);
             if (night.HasUnread && Mathf.Repeat(Time.time, 1.2f) < 0.8f)
-                GUI.Label(new Rect(0, H - 90 * k, W, 30 * k), "NEW MESSAGE ON THE LAPTOP", sHint);
+                GUI.Label(new Rect(0, H - 90 * k, W, 30 * k), NBLoc.T("ui_newmsg"), sHint);
             if (night.Elapsed < 25f)
-                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), "[WASD] move   [SHIFT] faster   at the desk: [F] lamp   [E] laptop", sHint);
+                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), NBLoc.T("ui_controls"), sHint);
         }
 
         void DrawCutscene(float W, float H, float k)
@@ -97,25 +97,19 @@ namespace NightBuild
                 GUI.Label(new Rect(0, H - bar, W, bar), cine.Subtitle, st);
             }
             if (night.State == NBNightManager.GameState.Playing && night.Elapsed < 1f)
-                GUI.Label(new Rect(0, 0, W, bar), "SPACE to skip", sHint);
+                GUI.Label(new Rect(0, 0, W, bar), NBLoc.T("ui_skip"), sHint);
         }
 
         void DrawIntro(float W, float H, float k)
         {
             Rect(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.82f));
             GUI.Label(new Rect(0, H * 0.18f, W, 90 * k), "RECURSIVE IMPROVEMENT", sTitle);
-            string body =
-                "It's 12 AM. You're alone in your garage with UNIT-7, the robot you've been building for two years.\n" +
-                "Tonight you're testing its new reasoning core. Survive until 6 AM.\n\n" +
-                "It only moves when you are not looking at it.\n" +
-                "The desk lamp keeps it visible, but it drains your power.\n" +
-                "Answer its messages on the laptop. Every answer changes what it becomes.\n\n" +
-                "WASD move  ·  MOUSE look  ·  F lamp  ·  E laptop / use  ·  1-4 terminal choices\n" +
-                "Q flashlight  ·  RIGHT MOUSE camera flash  ·  C hide at the desk  ·  hold SPACE hold your breath\n\n" +
-                "Headphones recommended.";
+            string body = NBLoc.T("ui_intro");
             GUI.Label(new Rect(W * 0.15f, H * 0.33f, W * 0.7f, H * 0.5f), body, sBody);
+            var ls = new GUIStyle(sHint); ls.normal.textColor = new Color(1f, 0.85f, 0.5f);
+            GUI.Label(new Rect(0, H * 0.78f, W, 40 * k), NBLoc.T("ui_lang") + "     ▶ " + NBLoc.LangNames[(int)NBLoc.Lang], ls);
             if (Mathf.Repeat(Time.time, 1.4f) < 1f)
-                GUI.Label(new Rect(0, H * 0.84f, W, 40 * k), "CLICK OR PRESS ENTER TO BEGIN", sCenter);
+                GUI.Label(new Rect(0, H * 0.85f, W, 40 * k), NBLoc.T("ui_begin"), sCenter);
         }
 
         void DrawEnd(float W, float H, float k, bool caught)
@@ -129,7 +123,7 @@ namespace NightBuild
             if (caught) title.contentOffset = new Vector2(Random.Range(-3f, 3f) * k, Random.Range(-2f, 2f) * k);
             GUI.Label(new Rect(0, H * 0.25f, W, 90 * k), night.EndTitle, title);
             GUI.Label(new Rect(W * 0.2f, H * 0.4f, W * 0.6f, H * 0.4f), night.EndText, sBody);
-            if (t > 2.5f) GUI.Label(new Rect(0, H * 0.85f, W, 40 * k), "PRESS R TO PLAY AGAIN", sCenter);
+            if (t > 2.5f) GUI.Label(new Rect(0, H * 0.85f, W, 40 * k), NBLoc.T("ui_again"), sCenter);
         }
 
         void DrawTerminal(float W, float H, float k)
@@ -159,10 +153,10 @@ namespace NightBuild
                     opts.Append("<color=#ffffff>[1]</color> ").Append(night.Pending.answerA).Append('\n');
                     opts.Append("<color=#ffffff>[2]</color> ").Append(night.Pending.answerB).Append('\n');
                 }
-                opts.Append("<color=#ffffff>[3]</color> run diagnostics  <color=#2f8f4f>(calms it, -" + Mathf.RoundToInt(night.diagnosticCost * 100) + "% power)</color>\n");
-                opts.Append("<color=#ffffff>[4]</color> reset motors  <color=#2f8f4f>(sends it back to its chair, -" + Mathf.RoundToInt(night.resetMotorCost * 100) + "% power)</color>\n");
+                opts.Append("<color=#ffffff>[3]</color> " + NBLoc.T("term_diag") + "  <color=#2f8f4f>" + NBLoc.T("term_diag_hint", Mathf.RoundToInt(night.diagnosticCost * 100)) + "</color>\n");
+                opts.Append("<color=#ffffff>[4]</color> " + NBLoc.T("term_reset") + "  <color=#2f8f4f>" + NBLoc.T("term_reset_hint", Mathf.RoundToInt(night.resetMotorCost * 100)) + "</color>\n");
             }
-            opts.Append("<color=#2f8f4f>[E] close laptop   ·   it can move while you're in here</color>");
+            opts.Append("<color=#2f8f4f>" + NBLoc.T("term_close") + "</color>");
             string optText = opts.ToString();
             float optH = sTerm.CalcHeight(new GUIContent(optText), inner.width);
 

@@ -93,7 +93,7 @@ namespace NightBuild
             body.neck.localRotation = Quaternion.identity;
             body.head.localRotation = Quaternion.Euler(48, 0, 10); // slumped, powered off
 
-            Subtitle = "12:00 AM.  Test night #214.";
+            Subtitle = NBLoc.T("c_night");
             Look(night.laptopScreen != null ? night.laptopScreen : night.laptop, 3f);
             yield return Wait(2.6f);
 
@@ -116,7 +116,7 @@ namespace NightBuild
             {
                 robot.PlayGlitch(0.4f);
                 yield return robot.TurnHeadTo(player.cam.transform.position, 0.35f);
-                Subtitle = "It's looking at you.";
+                Subtitle = NBLoc.T("c_looking");
                 yield return Wait(1.8f);
                 Look(night.laptopScreen != null ? night.laptopScreen : night.laptop, 2.2f);
                 Subtitle = null;
@@ -148,15 +148,16 @@ namespace NightBuild
 
             robot.PlayServo(1f);
             night.Spike(0.6f);
-            Subtitle = "UNIT-7:  I AM AWAKE.";
-            night.AddLog("UNIT-7: I AM AWAKE.");
+            Subtitle = "UNIT-7:  " + NBLoc.T("v_awake1");
+            night.Say("v_awake1");
             yield return robot.AnimatePose(NBPose.Stand, 2.8f, true);
             yield return robot.TurnHeadTo(player.cam.transform.position, 0.3f);
             yield return Wait(0.8f, false);
 
             robot.PlayGlitch(0.8f);
             yield return HeadTo(Quaternion.Euler(-10, 0, 42), 0.15f, false);
-            Subtitle = "UNIT-7:  AND I KNOW WHAT YOU ARE.";
+            Subtitle = "UNIT-7:  " + NBLoc.T("v_awake2");
+            night.Say("v_awake2");
             yield return Wait(1.8f, false);
 
             night.CineLamp = 0f;
@@ -191,7 +192,7 @@ namespace NightBuild
                     Look(night.laptopScreen != null ? night.laptopScreen : night.laptop, 3f);
                     yield return Wait(1.8f, false);
                     night.PlayBeep();
-                    Subtitle = "ACCESS DENIED";
+                    Subtitle = NBLoc.T("c_denied");
                     yield return Wait(1.4f, false);
                     night.CineLamp = 0f;
                     night.PlayPowerDown();
@@ -208,7 +209,7 @@ namespace NightBuild
                     robot.SnapTo(0);
                     body.ApplyPose(NBPose.Sit, 1f);
                     Look(body.head, 1.6f, 0.1f);
-                    Subtitle = "6:00 AM.";
+                    Subtitle = NBLoc.T("c_6am");
                     yield return Wait(1.8f, false);
                     yield return robot.TurnHeadTo(player.cam.transform.position, 1.8f);
                     yield return HeadTo(Quaternion.Euler(4, 0, 24), 1.4f, false);
@@ -219,10 +220,10 @@ namespace NightBuild
                 case NBNightManager.EndingKind.Awake:
                     var chair = robot.posePoints[0].transform;
                     robot.gameObject.SetActive(false);
-                    Subtitle = "6:00 AM.";
+                    Subtitle = NBLoc.T("c_6am");
                     Look(chair.position + Vector3.up * 0.8f, 1.5f);
                     yield return Wait(3.2f, false);
-                    Subtitle = "The chair is empty.";
+                    Subtitle = NBLoc.T("c_empty");
                     yield return Wait(2.2f, false);
                     break;
             }
