@@ -173,11 +173,11 @@ namespace NightBuild
             pupilL = Part(PrimitiveType.Sphere, "Pupil", eyeL, new Vector3(0, 0, 0.034f), new Vector3(0.036f, 0.036f, 0.016f), mPupil);
             pupilR = Part(PrimitiveType.Sphere, "Pupil", eyeR, new Vector3(0, 0, 0.034f), new Vector3(0.036f, 0.036f, 0.016f), mPupil);
             // mouth: dark gum strip and a row of teeth (grin)
-            Part(PrimitiveType.Cube, "Gum", head, new Vector3(0, 0.055f, 0.098f), new Vector3(0.13f, 0.035f, 0.02f), mGum);
+            Part(PrimitiveType.Cube, "Gum", head, new Vector3(0, 0.055f, 0.1f), new Vector3(0.13f, 0.035f, 0.012f), mGum);
             for (int i = 0; i < 10; i++)
             {
                 float x = -0.058f + i * 0.0129f;
-                float z = 0.104f - Mathf.Abs(x) * 0.35f;
+                float z = 0.111f - Mathf.Abs(x) * 0.3f;
                 Part(PrimitiveType.Cube, "ToothTop" + i, head, new Vector3(x, 0.064f, z), new Vector3(0.011f, 0.017f, 0.01f), mTeeth);
                 Part(PrimitiveType.Cube, "ToothBot" + i, head, new Vector3(x, 0.045f, z - 0.002f), new Vector3(0.011f, 0.015f, 0.01f), mTeeth);
             }
