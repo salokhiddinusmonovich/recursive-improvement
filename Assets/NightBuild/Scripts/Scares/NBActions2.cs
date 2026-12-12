@@ -61,7 +61,6 @@ namespace NightBuild
             rb.linearVelocity = cam.forward * throwSpeed + Vector3.up * 1.2f;
             rb.angularVelocity = Random.insideUnitSphere * 20f;
             g.AddComponent<NBBolt>();
-            NBStingers.Instance.Play(NBSting.Whoosh, 0.15f);
             Destroy(g, 20f);
         }
 

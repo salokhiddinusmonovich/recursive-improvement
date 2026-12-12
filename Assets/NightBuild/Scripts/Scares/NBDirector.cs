@@ -203,7 +203,7 @@ namespace NightBuild
             Intensity = Mathf.Max(hourIntensity[hour], night.Awareness * 0.9f);
             Tension = Mathf.MoveTowards(Tension, Intensity * 0.45f, dt * 0.02f);
             bool big = locks > 0 || (NBChase.Instance != null && NBChase.Instance.Active) || (NBHiding.Instance != null && NBHiding.Instance.Searching);
-            NBStingers.Instance.DroneTarget = night.State == NBNightManager.GameState.Playing ? (big ? 1f : Tension * 0.8f) : 0f;
+            NBStingers.Instance.DroneTarget = night.State == NBNightManager.GameState.Playing ? (big ? 0.8f : 0f) : 0f;   // no constant drone bed: tension comes from silence
 
             if (!night.Running) return;
 

@@ -18,6 +18,8 @@ namespace NightBuild
 
         public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield, Inspect, Desk, Tablet, Carry }
         public bool Cinematic { get; set; }
+        /// Force the head visible (seen from another camera, e.g. the robot's eye feed).
+        public bool ShowHead { get; set; }
         public ArmPose Arms { get; set; } = ArmPose.Auto;
         public Vector3? LookTarget { get; set; }
         public Vector3 ReachTarget { get; set; }
@@ -225,6 +227,8 @@ namespace NightBuild
         }
 
         /// Called by the camera punch: hands come up.
+        float bodyBack;
+        NBSpring3 springL, springR; Quaternion prevHL, prevHR; bool haveWrist;
         public void Flinch(float k) { guard = Mathf.Max(guard, Mathf.Lerp(0.5f, 1.1f, k)); }
 
         public void Reach(Vector3 point) { reachT = 0.55f; reachPt = point; }
@@ -261,8 +265,11 @@ namespace NightBuild
             }
             model.localRotation = fix;
             // first person you are the camera: the head collapses away (it would fill the view)
-            head.localScale = Cinematic ? Vector3.one : Vector3.one * 0.0001f;
-            model.localPosition = Vector3.zero;
+            head.localScale = ShowHead || (Cinematic && (cam == null || Vector3.Distance(cam.position, head.position) > 0.45f)) ? Vector3.one : Vector3.one * 0.0001f;   // never your own head in your eyes
+            // looking steeply down (typing, reading the desk) the body slides back under you, so you never see your own collar
+            float camDown = (!Cinematic && cam != null) ? Mathf.Clamp01((Mathf.DeltaAngle(0, cam.eulerAngles.x) - 15f) / 30f) : 0f;
+            bodyBack = Mathf.Lerp(bodyBack, camDown * 0.34f, 1f - Mathf.Exp(-dt * 12f));
+            model.localPosition = Vector3.back * bodyBack;
 
             // breathing
             float br = Mathf.Sin(Time.time * 1.3f);
@@ -412,9 +419,15 @@ namespace NightBuild
             float tr = 0.0035f + fear * 0.012f + Tremble * 0.018f;
             dL += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 1f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 2f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
             dR += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 3f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 4f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
-            if (!haveTgt) { tgtL = dL; tgtR = dR; haveTgt = true; }
-            float k = 1f - Mathf.Exp(-dt * (carrying ? 28f : guard > 0.3f ? 22f : 10f));
-            tgtL = Vector3.Lerp(tgtL, dL, k); tgtR = Vector3.Lerp(tgtR, dR, k);
+            if (!haveTgt) { tgtL = dL; tgtR = dR; haveTgt = true; springL.Reset(dL); springR.Reset(dR); }
+            // hands move like hands: a little anticipation, overshoot and settle; heavier and slower when carrying,
+            // snappy when flinching. Positions are relative to the camera so walking doesn't drag them.
+            if (carrying) { springL.Set(2.6f, 0.9f, 0f); springR.Set(2.6f, 0.9f, 0f); }
+            else if (guard > 0.3f) { springL.Set(5.5f, 0.55f, 1.4f); springR.Set(5.5f, 0.55f, 1.4f); }
+            else { springL.Set(3.0f, 0.62f, 0.9f); springR.Set(2.7f, 0.64f, 0.9f); }   // slightly different, so the two hands don't move as one
+            Vector3 eyeP = cam != null ? cam.position : transform.position;
+            tgtL = eyeP + springL.Step(dL - eyeP, dt);
+            tgtR = eyeP + springR.Step(dR - eyeP, dt);
 
             if (armsModel != null && mhUaL != null)
             {
@@ -426,6 +439,14 @@ namespace NightBuild
             // hands: straight wrists, palms facing the right way, fingers curled
             Point(hL, laL, vf, pose == ArmPose.Type);
             Point(hR, laR, vf, pose == ArmPose.Type);
+            // wrists trail the forearm a touch (secondary motion)
+            if (haveWrist)
+            {
+                float wk = 1f - Mathf.Exp(-dt * (carrying ? 10f : 16f));
+                hL.rotation = Quaternion.Slerp(prevHL, hL.rotation, wk);
+                hR.rotation = Quaternion.Slerp(prevHR, hR.rotation, wk);
+            }
+            prevHL = hL.rotation; prevHR = hR.rotation; haveWrist = true;
             bool grip = pose == ArmPose.Flashlight || pose == ArmPose.Inspect;
             Vector3 right = transform.right;
             Vector3 wantL, wantR;

@@ -135,7 +135,6 @@ namespace NightBuild
                 yield return null;
             }
             eyeL.SetActive(false); eyeR.SetActive(false); eyeLight.enabled = false;
-            if (Random.value < 0.5f) NBStingers.Instance.Play(NBSting.Whoosh, 0.6f);
         }
 
         /// A light comes on low in front of it and throws its shadow up the whole wall.

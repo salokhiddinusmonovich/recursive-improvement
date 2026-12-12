@@ -73,6 +73,10 @@ namespace NightBuild
         float[] lampBase, flickerBase;
         float laptopBase;
         AudioSource sfx, hum, room;
+        /// 1 = normal room tone, 0 = dead air (NBTension.DeadAir).
+        public float DuckTarget { get; set; } = 1f;
+        float duck = 1f;
+        void Unduck() { DuckTarget = 1f; }
         struct Queued { public float at; public string line; public NBSpecial special; }
         readonly List<Queued> queue = new List<Queued>();
         Material screenMat, bulbMat;
@@ -92,7 +96,7 @@ namespace NightBuild
             sfx = gameObject.AddComponent<AudioSource>();
             sfx.spatialBlend = 0f;
             hum = MakeLoop(humClip, 0.05f);
-            room = MakeLoop(roomClip, 0.25f);
+            room = MakeLoop(roomClip, 0.035f);   // near silence: the ear should hear the room, not a noise bed
 
             lampBase = Bases(lampLights);
             flickerBase = Bases(flickerLights);
@@ -344,6 +348,16 @@ namespace NightBuild
         NBVoice voice;
         public Renderer ScreenRenderer => laptopScreenRenderer;
 
+        /// Show a live feed (or anything) on the laptop screen; null puts the terminal back.
+        public void SetScreenFeed(Texture t)
+        {
+            if (screenMat == null) return;
+            var tex = t != null ? t : (Texture)Resources.Load<Texture2D>("NBTerminal");
+            if (screenMat.HasProperty("_BaseMap")) screenMat.SetTexture("_BaseMap", tex);
+            if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap", tex);
+            if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", t != null ? new Color(0.9f, 0.9f, 0.9f) : Color.white);
+        }
+        public void PlayHeart(float vol) { sfx.PlayOneShot(heartClip, vol); }
         public void PlayBeep() { sfx.PlayOneShot(beepClip, 0.6f); }
         public void PlayBuzz() { sfx.PlayOneShot(buzzClip, 0.7f); }
         public void PlayPowerDown() { sfx.PlayOneShot(powerDownClip, 0.9f); }
@@ -583,7 +597,9 @@ namespace NightBuild
             if (fearVolume != null) fearVolume.weight = Mathf.Lerp(fearVolume.weight, fw, dt * 3f);
             // lamp off: a faint cool fill so the room and his silhouette still read
             RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, LampOn ? new Color(0.1f, 0.103f, 0.112f) : new Color(0.1f, 0.11f, 0.14f), dt * 2f);
-            if (hum != null && State != GameState.Caught) hum.volume = LampOn ? 0.06f + Awareness * 0.08f : 0.02f;
+            duck = Mathf.MoveTowards(duck, DuckTarget, dt * (DuckTarget < duck ? 6f : 0.8f));   // drops fast, creeps back
+            if (hum != null && State != GameState.Caught) hum.volume = (LampOn ? 0.028f + Awareness * 0.03f : 0.008f) * duck;
+            if (room != null && State != GameState.Caught) room.volume = 0.035f * duck;
             if (hum != null) hum.pitch = 1f + (flickerLeft > 0f ? -0.08f : 0f);
         }
     }

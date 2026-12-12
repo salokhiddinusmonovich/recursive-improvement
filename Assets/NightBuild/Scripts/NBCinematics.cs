@@ -145,23 +145,43 @@ namespace NightBuild
             Look(tabletView, 3f);
             for (float t = 0; t < 1.8f && !skip; t += Time.deltaTime) { CardAlpha = 1f - t / 1.8f; SkipCheck(); yield return null; }
             Card = null; CardAlpha = 0f;
-            yield return Wait(3.5f);   // a quiet moment in the room before the first word
+            var tension = NBTension.Get();
+            yield return Wait(3.0f);   // the lamp's buzz, the fan. nothing else.
             if (!skip)
             {
+                // HOOK: the night number
+                yield return Speak("p_n214", 0.6f);
+                Look(robotFace, 1.2f);          // it sits there, slumped, under the lamp
+                yield return Wait(1.6f);
+                Look(tabletView, 1.8f);
+                yield return Wait(0.6f);
+            }
+            if (!skip)
+            {
+                // MYSTERY: last night's servo log
                 if (eng != null) eng.Tapping = true;
-                yield return Speak("p_tab1", 0.4f);
+                yield return TypeLine(NBLoc.T("c_armlog"), false);
                 if (eng != null) eng.Tapping = false;
-                // glance up at it: slumped in its chair, right there in the lamp light
-                Look(robotFace, 1.6f);
-                yield return Wait(1.0f);
-                Look(tabletView, 2.2f);
-                if (eng != null) eng.Tapping = true;
-                yield return Speak("p_tab2", 0.3f);
-                if (eng != null) eng.Tapping = false;
-                robot.PlayServo(0.35f);
-                Look(robotFace, 1.4f);
-                yield return Wait(0.8f);
-                yield return Speak("p_tab3", 0.5f);
+                yield return Wait(1.2f);
+                yield return Speak("p_notme", 0.5f);
+            }
+            GameObject redNote = MakeRedNote(robotFace, seat + Vector3.up * 1.0f);
+            if (!skip && redNote != null)
+            {
+                // he looks up, past it, at the wall: the room goes quiet, and there is the note
+                tension.Build(5f, 0.8f);
+                Look(robotFace, 1.0f);
+                yield return Wait(1.4f);
+                NBTension.DeadAir(3.2f);
+                Look(redNote.transform.position, 0.8f);
+                yield return Wait(1.5f);
+                player.Zoom = 0.22f;               // the eye settles on it
+                yield return Wait(1.6f);
+                tension.Cut();
+                yield return Speak("p_note", 0.8f);
+                player.Zoom = 0f;
+                Look(robotFace, 1.2f);
+                yield return Wait(1.2f);
             }
             if (spare != null && robotArm != null)
             {
@@ -189,57 +209,83 @@ namespace NightBuild
                 Look(deskView, 3f);
                 yield return TypeLine("> boot unit-7 --core recursive_v0.1", true);
                 night.PlayBeep();
-                // behind his back the new arm moves by itself: the forearm lifts, the hand half-closes
-                if (body.elbowL != null) { robot.PlayServo(0.22f); body.elbowL.localRotation *= Quaternion.Euler(-35f, 0, 0); }
-                yield return Wait(0.8f);
-            }
-            if (!skip)
-            {
-                // glance over at it: still slumped in its chair
-                player.Lean = 0f;
-                if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
-                Look(body.head.position, 2.2f);
-                yield return Wait(1.3f);
                 yield return Wait(1.0f);
-                Look(deskView, 2.6f); player.Lean = 0.06f;
-                yield return Wait(0.9f);
-            }
-            if (!skip)
-            {
-                // type again... and the screen answers by itself
-                if (eng != null) eng.Arms = NBEngineer.ArmPose.Type;
                 yield return TypeLine("> watch --until 06:00", true);
-                yield return Wait(0.5f);
-                if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
-                robot.PlayGlitch(0.35f);
-                yield return TypeLine(NBLoc.T("c_hello"), false);
-                night.PlayBeep();
-                yield return Wait(0.4f);
-                if (eng != null) eng.Tremble = 0.5f;
-                yield return Wait(1.4f);
+                tension.Build(9f, 0.9f);
+                yield return Wait(2.5f);
             }
             if (!skip)
             {
-                // a servo whines behind him; slow turn, hands lifting off the desk
-                robot.PlayServo(0.8f);
-                player.Lean = 0f;
-                StartCoroutine(HeadTo(BaseHead, 2.0f, true));
-                yield return Wait(0.5f);
-                if (eng != null) eng.Arms = NBEngineer.ArmPose.Guard;
-                Look(body.head.position, 1.3f);
-                for (float t = 0; t < 2.0f && !skip; t += Time.deltaTime) { player.Roll = Mathf.Sin(t / 2f * Mathf.PI) * -2.5f; SkipCheck(); yield return null; }
-                player.Roll = 0f;
-                robot.PlayGlitch(0.5f);
-                yield return robot.TurnHeadTo(player.cam.transform.position, 0.3f);
-                night.Spike(0.6f);
-                if (eng != null) eng.Flinch(0.9f);
-                Subtitle = NBLoc.T("c_looking");
+                // the room goes dead quiet... and the terminal types by itself
+                NBTension.DeadAir(4.5f);
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
+                player.Lean = 0.03f;
                 yield return Wait(1.6f);
-                // ...and it drops its head again, as if nothing happened
-                yield return HeadTo(Quaternion.Euler(48, 0, 10), 0.25f, false);
-                Subtitle = null;
-                yield return Wait(0.7f);
+                tension.Cut();
+                string ty = NBLoc.T("c_thanks");
+                for (int i = 1; i <= ty.Length && !skip; i++)
+                {
+                    Subtitle = ty.Substring(0, i) + "_";
+                    if (ty[i - 1] != ' ') night.PlayClick();       // dry, deliberate clacks: nobody's hands on the keys
+                    SkipCheck();
+                    yield return Wait(Random.Range(0.16f, 0.3f));
+                }
+                Subtitle = ty;
+                if (eng != null) eng.Tremble = 0.6f;
+                yield return Wait(2.0f);
             }
+            if (!skip)
+            {
+                // behind him the chair creaks once. he turns, slowly, hands lifting off the desk
+                var st = NBStingers.Instance;
+                if (st != null) NBStingers.At(st.doorCreak, robot.transform.position + Vector3.up * 0.5f, 0.35f, 6f, 1.7f);
+                // the new hand is now resting on its knee, palm up (it was hanging when he looked away)
+                StartCoroutine(HoldHandOnKnee(body, 40f));
+                yield return Wait(0.9f);
+                Subtitle = null;
+                player.Lean = 0f;
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Guard;
+                Look(body.head.position - Vector3.up * 0.2f, 0.7f);
+                for (float t = 0; t < 2.6f && !skip; t += Time.deltaTime) { player.Roll = Mathf.Sin(t / 2.6f * Mathf.PI) * -2f; SkipCheck(); yield return null; }
+                player.Roll = 0f;
+                yield return Wait(0.6f);
+                // his eyes drop to the hand on its knee
+                Vector3 knee = body.kneeL != null ? body.kneeL.position + Vector3.up * 0.06f : body.head.position - Vector3.up * 0.6f;
+                Look(knee, 1.0f);
+                yield return Wait(1.4f);
+                yield return Speak("p_turn", 0.6f);
+                Look(body.head.position, 1.0f);
+                yield return Wait(1.5f);
+            }
+            if (!skip)
+            {
+                // back to the laptop: it shows a camera feed. UNIT-7 EYE. the back of his own head, live.
+                tension.Build(6f, 1f);
+                Look(deskView, 1.3f);
+                yield return Wait(1.0f);
+                var feed = MakeEyeFeed(body);
+                if (eng != null) eng.ShowHead = true;
+                night.SetScreenFeed(feed.targetTexture);
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
+                Subtitle = NBLoc.T("c_eyefeed");
+                NBTension.DeadAir(6f);
+                yield return Wait(1.2f);
+                player.Zoom = 0.18f;
+                for (int b = 0; b < 4 && !skip; b++) { night.PlayHeart(0.35f + b * 0.12f); yield return Wait(0.85f - b * 0.08f); }
+                // hard cut to black
+                tension.Cut();
+                Card = " "; CardAlpha = 1f; Subtitle = null; player.Zoom = 0f;
+                night.SetScreenFeed(null);
+                if (eng != null) eng.ShowHead = false;
+                Destroy(feed.targetTexture); Destroy(feed.gameObject);
+                yield return Wait(0.6f, false);
+                night.PlayHeart(0.8f);
+                yield return Wait(1.6f, false);
+            }
+            if (redNote != null) Destroy(redNote, 0.1f);
+            if (eng != null) eng.ShowHead = false;
+            night.SetScreenFeed(null);
+            tension.Release(1f);
 
             // stand up and take control
             if (eng != null) { eng.Tremble = 0f; eng.Arms = NBEngineer.ArmPose.Auto; eng.Grab = -1f; }
@@ -261,10 +307,62 @@ namespace NightBuild
             night.LampDim = 1f;
             player.Teleport(stand);
             player.SetCollision(true);
+            if (CardAlpha > 0.5f) for (float t = 0; t < 1.5f; t += Time.deltaTime) { CardAlpha = 1f - t / 1.5f; yield return null; }
             Card = null; CardAlpha = 0f;
             body.head.localRotation = BaseHead;
             body.neck.localRotation = Quaternion.identity;
             End(true);
+        }
+
+        /// "DON'T GIVE IT THE ARM": one note in red marker on the wall behind UNIT-7, in his own hand.
+        GameObject MakeRedNote(Vector3 robotHead, Vector3 viewer)
+        {
+            Vector3 dir = Vector3.ProjectOnPlane(robotHead - viewer, Vector3.up).normalized;
+            dir = Quaternion.Euler(0, -16f, 0) * dir;   // a little to the side, so its head doesn't cover it
+            Vector3 from = robotHead + Vector3.up * 0.32f + dir * 0.35f;
+            if (!Physics.Raycast(from, dir, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore)) return null;
+            var root = new GameObject("RedNote");
+            root.transform.position = hit.point + hit.normal * 0.004f;
+            root.transform.rotation = Quaternion.LookRotation(-hit.normal, Vector3.up) * Quaternion.Euler(0, 0, 3f);
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Destroy(q.GetComponent<Collider>());
+            q.transform.SetParent(root.transform, false); q.transform.localScale = new Vector3(0.13f, 0.13f, 1f);
+            var lit = Shader.Find("Universal Render Pipeline/Lit");
+            var m = new Material(lit); m.SetColor("_BaseColor", new Color(0.95f, 0.9f, 0.45f)); m.SetFloat("_Smoothness", 0.1f);
+            q.GetComponent<Renderer>().material = m;
+            var tg = new GameObject("Ink"); tg.transform.SetParent(root.transform, false);
+            tg.transform.localPosition = new Vector3(0f, 0f, -0.002f);
+            var tm = tg.AddComponent<TextMesh>();
+            tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            tm.text = NBLoc.T("c_rednote"); tm.fontSize = 64; tm.characterSize = 0.0042f; tm.fontStyle = FontStyle.Bold;
+            tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = new Color(0.62f, 0.04f, 0.03f);
+            tg.GetComponent<MeshRenderer>().material = tm.font.material;
+            return root;
+        }
+
+        /// The new left hand lies on its knee, palm up, held there for `seconds`.
+        IEnumerator HoldHandOnKnee(NBRobotBody body, float seconds)
+        {
+            if (body.shoulderL == null || body.elbowL == null) yield break;
+            var s = Quaternion.Euler(-34f, 0f, 14f); var e = Quaternion.Euler(-62f, 0f, 0f);
+            for (float t = 0; t < seconds && night.InCutscene; t += Time.deltaTime)
+            {
+                body.shoulderL.localRotation = s; body.elbowL.localRotation = e;
+                yield return null;
+            }
+        }
+
+        /// A camera in UNIT-7's eye, looking at the back of his head.
+        Camera MakeEyeFeed(NBRobotBody body)
+        {
+            var go = new GameObject("UNIT7_EyeCam");
+            Vector3 eye = body.eyeL != null ? (body.eyeL.position + body.eyeR.position) * 0.5f : body.head.position;
+            go.transform.position = eye + body.head.forward * 0.06f;
+            go.transform.LookAt(player.cam.transform.position - Vector3.up * 0.08f);
+            var c = go.AddComponent<Camera>();
+            c.fieldOfView = 48f; c.nearClipPlane = 0.05f; c.depth = -5;
+            c.targetTexture = new RenderTexture(640, 400, 16);
+            return c;
         }
 
         static Transform FindDeep(Transform root, string name)
@@ -292,15 +390,23 @@ namespace NightBuild
             Look(arm.Mid, 2.2f);
             yield return Wait(0.8f);
 
+            // a dim hand light while walking over, so the walk isn't three seconds of black
+            var walkFill = new GameObject("WalkFill").AddComponent<Light>();
+            walkFill.type = LightType.Point; walkFill.color = new Color(1f, 0.93f, 0.85f); walkFill.intensity = 1.1f; walkFill.range = 3f; walkFill.shadows = LightShadows.None;
+            walkFill.transform.SetParent(player.cam.transform, false); walkFill.transform.localPosition = new Vector3(0.1f, 0.05f, 0.35f);
+            Destroy(walkFill.gameObject, 25f);
             // stand and walk to the bench
             Vector3 benchStand = new Vector3(arm.Mid.x, seat.y, arm.Mid.z + 0.62f);   // the bench is on the back wall, behind the stool
             float sit0 = eng != null ? eng.Sit : 0f, eye0 = player.EyeOffset;
-            for (float t = 0; t < 2.6f; t += Time.deltaTime)
+            float nextStep = 0.9f;
+            for (float t = 0; t < 3.6f; t += Time.deltaTime)
             {
-                float k = Mathf.SmoothStep(0, 1, t / 2.6f);
-                if (eng != null) eng.Sit = Mathf.Lerp(sit0, 0f, Mathf.Clamp01(t / 0.8f));
-                player.EyeOffset = Mathf.Lerp(eye0, -0.08f, Mathf.Clamp01(t / 0.8f));
-                player.Teleport(Vector3.Lerp(seat, benchStand, k) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 5.5f)) * 0.012f);
+                // stand up first (hands push off), then walk
+                float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 0.6f) / 3.0f));
+                if (eng != null) eng.Sit = Mathf.Lerp(sit0, 0f, Mathf.SmoothStep(0, 1, t / 0.9f));
+                player.EyeOffset = Mathf.Lerp(eye0, -0.08f, Mathf.SmoothStep(0, 1, t / 0.9f));
+                if (t >= nextStep && k < 0.97f) { player.ScriptStep(); nextStep = t + 0.55f; }
+                player.Teleport(Vector3.Lerp(seat, benchStand, k) + Vector3.up * Mathf.Abs(Mathf.Sin(Mathf.Max(0f, t - 0.6f) * 5.7f)) * 0.014f * (k > 0f && k < 1f ? 1f : 0f));
                 Look(arm.Mid, 3f);
                 yield return null;
             }
@@ -316,6 +422,7 @@ namespace NightBuild
             }
             Vector3 p0 = arm.Shoulder.position; Quaternion r0 = arm.Shoulder.rotation;
             // a soft warm fill that travels with the arm so its servos and fingers read in the dark
+            if (walkFill != null) Destroy(walkFill.gameObject);
             var armFill = new GameObject("CarryFill").AddComponent<Light>();
             armFill.type = LightType.Point; armFill.color = new Color(1f, 0.93f, 0.85f); armFill.intensity = 0.5f; armFill.range = 0.9f; armFill.shadows = LightShadows.None;
             armFill.transform.SetParent(player.cam.transform, false); armFill.transform.localPosition = new Vector3(0.05f, 0.12f, 0.1f);
@@ -323,8 +430,11 @@ namespace NightBuild
             System.Func<Vector3> carryPt = () => cam.position + Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized * 0.42f - Vector3.up * 0.34f
                                                  - Vector3.Cross(Vector3.up, cam.forward).normalized * 0.18f;
             System.Func<Quaternion> carryRot = () => Quaternion.FromToRotation(arm.Along, Vector3.Cross(Vector3.up, cam.forward).normalized) * arm.Shoulder.rotation;
+            float eyeLift = player.EyeOffset;
             for (float t = 0; t < 1.1f; t += Time.deltaTime)
             {
+                // it's heavy: he dips into the knees as it comes off the bench, then rises with it
+                player.EyeOffset = eyeLift - 0.07f * Mathf.Sin(Mathf.Clamp01(t / 0.9f) * Mathf.PI);
                 float k = Mathf.SmoothStep(0, 1, t / 1.1f); k *= k;
                 arm.Shoulder.position = Vector3.Lerp(p0, carryPt(), k);
                 arm.Shoulder.rotation = Quaternion.Slerp(r0, carryRot(), k);
@@ -375,21 +485,34 @@ namespace NightBuild
             Vector3 bolt = sh + toPlayer * 0.035f + Vector3.up * 0.012f;
             Vector3 steady = sh - Vector3.up * 0.1f + toPlayer * 0.03f;
             Vector3 ax1 = robotLeft, ax2 = Vector3.up;
-            float nextClick = 0f;
-            for (float t = 0; t < 2.8f && !skip; t += Time.deltaTime)
+            // a real ratchet rhythm: a short hard push (the shoulder goes into it), then a looser return that clicks
+            float lean0 = player.Lean;
+            int stroke = 0; float st = 0f, cycle = 0.46f; int clicksDone = 0;
+            for (float t = 0; t < 3.0f && !skip; t += Time.deltaTime)
             {
-                float a = t * 9f;
+                st += Time.deltaTime;
+                if (st >= cycle) { st -= cycle; stroke++; clicksDone = 0; cycle = Random.Range(0.4f, 0.55f); }
+                float push = 0.17f;
+                float ang;   // arc angle of the key, 0..1
+                if (st < push) { float u = st / push; ang = 1f - (1f - u) * (1f - u); }          // fast, decelerating push
+                else { float u = (st - push) / (cycle - push); ang = 1f - u * u * (3f - 2f * u); } // eased return
+                float effort = st < push ? Mathf.Sin(st / push * Mathf.PI) : 0f;
                 if (eng != null)
                 {
-                    eng.CarryGrip = 0.85f;
-                    eng.CarryL = steady;
-                    eng.CarryR = bolt + toPlayer * 0.06f + (ax1 * Mathf.Cos(a) + ax2 * Mathf.Sin(a)) * 0.018f;
+                    eng.CarryGrip = 0.85f + effort * 0.1f;
+                    eng.CarryL = steady - toPlayer * effort * 0.006f;   // the steadying hand braces
+                    float a = Mathf.Lerp(-0.6f, 0.6f, ang);
+                    eng.CarryR = bolt + toPlayer * 0.06f + (ax1 * Mathf.Sin(a) - ax2 * (1f - Mathf.Cos(a))) * 0.05f;
                 }
-                if (t >= nextClick) { Click(bolt, 0.55f, 1.8f + Random.Range(-0.1f, 0.1f)); nextClick = t + 0.17f; }
+                player.Lean = lean0 + effort * 0.025f;
+                // ratchet clicks spread over the return
+                if (st >= push && clicksDone < 3 && st - push >= clicksDone * (cycle - push) / 3.2f)
+                { Click(bolt, 0.45f + Random.Range(-0.05f, 0.05f), 1.85f + Random.Range(-0.12f, 0.12f)); clicksDone++; }
                 Look(bolt - Vector3.up * 0.12f, 4f);
                 SkipCheck();
                 yield return null;
             }
+            player.Lean = lean0;
             // the wire connector: push it into the socket at its chest
             Vector3 socket = body.torso != null ? body.torso.position + Vector3.up * 0.12f + toPlayer * 0.08f : sh - Vector3.up * 0.15f;
             for (float t = 0; t < 1.0f; t += Time.deltaTime)

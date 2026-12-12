@@ -134,8 +134,17 @@ namespace NightBuild
                     twitchTimer = Random.Range(9f, 18f);
                     if (robot != null && !robot.Attacking && !robot.Scripted && !robot.Peeking && robot.PoseIndex == 0)
                         PlayClip("Idle_Twitch", -1f, true, 0.7f);
+                    return;
                 }
+                // otherwise a slow living seated loop under everything (breathing, settling), head stays with the rig
+                if (robot != null && !robot.Attacking && !robot.Peeking && !robot.Scripted && robot.PoseIndex == 0)
+                    PlayClip("Sit_Idle", -1f, true, 0.55f, true, true);
                 return;
+            }
+            if (curClip != null && curClip.name.EndsWith("Sit_Idle") && stopT < 0f)
+            {
+                var rb = GetComponent<NBRobot>();
+                if (rb != null && (rb.Attacking || rb.Peeking || rb.Scripted || rb.PoseIndex != 0)) StopClip();
             }
             clipT += Time.deltaTime * clipSpeed;
             float w;

@@ -36,6 +36,7 @@ namespace NightBuild
         AudioClip stepClip;
         Vector3 camBase;
         Transform lookTarget; float focusSpeed = 5f;
+        NBSpring3 lookSpring; bool lookSpringOn; NBSpring1 eyeSpring; bool eyeInit;
 
         void Awake()
         {
@@ -123,6 +124,8 @@ namespace NightBuild
 
         /// Turns collisions off while hiding in tight spots.
         public void SetCollision(bool on) { cc.enabled = on; }
+        /// A footstep for scripted walks (Teleport moves don't make any).
+        public void ScriptStep() { if (feet != null && stepClip != null) { feet.pitch = Random.Range(0.85f, 1.1f); feet.PlayOneShot(stepClip, 0.8f); } }
 
         void Update()
         {
@@ -137,11 +140,17 @@ namespace NightBuild
             }
             else if (lookTarget != null && cam != null)
             {
+                // scripted look: a damped second-order follow (leads, eases, settles) instead of a constant-speed turn
                 Vector3 d = lookTarget.position - cam.transform.position;
                 var r = Quaternion.LookRotation(d.normalized).eulerAngles;
-                yaw = Mathf.LerpAngle(yaw, r.y, dt * focusSpeed);
-                pitch = Mathf.Lerp(pitch, Mathf.DeltaAngle(0, r.x), dt * focusSpeed);
+                float ty = yaw + Mathf.DeltaAngle(yaw, r.y), tp = Mathf.DeltaAngle(0, r.x);
+                if (!lookSpringOn) { lookSpring.Reset(new Vector3(yaw, pitch, 0)); lookSpringOn = true; }
+                float f = Mathf.Clamp(focusSpeed * 0.3f, 0.5f, 2.2f);
+                lookSpring.Set(f, 0.82f, 0.15f);
+                var v = lookSpring.Step(new Vector3(ty, tp, 0), dt);
+                yaw = v.x; pitch = v.y;
             }
+            if (InputLocked == false || lookTarget == null) lookSpringOn = false;
 
             transform.rotation = Quaternion.Euler(0, yaw, 0);
 
@@ -164,6 +173,10 @@ namespace NightBuild
 
             // breathing sway when standing still
             float breathe = Mathf.Sin(Time.time * 1.3f) * 0.006f;
+            // sitting down / standing up: the eye height follows with a little dip and settle
+            if (!eyeInit) { eyeSpring.Reset(EyeOffset); eyeInit = true; }
+            eyeSpring.Set(1.6f, 0.55f, -0.1f);
+            float eyeNow = eyeSpring.Step(EyeOffset, dt);
             Vector3 bob = new Vector3(Mathf.Cos(bobT * 0.5f) * 0.025f, Mathf.Abs(Mathf.Sin(bobT)) * 0.035f + breathe, 0);
             shake = Mathf.MoveTowards(shake, 0f, dt * 1.5f);
             Vector3 shakeOffset = Random.insideUnitSphere * shake * 0.04f;
@@ -179,8 +192,12 @@ namespace NightBuild
             UpdateFx(dt);
             if (cam != null)
             {
-                cam.transform.localPosition = camBase + Vector3.up * EyeOffset + bob + shakeOffset + Quaternion.Euler(0, 0, 0) * (Quaternion.Euler(pitch, 0, 0) * Vector3.forward) * Lean;
-                cam.transform.localRotation = Quaternion.Euler(pitch + Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f + Roll);
+                cam.transform.localPosition = camBase + Vector3.up * eyeNow + bob + shakeOffset + Quaternion.Euler(0, 0, 0) * (Quaternion.Euler(pitch, 0, 0) * Vector3.forward) * Lean;
+                // a living head: slow breathing pitch and tiny drift, more when scared
+                float fearK = NBNightManager.Instance != null ? NBNightManager.Instance.Fear : 0f;
+                float bp = Mathf.Sin(Time.time * 1.3f) * 0.35f + (Mathf.PerlinNoise(Time.time * 0.35f, 7f) - 0.5f) * (0.8f + fearK * 1.5f);
+                float by = (Mathf.PerlinNoise(Time.time * 0.3f, 3f) - 0.5f) * (0.9f + fearK * 1.5f);
+                cam.transform.localRotation = Quaternion.Euler(pitch + bp + Random.Range(-1f, 1f) * shake * 2f, by + Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f + Roll);
                 if (CineShot != null)
                     cam.transform.SetPositionAndRotation(CineShot.position + shakeOffset, CineShot.rotation * Quaternion.Euler(Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, 0));
             }
