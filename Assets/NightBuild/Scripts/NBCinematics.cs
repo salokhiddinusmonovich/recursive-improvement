@@ -145,7 +145,7 @@ namespace NightBuild
             Look(tabletView, 3f);
             for (float t = 0; t < 1.8f && !skip; t += Time.deltaTime) { CardAlpha = 1f - t / 1.8f; SkipCheck(); yield return null; }
             Card = null; CardAlpha = 0f;
-            yield return Wait(0.5f);
+            yield return Wait(3.5f);   // a quiet moment in the room before the first word
             if (!skip)
             {
                 if (eng != null) eng.Tapping = true;
@@ -293,7 +293,7 @@ namespace NightBuild
             yield return Wait(0.8f);
 
             // stand and walk to the bench
-            Vector3 benchStand = new Vector3(arm.Mid.x, seat.y, arm.Mid.z - 0.62f);
+            Vector3 benchStand = new Vector3(arm.Mid.x, seat.y, arm.Mid.z + 0.62f);   // the bench is on the back wall, behind the stool
             float sit0 = eng != null ? eng.Sit : 0f, eye0 = player.EyeOffset;
             for (float t = 0; t < 2.6f; t += Time.deltaTime)
             {
@@ -315,8 +315,12 @@ namespace NightBuild
                 yield return null;
             }
             Vector3 p0 = arm.Shoulder.position; Quaternion r0 = arm.Shoulder.rotation;
+            // a soft warm fill that travels with the arm so its servos and fingers read in the dark
+            var armFill = new GameObject("CarryFill").AddComponent<Light>();
+            armFill.type = LightType.Point; armFill.color = new Color(1f, 0.93f, 0.85f); armFill.intensity = 0.5f; armFill.range = 0.9f; armFill.shadows = LightShadows.None;
+            armFill.transform.SetParent(player.cam.transform, false); armFill.transform.localPosition = new Vector3(0.05f, 0.12f, 0.1f);
             Transform cam = player.cam.transform;
-            System.Func<Vector3> carryPt = () => cam.position + Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized * 0.3f - Vector3.up * 0.42f
+            System.Func<Vector3> carryPt = () => cam.position + Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized * 0.42f - Vector3.up * 0.34f
                                                  - Vector3.Cross(Vector3.up, cam.forward).normalized * 0.18f;
             System.Func<Quaternion> carryRot = () => Quaternion.FromToRotation(arm.Along, Vector3.Cross(Vector3.up, cam.forward).normalized) * arm.Shoulder.rotation;
             for (float t = 0; t < 1.1f; t += Time.deltaTime)
@@ -402,6 +406,7 @@ namespace NightBuild
 
             // step back and look at it
             if (eng != null) { eng.Arms = NBEngineer.ArmPose.Rest; eng.CarryGrip = 1f; }
+            Destroy(armFill.gameObject);
             Vector3 back = stand + toPlayer * 0.45f;
             for (float t = 0; t < 1.0f; t += Time.deltaTime)
             {

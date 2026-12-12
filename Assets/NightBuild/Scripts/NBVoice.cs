@@ -40,9 +40,10 @@ namespace NightBuild
             if (Muted) clip = null;
             if (clip == null) { Debug.Log("NB voice: no clip for " + NBLoc.Code + "/" + key); return false; }
             Debug.Log("NB voice: UNIT-7 says " + NBLoc.Code + "/" + key + " (" + clip.length.ToString("0.0") + "s)");
+            Debug.Log($"NBVLINE t={Time.time:0.0} robot {key}");
             src.Stop();
             src.pitch = Mathf.Lerp(1f, 0.93f, awareness);   // gets a little deeper as it wakes up
-            src.clip = clip;
+            src.clip = clip; src.volume = NBMenu.VoiceVolume;
             src.Play();
             return true;
         }

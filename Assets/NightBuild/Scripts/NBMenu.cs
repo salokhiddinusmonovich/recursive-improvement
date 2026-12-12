@@ -1,0 +1,293 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace NightBuild
+{
+    /// Language pick (first launch), main menu over the dark hero corner, settings, credits and the Esc pause menu.
+    public class NBMenu : MonoBehaviour
+    {
+        public static NBMenu Instance { get; private set; }
+        public static bool Paused { get; private set; }
+        public static float VoiceVolume = 1f;
+
+        enum Screen_ { Lang, Main, Settings, Credits, None }
+        Screen_ screen;
+        bool settingsFromPause;
+        NBNightManager night;
+        Font mono;
+        Texture2D white;
+        AudioSource ui;
+        AudioClip tick;
+        string lastHover;
+
+        // backdrop camera drift
+        Vector3 startPos; float startYaw; bool haveStart;
+        float fade;            // 0 clear .. 1 black
+        float playT = -1f;     // time since Play was pressed
+        float headT;           // robot glance timer
+        float menuT;
+
+        void Awake()
+        {
+            Instance = this;
+            VoiceVolume = PlayerPrefs.GetFloat("nb_voice", 1f);
+            AudioListener.volume = PlayerPrefs.GetFloat("nb_master", 0.9f);
+            screen = PlayerPrefs.HasKey("nb_lang") ? Screen_.Main : Screen_.Lang;
+            fade = 1f;
+        }
+
+        void Start()
+        {
+            night = NBNightManager.Instance;
+            mono = Resources.Load<Font>("NBMono");
+            white = Texture2D.whiteTexture;
+            ui = gameObject.AddComponent<AudioSource>(); ui.spatialBlend = 0f; ui.volume = 0.25f;
+            tick = NBAudio.KeyClick();
+            ApplyBrightness();
+            var p = night != null ? night.player : null;
+            if (p != null)
+            {
+                p.mouseSensitivity = PlayerPrefs.GetFloat("nb_sens", p.mouseSensitivity);
+                startPos = p.transform.position; startYaw = p.Yaw; haveStart = true;
+            }
+        }
+
+        bool InMenu => night != null && night.State == NBNightManager.GameState.Intro;
+
+        void Update()
+        {
+            if (night == null) { night = NBNightManager.Instance; if (night == null) return; }
+            float dt = Time.unscaledDeltaTime;
+            if (InMenu)
+            {
+                menuT += dt;
+                Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+                if (playT < 0f) fade = Mathf.MoveTowards(fade, 0f, dt * 0.5f);
+                Backdrop(dt);
+            }
+            if (playT >= 0f)
+            {
+                playT += dt;
+                if (playT < 1.6f) fade = Mathf.Clamp01(playT / 1.6f);
+                else if (InMenu && playT >= 3.8f)
+                {
+                    // 2-3 s of black and silence, then into the opening
+                    var p = night.player;
+                    if (p != null && haveStart) p.Teleport(startPos, startYaw, 0f);
+                    Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+                    night.BeginFromMenu();
+                }
+                else if (!InMenu) { fade = Mathf.Clamp01(1f - (playT - 3.8f) / 2.5f); if (fade <= 0f) playT = -1f; }
+            }
+            if (night.State == NBNightManager.GameState.Playing && NBInput.Pressed(NBKey.Escape))
+            {
+                if (Paused) Resume();
+                else if (!night.TerminalOpen) Pause();
+            }
+        }
+
+        void Backdrop(float dt)
+        {
+            var p = night.player; var robot = night.robot;
+            if (p == null || robot == null) return;
+            // a very slow drift on the hero corner: desk, lamp, UNIT-7 in its chair
+            Vector3 rp = robot.transform.position;
+            Vector3 eye = new Vector3(rp.x - 1.35f, 0f, rp.z - 1.25f) + new Vector3(Mathf.Sin(menuT * 0.05f) * 0.18f, 0, Mathf.Sin(menuT * 0.037f) * 0.1f);
+            Vector3 look = rp + new Vector3(-0.55f, 0.95f, 0.2f);
+            Vector3 d = look - (eye + Vector3.up * 1.55f);
+            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            float pitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+            p.Teleport(eye, yaw, pitch);
+            // once in a long while its head turns a little toward you, then sinks back
+            var body = robot.Body;
+            if (body != null && body.head != null)
+            {
+                headT += dt;
+                float cyc = Mathf.Repeat(headT, 22f);
+                float k = cyc < 16f ? 0f : cyc < 17.5f ? Mathf.SmoothStep(0, 1, (cyc - 16f) / 1.5f) : cyc < 19.5f ? 1f : Mathf.SmoothStep(1, 0, (cyc - 19.5f) / 2f);
+                body.head.localRotation = Quaternion.Slerp(Quaternion.Euler(48, 0, 10), Quaternion.Euler(28, -22, 4), k);
+            }
+        }
+
+        public void Pause()
+        {
+            Paused = true; Time.timeScale = 0f; AudioListener.pause = true;
+            if (night.player != null) night.player.InputLocked = true;
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            screen = Screen_.Main;
+        }
+
+        public void Resume()
+        {
+            Paused = false; Time.timeScale = 1f; AudioListener.pause = false;
+            if (night.player != null && !night.InCutscene) night.player.InputLocked = false;
+            Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
+            screen = Screen_.None;
+        }
+
+        void ApplyBrightness()
+        {
+            float b = PlayerPrefs.GetFloat("nb_bright", 0.5f);
+            foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+                if (v.sharedProfile != null && v.name == "Volume_Base" && v.sharedProfile.TryGet<ColorAdjustments>(out var ca))
+                    ca.postExposure.value = 1.0f + (b - 0.5f) * 2f;
+        }
+
+        // ---------------- drawing ----------------
+        GUIStyle sTitle, sItem, sItemHot, sSmall, sLabel;
+        int lastH;
+
+        void Styles()
+        {
+            if (sTitle != null && lastH == UnityEngine.Screen.height) return;
+            lastH = UnityEngine.Screen.height; float k = lastH / 1080f;
+            sTitle = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(54 * k), alignment = TextAnchor.MiddleLeft };
+            sTitle.normal.textColor = new Color(0.9f, 0.9f, 0.88f);
+            sItem = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(28 * k), alignment = TextAnchor.MiddleLeft };
+            sItem.normal.textColor = new Color(0.62f, 0.63f, 0.64f);
+            sItemHot = new GUIStyle(sItem); sItemHot.normal.textColor = Color.white;
+            sSmall = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(17 * k), alignment = TextAnchor.LowerLeft };
+            sSmall.normal.textColor = new Color(0.55f, 0.55f, 0.55f);
+            sLabel = new GUIStyle(sItem) { fontSize = Mathf.RoundToInt(22 * k) };
+        }
+
+        void Fill(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = o; }
+
+        bool Item(Rect r, string text, string id)
+        {
+            bool hot = r.Contains(Event.current.mousePosition);
+            if (hot && lastHover != id && Event.current.type == EventType.Repaint) { lastHover = id; if (tick != null) ui.PlayOneShot(tick, 0.5f); }
+            GUI.Label(r, (hot ? "›  " : "   ") + text, hot ? sItemHot : sItem);
+            return Event.current.type == EventType.MouseUp && hot;
+        }
+
+        void OnGUI()
+        {
+            if (night == null) return;
+            GUI.depth = -50;
+            Styles();
+            float W = UnityEngine.Screen.width, H = UnityEngine.Screen.height, k = H / 1080f;
+            bool menu = InMenu && playT < 0f;
+            if (menu || Paused)
+            {
+                Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, Paused ? 0.7f : 0.35f));
+                // a dark band on the left for the menu
+                for (int i = 0; i < 24; i++) Fill(new Rect(i * W * 0.025f, 0, W * 0.025f, H), new Color(0, 0, 0, 0.55f * (1f - i / 24f)));
+                switch (screen)
+                {
+                    case Screen_.Lang: DrawLang(W, H, k); break;
+                    case Screen_.Main: DrawMain(W, H, k); break;
+                    case Screen_.Settings: DrawSettings(W, H, k); break;
+                    case Screen_.Credits: DrawCredits(W, H, k); break;
+                }
+                if (Event.current.type == EventType.KeyDown && Event.current.keyCode == KeyCode.Escape && screen != Screen_.Main && screen != Screen_.Lang)
+                    screen = Screen_.Main;
+            }
+            if (fade > 0.001f) Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, fade));
+        }
+
+        void DrawLang(float W, float H, float k)
+        {
+            float x = W * 0.08f, y = H * 0.36f;
+            GUI.Label(new Rect(x, y - 90 * k, W, 50 * k), "Til  ·  Язык  ·  Language", sLabel);
+            string[] names = { "O'zbekcha", "Русский", "English" };
+            NBLang[] langs = { NBLang.UZ, NBLang.RU, NBLang.EN };
+            for (int i = 0; i < 3; i++)
+                if (Item(new Rect(x, y + i * 56 * k, W * 0.4f, 50 * k), names[i], "lang" + i)) { NBLoc.Set(langs[i]); screen = Screen_.Main; }
+            if (Event.current.type == EventType.KeyDown)
+            {
+                if (Event.current.keyCode == KeyCode.Alpha1) { NBLoc.Set(NBLang.UZ); screen = Screen_.Main; }
+                if (Event.current.keyCode == KeyCode.Alpha2) { NBLoc.Set(NBLang.RU); screen = Screen_.Main; }
+                if (Event.current.keyCode == KeyCode.Alpha3) { NBLoc.Set(NBLang.EN); screen = Screen_.Main; }
+            }
+        }
+
+        void DrawMain(float W, float H, float k)
+        {
+            float x = W * 0.08f, y = H * 0.3f;
+            GUI.Label(new Rect(x, y - 110 * k, W, 70 * k), NBCredits.GameTitle, sTitle);
+            float row = 54 * k; int n = 0;
+            if (Paused)
+            {
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_resume"), "resume")) Resume();
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_settings"), "set")) { screen = Screen_.Settings; settingsFromPause = true; }
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_tomenu"), "tomenu")) { Paused = false; Time.timeScale = 1f; AudioListener.pause = false; SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); }
+            }
+            else
+            {
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_play"), "play")) { playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_settings"), "set")) { screen = Screen_.Settings; settingsFromPause = false; }
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_credits"), "cred")) screen = Screen_.Credits;
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_quit"), "quit")) Application.Quit();
+                if (Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)) playT = 0f;
+            }
+            GUI.Label(new Rect(x, H - 80 * k, W, 26 * k), NBLoc.T("ui_devby", NBCredits.Developer), sSmall);
+            GUI.Label(new Rect(x, H - 52 * k, W, 26 * k), NBCredits.Contact, sSmall);
+        }
+
+        float Slider(float x, float y, float W, float k, string label, float v, string id)
+        {
+            GUI.Label(new Rect(x, y, W * 0.2f, 40 * k), label, sLabel);
+            var r = new Rect(x + W * 0.2f, y + 16 * k, W * 0.18f, 8 * k);
+            Fill(r, new Color(1, 1, 1, 0.15f));
+            Fill(new Rect(r.x, r.y, r.width * v, r.height), new Color(1, 1, 1, 0.75f));
+            var hit = new Rect(r.x - 6 * k, y, r.width + 12 * k, 40 * k);
+            var e = Event.current;
+            if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && hit.Contains(e.mousePosition))
+            { v = Mathf.Clamp01((e.mousePosition.x - r.x) / r.width); e.Use(); }
+            GUI.Label(new Rect(r.xMax + 16 * k, y, 100 * k, 40 * k), Mathf.RoundToInt(v * 100) + "%", sLabel);
+            return v;
+        }
+
+        void DrawSettings(float W, float H, float k)
+        {
+            float x = W * 0.08f, y = H * 0.22f, row = 50 * k; int n = 0;
+            GUI.Label(new Rect(x, y - 80 * k, W, 60 * k), NBLoc.T("mn_settings"), sTitle);
+            string[] names = { "English", "Русский", "O'zbekcha" };
+            if (Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_lang") + ":  " + names[(int)NBLoc.Lang], "lang")) NBLoc.Set((NBLang)(((int)NBLoc.Lang + 1) % 3));
+            float m = Slider(x, y + row * n++, W, k, NBLoc.T("mn_master"), AudioListener.volume, "master");
+            if (!Mathf.Approximately(m, AudioListener.volume)) { AudioListener.volume = m; PlayerPrefs.SetFloat("nb_master", m); }
+            float vv = Slider(x, y + row * n++, W, k, NBLoc.T("mn_voice"), VoiceVolume, "voice");
+            if (!Mathf.Approximately(vv, VoiceVolume)) { VoiceVolume = vv; PlayerPrefs.SetFloat("nb_voice", vv); }
+            var p = night.player;
+            if (p != null)
+            {
+                float s = Slider(x, y + row * n++, W, k, NBLoc.T("mn_sens"), Mathf.InverseLerp(0.5f, 5f, p.mouseSensitivity), "sens");
+                float ns = Mathf.Lerp(0.5f, 5f, s);
+                if (Mathf.Abs(ns - p.mouseSensitivity) > 0.001f) { p.mouseSensitivity = ns; PlayerPrefs.SetFloat("nb_sens", ns); }
+            }
+            float b0 = PlayerPrefs.GetFloat("nb_bright", 0.5f);
+            float b = Slider(x, y + row * n++, W, k, NBLoc.T("mn_bright"), b0, "bright");
+            if (!Mathf.Approximately(b, b0)) { PlayerPrefs.SetFloat("nb_bright", b); ApplyBrightness(); }
+            if (Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_fullscreen") + ":  " + (UnityEngine.Screen.fullScreen ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "fs"))
+                UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen;
+            var res = UnityEngine.Screen.resolutions;
+            if (res.Length > 0)
+            {
+                var cur = UnityEngine.Screen.currentResolution;
+                if (Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_res") + ":  " + UnityEngine.Screen.width + "×" + UnityEngine.Screen.height, "res"))
+                {
+                    int idx = 0;
+                    for (int i = 0; i < res.Length; i++) if (res[i].width == UnityEngine.Screen.width && res[i].height == UnityEngine.Screen.height) idx = i;
+                    var nr = res[(idx + 1) % res.Length];
+                    UnityEngine.Screen.SetResolution(nr.width, nr.height, UnityEngine.Screen.fullScreenMode);
+                }
+            }
+            n++;
+            if (Item(new Rect(x, y + row * n++, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) { PlayerPrefs.Save(); screen = Screen_.Main; }
+            GUI.Label(new Rect(x, H - 60 * k, W * 0.8f, 30 * k), NBLoc.T("ui_controls"), sSmall);
+        }
+
+        void DrawCredits(float W, float H, float k)
+        {
+            float x = W * 0.08f, y = H * 0.25f;
+            GUI.Label(new Rect(x, y - 80 * k, W, 60 * k), NBLoc.T("mn_credits"), sTitle);
+            var body = new GUIStyle(sLabel) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            GUI.Label(new Rect(x, y, W * 0.5f, H * 0.5f), NBCredits.GameTitle + "\n\n" + NBLoc.T("ui_devby", NBCredits.Developer) + "\n" + NBCredits.Contact
+                + "\n\nPoly Haven (CC0)  ·  DejaVu fonts\nVoices: ElevenLabs", body);
+            if (Item(new Rect(x, H * 0.8f, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) screen = Screen_.Main;
+        }
+    }
+}

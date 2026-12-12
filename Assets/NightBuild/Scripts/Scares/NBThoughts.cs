@@ -144,7 +144,8 @@ namespace NightBuild
             float len = clip != null ? clip.length : 1.2f + text.Length * 0.06f;
             src.Stop();
             if (Muted) clip = null;
-            if (clip != null) { src.clip = clip; src.pitch = 1f; src.Play(); Debug.Log("NB voice: engineer says " + p.key); }
+            if (clip != null) { src.clip = clip; src.pitch = 1f; src.volume = NBMenu.VoiceVolume; src.Play(); Debug.Log("NB voice: engineer says " + p.key); }
+            Debug.Log($"NBVLINE t={Time.time:0.0} engineer {p.key} prio={p.priority} audio={(clip != null ? "yes" : "no")}");
             Subtitle = text;
             subLeft = len + 0.6f;
             playingPriority = p.priority;

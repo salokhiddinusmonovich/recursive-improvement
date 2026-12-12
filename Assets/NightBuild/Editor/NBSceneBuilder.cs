@@ -238,7 +238,7 @@ namespace NightBuild.EditorTools
             var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.8f, 0.8f, 0.78f), 0.08f)
                            ?? Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
             // clean light-grey painted concrete: nearly white where the lamp hits it
-            var wall = Mat("WallPaint", new Color(0.57f, 0.59f, 0.62f), 0f, 0.12f);
+            var wall = Mat("WallPaint", new Color(0.68f, 0.69f, 0.7f), 0f, 0.12f);   // light grey plaster like the film
             var wallLow = Mat("WallGrime", new Color(0.28f, 0.27f, 0.24f), 0f, 0.1f);
             var ceiling = Mat("Ceiling", new Color(0.25f, 0.25f, 0.24f), 0f, 0.05f);
             var doorMetal = Mat("DoorMetal", new Color(0.3f, 0.32f, 0.33f), 0.75f, 0.35f);
@@ -276,29 +276,29 @@ namespace NightBuild.EditorTools
             Box("Grime_E", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, 0), new Vector3(0.01f, 0.6f, RoomD), wallLow, false);
             // cinderblock mortar lines (thin dark strips)
             var mortar = Mat("Mortar", new Color(0.3f, 0.29f, 0.27f), 0f, 0.05f);
-            for (float y = 0.8f; y < RoomH; y += 0.2f)
+            for (float y = 0.8f; y < 0f; y += 0.2f)   // off: the film's room is plain plaster (these read as stripes/planks)
             {
                 Box("Mortar_E_" + y.ToString("0.0"), rt, new Vector3(RoomW / 2 - 0.004f, y, 0), new Vector3(0.008f, 0.012f, RoomD), mortar, false);
                 Box("Mortar_W_" + y.ToString("0.0"), rt, new Vector3(-RoomW / 2 + 0.004f, y, 0), new Vector3(0.008f, 0.012f, RoomD), mortar, false);
             }
             // ceiling beams and a pipe
             for (int i = 0; i < 4; i++)
-                Box("CeilingBeam" + i, rt, new Vector3(0, RoomH - 0.08f, -2.2f + i * 1.5f), new Vector3(RoomW, 0.16f, 0.12f), woodDark, false);
+                Box("CeilingBeam" + i, rt, new Vector3(0, RoomH - 0.08f, -2.2f + i * 1.5f), new Vector3(RoomW, 0.16f, 0.12f), ceiling, false);
             Rod("Pipe_E", rt, new Vector3(RoomW / 2 - 0.08f, 0.05f, -2.6f), new Vector3(RoomW / 2 - 0.08f, RoomH, -2.6f), 0.035f, darkMetal);
             Rod("Pipe_Ceiling", rt, new Vector3(RoomW / 2 - 0.08f, RoomH - 0.25f, -2.6f), new Vector3(-RoomW / 2 + 0.1f, RoomH - 0.25f, -2.6f), 0.03f, darkMetal);
 
             // garage door on the south wall
             var door = Group("GarageDoor", rt).transform;
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 0; i++)   // off: the ribbed door read as dark planks; the south wall stays plain plaster
             {
                 float y = 0.25f + i * 0.46f;
                 Box("Panel" + i, door, new Vector3(0, y, -RoomD / 2 + 0.06f), new Vector3(3.2f, 0.44f, 0.04f), doorMetal);
                 Box("Rib" + i, door, new Vector3(0, y + 0.2f, -RoomD / 2 + 0.09f), new Vector3(3.2f, 0.03f, 0.03f), darkMetal, false);
             }
-            Box("DoorFrameL", door, new Vector3(-1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
-            Box("DoorFrameR", door, new Vector3(1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
-            Box("DoorFrameTop", door, new Vector3(0, 2.38f, -RoomD / 2 + 0.08f), new Vector3(3.42f, 0.1f, 0.12f), darkMetal);
-            Box("DoorHandle", door, new Vector3(0, 0.55f, -RoomD / 2 + 0.11f), new Vector3(0.3f, 0.04f, 0.05f), darkMetal, false);
+            if (false) Box("DoorFrameL", door, new Vector3(-1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
+            if (false) Box("DoorFrameR", door, new Vector3(1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
+            if (false) Box("DoorFrameTop", door, new Vector3(0, 2.38f, -RoomD / 2 + 0.08f), new Vector3(3.42f, 0.1f, 0.12f), darkMetal);
+            if (false) Box("DoorHandle", door, new Vector3(0, 0.55f, -RoomD / 2 + 0.11f), new Vector3(0.3f, 0.04f, 0.05f), darkMetal, false);
 
             // ---------- desk (north wall) ----------
             var desk = Group("Desk").transform;
@@ -408,7 +408,8 @@ namespace NightBuild.EditorTools
             if (lampModel != null)
             {
                 // a white enamelled architect lamp, not the orange one the scan came with
-                var lampWhite = Mat("LampWhite", new Color(0.78f, 0.79f, 0.8f), 0.1f, 0.55f);
+                var lampWhite = Mat("LampWhite", new Color(0.86f, 0.87f, 0.88f), 0.1f, 0.55f);
+                lampWhite.EnableKeyword("_EMISSION"); lampWhite.SetColor("_EmissionColor", new Color(0.35f, 0.35f, 0.34f));   // the enamel shade reads near-white under its own bulb
                 foreach (var lr in lampModel.GetComponentsInChildren<Renderer>(true))
                 {
                     var lms = lr.sharedMaterials;
@@ -528,21 +529,19 @@ namespace NightBuild.EditorTools
             Rod("SpareArm", rt, new Vector3(-1.9f, 0.02f, -1.0f), new Vector3(-1.6f, 0.02f, -0.75f), 0.016f, darkMetal);
 
             // workbench / boxes near east wall
-            if (NBPolyHaven.Has("cardboard_box_01"))
+            if (false)
             {
                 Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.05f, 0f, -0.8f), 12f, 0.5f, 0f, "Crate1"));
                 Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.1f, 0.5f, -0.78f), -8f, 0.34f, 0f, "Crate2"));
                 Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.02f, 0f, -0.2f), 30f, 0.36f, 0f, "Crate3"));
             }
-            else
+            else if (false)
             {
                 Box("Crate1", rt, new Vector3(2.1f, 0.25f, -0.8f), new Vector3(0.5f, 0.5f, 0.5f), cardboard, true, true, new Vector3(0, 12, 0));
                 Box("Crate2", rt, new Vector3(2.15f, 0.65f, -0.78f), new Vector3(0.4f, 0.3f, 0.4f), cardboard, true, true, new Vector3(0, -8, 0));
                 Box("Crate3", rt, new Vector3(2.0f, 0.2f, -0.2f), new Vector3(0.45f, 0.4f, 0.55f), cardboard, true, true, new Vector3(0, 30, 0));
             }
-            if (Collide(NBPolyHaven.Place("metal_tool_chest", rt, new Vector3(1.95f, 0f, 0.4f), -90f, 0f, 0.6f, "Toolbox")) == null)
-                Box("Toolbox", rt, new Vector3(1.9f, 0.12f, 0.4f), new Vector3(0.55f, 0.24f, 0.25f), paintRed);
-            Collide(NBPolyHaven.Place("plastic_crate_01", rt, new Vector3(1.0f, 0f, -2.55f), 5f, 0.3f, 0f, "PlasticCrate"));
+            // (crates, tool chest and plastic crate removed: the film's room is sparse, cables and paper on bare concrete)
 
             // floor cables
             Rod("FloorCable1", rt, new Vector3(0.9f, 0.01f, 2.9f), new Vector3(0.2f, 0.01f, 0.5f), 0.008f, cable);
@@ -560,6 +559,16 @@ namespace NightBuild.EditorTools
                 NBGen.Place("GenProps", "PaperBall_C", rt, new Vector3(-0.35f, 0f, 0.85f), 80f, 0f, 0f, "PaperBall3");
                 NBGen.Place("GenProps", "PaperBall_A", rt, new Vector3(1.25f, 0f, 1.95f), 150f, 0f, 0f, "PaperBall4");
                 NBGen.Place("GenProps", "PaperBall_C", rt, new Vector3(0.35f, 0.76f, 2.82f), 10f, 0f, 0f, "PaperBallDesk");
+                NBGen.Place("GenProps", "CableCoil_A", rt, new Vector3(0.35f, 0f, -1.85f), 60f, 0f, 0f, "CableCoilE");
+                NBGen.Place("GenProps", "CableCoil_C", rt, new Vector3(-1.6f, 0f, -1.7f), 200f, 0f, 0f, "CableCoilF");
+                NBGen.Place("GenProps", "CableCoil_B", rt, new Vector3(0.5f, 0f, -0.35f), 110f, 0f, 0f, "CableCoilG");
+                NBGen.Place("GenProps", "PaperBall_B", rt, new Vector3(-0.4f, 0f, -2.05f), 0f, 0f, 0f, "PaperBall5");
+                NBGen.Place("GenProps", "PaperBall_A", rt, new Vector3(0.7f, 0f, -1.4f), 0f, 0f, 0f, "PaperBall6");
+                // the film's floor: black cable coils everywhere in the dark half of the room
+                var coilSpots = new[] { new Vector3(1.9f, 0f, 1.2f), new Vector3(2.0f, 0f, 0.3f), new Vector3(1.4f, 0f, 0.05f), new Vector3(0.9f, 0f, 0.6f), new Vector3(2.05f, 0f, -0.5f), new Vector3(1.75f, 0f, -1.6f), new Vector3(-0.9f, 0f, -0.6f), new Vector3(-1.9f, 0f, 1.1f), new Vector3(0.1f, 0f, -0.9f), new Vector3(-1.2f, 0f, 0.6f) };
+                string[] coilNames = { "CableCoil_A", "CableCoil_B", "CableCoil_C" };
+                for (int ci = 0; ci < coilSpots.Length; ci++)
+                    NBGen.Place("GenProps", coilNames[ci % 3], rt, coilSpots[ci], ci * 47f, 0f, 0f, "FloorCoil" + ci);
             }
             else
             {
@@ -653,10 +662,10 @@ namespace NightBuild.EditorTools
             hang.position = new Vector3(-0.2f, RoomH, 0.1f);
             Rod("Cord", hang, Vector3.zero, new Vector3(0, -0.62f, 0), 0.004f, cable, false, false);
             Prim(PrimitiveType.Cylinder, "Socket", hang, new Vector3(0, -0.64f, 0), new Vector3(0.035f, 0.025f, 0.035f), blackPlastic, default, false, false);
-            var hbMat = EmissiveMat("HangingBulbGlass", new Color(1f, 0.85f, 0.65f), new Color(1f, 0.62f, 0.32f) * 2.2f);
+            var hbMat = EmissiveMat("HangingBulbGlass", new Color(1f, 0.85f, 0.65f), new Color(1f, 0.62f, 0.32f) * 0.05f);   // dead bulb
             Prim(PrimitiveType.Sphere, "Bulb", hang, new Vector3(0, -0.7f, 0), new Vector3(0.06f, 0.075f, 0.06f), hbMat, default, false, false);
             hang.gameObject.AddComponent<NBSway>();
-            var hangLight = MakeLight("HangingBulbLight", hang, LightType.Point, new Vector3(0, -0.76f, 0), new Color(1f, 0.68f, 0.42f), 3.2f, 7.5f, LightShadows.Soft);
+            var hangLight = MakeLight("HangingBulbLight", hang, LightType.Point, new Vector3(0, -0.76f, 0), new Color(0.7f, 0.78f, 0.9f), 0.22f, 6f, LightShadows.None);   // was a warm room-filling bulb that turned everything brown; now only a faint cool fill
             // the robot must stay readable in its chair: a dim warm bounce from the lamp's side, and a faint cool rim from behind
             Vector3 chairFwdL = Quaternion.Euler(0, chairYaw, 0) * Vector3.forward;
             var bounceLight = MakeLight("LampBounce_Chair", lights, LightType.Point, ChairPos + chairFwdL * 1.0f + Vector3.right * 0.25f + Vector3.up * 1.05f, Warm2700K, 0.55f, 2.6f, LightShadows.None);
@@ -680,11 +689,11 @@ namespace NightBuild.EditorTools
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
             {
-                var v = p.Add<Vignette>(false); v.intensity.Override(0.6f); v.color.Override(new Color(0.25f, 0f, 0f)); v.smoothness.Override(0.6f);
+                var v = p.Add<Vignette>(false); v.intensity.Override(0.45f); v.color.Override(new Color(0.03f, 0.02f, 0.02f)); v.smoothness.Override(0.6f);
                 var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.45f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium2); fg.intensity.Override(0.4f);
                 var ld = p.Add<LensDistortion>(false); ld.intensity.Override(-0.15f);
-                var ca = p.Add<ColorAdjustments>(false); ca.saturation.Override(-60f);
+                var ca = p.Add<ColorAdjustments>(false); ca.saturation.Override(-25f);
             });
             var post = Group("PostFX").transform;
             var baseVol = Group("Volume_Base", post).AddComponent<Volume>();
@@ -742,7 +751,7 @@ namespace NightBuild.EditorTools
             robotGo.transform.SetPositionAndRotation(points[0].transform.position, points[0].transform.rotation);
             body.ApplyPose(NBPose.Sit, 1f);
             SaveRobotMaterials(robotGo);
-            if (NBUnit7.Available) { NBUnit7.SetupImport(); NBUnit7.Attach(body); NBUnit7.MakeLooseArm(new Vector3(-1.45f, 0.905f, RoomD / 2 - 0.42f), Vector3.right); }
+            if (NBUnit7.Available) { NBUnit7.SetupImport(); NBUnit7.Attach(body); NBUnit7.MakeLooseArm(new Vector3(-0.85f, 0.905f, -RoomD / 2 + 0.42f), Vector3.left); }
             var robot = robotGo.AddComponent<NBRobot>();
             robot.posePoints = points.ToArray();
 
@@ -848,13 +857,13 @@ namespace NightBuild.EditorTools
             if (NBGen.Has("GenPegboard", "GenWorkbench"))
             {
                 // Blender-built workbench (butcher block, green cutting mat, electronics) with the tool pegboard above it
-                var gb = Collide(NBGen.Place("GenPegboard", "GenWorkbench", clutter, new Vector3(-1.5f, 0f, RoomD / 2 - 0.37f), 180f, 0f, 0f, "Workbench", true));
-                NBGen.Place("GenPegboard", "GenPegboard", clutter, new Vector3(-1.5f, 1.08f, RoomD / 2 - 0.002f), 180f, 0f, 0f, "Pegboard", true);
+                var gb = Collide(NBGen.Place("GenPegboard", "GenWorkbench", clutter, new Vector3(-0.8f, 0f, -RoomD / 2 + 0.37f), 0f, 0f, 0f, "Workbench", true));
+                NBGen.Place("GenPegboard", "GenPegboard", clutter, new Vector3(-0.8f, 1.08f, -RoomD / 2 + 0.002f), 0f, 0f, 0f, "Pegboard", true);
                 var hl = NBPolyHaven.Place("hanging_industrial_lamp", clutter, Vector3.zero, 0f, 0.9f, 0f, "WorkLamp");
-                if (hl != null) hl.transform.localPosition = new Vector3(-1.5f, RoomH - 0.9f, RoomD / 2 - 0.45f);
+                if (hl != null) hl.transform.localPosition = new Vector3(-0.8f, RoomH - 0.9f, -RoomD / 2 + 0.45f);
                 // a weak cool work light far back over the bench, the only other light in the room
-                var wl = MakeLight("BenchWorkLight", clutter, LightType.Spot, new Vector3(-1.5f, RoomH - 1.0f, RoomD / 2 - 0.45f), new Color(0.82f, 0.9f, 1f), 0.9f, 3.2f, LightShadows.None);
-                wl.spotAngle = 95f; wl.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.forward * 0.25f, Vector3.forward);
+                var wl = MakeLight("BenchWorkLight", clutter, LightType.Spot, new Vector3(-0.8f, RoomH - 1.0f, -RoomD / 2 + 0.45f), new Color(0.82f, 0.9f, 1f), 0.9f, 3.2f, LightShadows.None);
+                wl.spotAngle = 95f; wl.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.back * 0.25f, Vector3.forward);
             }
             else bench = Collide(NBPolyHaven.Place("WoodenTable_03", clutter, new Vector3(-1.78f, 0f, 2.62f), 0f, 0f, 1.25f, "Workbench"));
             float top = bench != null ? NBPolyHaven.LocalBounds(clutter, bench).max.y : 0f;
@@ -887,15 +896,30 @@ namespace NightBuild.EditorTools
             NBPolyHaven.Place("metal_stool_01", clutter, new Vector3(0.5f, 0f, 2.12f), 8f, 0.62f, 0f, "DeskStool");
 
             // tool cart in the NE corner
-            var cart = Collide(NBPolyHaven.Place("tool_cart", clutter, new Vector3(2.12f, 0f, 0.85f), -90f, 0.95f, 0f, "ToolCart"));
+            GameObject cart = null;   // the green tool cart is gone
+            // a long folding table in the middle of the back half: grey top, thin steel legs, odds and ends
+            var ft = Group("FoldingTable", clutter).transform; ft.localPosition = new Vector3(1.2f, 0f, -0.75f);
+            var ftTop = Mat("FoldTop", new Color(0.42f, 0.42f, 0.4f), 0f, 0.3f);
+            var ftLeg = Mat("FoldLeg", new Color(0.35f, 0.36f, 0.37f), 0.8f, 0.45f);
+            Box("Top", ft, new Vector3(0, 0.72f, 0), new Vector3(0.7f, 0.035f, 1.8f), ftTop);
+            foreach (var lz in new[] { -0.8f, 0.8f })
+            {
+                Rod("LegA", ft, new Vector3(-0.3f, 0f, lz), new Vector3(-0.3f, 0.71f, lz * 0.92f), 0.012f, ftLeg);
+                Rod("LegB", ft, new Vector3(0.3f, 0f, lz), new Vector3(0.3f, 0.71f, lz * 0.92f), 0.012f, ftLeg);
+                Rod("Brace", ft, new Vector3(-0.3f, 0.12f, lz), new Vector3(0.3f, 0.12f, lz), 0.008f, ftLeg);
+            }
+            var ftCol = ft.gameObject.AddComponent<BoxCollider>(); ftCol.center = new Vector3(0, 0.37f, 0); ftCol.size = new Vector3(0.7f, 0.74f, 1.8f);
+            NBPolyHaven.Place("vintage_radio_transceiver", rt, new Vector3(1.2f, 0.74f, -1.25f), -100f, 0f, 0.36f, "RadioModel");
+            NBGen.Place("GenProps", "CableCoil_B", ft, new Vector3(0.05f, 0.74f, 0.35f), 30f, 0f, 0f, "TableCoil");
+            NBGen.Place("GenProps", "PaperBall_A", ft, new Vector3(-0.15f, 0.74f, -0.05f), 0f, 0f, 0f, "TablePaper");
+            NBPolyHaven.Place("can_rusted", ft, new Vector3(0.18f, 0.74f, 0.7f), 0f, 0.11f, 0f, "TableCan");
             if (cart != null)
             {
                 // the green paint pulled the eye: knock it down to dark grey
                 var cartGrey = Mat("CartGrey", new Color(0.16f, 0.165f, 0.17f), 0.4f, 0.35f);
                 foreach (var cr in cart.GetComponentsInChildren<Renderer>(true)) { var cms = cr.sharedMaterials; for (int i = 0; i < cms.Length; i++) cms[i] = cartGrey; cr.sharedMaterials = cms; }
             }
-            // radio on top of the tool chest
-            var chest = rt.Find("Toolbox");
+            var chest = (Transform)null;
             if (chest != null)
             {
                 var cb = NBPolyHaven.LocalBounds(rt, chest.gameObject);
@@ -905,14 +929,14 @@ namespace NightBuild.EditorTools
             Collide(NBPolyHaven.Place("metal_jerrycan", clutter, new Vector3(2.22f, 0f, -1.28f), -95f, 0.4f, 0f, "Jerrycan"));
             // trash corner (SE, beside the garage door)
             Collide(NBPolyHaven.Place("metal_trash_can", clutter, new Vector3(1.85f, 0f, -2.74f), 0f, 0.62f, 0f, "TrashCan"));
-            Collide(NBPolyHaven.Place("trashbag", clutter, new Vector3(0.3f, 0f, -2.68f), 70f, 0.42f, 0f, "TrashBag"));
+            Collide(NBPolyHaven.Place("trashbag", clutter, new Vector3(1.15f, 0f, -2.68f), 70f, 0.42f, 0f, "TrashBag"));
             NBPolyHaven.Place("can_rusted", clutter, new Vector3(1.75f, 0f, -2.2f), 0f, 0.11f, 0f, "RustyCan2");
             // old tyre lying flat by the shelves
             Collide(NBPolyHaven.Place("old_tyre", clutter, new Vector3(-2.08f, 0f, -0.8f), 0f, 0f, 0.6f, "Tyre"));
             // sectioned ladder leaning on the garage door
             var lad = Group("LadderLean", clutter).transform;
             lad.localPosition = new Vector3(-0.6f, 0f, -RoomD / 2 + 0.6f);
-            var ladder = NBPolyHaven.Place("ladder_sectioned_01", lad, Vector3.zero, 0f, 2.15f, 0f, "Ladder");
+            GameObject ladder = null;   // the bench is on this wall now
             if (ladder != null)
             {
                 var lb = NBPolyHaven.LocalBounds(lad, ladder);

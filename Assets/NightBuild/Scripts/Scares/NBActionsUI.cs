@@ -80,8 +80,9 @@ namespace NightBuild
                 GUI.Label(new Rect(0, H * 0.78f, W, 26 * k), NBLoc.T(br.Holding ? "sc_holding" : "sc_air"), sHint);
             }
 
-            // inventory, bottom-left
+            // inventory, bottom-left: only while TAB is held
             float y = H - 128 * k;
+            if (NBInput.Held(NBKey.Tab)) {
             var fl = NBFlashlight.Instance;
             if (fl != null)
             {
@@ -93,6 +94,7 @@ namespace NightBuild
             if (fuse != null) GUI.Label(new Rect(28 * k, y + 52 * k, 400 * k, 24 * k), NBLoc.T("sc_fuses", fuse.spareFuses), sSmall);
             if (notes != null) GUI.Label(new Rect(28 * k, y + 78 * k, 400 * k, 24 * k), NBLoc.T("sc_notes", notes.Found, notes.Total), sSmall);
             if (NBThrow.Instance != null) GUI.Label(new Rect(28 * k, y - 26 * k, 400 * k, 24 * k), NBLoc.T("sc_bolts", NBThrow.Instance.bolts), sSmall);
+            }
             if (night.BreakerTripped && Mathf.Repeat(Time.time, 1f) < 0.6f)
             {
                 var red = new GUIStyle(sSmall); red.normal.textColor = new Color(1f, 0.3f, 0.25f);
@@ -101,7 +103,7 @@ namespace NightBuild
 
             // objective line under the clock and power
             var th = NBThoughts.Instance;
-            if (th != null && !string.IsNullOrEmpty(th.Objective))
+            if (th != null && !string.IsNullOrEmpty(th.Objective) && NBInput.Held(NBKey.Tab))
             {
                 var os = new GUIStyle(sSmall) { wordWrap = true }; os.normal.textColor = new Color(1f, 0.85f, 0.5f, 0.9f);
                 GUI.Label(new Rect(28 * k, 80 * k, 760 * k, 30 * k), NBLoc.T("obj_label") + ":  " + th.Objective, os);

@@ -35,6 +35,16 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.clip = true;
                 }
+                else if (a[i] == "-nbLook")
+                {
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.look = true;
+                }
+                else if (a[i] == "-nbPlay")
+                {
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.play = true;
+                }
                 else if (a[i] == "-nbTeaser2")
                 {
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
@@ -48,6 +58,8 @@ namespace NightBuild
         {
             if (v2) { yield return Shots(); yield break; }
             if (clip) { yield return Clip(); yield break; }
+            if (look) { yield return LookAround(); yield break; }
+            if (play) { yield return PlayRun(); yield break; }
             if (eng) { yield return EngShots(); yield break; }
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 30;
@@ -127,6 +139,77 @@ namespace NightBuild
         int shotStart; string shotName;
         void Begin(string n) { shotName = n; shotStart = frame; }
         void End() { Debug.Log($"NBSHOT {shotName} {shotStart} {frame}"); }
+
+        public bool look, play;
+        /// Voice-density check: the intro, then ten minutes of normal play with the AI on and nobody at the keys.
+        IEnumerator PlayRun()
+        {
+            Time.captureFramerate = 30;
+            yield return new WaitForSeconds(1f);
+            night = NBNightManager.Instance; P = night.player; robot = night.robot;
+            float t0 = Time.time;
+            Debug.Log($"NBPLAY start t={t0:0.0}");
+            typeof(NBNightManager).GetMethod("StartNight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            yield return null;
+            while (night.InCutscene && Time.time - t0 < 180f) yield return null;
+            Debug.Log($"NBPLAY intro_end t={Time.time:0.0}");
+            float t1 = Time.time;
+            while (Time.time - t1 < 600f && night.State == NBNightManager.GameState.Playing)
+            {
+                // drift around a little so proximity/steps happen like a real player
+                float a = (Time.time - t1) * 0.05f;
+                P.Teleport(NBRoom.Clamp(new Vector3(Mathf.Sin(a) * 1.2f, 0f, Mathf.Cos(a * 0.7f) * 1.5f)), (Time.time * 20f) % 360f, 5f);
+                yield return null;
+            }
+            Debug.Log($"NBPLAY end t={Time.time:0.0} state={night.State}");
+            Application.Quit();
+        }
+        /// Normal-play check: after the intro, stand at a few spots and look all four ways, lamp on and off.
+        IEnumerator LookAround()
+        {
+            Directory.CreateDirectory(dir);
+            Time.captureFramerate = 30;
+            NBThoughts.Muted = true; NBVoice.Muted = true;
+            yield return new WaitForSeconds(1f);
+            night = NBNightManager.Instance; P = night.player; robot = night.robot;
+            for (float t = 0; t < 2f; t += Time.deltaTime) yield return null;
+            Grab(Path.Combine(dir, "menu_backdrop.jpg"));
+            night.BeginFromMenu();
+            float w = 0f; yield return null;
+            while (night.InCutscene && w < 120f) { w += Time.deltaTime; yield return null; }
+            robot.Scripted = true;
+            for (float t = 0; t < 4f; t += Time.deltaTime) yield return null;   // let fear/grade settle like real play
+            Grab(Path.Combine(dir, "seat_start.jpg"));
+            { var f0 = P.transform.position; P.Teleport(f0, P.transform.eulerAngles.y, 70f); for (int k = 0; k < 10; k++) yield return null; Grab(Path.Combine(dir, "look_down.jpg")); }
+            // the seated robot close up from four sides (bug pass: clipping, stretched wires, missing arm/legs)
+            {
+                Vector3 rc = robot.transform.position; Vector3 rf = robot.transform.forward; rf.y = 0; rf.Normalize(); Vector3 rs = Vector3.Cross(Vector3.up, rf);
+                Vector3 head = rc + Vector3.up * 1.0f;
+                var views = new[] { rf * 1.4f, rf * 1.0f + rs * 1.0f, -rs * 1.3f, rs * 1.3f };
+                for (int v = 0; v < views.Length; v++)
+                {
+                    Vector3 feet = rc + views[v]; feet.y = 0f;
+                    for (int k = 0; k < 10; k++) { AimAt(feet, head - Vector3.up * 0.25f); yield return null; }
+                    Grab(Path.Combine(dir, $"robot_{v}.jpg"));
+                }
+            }
+            var spots = new[] { new Vector3(0.3f, 0, 0.6f), new Vector3(-1.2f, 0, -1.0f) };
+            string[] dirs = { "N", "E", "S", "W" };
+            for (int lamp = 1; lamp >= 0; lamp--)
+            {
+                night.SetLamp(lamp == 1);
+                for (int s = 0; s < spots.Length; s++)
+                    for (int d = 0; d < 4; d++)
+                    {
+                        P.Teleport(NBRoom.Clamp(spots[s]), d * 90f, 8f);
+                        for (int k = 0; k < 20; k++) yield return null;
+                        Grab(Path.Combine(dir, $"{(lamp == 1 ? "on" : "off")}_{s}_{dirs[d]}.jpg"));
+                        Debug.Log($"NBLOOK fear={night.Fear:0.00} lamp={night.LampOn}");
+                    }
+            }
+            Debug.Log("NBLOOK: done");
+            Application.Quit();
+        }
 
         IEnumerator Shots()
         {

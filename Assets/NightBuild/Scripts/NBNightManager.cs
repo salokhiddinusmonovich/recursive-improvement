@@ -195,10 +195,7 @@ namespace NightBuild
             switch (State)
             {
                 case GameState.Intro:
-                    if (NBInput.Pressed(NBKey.One)) NBLoc.Set(NBLang.EN);
-                    if (NBInput.Pressed(NBKey.Two)) NBLoc.Set(NBLang.RU);
-                    if (NBInput.Pressed(NBKey.Three)) NBLoc.Set(NBLang.UZ);
-                    if (NBInput.Pressed(NBKey.Enter) || NBInput.Pressed(NBKey.Space) || NBInput.ClickPressed()) StartNight();
+                    // the main menu (NBMenu) starts the night
                     break;
                 case GameState.Playing:
                     if (!InCutscene) TickPlaying(dt);
@@ -213,6 +210,8 @@ namespace NightBuild
             UpdateLights(dt);
             UpdateAtmosphere(dt);
         }
+
+        public void BeginFromMenu() { if (State == GameState.Intro) StartNight(); }
 
         void StartNight()
         {
@@ -579,7 +578,11 @@ namespace NightBuild
         {
             float target = Fear;
             if (State == GameState.Caught) target = 1f;
-            if (fearVolume != null) fearVolume.weight = Mathf.Lerp(fearVolume.weight, Mathf.Clamp01(target + Flash), dt * 3f);
+            // the fear grade is for short scare pulses only, never a sustained tint while you sit near him
+            float fw = State == GameState.Caught ? 1f : Mathf.Clamp01(Flash + target * 0.12f);
+            if (fearVolume != null) fearVolume.weight = Mathf.Lerp(fearVolume.weight, fw, dt * 3f);
+            // lamp off: a faint cool fill so the room and his silhouette still read
+            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, LampOn ? new Color(0.1f, 0.103f, 0.112f) : new Color(0.1f, 0.11f, 0.14f), dt * 2f);
             if (hum != null && State != GameState.Caught) hum.volume = LampOn ? 0.06f + Awareness * 0.08f : 0.02f;
             if (hum != null) hum.pitch = 1f + (flickerLeft > 0f ? -0.08f : 0f);
         }

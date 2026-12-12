@@ -56,7 +56,7 @@ namespace NightBuild.EditorTools
                     if (n.Contains("atlas"))
                     {
                         // v3: one baked 4K atlas for the whole robot
-                        m.SetTexture("_BaseMap", Tex("Atlas_Albedo")); m.SetColor("_BaseColor", Color.white);
+                        m.SetTexture("_BaseMap", Tex("Atlas_Albedo")); m.SetColor("_BaseColor", new Color(0.8f, 0.8f, 0.8f));   // the porcelain mask clipped under the lamp
                         var ams = Tex("Atlas_MetallicSmoothness");
                         if (ams != null) { m.SetTexture("_MetallicGlossMap", ams); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); m.SetFloat("_Metallic", 1f); }
                         var an = Tex("Atlas_Normal"); if (an != null) { m.SetTexture("_BumpMap", an); m.EnableKeyword("_NORMALMAP"); }

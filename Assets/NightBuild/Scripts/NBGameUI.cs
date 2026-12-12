@@ -20,6 +20,7 @@ namespace NightBuild
             mono = Resources.Load<Font>("NBMono");
             if (mono == null) mono = Font.CreateDynamicFontFromOSFont(new[] { "DejaVu Sans Mono", "Ubuntu Mono", "Liberation Mono", "Consolas", "Courier New" }, 18);
             white = Texture2D.whiteTexture;
+            if (GetComponent<NBMenu>() == null) gameObject.AddComponent<NBMenu>();
         }
 
         void Styles()
@@ -63,15 +64,19 @@ namespace NightBuild
                 case NBNightManager.GameState.Ending: DrawEnd(W, H, k, false); return;
             }
 
-            // HUD (top-left), kept tiny so it doesn't break the mood
+            // HUD: hidden by default like the film; hold TAB for clock, power and controls
+            bool info = NBInput.Held(NBKey.Tab) && !night.TerminalOpen;
+            if (info) {
             string power = Mathf.CeilToInt(night.Power * 100f) + "%";
             GUI.Label(new Rect(28 * k, 22 * k, 600 * k, 30 * k), night.ClockText, sSmall);
             var pc = night.Power < 0.2f ? new Color(1f, 0.3f, 0.25f) : sSmall.normal.textColor;
             var ps = new GUIStyle(sSmall); ps.normal.textColor = pc;
             GUI.Label(new Rect(28 * k, 50 * k, 700 * k, 30 * k), NBLoc.T("ui_power") + " " + power + "   " + NBLoc.T(night.LampOn ? "ui_lampon" : "ui_lampoff"), ps);
+            GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), NBLoc.T("ui_controls"), sHint);
+            }
 
             // crosshair dot
-            Rect(new Rect(W / 2 - 2 * k, H / 2 - 2 * k, 4 * k, 4 * k), new Color(1, 1, 1, 0.35f));
+            Rect(new Rect(W / 2 - 1.5f * k, H / 2 - 1.5f * k, 3 * k, 3 * k), new Color(1, 1, 1, 0.2f));
 
             if (night.TerminalOpen) { DrawTerminal(W, H, k); return; }
 
@@ -79,8 +84,8 @@ namespace NightBuild
             if (night.CanUseLamp()) GUI.Label(new Rect(0, H * 0.62f + 32 * k, W, 30 * k), NBLoc.T(night.LampOn ? "ui_lamp_off" : "ui_lamp_on"), sHint);
             if (night.HasUnread && Mathf.Repeat(Time.time, 1.2f) < 0.8f)
                 GUI.Label(new Rect(0, H - 90 * k, W, 30 * k), NBLoc.T("ui_newmsg"), sHint);
-            if (night.Elapsed < 25f)
-                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), NBLoc.T("ui_controls"), sHint);
+            if (night.Elapsed < 12f && !info)
+                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), NBLoc.T("ui_tabinfo"), sHint);
         }
 
         void DrawCutscene(float W, float H, float k)
@@ -110,6 +115,8 @@ namespace NightBuild
 
         void DrawIntro(float W, float H, float k)
         {
+            return;   // NBMenu draws the language screen and the main menu over the room
+#pragma warning disable CS0162
             Rect(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.82f));
             GUI.Label(new Rect(0, H * 0.18f, W, 90 * k), NBCredits.GameTitle, sTitle);
             var dev = new GUIStyle(sHint); dev.normal.textColor = new Color(0.75f, 0.72f, 0.68f, 0.9f);
