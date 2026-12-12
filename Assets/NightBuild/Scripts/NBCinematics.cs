@@ -175,7 +175,7 @@ namespace NightBuild
                 NBTension.DeadAir(3.2f);
                 Look(redNote.transform.position, 0.8f);
                 yield return Wait(1.5f);
-                player.Zoom = 0.22f;               // the eye settles on it
+                player.Zoom = 0.5f;                // the eye settles on it
                 yield return Wait(1.6f);
                 tension.Cut();
                 yield return Speak("p_note", 0.8f);
@@ -270,7 +270,7 @@ namespace NightBuild
                 Subtitle = NBLoc.T("c_eyefeed");
                 NBTension.DeadAir(6f);
                 yield return Wait(1.2f);
-                player.Zoom = 0.18f;
+                player.Zoom = 0.35f;
                 for (int b = 0; b < 4 && !skip; b++) { night.PlayHeart(0.35f + b * 0.12f); yield return Wait(0.85f - b * 0.08f); }
                 // hard cut to black
                 tension.Cut();
@@ -311,6 +311,7 @@ namespace NightBuild
             Card = null; CardAlpha = 0f;
             body.head.localRotation = BaseHead;
             body.neck.localRotation = Quaternion.identity;
+            if (NBStoryV1.Instance != null) NBStoryV1.Instance.OpenOffer(0);   // the hand stays on its knee, palm up: first offer
             End(true);
         }
 
@@ -322,11 +323,11 @@ namespace NightBuild
             Vector3 from = robotHead + Vector3.up * 0.32f + dir * 0.35f;
             if (!Physics.Raycast(from, dir, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore)) return null;
             var root = new GameObject("RedNote");
-            root.transform.position = hit.point + hit.normal * 0.004f;
+            root.transform.position = hit.point + hit.normal * 0.014f;
             root.transform.rotation = Quaternion.LookRotation(-hit.normal, Vector3.up) * Quaternion.Euler(0, 0, 3f);
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(q.GetComponent<Collider>());
-            q.transform.SetParent(root.transform, false); q.transform.localScale = new Vector3(0.13f, 0.13f, 1f);
+            q.transform.SetParent(root.transform, false); q.transform.localScale = new Vector3(0.17f, 0.17f, 1f);
             var lit = Shader.Find("Universal Render Pipeline/Lit");
             var m = new Material(lit); m.SetColor("_BaseColor", new Color(0.95f, 0.9f, 0.45f)); m.SetFloat("_Smoothness", 0.1f);
             q.GetComponent<Renderer>().material = m;
@@ -334,7 +335,7 @@ namespace NightBuild
             tg.transform.localPosition = new Vector3(0f, 0f, -0.002f);
             var tm = tg.AddComponent<TextMesh>();
             tm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            tm.text = NBLoc.T("c_rednote"); tm.fontSize = 64; tm.characterSize = 0.0042f; tm.fontStyle = FontStyle.Bold;
+            tm.text = NBLoc.T("c_rednote"); tm.fontSize = 64; tm.characterSize = 0.0052f; tm.fontStyle = FontStyle.Bold;
             tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = new Color(0.62f, 0.04f, 0.03f);
             tg.GetComponent<MeshRenderer>().material = tm.font.material;
             return root;
@@ -357,7 +358,7 @@ namespace NightBuild
         {
             var go = new GameObject("UNIT7_EyeCam");
             Vector3 eye = body.eyeL != null ? (body.eyeL.position + body.eyeR.position) * 0.5f : body.head.position;
-            go.transform.position = eye + body.head.forward * 0.06f;
+            go.transform.position = eye + (player.cam.transform.position - eye).normalized * 0.16f;   // just outside the head shell
             go.transform.LookAt(player.cam.transform.position - Vector3.up * 0.08f);
             var c = go.AddComponent<Camera>();
             c.fieldOfView = 48f; c.nearClipPlane = 0.05f; c.depth = -5;

@@ -105,7 +105,7 @@ namespace NightBuild
             {
                 screenMat = laptopScreenRenderer.material;
                 // a real terminal on it, dim, instead of a flat glowing panel
-                var term = Resources.Load<Texture2D>("NBTerminal");
+                var term = Resources.Load<Texture2D>("NBTerminal_" + NBLoc.Code);
                 if (term != null)
                 {
                     if (screenMat.HasProperty("_BaseMap")) screenMat.SetTexture("_BaseMap", term);
@@ -352,7 +352,7 @@ namespace NightBuild
         public void SetScreenFeed(Texture t)
         {
             if (screenMat == null) return;
-            var tex = t != null ? t : (Texture)Resources.Load<Texture2D>("NBTerminal");
+            var tex = t != null ? t : (Texture)Resources.Load<Texture2D>("NBTerminal_" + NBLoc.Code);
             if (screenMat.HasProperty("_BaseMap")) screenMat.SetTexture("_BaseMap", tex);
             if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap", tex);
             if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", t != null ? new Color(0.9f, 0.9f, 0.9f) : Color.white);

@@ -496,7 +496,7 @@ namespace NightBuild
                 var scr = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(scr.GetComponent<Collider>());
                 scr.transform.SetParent(tablet, false); scr.transform.localPosition = new Vector3(0, 0, -0.0062f); scr.transform.localScale = new Vector3(0.226f, 0.15f, 1f);
                 var sm = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                var tex = Resources.Load<Texture2D>("NBTablet");
+                var tex = Resources.Load<Texture2D>("NBTablet_" + NBLoc.Code);
                 sm.SetTexture("_BaseMap", tex); sm.SetColor("_BaseColor", new Color(0.1f, 0.1f, 0.1f));
                 sm.SetTexture("_EmissionMap", tex); sm.SetColor("_EmissionColor", Color.white * 0.55f); sm.EnableKeyword("_EMISSION");
                 sm.SetFloat("_Smoothness", 0.6f);

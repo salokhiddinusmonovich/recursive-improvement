@@ -24,3 +24,4 @@ __pycache__/
 /.venv_tts/
 /Recordings/
 VoiceSource/
+Tools/.venv_whisper/
