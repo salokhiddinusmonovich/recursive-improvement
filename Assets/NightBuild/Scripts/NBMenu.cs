@@ -247,7 +247,7 @@ namespace NightBuild
             float x = W * 0.08f, y = H * 0.22f, row = 50 * k; int n = 0;
             GUI.Label(new Rect(x, y - 80 * k, W, 60 * k), NBLoc.T("mn_settings"), sTitle);
             string[] names = { "English", "Русский", "O'zbekcha" };
-            if (Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_lang") + ":  " + names[(int)NBLoc.Lang], "lang")) NBLoc.Set((NBLang)(((int)NBLoc.Lang + 1) % 3));
+            if (!NBLoc.OnlyOneLanguage && Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_lang") + ":  " + names[(int)NBLoc.Lang], "lang")) NBLoc.Set((NBLang)(((int)NBLoc.Lang + 1) % 3));
             float m = Slider(x, y + row * n++, W, k, NBLoc.T("mn_master"), AudioListener.volume, "master");
             if (!Mathf.Approximately(m, AudioListener.volume)) { AudioListener.volume = m; PlayerPrefs.SetFloat("nb_master", m); }
             float vv = Slider(x, y + row * n++, W, k, NBLoc.T("mn_voice"), VoiceVolume, "voice");

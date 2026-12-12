@@ -11,7 +11,9 @@ files = sorted(glob.glob(os.path.join(root, 'Assets/NightBuild/Resources/Voice/u
 out = []; flagged = []
 for f in files:
     k = os.path.splitext(os.path.basename(f))[0]
-    segs, info = model.transcribe(f, beam_size=1, vad_filter=False)
+    import subprocess, numpy as np
+    raw = subprocess.run(['ffmpeg','-v','quiet','-i',f,'-ac','1','-ar','16000','-f','f32le','-'], capture_output=True).stdout
+    segs, info = model.transcribe(np.frombuffer(raw, np.float32), beam_size=1, vad_filter=False)
     txt = ' '.join(s.text.strip() for s in segs)
     probs = dict(info.all_language_probs or [])
     ru, en, uz = probs.get('ru', 0), probs.get('en', 0), probs.get('uz', 0)

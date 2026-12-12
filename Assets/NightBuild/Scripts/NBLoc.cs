@@ -24,8 +24,13 @@ namespace NightBuild
         public static string LangFile => System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "RecursiveImprovement", "language.txt");
 
         /// True if the player has picked a language before; loads it.
+        /// Languages the player can pick. For now Uzbek only; add NBLang.RU / NBLang.EN back here to bring them back.
+        public static readonly NBLang[] EnabledLanguages = { NBLang.UZ };
+        public static bool OnlyOneLanguage => EnabledLanguages.Length == 1;
+
         public static bool LoadSaved()
         {
+            if (OnlyOneLanguage) { Lang = EnabledLanguages[0]; return true; }
             try { if (System.IO.File.Exists(LangFile) && int.TryParse(System.IO.File.ReadAllText(LangFile).Trim(), out int v)) { Lang = (NBLang)Mathf.Clamp(v, 0, 2); return true; } } catch { }
             if (PlayerPrefs.HasKey("nb_lang")) { Lang = (NBLang)Mathf.Clamp(PlayerPrefs.GetInt("nb_lang", 0), 0, 2); return true; }
             return false;

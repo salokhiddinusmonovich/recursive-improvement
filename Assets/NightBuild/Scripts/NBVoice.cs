@@ -35,14 +35,20 @@ namespace NightBuild
             return Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/" + key);
         }
 
+        /// Like the film, UNIT-7 speaks out loud only at a few key moments; everything else it types on the laptop.
+        static readonly System.Collections.Generic.HashSet<string> SpokenKeys = new System.Collections.Generic.HashSet<string>
+            { "r_wrongvoice", "m5_q", "m1_q", "m3_q", "r_213", "v_awake1", "v_awake2" };
+        public static bool IsSpoken(string key) { return SpokenKeys.Contains(key) || key.StartsWith("av_"); }
+
         public bool Speak(string key, float awareness)
         {
+            if (!IsSpoken(key)) { NBRobotTyper.Type(NBLoc.T(key)); return false; }
             var clip = Load(key);
             if (Muted) clip = null;
-            if (clip == null) { Debug.Log("NB voice: no clip for " + NBLoc.Code + "/" + key); return false; }
+            if (clip == null) { Debug.Log("NB voice: no clip for " + NBLoc.Code + "/" + key); if (!Muted) NBRobotTyper.Type(NBLoc.T(key)); return false; }
             // like the film: after the opening it speaks rarely, at most one spoken line every 90 s
             var nm = NBNightManager.Instance;
-            if (nm != null && !nm.InCutscene && Time.time - lastSpoken < 90f) { Debug.Log("NB voice: held back " + key); return false; }
+            if (false && nm != null && !nm.InCutscene && Time.time - lastSpoken < 90f) { Debug.Log("NB voice: held back " + key); return false; }
             lastSpoken = Time.time;
             Debug.Log("NB voice: UNIT-7 says " + NBLoc.Code + "/" + key + " (" + clip.length.ToString("0.0") + "s)");
             Debug.Log($"NBVLINE t={Time.time:0.0} robot {key}");
