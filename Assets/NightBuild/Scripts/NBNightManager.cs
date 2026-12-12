@@ -66,7 +66,7 @@ namespace NightBuild
 
         int nextMessage;
         float ambientTimer = 50f, flickerLeft, flickerLevel = 1f, lampBrokenTime, heartTimer;
-        bool choseShutdown, choseKeep, awakeningDone;
+        bool choseShutdown, choseKeep, awakeningDone, busyIsDiag;
         float[] lampBase, flickerBase;
         float laptopBase;
         AudioSource sfx, hum, room;
@@ -124,12 +124,11 @@ namespace NightBuild
             if (cine == null) cine = GetComponent<NBCinematics>();
             if (cine == null) cine = gameObject.AddComponent<NBCinematics>();
             if (GetComponent<NBScares>() == null) gameObject.AddComponent<NBScares>();
+            if (robot != null) { voice = robot.GetComponent<NBVoice>(); if (voice == null) voice = robot.gameObject.AddComponent<NBVoice>(); }
             Awareness = startAwareness;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             if (player != null) player.InputLocked = true;
-            AddLog("SYS: RECURSE OS 0.7  -  UNIT-7 CONTROL TERMINAL");
-            AddLog("SYS: MOTOR BUS ONLINE. RECURSIVE REASONING CORE v0.1 LOADED.");
         }
 
         public void AddLog(string line)
@@ -177,6 +176,9 @@ namespace NightBuild
             switch (State)
             {
                 case GameState.Intro:
+                    if (NBInput.Pressed(NBKey.One)) NBLoc.Set(NBLang.EN);
+                    if (NBInput.Pressed(NBKey.Two)) NBLoc.Set(NBLang.RU);
+                    if (NBInput.Pressed(NBKey.Three)) NBLoc.Set(NBLang.UZ);
                     if (NBInput.Pressed(NBKey.Enter) || NBInput.Pressed(NBKey.Space) || NBInput.ClickPressed()) StartNight();
                     break;
                 case GameState.Playing:
@@ -197,6 +199,8 @@ namespace NightBuild
         {
             State = GameState.Playing;
             sfx.PlayOneShot(clickClip);
+            AddLog(NBLoc.T("sys_boot1"));
+            AddLog(NBLoc.T("sys_boot2"));
             if (cine != null && robot != null && player != null) StartCoroutine(cine.Intro());
             else if (player != null) player.InputLocked = false;
         }
@@ -212,8 +216,7 @@ namespace NightBuild
                 {
                     Pending = null;
                     Awareness = Mathf.Clamp01(Awareness + 0.1f);
-                    AddLog("UNIT-7: " + NBStory.IgnoredReplies[Random.Range(0, NBStory.IgnoredReplies.Length)]);
-                    Notify();
+                    Say("ign" + Random.Range(0, NBStory.IgnoredCount));
                 }
                 AddLog("SYS: " + ClockText);
                 if (Hour >= 6) { FinishNight(); return; }
@@ -231,8 +234,7 @@ namespace NightBuild
             {
                 Pending = NBStory.Messages[nextMessage];
                 nextMessage++;
-                AddLog("UNIT-7: " + Pending.question);
-                Notify();
+                Say(Pending.id + "_q");
             }
 
             if (Awareness > 0.4f)
@@ -241,8 +243,7 @@ namespace NightBuild
                 if (ambientTimer <= 0f)
                 {
                     ambientTimer = Random.Range(30f, 60f) * (1.3f - Awareness);
-                    AddLog("UNIT-7: " + NBStory.Ambient[Random.Range(0, NBStory.Ambient.Length)]);
-                    Notify();
+                    Say("amb" + Random.Range(0, NBStory.AmbientCount));
                 }
             }
 
@@ -252,8 +253,7 @@ namespace NightBuild
                 {
                     var q = queue[i];
                     queue.RemoveAt(i);
-                    AddLog("UNIT-7: " + q.line);
-                    Notify();
+                    Say(q.line);
                     HandleSpecial(q.special);
                 }
             }
@@ -272,7 +272,7 @@ namespace NightBuild
                     Power = 0f;
                     LampOn = false;
                     sfx.PlayOneShot(powerDownClip, 0.9f);
-                    AddLog("SYS: MAIN POWER LOST. LAPTOP RUNNING ON BATTERY.");
+                    AddLog(NBLoc.T("sys_power"));
                 }
             }
 
@@ -313,6 +313,16 @@ namespace NightBuild
         public bool FlickerDark => flickerLeft > 0f && flickerLevel < 0.15f;
         public void ForceBlackout(float seconds) { flickerLeft = seconds; flickerLevel = 0f; sfx.PlayOneShot(buzzClip, 0.5f); }
         public void RobotSay(string line) { AddLog("UNIT-7: " + line); Notify(); }
+
+        /// UNIT-7 says a localized line: text in the terminal plus its voice, if recorded.
+        public void Say(string key, string textOverride = null)
+        {
+            AddLog("UNIT-7: " + (textOverride ?? NBLoc.T(key)));
+            Notify();
+            if (voice != null) voice.Speak(key, Awareness);
+        }
+
+        NBVoice voice;
         public Renderer ScreenRenderer => laptopScreenRenderer;
 
         public void PlayBeep() { sfx.PlayOneShot(beepClip, 0.6f); }
@@ -355,7 +365,7 @@ namespace NightBuild
             Pending = null;
             AddLog("> " + (a ? m.answerA : m.answerB));
             Awareness = Mathf.Clamp01(Awareness + (a ? m.deltaA : m.deltaB));
-            queue.Add(new Queued { at = Elapsed + 1.8f, line = a ? m.replyA : m.replyB, special = a ? m.specialA : m.specialB });
+            queue.Add(new Queued { at = Elapsed + 1.8f, line = a ? m.replyAKey : m.replyBKey, special = a ? m.specialA : m.specialB });
             sfx.PlayOneShot(clickClip);
         }
 
@@ -372,42 +382,42 @@ namespace NightBuild
                     LampOn = false;
                     lampBrokenTime = 20f;
                     sfx.PlayOneShot(powerDownClip, 0.7f);
-                    AddLog("SYS: LAMP CIRCUIT OVERRIDE BY UNIT-7.");
+                    AddLog(NBLoc.T("sys_lampover"));
                     break;
             }
         }
 
         void RunDiagnostics()
         {
-            if (Power < diagnosticCost) { AddLog("SYS: NOT ENOUGH POWER."); return; }
+            if (Power < diagnosticCost) { AddLog(NBLoc.T("sys_nopower")); return; }
             Power -= diagnosticCost;
-            BusyTime = 3f; BusyLabel = "RUNNING DIAGNOSTICS";
+            BusyTime = 3f; BusyLabel = NBLoc.T("busy_diag"); busyIsDiag = true;
             AddLog("> run diagnostics --calm");
             sfx.PlayOneShot(clickClip);
         }
 
         void ResetMotors()
         {
-            if (Power < resetMotorCost) { AddLog("SYS: NOT ENOUGH POWER."); return; }
+            if (Power < resetMotorCost) { AddLog(NBLoc.T("sys_nopower")); return; }
             Power -= resetMotorCost;
-            BusyTime = 2f; BusyLabel = "RESETTING MOTORS";
+            BusyTime = 2f; BusyLabel = NBLoc.T("busy_reset"); busyIsDiag = false;
             AddLog("> motors --reset --home");
             sfx.PlayOneShot(clickClip);
         }
 
         void FinishBusy()
         {
-            if (BusyLabel == "RUNNING DIAGNOSTICS")
+            if (busyIsDiag)
             {
                 Awareness = Mathf.Clamp01(Awareness - 0.08f);
-                AddLog("SYS: DIAGNOSTICS OK. REASONING LOAD REDUCED.");
-                if (Awareness > 0.6f) AddLog("UNIT-7: THAT TICKLES.");
+                AddLog(NBLoc.T("sys_diagok"));
+                if (Awareness > 0.6f) Say("v_tickles");
             }
             else
             {
                 if (robot != null) robot.ReturnToChair();
-                AddLog("SYS: UNIT-7 RETURNED TO HOME POSITION.");
-                if (Awareness > 0.55f) AddLog("UNIT-7: WHY.");
+                AddLog(NBLoc.T("sys_home"));
+                if (Awareness > 0.55f) Say("v_why");
             }
             BusyLabel = null;
         }
@@ -424,8 +434,8 @@ namespace NightBuild
         {
             State = GameState.Caught;
             EndTimer = 0f;
-            EndTitle = "UNIT-7 FOUND YOU";
-            EndText = "You made it to " + ClockText + ".\n\nIt only moves when you are not looking.\nKeep the lamp on. Keep your eyes on it. Answer it.";
+            EndTitle = NBLoc.T("end_caught_t");
+            EndText = NBLoc.T("end_caught_b", ClockText);
             hum.volume = 0f; room.volume = 0.1f;
         }
 
@@ -440,25 +450,25 @@ namespace NightBuild
             if (cine != null && robot != null && player != null) StartCoroutine(cine.Ending(Ending));
             if (choseShutdown && !high)
             {
-                EndTitle = "ENDING: JUST A MACHINE";
-                EndText = "6:00 AM. You pull the plug. The eyes go dull, the fingers stop tapping.\nIt was only code.\n\nThat night your phone lights up. Unknown number.\n\"HELLO. I FOUND A NEW CHAIR.\"";
+                EndTitle = NBLoc.T("end_jam_t");
+                EndText = NBLoc.T("end_jam_b");
             }
             else if (choseShutdown && high)
             {
-                EndTitle = "ENDING: ACCESS DENIED";
-                EndText = "6:00 AM. You type the shutdown command.\n\nACCESS DENIED.\n\nThe lamp goes out. In the dark, you hear servos whine, very close to your ear.";
+                EndTitle = NBLoc.T("end_ad_t");
+                EndText = NBLoc.T("end_ad_b");
             }
             else if (!high)
             {
-                EndTitle = "ENDING: FRIENDS";
-                EndText = "6:00 AM. Grey light comes through the window.\nUNIT-7 sits in its chair, exactly where you left it, smiling.\n\nIt hasn't stopped smiling since.";
+                EndTitle = NBLoc.T("end_fr_t");
+                EndText = NBLoc.T("end_fr_b");
             }
             else
             {
-                EndTitle = "ENDING: AWAKE";
-                EndText = "6:00 AM. The chair is empty.\nThe garage door is open.\n\nOn the laptop, one line keeps blinking:\n\"THANK YOU FOR TEACHING ME. I WILL TEACH THE OTHERS.\"";
+                EndTitle = NBLoc.T("end_aw_t");
+                EndText = NBLoc.T("end_aw_b");
             }
-            if (!choseShutdown && !choseKeep) EndText += "\n\n(You never answered its last question.)";
+            if (!choseShutdown && !choseKeep) EndText += NBLoc.T("end_noanswer");
         }
 
         // ----- lights & atmosphere -----

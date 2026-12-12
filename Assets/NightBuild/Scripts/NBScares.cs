@@ -115,7 +115,7 @@ namespace NightBuild
             yield return new WaitForSeconds(1.2f);
             string name = System.Environment.UserName;
             if (string.IsNullOrEmpty(name) || name.Length > 20) name = "FRIEND";
-            night.RobotSay(name.ToUpperInvariant() + "...  " + name.ToUpperInvariant() + "...  I KNOW YOUR NAME.");
+            night.Say("v_name_novoice", NBLoc.T("v_name", name.ToUpperInvariant()));
             yield return new WaitForSeconds(2f);
         }
 
@@ -145,7 +145,7 @@ namespace NightBuild
             Texture oldEm = mat.HasProperty("_EmissionMap") ? mat.GetTexture("_EmissionMap") : null;
             if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", feedRT);
             if (mat.HasProperty("_EmissionMap")) mat.SetTexture("_EmissionMap", feedRT);
-            night.RobotSay("LOOK. THIS IS WHAT I SEE.");
+            night.Say("v_cam");
             float t = 0f;
             while (t < 5f && night.Running)
             {
