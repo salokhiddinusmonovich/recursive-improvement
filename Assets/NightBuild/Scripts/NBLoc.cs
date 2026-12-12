@@ -14,7 +14,22 @@ namespace NightBuild
         public static readonly string[] LangCodes = { "en", "ru", "uz" };
         public static string Code => LangCodes[(int)Lang];
 
-        public static void Set(NBLang l) { Lang = l; PlayerPrefs.SetInt("nb_lang", (int)l); PlayerPrefs.Save(); }
+        public static void Set(NBLang l)
+        {
+            Lang = l; PlayerPrefs.SetInt("nb_lang", (int)l); PlayerPrefs.Save();
+            try { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LangFile)); System.IO.File.WriteAllText(LangFile, ((int)l).ToString()); } catch { }
+        }
+
+        /// The player's language in one fixed file (PlayerPrefs ended up in two different files on Linux).
+        public static string LangFile => System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "RecursiveImprovement", "language.txt");
+
+        /// True if the player has picked a language before; loads it.
+        public static bool LoadSaved()
+        {
+            try { if (System.IO.File.Exists(LangFile) && int.TryParse(System.IO.File.ReadAllText(LangFile).Trim(), out int v)) { Lang = (NBLang)Mathf.Clamp(v, 0, 2); return true; } } catch { }
+            if (PlayerPrefs.HasKey("nb_lang")) { Lang = (NBLang)Mathf.Clamp(PlayerPrefs.GetInt("nb_lang", 0), 0, 2); return true; }
+            return false;
+        }
 
         public static string T(string key)
         {

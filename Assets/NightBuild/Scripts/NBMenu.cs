@@ -34,8 +34,7 @@ namespace NightBuild
             Instance = this;
             VoiceVolume = PlayerPrefs.GetFloat("nb_voice", 1f);
             AudioListener.volume = PlayerPrefs.GetFloat("nb_master", 0.9f);
-            screen = PlayerPrefs.HasKey("nb_lang") ? Screen_.Main : Screen_.Lang;
-            if (PlayerPrefs.HasKey("nb_lang")) NBLoc.Lang = (NBLang)Mathf.Clamp(PlayerPrefs.GetInt("nb_lang", 0), 0, 2);
+            screen = NBLoc.LoadSaved() ? Screen_.Main : Screen_.Lang;
             Debug.Log("NB: language " + NBLoc.Code);
             fade = 1f;
         }
