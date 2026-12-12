@@ -482,15 +482,15 @@ namespace NightBuild.EditorTools
             // workbench / boxes near east wall
             if (NBPolyHaven.Has("cardboard_box_01"))
             {
-                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.05f, 0f, -1.2f), 12f, 0.5f, 0f, "Crate1"));
-                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.1f, 0.5f, -1.18f), -8f, 0.34f, 0f, "Crate2"));
-                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.0f, 0f, -0.5f), 30f, 0.4f, 0f, "Crate3"));
+                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.05f, 0f, -0.8f), 12f, 0.5f, 0f, "Crate1"));
+                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.1f, 0.5f, -0.78f), -8f, 0.34f, 0f, "Crate2"));
+                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.02f, 0f, -0.2f), 30f, 0.36f, 0f, "Crate3"));
             }
             else
             {
-                Box("Crate1", rt, new Vector3(2.1f, 0.25f, -1.2f), new Vector3(0.5f, 0.5f, 0.5f), cardboard, true, true, new Vector3(0, 12, 0));
-                Box("Crate2", rt, new Vector3(2.15f, 0.65f, -1.15f), new Vector3(0.4f, 0.3f, 0.4f), cardboard, true, true, new Vector3(0, -8, 0));
-                Box("Crate3", rt, new Vector3(2.0f, 0.2f, -0.55f), new Vector3(0.45f, 0.4f, 0.55f), cardboard, true, true, new Vector3(0, 30, 0));
+                Box("Crate1", rt, new Vector3(2.1f, 0.25f, -0.8f), new Vector3(0.5f, 0.5f, 0.5f), cardboard, true, true, new Vector3(0, 12, 0));
+                Box("Crate2", rt, new Vector3(2.15f, 0.65f, -0.78f), new Vector3(0.4f, 0.3f, 0.4f), cardboard, true, true, new Vector3(0, -8, 0));
+                Box("Crate3", rt, new Vector3(2.0f, 0.2f, -0.2f), new Vector3(0.45f, 0.4f, 0.55f), cardboard, true, true, new Vector3(0, 30, 0));
             }
             if (Collide(NBPolyHaven.Place("metal_tool_chest", rt, new Vector3(1.95f, 0f, 0.4f), -90f, 0f, 0.6f, "Toolbox")) == null)
                 Box("Toolbox", rt, new Vector3(1.9f, 0.12f, 0.4f), new Vector3(0.55f, 0.24f, 0.25f), paintRed);
@@ -521,7 +521,7 @@ namespace NightBuild.EditorTools
             // moonlight: a small frosted window high on the east wall, a soft shadowed spot through it.
             // It never changes, so it is the only light baked into the probes (Mixed, baked indirect).
             var win = Group("MoonWindow", rt).transform;
-            win.position = new Vector3(RoomW / 2 - 0.01f, 2.05f, -1.65f);
+            win.position = new Vector3(RoomW / 2 - 0.01f, 2.1f, -0.45f); // clear of the house door (z -2.46..-1.44) and the fuse box (z 0.95)
             win.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
             var frost = EmissiveMat("WindowFrost", new Color(0.2f, 0.23f, 0.28f), new Color(0.32f, 0.4f, 0.55f) * 0.55f);
             var pane = Prim(PrimitiveType.Quad, "Frost", win, new Vector3(0, 0, 0.002f), new Vector3(0.7f, 0.4f, 1f), frost, new Vector3(0, 180, 0), false);
@@ -532,7 +532,7 @@ namespace NightBuild.EditorTools
             Box("FrameR", win, new Vector3(0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
             Box("Mullion", win, new Vector3(0, 0, 0.015f), new Vector3(0.025f, 0.4f, 0.03f), darkMetal, false);
             var moon = MakeLight("Moonlight", win, LightType.Spot, new Vector3(0, 0, 0.12f), new Color(0.52f, 0.62f, 0.85f), 18f, 12f, LightShadows.Soft);
-            moon.transform.rotation = Quaternion.LookRotation(new Vector3(-1.9f, 0.3f, -1.7f) - moon.transform.position, Vector3.up);
+            moon.transform.rotation = Quaternion.LookRotation(new Vector3(-1.9f, 0.3f, -1.9f) - moon.transform.position, Vector3.up);
             moon.spotAngle = 95f; moon.innerSpotAngle = 20f;
             moon.lightmapBakeType = LightmapBakeType.Mixed;
             moon.bounceIntensity = 2.5f;
