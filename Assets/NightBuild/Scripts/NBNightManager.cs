@@ -513,7 +513,7 @@ namespace NightBuild
             if (laptopLight != null) laptopLight.intensity = laptopBase * screen;
             if (screenMat != null)
             {
-                var c = new Color(0.25f, 0.9f, 0.45f) * 2.2f * screen;
+                var c = new Color(0.25f, 0.9f, 0.45f) * 1.1f * screen;
                 if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", c);
             }
 

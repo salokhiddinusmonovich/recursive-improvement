@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -26,6 +27,7 @@ namespace NightBuild.EditorTools
 
         // yaw that turns the Poly Haven desk's drawer side toward the room (glTF front is +Z)
         const float DeskYaw = 180f;
+        static readonly Color Warm2700K = new Color(1f, 0.66f, 0.37f);
 
         static Dictionary<string, Material> mats;
         static int matCounter;
@@ -198,17 +200,22 @@ namespace NightBuild.EditorTools
             // ---------- render settings ----------
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.021f, 0.022f, 0.02f); // near neutral: shadows read dark grey, not navy
+            RenderSettings.ambientLight = new Color(0.03f, 0.031f, 0.033f); // floor for anything the probes miss
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = 0.06f;
-            RenderSettings.fogColor = new Color(0.022f, 0.027f, 0.023f); // dark grey-green
+            RenderSettings.fogDensity = 0.018f;
+            RenderSettings.fogColor = new Color(0.03f, 0.033f, 0.036f); // dark blue-grey haze
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             RenderSettings.reflectionIntensity = 0.3f;
 
             string lsPath = SettingsDir + "/NB_Lighting.lighting";
             if (AssetDatabase.LoadAssetAtPath<LightingSettings>(lsPath) != null) AssetDatabase.DeleteAsset(lsPath);
-            var ls = new LightingSettings { name = "NB_Lighting", bakedGI = false, realtimeGI = false, autoGenerate = false };
+            var ls = new LightingSettings { name = "NB_Lighting", bakedGI = true, realtimeGI = false, autoGenerate = false };
+            ls.mixedBakeMode = MixedLightingMode.IndirectOnly;
+            ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
+            ls.lightmapResolution = 20f;
+            ls.directSampleCount = 16; ls.indirectSampleCount = 256; ls.environmentSampleCount = 64;
+            ls.maxBounces = 3;
             AssetDatabase.CreateAsset(ls, lsPath);
             Lightmapping.lightingSettings = ls;
 
@@ -233,11 +240,10 @@ namespace NightBuild.EditorTools
             var paintBlue = Mat("CanBlue", new Color(0.08f, 0.15f, 0.35f), 0.5f, 0.4f);
             var paintGrey = Mat("CanGrey", new Color(0.5f, 0.5f, 0.5f), 0.7f, 0.5f);
             var pcbGreen = Mat("PCB", new Color(0.05f, 0.3f, 0.12f), 0.2f, 0.5f);
-            var screenMat = EmissiveMat("LaptopScreen", new Color(0.02f, 0.05f, 0.03f), new Color(0.25f, 0.9f, 0.45f) * 2.2f);
+            var screenMat = EmissiveMat("LaptopScreen", new Color(0.02f, 0.05f, 0.03f), new Color(0.25f, 0.9f, 0.45f) * 1.1f);
             var bulbMat = EmissiveMat("LampBulb", new Color(1f, 0.9f, 0.75f), new Color(1f, 0.78f, 0.5f) * 6f);
-            var tubeMat = EmissiveMat("FluoTube", new Color(0.8f, 0.85f, 0.85f), new Color(0.75f, 0.85f, 0.9f) * 1.2f);
-            var crackMat = EmissiveMat("DoorCrack", new Color(0.1f, 0.12f, 0.2f), new Color(0.35f, 0.45f, 0.8f) * 1.5f);
-            var beamMat = SaveMat(NBMat.Beam(new Color(1f, 0.8f, 0.55f, 0.06f)), "NB_LampBeam");
+            var tubeMat = EmissiveMat("FluoTube", new Color(0.12f, 0.13f, 0.13f), new Color(0.75f, 0.85f, 0.9f) * 0.08f);
+            var beamMat = SaveMat(NBMat.Beam(new Color(1f, 0.75f, 0.5f, 0.04f)), "NB_LampBeam");
 
             // ---------- room ----------
             var room = Group("Room");
@@ -277,7 +283,6 @@ namespace NightBuild.EditorTools
             Box("DoorFrameL", door, new Vector3(-1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
             Box("DoorFrameR", door, new Vector3(1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
             Box("DoorFrameTop", door, new Vector3(0, 2.38f, -RoomD / 2 + 0.08f), new Vector3(3.42f, 0.1f, 0.12f), darkMetal);
-            Box("DoorCrack", door, new Vector3(0, 0.012f, -RoomD / 2 + 0.035f), new Vector3(3.1f, 0.012f, 0.01f), crackMat, false);
             Box("DoorHandle", door, new Vector3(0, 0.55f, -RoomD / 2 + 0.11f), new Vector3(0.3f, 0.04f, 0.05f), darkMetal, false);
 
             // ---------- desk (north wall) ----------
@@ -357,13 +362,13 @@ namespace NightBuild.EditorTools
             screenRenderer.sharedMaterial = screenMat;
             var screenCentre = Group("ScreenCentre", screen.transform.parent).transform;
             screenCentre.position = screen.transform.position - screen.transform.forward * 0.008f;
-            var laptopLight = MakeLight("LaptopLight", laptop, LightType.Point, new Vector3(0, 0.15f, -0.2f), new Color(0.35f, 1f, 0.55f), 0.6f, 2.2f, LightShadows.None);
+            var laptopLight = MakeLight("LaptopLight", laptop, LightType.Point, new Vector3(0, 0.15f, -0.2f), new Color(0.55f, 0.95f, 0.75f), 0.45f, 2.2f, LightShadows.None);
             Rod("PowerCable", laptop, new Vector3(0.18f, 0.01f, 0.05f), new Vector3(0.6f, 0.0f, 0.3f), 0.004f, cable);
 
             // ---------- desk lamp ----------
             var lamp = Group("DeskLamp").transform;
             lamp.position = new Vector3(1.15f, 0.76f, 2.75f);
-            Vector3 aim = new Vector3(0.35f, 0.25f, 1.3f);
+            Vector3 aim = new Vector3(0.45f, 0.45f, 1.95f);
             Vector3 headP = new Vector3(-0.15f, 0.55f, -0.2f);
             float bulbOffset = 0.07f, bulbSize = 0.05f;
             var lampModel = NBPolyHaven.Place("desk_lamp_arm_01", lamp, Vector3.zero, 0f, 0.62f);
@@ -397,14 +402,15 @@ namespace NightBuild.EditorTools
                 Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
             }
             var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, bulbOffset), Vector3.one * bulbSize, bulbMat, default, false, false);
-            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), new Color(1f, 0.78f, 0.5f), 6f, 9f, LightShadows.Soft);
-            spot.spotAngle = 100f;
-            spot.innerSpotAngle = 45f;
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 9f, 10f, LightShadows.Soft);
+            spot.spotAngle = 115f;
+            spot.innerSpotAngle = 35f;
+            spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
             spot.transform.localRotation = Quaternion.identity;
-            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset + 0.05f), new Color(1f, 0.75f, 0.45f), 1.5f, 7f, LightShadows.None);
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), Warm2700K, 1.1f, 6f, LightShadows.None);
             var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
             if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
-            var cone = ConeMesh(1.1f, 0.75f, 32);
+            var cone = ConeMesh(1.3f, 0.8f, 48);
             AssetDatabase.CreateAsset(cone, beamMeshPath);
             var beam = new GameObject("LampBeam");
             beam.transform.SetParent(lampHead, false);
@@ -470,7 +476,7 @@ namespace NightBuild.EditorTools
             }
             }
             // spare robot parts on the floor next to the shelves
-            Prim(PrimitiveType.Sphere, "SpareHead", rt, new Vector3(-2.1f, 0.12f, -0.6f), new Vector3(0.22f, 0.24f, 0.22f), Mat("RobotSkinSpare", new Color(0.8f, 0.78f, 0.73f), 0f, 0.6f), new Vector3(0, 0, 70));
+            Prim(PrimitiveType.Sphere, "SpareHead", rt, new Vector3(-2.22f, 0.11f, -0.15f), new Vector3(0.22f, 0.24f, 0.22f), Mat("RobotSkinSpare", new Color(0.32f, 0.31f, 0.29f), 0f, 0.15f), new Vector3(0, 30, 70));
             Rod("SpareArm", rt, new Vector3(-1.9f, 0.02f, -1.0f), new Vector3(-1.6f, 0.02f, -0.75f), 0.016f, darkMetal);
 
             // workbench / boxes near east wall
@@ -510,12 +516,30 @@ namespace NightBuild.EditorTools
             tube.position = new Vector3(-1.6f, RoomH - 0.12f, 0.7f);
             Box("TubeHousing", tube, new Vector3(0, 0.03f, 0), new Vector3(0.12f, 0.04f, 1.25f), darkMetal, false, false);
             Prim(PrimitiveType.Cylinder, "Tube", tube, Vector3.zero, new Vector3(0.035f, 0.6f, 0.035f), tubeMat, new Vector3(90, 0, 0), false, false);
-            var tubeLight = MakeLight("TubeLight", tube, LightType.Point, new Vector3(0, -0.1f, 0), new Color(0.75f, 0.85f, 0.95f), 0.3f, 3.2f, LightShadows.None);
-            var crackLight = MakeLight("DoorCrackLight", lights, LightType.Point, new Vector3(-1.0f, 0.12f, -RoomD / 2 + 0.25f), new Color(0.35f, 0.45f, 0.85f), 0.55f, 3.5f, LightShadows.None);
+            var tubeLight = MakeLight("TubeLight", tube, LightType.Point, new Vector3(0, -0.45f, 0), new Color(0.75f, 0.85f, 0.95f), 0.08f, 3.2f, LightShadows.None);
+
+            // moonlight: a small frosted window high on the east wall, a soft shadowed spot through it.
+            // It never changes, so it is the only light baked into the probes (Mixed, baked indirect).
+            var win = Group("MoonWindow", rt).transform;
+            win.position = new Vector3(RoomW / 2 - 0.01f, 2.05f, -1.65f);
+            win.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
+            var frost = EmissiveMat("WindowFrost", new Color(0.2f, 0.23f, 0.28f), new Color(0.32f, 0.4f, 0.55f) * 0.55f);
+            var pane = Prim(PrimitiveType.Quad, "Frost", win, new Vector3(0, 0, 0.002f), new Vector3(0.7f, 0.4f, 1f), frost, new Vector3(0, 180, 0), false);
+            pane.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("FrameTop", win, new Vector3(0, 0.215f, 0.02f), new Vector3(0.78f, 0.035f, 0.05f), darkMetal, false);
+            Box("FrameBottom", win, new Vector3(0, -0.215f, 0.03f), new Vector3(0.78f, 0.035f, 0.07f), darkMetal, false);
+            Box("FrameL", win, new Vector3(-0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
+            Box("FrameR", win, new Vector3(0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
+            Box("Mullion", win, new Vector3(0, 0, 0.015f), new Vector3(0.025f, 0.4f, 0.03f), darkMetal, false);
+            var moon = MakeLight("Moonlight", win, LightType.Spot, new Vector3(0, 0, 0.12f), new Color(0.52f, 0.62f, 0.85f), 18f, 12f, LightShadows.Soft);
+            moon.transform.rotation = Quaternion.LookRotation(new Vector3(-1.9f, 0.3f, -1.7f) - moon.transform.position, Vector3.up);
+            moon.spotAngle = 95f; moon.innerSpotAngle = 20f;
+            moon.lightmapBakeType = LightmapBakeType.Mixed;
+            moon.bounceIntensity = 2.5f;
             // the robot must stay readable in its chair: a dim warm bounce from the lamp's side, and a faint cool rim from behind
             Vector3 chairFwdL = Quaternion.Euler(0, chairYaw, 0) * Vector3.forward;
-            var bounceLight = MakeLight("LampBounce_Chair", lights, LightType.Point, ChairPos + chairFwdL * 1.0f + Vector3.right * 0.25f + Vector3.up * 1.05f, new Color(1f, 0.72f, 0.46f), 0.45f, 2.6f, LightShadows.None);
-            var rimLight = MakeLight("RobotRim", lights, LightType.Spot, ChairPos - chairFwdL * 0.5f + Vector3.up * 1.75f, new Color(0.55f, 0.7f, 1f), 2.2f, 3f, LightShadows.None);
+            var bounceLight = MakeLight("LampBounce_Chair", lights, LightType.Point, ChairPos + chairFwdL * 1.0f + Vector3.right * 0.25f + Vector3.up * 1.05f, Warm2700K, 0.25f, 2.6f, LightShadows.None);
+            var rimLight = MakeLight("RobotRim", lights, LightType.Spot, ChairPos - chairFwdL * 0.5f + Vector3.up * 1.75f, new Color(0.55f, 0.68f, 0.95f), 1.6f, 3f, LightShadows.None);
             rimLight.transform.rotation = Quaternion.LookRotation((ChairPos + chairFwdL * 0.1f + Vector3.up * 0.95f) - rimLight.transform.position, Vector3.up);
             rimLight.spotAngle = 70f; rimLight.innerSpotAngle = 30f;
 
@@ -524,13 +548,14 @@ namespace NightBuild.EditorTools
             {
                 var t = p.Add<Tonemapping>(false); t.mode.Override(TonemappingMode.ACES);
                 var ca = p.Add<ColorAdjustments>(false);
-                ca.postExposure.Override(0.3f); ca.contrast.Override(15f); ca.saturation.Override(-25f);
+                ca.postExposure.Override(0.8f); ca.contrast.Override(12f); ca.saturation.Override(-18f);
                 ca.colorFilter.Override(new Color(0.98f, 0.99f, 0.96f));
-                var v = p.Add<Vignette>(false); v.intensity.Override(0.42f); v.smoothness.Override(0.45f);
-                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium1); fg.intensity.Override(0.35f); fg.response.Override(0.8f);
-                var b = p.Add<Bloom>(false); b.threshold.Override(1f); b.intensity.Override(0.6f); b.scatter.Override(0.7f);
+                var v = p.Add<Vignette>(false); v.intensity.Override(0.35f); v.smoothness.Override(0.5f);
+                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium1); fg.intensity.Override(0.28f); fg.response.Override(0.8f);
+                var b = p.Add<Bloom>(false); b.threshold.Override(1.1f); b.intensity.Override(0.35f); b.scatter.Override(0.65f);
                 var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.12f);
-                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1.01f, 0.99f, 0f));
+                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1f, 1.01f, 0.005f)); // lift blacks a touch so shapes read
+                var smh = p.Add<ShadowsMidtonesHighlights>(false); smh.shadows.Override(new Vector4(0.98f, 1f, 1.03f, 0.015f));
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
             {
@@ -611,7 +636,7 @@ namespace NightBuild.EditorTools
             nm.lampLights = new[] { spot, bulbLight, bounceLight };
             nm.lampBulb = bulb.GetComponent<Renderer>();
             nm.lampBeam = beamR;
-            nm.flickerLights = new[] { tubeLight, crackLight, rimLight };
+            nm.flickerLights = new[] { tubeLight, rimLight };
             nm.fearVolume = fearVol;
             nm.lampHead = lampHead;
 
@@ -621,13 +646,64 @@ namespace NightBuild.EditorTools
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             QualitySettings.shadowDistance = 20f;
 
-            // ---------- save ----------
+            // Vulkan first on Linux (GL as fallback)
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneLinux64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneLinux64, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLCore });
+
+            // ---------- save + bake indirect light into Adaptive Probe Volumes ----------
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
+            BakeProbes(scene);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("NB: scene built");
+        }
+
+        /// Static geometry and the moonlight feed baked indirect light into APV probes; every renderer
+        /// (the moving robot included) is lit from the probes, so nothing needs lightmap UVs.
+        static void BakeProbes(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (System.Environment.GetCommandLineArgs().Contains("-nbNoBake")) { Debug.Log("NB: bake skipped"); return; }
+            foreach (var guid in AssetDatabase.FindAssets("t:UniversalRenderPipelineAsset"))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(AssetDatabase.GUIDToAssetPath(guid));
+                var so = new SerializedObject(asset);
+                var prop = so.FindProperty("m_LightProbeSystem");
+                // classic light probes: APV's GPU placement has no OpenGL kernels on this setup
+                if (prop != null) { prop.intValue = 0; so.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(asset); }
+            }
+            AssetDatabase.SaveAssets();
+
+            foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                r.receiveGI = ReceiveGI.LightProbes;
+            // a probe grid over the whole room, denser around the robot's path (low) and at head height
+            var pvGo = new GameObject("LightProbes");
+            var group = pvGo.AddComponent<LightProbeGroup>();
+            var pts = new List<Vector3>();
+            foreach (float y in new[] { 0.15f, 0.7f, 1.3f, 1.9f, 2.55f })
+                for (float x = -RoomW / 2 + 0.2f; x <= RoomW / 2 - 0.19f; x += 0.6f)
+                    for (float z = -RoomD / 2 + 0.2f; z <= RoomD / 2 - 0.19f; z += 0.6f)
+                        pts.Add(new Vector3(x, y, z));
+            group.probePositions = pts.ToArray();
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            var t0 = System.DateTime.Now;
+            bool ok = false;
+            try { ok = Lightmapping.Bake(); }
+            catch (System.Exception e) { Debug.LogException(e); }
+            ok = ok && Lightmapping.lightingDataAsset != null && LightmapSettings.lightProbes != null && LightmapSettings.lightProbes.count > 0;
+            Debug.Log($"NB: probe bake {(ok ? "done" : "FAILED")} in {(System.DateTime.Now - t0).TotalSeconds:0}s, probes={(LightmapSettings.lightProbes != null ? LightmapSettings.lightProbes.count : 0)}");
+            if (!ok)
+            {
+                // fall back: no probes, a little more neutral ambient
+                Object.DestroyImmediate(pvGo);
+                RenderSettings.ambientLight = new Color(0.045f, 0.047f, 0.05f);
+                Lightmapping.Clear();
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
         }
 
         static Material PHSurface(string name, string slug, Vector2 tiling, Color tint, float smooth)
@@ -652,9 +728,17 @@ namespace NightBuild.EditorTools
             var b = NBPolyHaven.LocalBounds(shelves, model);
             var rnd = new System.Random(5);
             var levels = new List<float>();
-            foreach (var hit in Physics.RaycastAll(shelves.TransformPoint(new Vector3(b.center.x + 0.05f, b.max.y + 0.5f, b.center.z)), Vector3.down, b.size.y + 1f))
-                if (hit.collider.transform.IsChildOf(model.transform)) levels.Add(shelves.InverseTransformPoint(hit.point).y);
+            foreach (float fx in new[] { -0.2f, 0.05f, 0.25f })
+            {
+                Vector3 o = shelves.TransformPoint(new Vector3(b.center.x + fx * b.size.x, b.max.y + 0.5f, b.center.z));
+                for (int guard = 0; guard < 20 && Physics.Raycast(o, Vector3.down, out var hit, b.size.y + 1f); guard++)
+                {
+                    if (hit.collider.transform.IsChildOf(model.transform)) levels.Add(shelves.InverseTransformPoint(hit.point).y);
+                    o = hit.point + Vector3.down * 0.03f;
+                }
+            }
             levels.Sort();
+            Debug.Log($"NB: shelf levels {string.Join(", ", levels.Select(l => l.ToString("0.00")))} bounds {b}");
             var used = new List<float>();
             foreach (var y in levels)
                 if (y > 0.05f && y < b.max.y - 0.1f && (used.Count == 0 || y - used[used.Count - 1] > 0.15f)) used.Add(y);
