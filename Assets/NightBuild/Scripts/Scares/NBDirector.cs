@@ -87,6 +87,11 @@ namespace NightBuild
             Piece(0, 0.55f, "typing", () => x.Play("typing"));
             Piece(0, 0.85f, "headsnap", () => Seen() && a.Play("headflip"));
             Piece(1, 0.7f, "blinkmove", () => S("blinkmove"));
+            // scripted first-person moments (camera + hands + voice together)
+            Piece(0, 0.7f, "noisebehind", () => Run(NBMoments.Instance != null ? NBMoments.Instance.NoiseBehind() : null));
+            Piece(1, 0.2f, "torchshort", () => Run(NBMoments.Instance != null ? (NBMoments.Instance.TorchShort() ?? NBMoments.Instance.NoiseBehind()) : null));
+            Add("torchshort", 1, 0.9f, 1, 200f, () => Run(NBMoments.Instance != null ? NBMoments.Instance.TorchShort() : null));
+            Add("noisebehind", 1, 0.8f, 0, 180f, () => Run(NBMoments.Instance != null ? NBMoments.Instance.NoiseBehind() : null));
             Piece(1, 0.45f, "listen", () => x.Play("listen"));
             Piece(2, 0.3f, "door-knock", () => Run(NBDoor.Instance != null ? NBDoor.Instance.KnockOnly() : null));
             Piece(2, 0.6f, "ghost-photos", () => { if (NBPhotoCamera.Instance != null) NBPhotoCamera.Instance.GhostArmed = true; return true; });
@@ -176,6 +181,7 @@ namespace NightBuild
             if (locks > 0) return true;
             if (scares != null && scares.Busy) return true;
             if (NBExtraScares.Instance != null && NBExtraScares.Instance.Busy) return true;
+            if (NBMoments.Instance != null && NBMoments.Instance.Busy) return true;
             if (NBRobotAnims.Instance != null && NBRobotAnims.Instance.Playing) return true;
             if (NBDoor.Instance != null && NBDoor.Instance.EventRunning) return true;
             if (NBChase.Instance != null && NBChase.Instance.Active) return true;

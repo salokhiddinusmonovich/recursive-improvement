@@ -46,6 +46,7 @@ namespace NightBuild
         public bool InCutscene { get; set; }
         /// Cutscenes can force the lamp: -1 = normal, 0 = off, 1 = on.
         public float CineLamp { get; set; } = -1f;
+        public float LampDim { get; set; } = 1f;   // cutscenes: dim the desk lamp when the camera is right next to it
         public EndingKind Ending { get; private set; }
         public bool TerminalOpen { get; private set; }
         public bool LampOn { get; private set; } = true;
@@ -96,7 +97,19 @@ namespace NightBuild
             lampBase = Bases(lampLights);
             flickerBase = Bases(flickerLights);
             if (laptopLight != null) laptopBase = laptopLight.intensity;
-            if (laptopScreenRenderer != null) screenMat = laptopScreenRenderer.material;
+            if (laptopScreenRenderer != null)
+            {
+                screenMat = laptopScreenRenderer.material;
+                // a real terminal on it, dim, instead of a flat glowing panel
+                var term = Resources.Load<Texture2D>("NBTerminal");
+                if (term != null)
+                {
+                    if (screenMat.HasProperty("_BaseMap")) screenMat.SetTexture("_BaseMap", term);
+                    if (screenMat.HasProperty("_BaseColor")) screenMat.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.12f));
+                    if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap", term);
+                    screenMat.EnableKeyword("_EMISSION");
+                }
+            }
             if (lampBulb != null)
             {
                 bulbMat = lampBulb.material;
@@ -337,6 +350,7 @@ namespace NightBuild
         public void SetLamp(bool on) { LampOn = on && Power > 0f && !BreakerTripped && lampBrokenTime <= 0f; }
         public void AddAwareness(float d) { Awareness = Mathf.Clamp01(Awareness + d); }
         public void PlayClick() { sfx.PlayOneShot(clickClip); }
+        public void PlayClickSoft() { sfx.PlayOneShot(clickClip, Random.Range(0.25f, 0.4f)); }
 
         void Notify()
         {
@@ -501,7 +515,7 @@ namespace NightBuild
             if (State == GameState.Caught) lampVisible = false;
             if (State == GameState.Ending && Ending == EndingKind.AccessDenied) lampVisible = false;
             if (CineLamp >= 0f) lampVisible = CineLamp > 0.5f;
-            float lampF = (lampVisible ? 1f : 0f) * flickerLevel * strobe;
+            float lampF = (lampVisible ? 1f : 0f) * flickerLevel * strobe * LampDim;
 
             for (int i = 0; i < lampBase.Length; i++) if (lampLights[i] != null) lampLights[i].intensity = lampBase[i] * lampF;
             for (int i = 0; i < flickerBase.Length; i++) if (flickerLights[i] != null) flickerLights[i].intensity = flickerBase[i] * flickerLevel;
@@ -513,7 +527,7 @@ namespace NightBuild
             if (laptopLight != null) laptopLight.intensity = laptopBase * screen;
             if (screenMat != null)
             {
-                var c = new Color(0.25f, 0.9f, 0.45f) * 1.1f * screen;
+                var c = Color.white * 0.3f * screen * (0.97f + 0.03f * Mathf.Sin(Time.time * 60f));
                 if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", c);
             }
 

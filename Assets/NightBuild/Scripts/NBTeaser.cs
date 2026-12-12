@@ -10,7 +10,7 @@ namespace NightBuild
     /// Frames (30 fps, 1280x720 jpg, no HUD) and the game audio (AudioRenderer, offline) go to the folder, then it quits.
     public class NBTeaser : MonoBehaviour
     {
-        string dir; int frame; bool rec; bool v2, eng;
+        string dir; int frame; string lastSub; bool rec; bool v2, eng, clip;
         readonly List<float> audio = new List<float>(1 << 22);
         RenderTexture rt; Texture2D tex;
 
@@ -18,6 +18,7 @@ namespace NightBuild
         static void Boot()
         {
             var a = System.Environment.GetCommandLineArgs();
+            foreach (var x in a) if (x.StartsWith("-nb")) { Application.runInBackground = true; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; } // keep recording at full speed when the window isn't focused
             for (int i = 0; i < a.Length - 1; i++)
                 if (a[i] == "-nbTeaser")
                 {
@@ -28,6 +29,11 @@ namespace NightBuild
                 {
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.eng = true;
+                }
+                else if (a[i] == "-nbClip")
+                {
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.clip = true;
                 }
                 else if (a[i] == "-nbTeaser2")
                 {
@@ -41,6 +47,7 @@ namespace NightBuild
         IEnumerator Start()
         {
             if (v2) { yield return Shots(); yield break; }
+            if (clip) { yield return Clip(); yield break; }
             if (eng) { yield return EngShots(); yield break; }
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 30;
@@ -313,6 +320,52 @@ namespace NightBuild
             Application.Quit();
         }
 
+        /// Real gameplay from the player camera, voices on: the opening scene, the flashlight dying, a noise behind.
+        IEnumerator Clip()
+        {
+            Directory.CreateDirectory(dir);
+            Time.captureFramerate = 30;
+            yield return new WaitForSeconds(1f);
+            night = NBNightManager.Instance; P = night.player; robot = night.robot;
+            StartCoroutine(Record());
+            Begin("intro");
+            typeof(NBNightManager).GetMethod("StartNight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            yield return null;
+            float w = 0f;
+            while (night.InCutscene && w < 90f) { w += Time.deltaTime; yield return null; }
+            End();
+            if (NBDirector.Instance != null) NBDirector.Instance.Lock(true);
+            yield return new WaitForSeconds(4.5f);   // his spoken intro lines
+
+            // the flashlight: robot out of its chair, lamp off
+            robot.Scripted = true; robot.SnapTo(2);
+            night.CineLamp = 0f;
+            var fl = NBFlashlight.Instance;
+            if (fl != null) { fl.AddBattery(1f); fl.ForceOn(); }
+            Vector3 stand = P.transform.position;
+            Begin("torch_look");
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { AimAt(stand, Vector3.Lerp(robot.transform.position + Vector3.up * 0.4f + robot.transform.right * 1.2f, robot.HeadPos, t / 2.2f)); yield return null; }
+            End();
+            Begin("torch_short");
+            yield return NBMoments.Instance.TorchShortRun(false);
+            End();
+            yield return new WaitForSeconds(1f);
+
+            // noise behind
+            robot.SnapTo(0); robot.Scripted = true;
+            Begin("noise_behind");
+            yield return NBMoments.Instance.NoiseBehindRun();
+            End();
+            night.CineLamp = -1f;
+            yield return new WaitForSeconds(0.8f);
+
+            rec = false;
+            yield return null;
+            WriteWav(Path.Combine(dir, "audio.wav"));
+            Debug.Log($"NBTEASER: done frames={frame} audio={audio.Count}");
+            Application.Quit();
+        }
+
         IEnumerator EngShots()
         {
             Directory.CreateDirectory(dir);
@@ -433,6 +486,11 @@ namespace NightBuild
                     for (int i = 0; i < buf.Length; i++) audio.Add(buf[i]);
                     buf.Dispose();
                 }
+                // log on-screen text with its frame, so the edit can burn subtitles in (the HUD isn't captured)
+                string sub = null;
+                if (night != null && night.cine != null && !string.IsNullOrEmpty(night.cine.Subtitle)) sub = night.cine.Subtitle;
+                else if (NBThoughts.Instance != null && NBThoughts.Instance.SubtitleAlpha > 0.5f) sub = NBThoughts.Instance.Subtitle;
+                if (sub != lastSub) { Debug.Log($"NBSUB {frame} {sub}"); lastSub = sub; }
                 Grab(Path.Combine(dir, $"f{frame++:D5}.jpg"));
             }
             AudioRenderer.Stop();

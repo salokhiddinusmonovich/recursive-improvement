@@ -37,6 +37,7 @@ namespace NightBuild
             Add<NBPhoneCall>(go);
             Add<NBUnit6>(go);
             Add<NBEpilogue>(go);
+            Add<NBMoments>(go);
             Add<NBDirector>(go);
             Add<NBThoughts>(go);
             Add<NBActionsUI>(go);

@@ -14,17 +14,24 @@ namespace NightBuild
         public float scale = 0.965f;
         public float backOffset = 0.06f;  // first person: the (hidden) head sits just behind the camera
 
-        public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield }
+        public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield, Inspect, Desk }
         public bool Cinematic { get; set; }
         public ArmPose Arms { get; set; } = ArmPose.Auto;
         public Vector3? LookTarget { get; set; }
         public Vector3 ReachTarget { get; set; }
         public float WalkSpeed { get; set; }   // cinematic leg swing (m/s, negative = backwards)
+        public float Tremble { get; set; }     // extra hand shake (scripted fear)
+        public bool Tapping { get; set; }      // Inspect: the left hand smacks the flashlight
+        public float Sit { get; set; }         // 0 standing .. 1 sitting on the stool (first person: the camera drops too)
+        public float Grab { get; set; } = -1f; // >=0 overrides the right hand's curl (holding the laptop lid)
 
         Transform head, neck, spine3, pelvis, clavL, clavR, uaL, laL, hL, uaR, laR, hR, thL, cfL, thR, cfR;
         readonly Dictionary<Transform, Quaternion> bind = new Dictionary<Transform, Quaternion>();
         readonly List<Transform> all = new List<Transform>();
         Transform[] fingL, fingR;
+        Transform[][] chainL, chainR;           // index, middle, ring, pinky, thumb; 3 bones each
+        readonly float[] fcL = new float[5], fcR = new float[5], spL = new float[1], spR = new float[1];
+        Vector3 pelvisBindPos, clavLBind, clavRBind;
         float l1L, l2L, l1R, l2R;
         float palmSignL = 1f, palmSignR = 1f;
         Quaternion fix = Quaternion.identity;
@@ -52,6 +59,9 @@ namespace NightBuild
             l1L = Vector3.Distance(uaL.position, laL.position); l2L = Vector3.Distance(laL.position, hL.position);
             l1R = Vector3.Distance(uaR.position, laR.position); l2R = Vector3.Distance(laR.position, hR.position);
             fingL = Fingers("_l"); fingR = Fingers("_r");
+            chainL = Chains("_l"); chainR = Chains("_r");
+            if (pelvis != null) pelvisBindPos = pelvis.localPosition;
+            clavLBind = clavL != null ? clavL.localPosition : Vector3.zero; clavRBind = clavR != null ? clavR.localPosition : Vector3.zero;
             // A-pose: palms face down; remember which cross-product sign that is
             palmSignL = Vector3.Dot(RawPalm(hL, fingL), Vector3.down) >= 0f ? 1f : -1f;
             palmSignR = Vector3.Dot(RawPalm(hR, fingR), Vector3.down) >= 0f ? 1f : -1f;
@@ -77,6 +87,14 @@ namespace NightBuild
         }
 
         Transform F(string n) { foreach (var t in all) if (t.name == n) return t; return null; }
+
+        Transform[][] Chains(string side)
+        {
+            var names = new[] { "index", "middle", "ring", "pinky", "thumb" };
+            var c = new Transform[5][];
+            for (int k = 0; k < 5; k++) { c[k] = new Transform[3]; for (int i = 0; i < 3; i++) c[k][i] = F($"{names[k]}_0{i + 1}{side}"); }
+            return c;
+        }
 
         Transform[] Fingers(string side)
         {
@@ -153,11 +171,24 @@ namespace NightBuild
             float br = Mathf.Sin(Time.time * 1.3f);
             if (spine3 != null) spine3.rotation = Quaternion.AngleAxis(br * 1.2f, transform.right) * spine3.rotation;
 
+            if (pelvis != null)
+            {
+                pelvis.localPosition = pelvisBindPos;
+                if (Sit > 0.001f) pelvis.position += Vector3.down * 0.45f * Sit + transform.forward * 0.06f * Sit;
+            }
+            if (Sit > 0.001f)
+            {
+                foreach (var (th, cf, sx) in new[] { (thL, cfL, 1f), (thR, cfR, -1f) })
+                {
+                    if (th == null) continue;
+                    th.rotation = Quaternion.AngleAxis(-84f * Sit, transform.right) * Quaternion.AngleAxis(sx * 6f * Sit, transform.forward) * th.rotation;
+                    if (cf != null) cf.rotation = Quaternion.AngleAxis(80f * Sit, transform.right) * cf.rotation;
+                }
+            }
             // legs: simple swing when walking
             legPhase += dt * Mathf.Abs(speed) * 5.5f;
             float sw = Mathf.Clamp01(Mathf.Abs(speed) / 1.2f) * 28f * Mathf.Sign(speed == 0 ? 1 : speed);
-            Swing(thL, cfL, Mathf.Sin(legPhase) * sw);
-            Swing(thR, cfR, -Mathf.Sin(legPhase) * sw);
+            if (Sit < 0.05f) { Swing(thL, cfL, Mathf.Sin(legPhase) * sw); Swing(thR, cfR, -Mathf.Sin(legPhase) * sw); }
 
             // head and neck look
             Vector3 lookDir;
@@ -211,7 +242,7 @@ namespace NightBuild
                 {
                     typeT += dt;
                     Vector3 key = night != null && night.laptop != null ? night.laptop.position + Vector3.up * 0.03f : eye + vf * 0.45f - vu * 0.4f;
-                    key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), 0.42f) - Vector3.up * 0.04f; // over the keys, in reach
+                    key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), Mathf.Lerp(0.42f, 0.6f, Sit)) - Vector3.up * 0.04f; // over the keys, in reach
                     Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
                     Vector3 kf = Vector3.Cross(kr, Vector3.up);
                     dL = key - kr * 0.135f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 17f)) * 0.01f;
@@ -221,13 +252,32 @@ namespace NightBuild
                 case ArmPose.Reach:
                     dL = restL; dR = ReachTarget;
                     break;
+                case ArmPose.Inspect:
+                {
+                    // the dead flashlight brought up in front of the face, the other hand smacking it
+                    dR = eye + vf * 0.32f - vu * 0.12f + vr * 0.06f;
+                    float tap = Tapping ? Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.time * 6.5f)), 5f) : 0f;
+                    dL = dR - vr * (0.14f - tap * 0.07f) - vu * 0.01f - vf * 0.03f;   // heel of the hand smacks its side
+                    break;
+                }
+                case ArmPose.Desk:
+                {
+                    // both hands resting on the desk edge in front of the laptop
+                    Vector3 key = night != null && night.laptop != null ? night.laptop.position : eye + vf * 0.45f - vu * 0.4f;
+                    Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
+                    Vector3 kf = Vector3.Cross(kr, Vector3.up);
+                    Vector3 edge = key - kf * 0.16f + Vector3.up * 0.01f;
+                    edge = eye + (edge - eye).normalized * Mathf.Min(Vector3.Distance(eye, edge), Mathf.Lerp(0.5f, 0.6f, Sit));
+                    dL = edge - kr * 0.2f; dR = edge + kr * 0.2f;
+                    break;
+                }
                 case ArmPose.Shield:
                     dL = eye - vr * 0.14f - vu * 0.08f + vf * 0.3f;
                     dR = eye + vr * 0.14f - vu * 0.1f + vf * 0.34f;
                     break;
                 case ArmPose.Guard:
-                    dL = eye - vr * 0.13f - vu * 0.05f + vf * 0.28f;
-                    dR = eye + vr * 0.13f - vu * 0.05f + vf * 0.28f;
+                    dL = eye - vr * 0.19f - vu * 0.17f + vf * 0.3f;
+                    dR = eye + vr * 0.19f - vu * 0.17f + vf * 0.3f;
                     break;
                 default: dL = restL; dR = restR; break;
             }
@@ -247,7 +297,7 @@ namespace NightBuild
             }
             // shaking hands when scared, breathing bob
             float fear = night != null ? night.Fear : 0f;
-            float tr = 0.0035f + fear * 0.012f;
+            float tr = 0.0035f + fear * 0.012f + Tremble * 0.018f;
             dL += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 1f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 2f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
             dR += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 3f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 4f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
             if (!haveTgt) { tgtL = dL; tgtR = dR; haveTgt = true; }
@@ -260,20 +310,22 @@ namespace NightBuild
             // hands: straight wrists, palms facing the right way, fingers curled
             Point(hL, laL, vf, pose == ArmPose.Type);
             Point(hR, laR, vf, pose == ArmPose.Type);
-            bool grip = pose == ArmPose.Flashlight;
+            bool grip = pose == ArmPose.Flashlight || pose == ArmPose.Inspect;
             Vector3 right = transform.right;
             Vector3 wantL, wantR;
             switch (pose)
             {
-                case ArmPose.Type: case ArmPose.Reach: wantL = wantR = Vector3.down; break;
+                case ArmPose.Type: case ArmPose.Reach: case ArmPose.Desk: wantL = wantR = Vector3.down; break;
+                case ArmPose.Inspect: wantL = vr; wantR = (-vr - vu * 0.4f).normalized; break;
                 case ArmPose.Guard: case ArmPose.Shield: wantL = wantR = vf; break;
                 case ArmPose.Flashlight: wantL = right; wantR = (-vr - vu * 0.4f).normalized; break;
                 default: wantL = right; wantR = -right; break;
             }
             if (guard > 0.4f) { wantL = vf; if (!grip) wantR = vf; }
             Roll(hL, wantL); Roll(hR, wantR);
-            Curl(fingR, hR, grip ? 75f : (pose == ArmPose.Type ? 15f : (pose == ArmPose.Guard || pose == ArmPose.Shield || guard > 0.4f ? 2f : 25f)));
-            Curl(fingL, hL, pose == ArmPose.Type ? 15f : (pose == ArmPose.Guard || pose == ArmPose.Shield || guard > 0.4f ? 2f : 25f));
+            AnimateFingers(pose, grip, dt);
+            Hand(hL, fingL, chainL, fcL, spL[0]);
+            Hand(hR, fingR, chainR, fcR, spR[0]);
             if (torch != null)
             {
                 torch.gameObject.SetActive(grip);
@@ -281,9 +333,10 @@ namespace NightBuild
                 {
                     Vector3 al = Along(hR), pn = Palm(hR);
                     torch.position = hR.position + al * 0.075f + pn * 0.035f;
-                    torch.rotation = Quaternion.LookRotation(vf, vu);
+                    Vector3 tdir = pose == ArmPose.Inspect ? (Vector3.ProjectOnPlane(vf, Vector3.up).normalized * 0.7f - vr * 0.7f + Vector3.up * 0.1f).normalized : vf;
+                    torch.rotation = Quaternion.LookRotation(tdir, Vector3.up);
                     var beam = NBFlashlight.Instance != null ? NBFlashlight.Instance.Beam : null;
-                    if (beam != null) beam.transform.SetPositionAndRotation(torch.position + vf * 0.1f, Quaternion.LookRotation(vf, vu));
+                    if (beam != null) beam.transform.SetPositionAndRotation(torch.position + tdir * 0.1f, Quaternion.LookRotation(tdir, Vector3.up));
                 }
             }
         }
@@ -360,6 +413,100 @@ namespace NightBuild
             if (child == null) return;
             Vector3 cur = (child.position - hand.position).normalized;
             hand.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(cur, fd), 0.7f) * hand.rotation;
+        }
+
+        // ---------- fingers: each one moves on its own ----------
+        void AnimateFingers(ArmPose pose, bool grip, float dt)
+        {
+            float t = Time.time;
+            float fear = night != null ? night.Fear : 0f;
+            bool open = pose == ArmPose.Guard || pose == ArmPose.Shield || guard > 0.4f;
+            for (int side = 0; side < 2; side++)
+            {
+                var fc = side == 0 ? fcL : fcR; var sp = side == 0 ? spL : spR;
+                bool right = side == 1;
+                float spread = 0f;
+                for (int k = 0; k < 5; k++)
+                {
+                    float seed = k * 3.17f + side * 11.3f;
+                    float want;
+                    if (open)
+                    {
+                        // hands up: fingers splayed, trembling
+                        want = (k == 4 ? 6f : 5f + k * 2f) + (Mathf.PerlinNoise(t * 11f, seed) - 0.5f) * (8f + fear * 14f);
+                        spread = 9f;
+                        if (right && grip) want = k == 0 ? 60f : (k == 4 ? 48f : 86f);
+                    }
+                    else if (right && grip)
+                    {
+                        // around the flashlight; index on the switch, squeezing harder when scared
+                        want = k == 0 ? 58f : (k == 4 ? 46f : 84f + fear * 6f);
+                        want += (Mathf.PerlinNoise(t * 0.8f, seed) - 0.5f) * 5f;
+                    }
+                    else if (pose == ArmPose.Type)
+                    {
+                        // touch typing: each finger strikes on its own rhythm
+                        float v = Mathf.PerlinNoise(typeT * 7.5f + seed, seed * 0.37f);
+                        float strike = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.58f, 0.74f, v));
+                        want = k == 4 ? 12f + strike * 18f : 24f + k * 3f + strike * 30f - (1f - strike) * 6f;
+                        spread = 4f;
+                    }
+                    else if ((right && reachT > 0f && pose != ArmPose.Flashlight) || (!right && reachT > 0f && pose == ArmPose.Flashlight))
+                    {
+                        float g = 1f - reachT / 0.55f;      // open while reaching, close on the object
+                        want = g < 0.45f ? 6f : 62f;
+                        spread = g < 0.45f ? 7f : 0f;
+                    }
+                    else if (right && Grab >= 0f) want = k == 4 ? Grab * 0.6f : Grab;
+                    else if (pose == ArmPose.Inspect && !right) want = 28f + k * 4f;
+                    else if (pose == ArmPose.Desk)
+                    {
+                        // fingers drumming / pressing on the desk, nervous
+                        want = 14f + k * 3f + (Mathf.PerlinNoise(t * 2.2f, seed) - 0.5f) * 18f;
+                    }
+                    else
+                    {
+                        // relaxed, with small idle twitches
+                        want = 26f + k * 4f + (k == 4 ? -12f : 0f);
+                        float tw = Mathf.PerlinNoise(t * 0.55f, seed);
+                        want += (tw - 0.5f) * 14f + (Mathf.PerlinNoise(t * 9f, seed) - 0.5f) * fear * 10f;
+                    }
+                    float rate = pose == ArmPose.Type ? 30f : 12f;
+                    fc[k] = Mathf.Lerp(fc[k], want, 1f - Mathf.Exp(-rate * dt));
+                }
+                sp[0] = Mathf.Lerp(sp[0], spread, 1f - Mathf.Exp(-8f * dt));
+            }
+        }
+
+        void Hand(Transform hand, Transform[] fing, Transform[][] chains, float[] fc, float spread)
+        {
+            if (chains == null) return;
+            Vector3 along = Along(hand), palm = Palm(hand);
+            Vector3 axis = Vector3.Cross(along, palm).normalized;
+            Transform mid = chains[1][0];
+            for (int k = 0; k < 4; k++)
+            {
+                var ch = chains[k]; if (ch[0] == null) continue;
+                // spread away from the middle finger
+                if (k != 1 && mid != null && spread > 0.1f)
+                {
+                    Vector3 off = Vector3.ProjectOnPlane(ch[0].position - mid.position, palm);
+                    Vector3 sAxis = Vector3.Cross(along, off).normalized;
+                    ch[0].rotation = Quaternion.AngleAxis(-spread * (k == 3 ? 1.4f : 1f), sAxis) * ch[0].rotation;
+                }
+                float d = fc[k];
+                for (int i = 0; i < 3; i++)
+                    if (ch[i] != null) ch[i].rotation = Quaternion.AngleAxis(d * (i == 0 ? 0.75f : (i == 1 ? 1.05f : 0.8f)), axis) * ch[i].rotation;
+            }
+            var th = chains[4];
+            if (th[0] != null && th[1] != null)
+            {
+                // the thumb folds across the palm
+                Vector3 tdir = (th[1].position - th[0].position).normalized;
+                Vector3 tAxis = Vector3.Cross(tdir, palm).normalized;
+                th[0].rotation = Quaternion.AngleAxis(fc[4] * 0.5f, along) * th[0].rotation;
+                for (int i = 1; i < 3; i++) if (th[i] != null) th[i].rotation = Quaternion.AngleAxis(fc[4] * 0.7f, tAxis) * th[i].rotation;
+            }
         }
 
         void Curl(Transform[] fingers, Transform hand, float deg)

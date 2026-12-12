@@ -118,6 +118,16 @@ namespace NightBuild
         /// The teaser recorder keeps the engineer silent until the real voice lines are in.
         public static bool Muted;
 
+        /// Scripted moments: say it now, over anything queued. Returns how long it lasts.
+        public float SayNow(string key)
+        {
+            queue.Clear();
+            var p = new Pending { key = key, priority = 3, at = Time.time };
+            Play(p);
+            lastSaid[key] = Time.time;
+            return subLeft - 0.6f;
+        }
+
         public static AudioClip Load(string key) { return Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/" + key); }
 
         void Play(Pending p)
@@ -176,9 +186,9 @@ namespace NightBuild
                 if (Time.time >= introAt)
                 {
                     introDone = true;
-                    Think("p_intro1", 2, 999f);
-                    Think("p_intro2", 2, 999f, 3f);
-                    Think("p_intro3", 2, 999f, 7.5f);
+                    // p_intro1 is spoken inside the opening scene now
+                    Think("p_intro2", 2, 999f, 0.5f);
+                    Think("p_intro3", 2, 999f, 5.5f);
                 }
             }
 

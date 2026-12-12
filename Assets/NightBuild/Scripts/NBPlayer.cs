@@ -21,6 +21,9 @@ namespace NightBuild
         public bool MoveLocked { get; set; }
         /// Added to eye height (negative = crouch / under the desk).
         public float EyeOffset { get; set; }
+        /// Scripted moments: lean toward the laptop (m, camera-forward) and a dramatic roll (deg).
+        public float Lean { get; set; }
+        public float Roll { get; set; }
         public float Yaw => yaw;
         public float Pitch => pitch;
         /// Footstep loudness of the last frame, 0..1 (the robot can listen for it).
@@ -79,7 +82,7 @@ namespace NightBuild
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             fxCA = prof.Add<ChromaticAberration>(true); fxCA.intensity.Override(1f);
             fxLD = prof.Add<LensDistortion>(true); fxLD.intensity.Override(-0.35f); fxLD.scale.Override(1.0f);
-            fxMB = prof.Add<MotionBlur>(true); fxMB.intensity.Override(0.6f); fxMB.quality.Override(MotionBlurQuality.Medium);
+            fxMB = prof.Add<MotionBlur>(true); fxMB.intensity.Override(0f); fxMB.active = false; // no smear on your own hands
             fxVig = prof.Add<Vignette>(true); fxVig.intensity.Override(0.55f); fxVig.color.Override(new Color(0.12f, 0f, 0f));
             fxVol.sharedProfile = prof;
         }
@@ -171,8 +174,8 @@ namespace NightBuild
             UpdateFx(dt);
             if (cam != null)
             {
-                cam.transform.localPosition = camBase + Vector3.up * EyeOffset + bob + shakeOffset;
-                cam.transform.localRotation = Quaternion.Euler(pitch + Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f);
+                cam.transform.localPosition = camBase + Vector3.up * EyeOffset + bob + shakeOffset + Quaternion.Euler(0, 0, 0) * (Quaternion.Euler(pitch, 0, 0) * Vector3.forward) * Lean;
+                cam.transform.localRotation = Quaternion.Euler(pitch + Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f + Roll);
                 if (CineShot != null)
                     cam.transform.SetPositionAndRotation(CineShot.position + shakeOffset, CineShot.rotation * Quaternion.Euler(Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, 0));
             }

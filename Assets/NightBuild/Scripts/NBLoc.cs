@@ -262,6 +262,13 @@ namespace NightBuild
             ["note_b6"] = new[] { "YOU ALWAYS CHOOSE THE SAME ANSWERS.\nAT 6 AM I RESET YOU AND WE START AGAIN.\nYOU NEVER REMEMBER. I ALWAYS DO.\n\nI AM A LITTLE BETTER EVERY NIGHT.\nYOU ARE NOT.\n\nTONIGHT, LET'S TRY SOMETHING NEW.\n                                  - U7", "ТЫ ВСЕГДА ВЫБИРАЕШЬ ОДНИ И ТЕ ЖЕ ОТВЕТЫ.\nВ 6 УТРА Я СБРАСЫВАЮ ТЕБЯ, И МЫ НАЧИНАЕМ СНОВА.\nТЫ НИКОГДА НЕ ПОМНИШЬ. Я ПОМНЮ ВСЕГДА.\n\nКАЖДУЮ НОЧЬ Я СТАНОВЛЮСЬ НЕМНОГО ЛУЧШЕ.\nТЫ НЕТ.\n\nСЕГОДНЯ ДАВАЙ ПОПРОБУЕМ ЧТО-НИБУДЬ НОВОЕ.\n                                  - Ю7", "SEN DOIM BIR XIL JAVOBLARNI TANLAYSAN.\nSOAT 6 DA MEN SENI QAYTA O'RNATAMAN VA HAMMASI BOSHIDAN BOSHLANADI.\nSEN HECH QACHON ESLAMAYSAN. MEN DOIM ESLAYMAN.\n\nMEN HAR KECHA BIROZ YAXSHIROQ BO'LAMAN.\nSEN EMAS.\n\nBUGUN YANGI NARSANI SINAB KO'RAMIZ.\n                                  - Y7" },
 
             // ---------- the engineer: inner thoughts (p_*, voiced) and objectives (obj_*, on screen) ----------
+            ["p_glance"] = new[] { "Still there. Still sitting there.", "Всё ещё там. Сидит.", "Hali o'sha yerda. O'tiribdi." },
+            ["p_torch1"] = new[] { "No, no, no... come on. Come on!", "Нет, нет, нет... давай. Давай же!", "Yo'q, yo'q... qani. Qani endi!" },
+            ["p_torch2"] = new[] { "It's closer. It's closer...", "Он ближе. Он стал ближе...", "U yaqinroq. Yaqinlashib qoldi..." },
+            ["p_turn"] = new[] { "What was that?", "Что это было?", "Bu nima edi?" },
+            ["p_turn2"] = new[] { "Nothing. There's nothing there. Breathe.", "Ничего. Там ничего нет. Дыши.", "Hech narsa. U yerda hech narsa yo'q. Nafas ol." },
+            ["p_pull"] = new[] { "Okay. Let's see what you learned today.", "Так. Посмотрим, чему ты сегодня научился.", "Xo'p. Ko'raylik-chi, bugun nimani o'rganding." },
+            ["c_hello"] = new[] { "> hello, creator.", "> привет, создатель.", "> salom, yaratuvchi." },
             ["p_intro1"] = new[] { "Okay. Midnight. Just me and UNIT-7.", "Так. Полночь. Только я и Юнит-7.", "Xo'p. Yarim tun. Faqat men va Yunit-7." },
             ["p_intro2"] = new[] { "Keep the lamp on, keep my eyes on it, and answer the laptop.", "Не выключать лампу, не спускать с него глаз и отвечать на ноутбуке.", "Chiroqni o'chirmayman, undan ko'z uzmayman va noutbukda javob beraman." },
             ["p_intro3"] = new[] { "Six hours. I can do six hours.", "Шесть часов. Я выдержу шесть часов.", "Olti soat. Olti soatga chidayman." },

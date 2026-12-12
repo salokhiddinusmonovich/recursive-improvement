@@ -14,6 +14,11 @@ namespace NightBuild
         public bool On { get; private set; }
         public float Battery { get; private set; } = 0.6f;
         public Light Beam { get; private set; }
+        /// Scripted moments: >= 0 multiplies the beam (0 = dead), -1 = normal.
+        public float Override { get; set; } = -1f;
+        public void PlayClick(float v = 1f) { NBStingers.Instance.Ui(click, v); }
+        public void ForceOn() { if (!On) { if (Battery < 0.3f) Battery = 0.3f; Toggle(); } }
+        Transform haze; ParticleSystem dust; Material hazeMat;
 
         NBNightManager night;
         float baseIntensity = 2.6f, flickerT, shieldCooldown;
@@ -36,14 +41,78 @@ namespace NightBuild
             g.transform.localRotation = Quaternion.Euler(1.5f, -2f, 0);
             Beam = g.AddComponent<Light>();
             Beam.type = LightType.Spot;
-            Beam.color = new Color(1f, 0.93f, 0.8f);
+            Beam.color = new Color(1f, 0.9f, 0.74f);       // warm incandescent
             Beam.range = range;
-            Beam.spotAngle = 48f;
-            Beam.innerSpotAngle = 18f;
+            Beam.spotAngle = 52f;
+            Beam.innerSpotAngle = 8f;
+            Beam.cookie = Cookie();
+            MakeHaze(g.transform);
+            if (haze != null) haze.gameObject.SetActive(false);
             Beam.intensity = 0f;
             Beam.shadows = LightShadows.Soft;          // one shadowed spot is fine on a GTX 1060
             Beam.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
             Beam.enabled = false;
+        }
+
+        // hot centre, a bright reflector ring, soft falloff and faint lens smudges
+        static Texture2D Cookie()
+        {
+            const int N = 256;
+            var t = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "NB_TorchCookie" };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float v = Mathf.Exp(-r * r * 9f) * 0.75f                       // hot spot
+                            + Mathf.Exp(-Mathf.Pow((r - 0.42f) / 0.06f, 2f)) * 0.22f  // reflector ring
+                            + Mathf.Clamp01(1f - r) * 0.28f;                        // spill
+                    v *= 0.92f + 0.08f * Mathf.PerlinNoise(x * 0.05f, y * 0.05f);
+                    v *= Mathf.Clamp01((1f - r) / 0.12f);
+                    byte b = (byte)(Mathf.Clamp01(v) * 255f);
+                    px[y * N + x] = new Color32(b, b, b, b);
+                }
+            t.SetPixels32(px); t.Apply(false, true);
+            return t;
+        }
+
+        // faint visible cone and dust motes drifting in the light
+        void MakeHaze(Transform parent)
+        {
+            hazeMat = NBMat.Beam(new Color(1f, 0.9f, 0.75f, 0.035f));
+            var go = new GameObject("TorchHaze"); haze = go.transform;
+            haze.SetParent(parent, false);
+            var mf = go.AddComponent<MeshFilter>(); var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = hazeMat; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+            const int seg = 24; float len = 3.2f, r1 = Mathf.Tan(19f * Mathf.Deg2Rad) * len;
+            var v = new Vector3[seg * 2]; var c = new Color[seg * 2]; var tri = new int[seg * 6];
+            for (int i = 0; i < seg; i++)
+            {
+                float a = i * Mathf.PI * 2f / seg;
+                v[i] = new Vector3(Mathf.Cos(a) * 0.02f, Mathf.Sin(a) * 0.02f, 0.05f); c[i] = new Color(1, 1, 1, 1);
+                v[seg + i] = new Vector3(Mathf.Cos(a) * r1, Mathf.Sin(a) * r1, len); c[seg + i] = new Color(1, 1, 1, 0);
+                int n = (i + 1) % seg;
+                tri[i * 6] = i; tri[i * 6 + 1] = seg + i; tri[i * 6 + 2] = seg + n;
+                tri[i * 6 + 3] = i; tri[i * 6 + 4] = seg + n; tri[i * 6 + 5] = n;
+            }
+            var m = new Mesh { name = "TorchHaze", vertices = v, colors = c, triangles = tri }; m.RecalculateBounds();
+            mf.sharedMesh = m;
+
+            var dgo = new GameObject("TorchDust"); dgo.transform.SetParent(parent, false);
+            dust = dgo.AddComponent<ParticleSystem>();
+            var main = dust.main; main.loop = true; main.startLifetime = 5f; main.startSpeed = 0.02f; main.startSize = new ParticleSystem.MinMaxCurve(0.004f, 0.009f);
+            main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World; main.startColor = new Color(1f, 0.92f, 0.8f, 0.3f);
+            var em = dust.emission; em.rateOverTime = 18f;
+            var sh = dust.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 16f; sh.radius = 0.05f; sh.length = 2.2f; sh.position = new Vector3(0, 0, 0.3f);
+            sh.shapeType = ParticleSystemShapeType.ConeVolume;
+            var noise = dust.noise; noise.enabled = true; noise.strength = 0.03f; noise.frequency = 0.4f;
+            var col = dust.colorOverLifetime; col.enabled = true;
+            var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.3f), new GradientAlphaKey(1f, 0.7f), new GradientAlphaKey(0f, 1f) });
+            col.color = gr;
+            var pr = dgo.GetComponent<ParticleSystemRenderer>(); pr.sharedMaterial = NBMat.Beam(new Color(1f, 0.95f, 0.85f, 0.6f));
+            dust.Stop();
         }
 
         public void AddBattery(float amount) { Battery = Mathf.Clamp01(Battery + amount); }
@@ -80,8 +149,15 @@ namespace NightBuild
                 if (flickerT <= 0f) flickerT = Random.Range(0.05f, Battery < 0.06f ? 0.6f : 1.6f);
                 f = flickerT < 0.08f ? Random.Range(0f, 0.3f) : 0.55f + 0.45f * Battery / 0.15f;
             }
+            if (Override >= 0f) f *= Override;
             Beam.enabled = On;
             Beam.intensity = On ? baseIntensity * f * (0.97f + 0.03f * Mathf.PerlinNoise(Time.time * 9f, 0f)) : 0f;
+            if (haze != null)
+            {
+                bool lit = On && f > 0.05f;
+                haze.gameObject.SetActive(false);   // the visible cone read as a fog ball looking down the beam; dust is enough
+                if (dust != null) { if (lit && !dust.isPlaying) dust.Play(); else if (!lit && dust.isPlaying) dust.Stop(); }
+            }
 
             var robot = night.robot;
             if (robot == null) return;

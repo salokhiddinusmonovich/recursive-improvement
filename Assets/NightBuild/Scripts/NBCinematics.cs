@@ -104,50 +104,147 @@ namespace NightBuild
         {
             Begin();
             var body = robot.Body;
+            var eng = NBEngineer.Instance;
             robot.SnapTo(0);
             body.neck.localRotation = Quaternion.identity;
             body.head.localRotation = Quaternion.Euler(48, 0, 10); // slumped, powered off
 
-            // story first: where, who, what
-            foreach (var key in new[] { "c_pro1", "c_pro2", "c_pro3", "c_pro4" })
-            {
-                if (skip) break;
-                yield return ShowCard(key, key == "c_pro2" ? 4.6f : 3.6f);
-            }
-            Card = null;
+            // sit him at the desk
+            Vector3 stand = player.transform.position;
+            float standYaw = player.Yaw;
+            var stool = GameObject.Find("DeskStool");
+            Vector3 seat = stool != null ? new Vector3(stool.transform.position.x, stand.y, stool.transform.position.z - 0.02f) : stand + player.transform.forward * 0.3f;
+            Transform lapT = night.laptop;
+            Vector3 lapFrom = lapT != null ? lapT.position : Vector3.zero;
+            Transform screenT = night.laptopScreen != null ? night.laptopScreen : night.laptop;
+            player.SetCollision(false);
+            player.Teleport(seat, YawTo(seat, lapFrom), 28f);
+            player.EyeOffset = -0.45f;
+            night.LampDim = 0.5f;
+            if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Desk; }
 
+            // fade in from black
+            Card = " ";
             Subtitle = NBLoc.T("c_night");
-            Look(night.laptopScreen != null ? night.laptopScreen : night.laptop, 3f);
-            yield return Wait(2.6f);
+            Look(screenT, 3f);
+            for (float t = 0; t < 1.8f && !skip; t += Time.deltaTime) { CardAlpha = 1f - t / 1.8f; SkipCheck(); yield return null; }
+            Card = null; CardAlpha = 0f;
+            yield return Wait(0.6f);
 
             if (!skip)
             {
+                yield return Speak("p_intro1");
+                yield return Speak("p_pull", 0.2f);
+            }
+            if (!skip)
+            {
+                // lean in and type
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Type;
+                Look(screenT, 3f);
+                yield return TypeLine("> boot unit-7 --core recursive_v0.1", true);
                 night.PlayBeep();
-                Subtitle = "> boot unit-7 --core recursive_v0.1";
-                yield return Wait(1.8f);
-                Subtitle = null;
-                Look(body.head, 1.4f, 0.12f);
-                yield return Wait(2.2f);
+                yield return Wait(0.8f);
             }
             if (!skip)
             {
-                robot.PlayServo(0.8f);
-                yield return HeadTo(BaseHead, 2.4f, true);
-                yield return Wait(0.5f);
-            }
-            if (!skip)
-            {
-                robot.PlayGlitch(0.4f);
-                yield return robot.TurnHeadTo(player.cam.transform.position, 0.35f);
-                Subtitle = NBLoc.T("c_looking");
-                yield return Wait(1.8f);
-                Look(night.laptopScreen != null ? night.laptopScreen : night.laptop, 2.2f);
-                Subtitle = null;
+                // glance back over the shoulder: it's still slumped in its chair
+                player.Lean = 0f;
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
+                Look(body.head.position, 2.2f);
                 yield return Wait(1.3f);
+                yield return Speak("p_glance");
+                Look(screenT, 2.6f);
+                yield return Wait(0.9f);
             }
+            if (!skip)
+            {
+                // type again... and the screen answers by itself
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Type;
+                yield return TypeLine("> watch --until 06:00", true);
+                yield return Wait(0.5f);
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
+                robot.PlayGlitch(0.35f);
+                yield return TypeLine(NBLoc.T("c_hello"), false);
+                night.PlayBeep();
+                yield return Wait(0.4f);
+                if (eng != null) eng.Tremble = 0.5f;
+                yield return Speak("p_typing");
+            }
+            if (!skip)
+            {
+                // a servo whines behind him; slow turn, hands lifting off the desk
+                robot.PlayServo(0.8f);
+                player.Lean = 0f;
+                StartCoroutine(HeadTo(BaseHead, 2.0f, true));
+                yield return Wait(0.5f);
+                if (eng != null) eng.Arms = NBEngineer.ArmPose.Guard;
+                Look(body.head.position, 1.3f);
+                for (float t = 0; t < 2.0f && !skip; t += Time.deltaTime) { player.Roll = Mathf.Sin(t / 2f * Mathf.PI) * -2.5f; SkipCheck(); yield return null; }
+                player.Roll = 0f;
+                robot.PlayGlitch(0.5f);
+                yield return robot.TurnHeadTo(player.cam.transform.position, 0.3f);
+                night.Spike(0.6f);
+                if (eng != null) eng.Flinch(0.9f);
+                Subtitle = NBLoc.T("c_looking");
+                yield return Wait(1.6f);
+                // ...and it drops its head again, as if nothing happened
+                yield return HeadTo(Quaternion.Euler(48, 0, 10), 0.25f, false);
+                Subtitle = null;
+                yield return Wait(0.7f);
+            }
+
+            // stand up and take control
+            if (eng != null) { eng.Tremble = 0f; eng.Arms = NBEngineer.ArmPose.Auto; eng.Grab = -1f; }
+            player.Lean = 0f; player.Roll = 0f;
+            Look(screenT, 2f);
+            float sitFrom = eng != null ? eng.Sit : 0f, eyeFrom = player.EyeOffset;
+            Vector3 seatNow = player.transform.position;
+            for (float t = 0; t < 0.9f && !skip; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 0.9f);
+                if (eng != null) eng.Sit = Mathf.Lerp(sitFrom, 0f, k);
+                player.EyeOffset = Mathf.Lerp(eyeFrom, 0f, k);
+                night.LampDim = Mathf.Lerp(0.5f, 1f, k);
+                player.Teleport(Vector3.Lerp(seatNow, stand, k));
+                yield return null;
+            }
+            if (eng != null) eng.Sit = 0f;
+            player.EyeOffset = 0f;
+            night.LampDim = 1f;
+            player.Teleport(stand);
+            player.SetCollision(true);
+            Card = null; CardAlpha = 0f;
             body.head.localRotation = BaseHead;
             body.neck.localRotation = Quaternion.identity;
             End(true);
+        }
+
+        static float YawTo(Vector3 from, Vector3 to) { var d = to - from; return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }
+
+        void SkipCheck() { if (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter)) skip = true; }
+
+        /// The engineer speaks: his voice, and the line as the subtitle.
+        IEnumerator Speak(string key, float after = 0.15f)
+        {
+            float len = NBThoughts.Instance != null ? NBThoughts.Instance.SayNow(key) : 2f;
+            Subtitle = NBLoc.T(key);
+            yield return Wait(Mathf.Max(0.8f, len) + after);
+            Subtitle = null;
+        }
+
+        /// A terminal line appears on the laptop as subtitles; typed ones come with key clicks and a lean in.
+        IEnumerator TypeLine(string text, bool typed)
+        {
+            player.Lean = typed ? 0.07f : player.Lean;
+            for (int i = 1; i <= text.Length && !skip; i++)
+            {
+                Subtitle = text.Substring(0, i) + "_";
+                if (typed && text[i - 1] != ' ' && night.clickClip != null) night.PlayClickSoft();
+                SkipCheck();
+                yield return Wait(typed ? Random.Range(0.045f, 0.11f) : 0.06f);
+            }
+            Subtitle = text;
+            yield return Wait(0.4f);
         }
 
         // ---------------- AWAKENING ----------------
