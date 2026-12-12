@@ -11,7 +11,10 @@ Keep the desk lamp on (it drains power), answer its messages on the laptop, and 
 3. Menu: **Night Build → Build Scene**, then press Play.
 
 Controls: WASD move, mouse look, Shift faster, F lamp, E laptop / use, 1–4 terminal choices, R restart.
-Q flashlight, right mouse camera flash (freezes UNIT-7), C hide under the desk, hold Space to hold your breath.
+Q flashlight, right mouse camera flash (freezes UNIT-7), C hide under the desk, hold Space to hold your breath, G throw a bolt (decoy).
+More things to use with E: fuse box, house door lock, a crate to barricade the door, a radio that covers your noise, the emergency stop
+on UNIT-7's back (freeze it first, get behind it), straps to tie it to its chair, a wall phone, UNIT-6's head, notes and pickups.
+After every ending comes a cliffhanger epilogue and a "TO BE CONTINUED... CHAPTER 2: THE COMPOUND" card.
 
 ## Scares and actions (Assets/NightBuild/Scripts/Scares)
 Added at runtime by `NBScareBootstrap`, no scene changes needed. `NBDirector` paces everything over the 5 hours:

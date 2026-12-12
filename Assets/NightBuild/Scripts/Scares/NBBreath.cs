@@ -61,6 +61,7 @@ namespace NightBuild
             float noise = night.player != null ? night.player.Noise : 0f;
             float gasp = Time.time - LastGaspTime < 1.2f ? 1f : 0f;
             Loudness = Mathf.Max(gasp, Holding ? noise * 0.6f : 0.15f + noise * 0.85f);
+            if (NBRadio.Instance != null && night.player != null) Loudness *= 1f - NBRadio.Instance.Masking(night.player.transform.position);
         }
 
         void Gasp()

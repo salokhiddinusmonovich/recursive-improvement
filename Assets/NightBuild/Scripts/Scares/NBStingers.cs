@@ -352,6 +352,56 @@ namespace NightBuild
             });
         }
 
+        /// Old bell phone: two short rings, a pause (loops, 4 s).
+        public static AudioClip PhoneRing()
+        {
+            return Make("sf_ring", 4f, t =>
+            {
+                bool on = t < 0.4f || (t > 0.6f && t < 1.0f);
+                if (!on) return 0f;
+                float strike = Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 20f * t)); // the hammer, 20 Hz
+                return (Sin(1100f, t) + Sin(1480f, t) * 0.7f) * (0.6f + 0.4f * strike) * 0.5f;
+            });
+        }
+
+        /// Seamless 6 s loop: AM static with a faint, warbling old song under it.
+        public static AudioClip RadioLoop()
+        {
+            const float L = 6f;
+            float lp = 0f;
+            float[] mel = { 392f, 440f, 349.2f, 329.6f, 392f, 293.7f };
+            return Make("sf_radio", L, t =>
+            {
+                lp += (N() - lp) * 0.3f;
+                float note = mel[(int)(t / 1f) % mel.Length];
+                float wob = 1f + 0.006f * Mathf.Sin(t * 2f * Mathf.PI * 0.5f);
+                float music = (Sin(note * wob, t) * 0.5f + Sin(note * 2f * wob, t) * 0.15f + Sin(note * 0.5f, t) * 0.25f) * (0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 4f * t));
+                float fade = Mathf.Clamp01(Mathf.Repeat(t, 1f) * 20f) * Mathf.Clamp01((1f - Mathf.Repeat(t, 1f)) * 6f);
+                float crackle = Random.value < 0.002f ? N() * 2f : 0f;
+                return lp * 0.5f + music * fade * 0.35f + crackle;
+            });
+        }
+
+        /// Dozens of servos waking up, layered (the epilogue).
+        public static AudioClip ManyServos()
+        {
+            float[] ph = new float[12];
+            return Make("sf_many_servos", 5f, t =>
+            {
+                float s = 0f;
+                for (int i = 0; i < 12; i++)
+                {
+                    float start = i * 0.35f;
+                    if (t < start) continue;
+                    float d = t - start;
+                    float f = 240f + i * 37f + 400f * Mathf.PingPong(d * (1.3f + i * 0.1f), 1f);
+                    ph[i] += f / Rate;
+                    s += (Mathf.Repeat(ph[i], 1f) * 2f - 1f) * Mathf.Clamp01(d * 4f) * Mathf.Exp(-d * 0.5f) * 0.15f;
+                }
+                return s * Mathf.Clamp01((5f - t) * 2f);
+            });
+        }
+
         public static AudioClip PhoneBuzz()
         {
             return Make("sf_phone", 1.4f, t =>
