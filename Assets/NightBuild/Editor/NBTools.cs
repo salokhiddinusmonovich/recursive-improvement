@@ -74,6 +74,13 @@ namespace NightBuild.EditorTools
             go.transform.position = headPos + fwd * 1.2f;
             go.transform.rotation = Quaternion.LookRotation(aim - go.transform.position, Vector3.up);
             Render(cam, "Screenshots/robot_closeup.png");
+
+            // shot 3: the whole robot in its chair from ~2 m
+            Vector3 mid = body.transform.position + Vector3.up * 0.7f;
+            go.transform.position = body.transform.position + fwd * 2f + Vector3.up * 1.15f;
+            go.transform.rotation = Quaternion.LookRotation(mid - go.transform.position, Vector3.up);
+            cam.fieldOfView = 45f;
+            Render(cam, "Screenshots/robot_full.png");
             Object.DestroyImmediate(go);
             Debug.Log("NB: screenshots done");
         }

@@ -24,6 +24,9 @@ namespace NightBuild.EditorTools
         static readonly Vector3 PlayerStart = new Vector3(0.5f, 0f, 1.75f);
         static readonly Vector3 ChairPos = new Vector3(-1.9f, 0f, -2.3f);
 
+        // yaw that turns the Poly Haven desk's drawer side toward the room (glTF front is +Z)
+        const float DeskYaw = 180f;
+
         static Dictionary<string, Material> mats;
         static int matCounter;
 
@@ -195,11 +198,11 @@ namespace NightBuild.EditorTools
             // ---------- render settings ----------
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.012f, 0.012f, 0.016f);
+            RenderSettings.ambientLight = new Color(0.021f, 0.022f, 0.02f); // near neutral: shadows read dark grey, not navy
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogDensity = 0.06f;
-            RenderSettings.fogColor = new Color(0.01f, 0.01f, 0.015f);
+            RenderSettings.fogColor = new Color(0.022f, 0.027f, 0.023f); // dark grey-green
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             RenderSettings.reflectionIntensity = 0.3f;
 
@@ -210,8 +213,10 @@ namespace NightBuild.EditorTools
             Lightmapping.lightingSettings = ls;
 
             // ---------- materials ----------
-            var concrete = Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
-            var wall = Mat("WallPaint", new Color(0.46f, 0.45f, 0.41f), 0f, 0.08f);
+            var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.8f, 0.8f, 0.78f), 0.25f)
+                           ?? Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
+            var wall = PHSurface("WallPaint", "dirty_concrete", new Vector2(3f, 1.6f), new Color(0.62f, 0.6f, 0.56f), 0.08f)
+                       ?? Mat("WallPaint", new Color(0.46f, 0.45f, 0.41f), 0f, 0.08f);
             var wallLow = Mat("WallGrime", new Color(0.28f, 0.27f, 0.24f), 0f, 0.1f);
             var ceiling = Mat("Ceiling", new Color(0.25f, 0.25f, 0.24f), 0f, 0.05f);
             var doorMetal = Mat("DoorMetal", new Color(0.3f, 0.32f, 0.33f), 0.75f, 0.35f);
@@ -278,70 +283,132 @@ namespace NightBuild.EditorTools
             // ---------- desk (north wall) ----------
             var desk = Group("Desk").transform;
             desk.position = new Vector3(0.6f, 0, 2.6f);
-            Box("Top", desk, new Vector3(0, 0.735f, 0), new Vector3(1.7f, 0.05f, 0.75f), wood);
-            foreach (var p in new[] { new Vector3(-0.8f, 0, -0.32f), new Vector3(0.8f, 0, -0.32f), new Vector3(-0.8f, 0, 0.32f), new Vector3(0.8f, 0, 0.32f) })
-                Box("Leg", desk, p + new Vector3(0, 0.355f, 0), new Vector3(0.06f, 0.71f, 0.06f), woodDark);
-            Box("Shelf", desk, new Vector3(0, 0.15f, 0.05f), new Vector3(1.6f, 0.03f, 0.6f), woodDark);
+            var deskModel = NBPolyHaven.Place("metal_office_desk", desk, new Vector3(0, 0, -0.07f), DeskYaw, 0.76f);
+            if (deskModel != null)
+            {
+                deskModel.transform.localPosition = new Vector3(0, 0, -0.07f);
+                NBPolyHaven.AddMeshColliders(deskModel);
+            }
+            else
+            {
+                Box("Top", desk, new Vector3(0, 0.735f, 0), new Vector3(1.7f, 0.05f, 0.75f), wood);
+                foreach (var p in new[] { new Vector3(-0.8f, 0, -0.32f), new Vector3(0.8f, 0, -0.32f), new Vector3(-0.8f, 0, 0.32f), new Vector3(0.8f, 0, 0.32f) })
+                    Box("Leg", desk, p + new Vector3(0, 0.355f, 0), new Vector3(0.06f, 0.71f, 0.06f), woodDark);
+                Box("Shelf", desk, new Vector3(0, 0.15f, 0.05f), new Vector3(1.6f, 0.03f, 0.6f), woodDark);
+            }
             // clutter on desk
             Box("PCB_A", desk, new Vector3(-0.55f, 0.765f, 0.05f), new Vector3(0.15f, 0.01f, 0.1f), pcbGreen, false, false, new Vector3(0, 20, 0));
             Box("PCB_B", desk, new Vector3(-0.35f, 0.765f, -0.15f), new Vector3(0.1f, 0.01f, 0.08f), pcbGreen, false, false, new Vector3(0, -12, 0));
             Prim(PrimitiveType.Cylinder, "Mug", desk, new Vector3(0.35f, 0.81f, -0.15f), new Vector3(0.08f, 0.05f, 0.08f), paintGrey, default, false, false);
-            Box("Notebook", desk, new Vector3(-0.15f, 0.765f, 0.15f), new Vector3(0.21f, 0.015f, 0.29f), paintRed, false, false, new Vector3(0, 8, 0));
-            Rod("Screwdriver", desk, new Vector3(-0.7f, 0.77f, -0.2f), new Vector3(-0.5f, 0.77f, -0.25f), 0.008f, orangeCable);
+            if (NBPolyHaven.Place("office_notepads", desk, new Vector3(-0.2f, 0.76f, 0.12f), 8f, 0f, 0.5f, "Notepads") == null)
+                Box("Notebook", desk, new Vector3(-0.15f, 0.765f, 0.15f), new Vector3(0.21f, 0.015f, 0.29f), paintRed, false, false, new Vector3(0, 8, 0));
+            if (NBPolyHaven.Place("screwdrivers_02", desk, new Vector3(-0.6f, 0.76f, -0.22f), 75f, 0f, 0.2f, "Screwdrivers") == null)
+                Rod("Screwdriver", desk, new Vector3(-0.7f, 0.77f, -0.2f), new Vector3(-0.5f, 0.77f, -0.25f), 0.008f, orangeCable);
+            NBPolyHaven.Place("retro_multimeter", desk, new Vector3(-0.42f, 0.76f, 0.22f), 160f, 0.16f, 0f, "Multimeter");
             Box("SolderStation", desk, new Vector3(-0.68f, 0.79f, 0.22f), new Vector3(0.14f, 0.07f, 0.12f), blackPlastic, false, false);
 
             // ---------- laptop ----------
             var laptop = Group("Laptop").transform;
             laptop.position = new Vector3(0.5f, 0.76f, 2.62f);
+            var laptopModel = NBPolyHaven.Place("classic_laptop", laptop, Vector3.zero, 0f, 0f, 0.36f);
+            Transform screenParent;
+            Vector3 screenPos, screenNormal; Vector2 screenSize;
+            if (laptopModel != null && NBPolyHaven.FindSubmesh(laptopModel, "screen", out screenPos, out screenNormal, out screenSize, out _))
+            {
+                // turn the model so its screen faces the player's chair side (-Z)
+                float turn = Vector3.SignedAngle(new Vector3(screenNormal.x, 0, screenNormal.z), Vector3.back, Vector3.up);
+                laptopModel.transform.localRotation = Quaternion.Euler(0, turn, 0);
+                NBPolyHaven.FindSubmesh(laptopModel, "screen", out screenPos, out screenNormal, out screenSize, out _);
+                screenParent = Group("ScreenPivot", laptop).transform;
+                screenParent.position = screenPos;
+                screenParent.rotation = Quaternion.LookRotation(-screenNormal, Vector3.up);
+            }
+            else
+            {
+                if (laptopModel != null) Object.DestroyImmediate(laptopModel);
+                laptopModel = null;
+                screenParent = null; screenSize = Vector2.zero;
+            }
+            GameObject screen;
+            if (laptopModel == null) {
             Box("Base", laptop, new Vector3(0, 0.01f, 0), new Vector3(0.36f, 0.02f, 0.25f), laptopGrey, false, false);
             Box("Keyboard", laptop, new Vector3(0, 0.0205f, -0.02f), new Vector3(0.3f, 0.002f, 0.12f), blackPlastic, false, false);
             var hinge = Group("Hinge", laptop).transform;
             hinge.localPosition = new Vector3(0, 0.02f, 0.12f);
             hinge.localEulerAngles = new Vector3(-12f, 0, 0);
             Box("Lid", hinge, new Vector3(0, 0.125f, 0.006f), new Vector3(0.36f, 0.25f, 0.012f), laptopGrey, false, false);
-            var screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
             screen.name = "LaptopScreen";
             screen.transform.SetParent(hinge, false);
             screen.transform.localPosition = new Vector3(0, 0.128f, -0.0005f);
             screen.transform.localScale = new Vector3(0.33f, 0.21f, 1f);
+            screenParent = hinge; }
+            else
+            {
+                // emissive quad just in front of the real laptop's screen (a quad's visible face is its -Z)
+                screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                screen.name = "LaptopScreen";
+                screen.transform.SetParent(screenParent, false);
+                screen.transform.localPosition = new Vector3(0, 0, -0.002f);
+                screen.transform.localScale = new Vector3(screenSize.x * 0.92f, screenSize.y * 0.9f, 1f);
+            }
             Object.DestroyImmediate(screen.GetComponent<Collider>());
             var screenRenderer = screen.GetComponent<Renderer>();
             screenRenderer.sharedMaterial = screenMat;
-            var screenCentre = Group("ScreenCentre", hinge).transform;
-            screenCentre.localPosition = new Vector3(0, 0.128f, -0.01f);
+            var screenCentre = Group("ScreenCentre", screen.transform.parent).transform;
+            screenCentre.position = screen.transform.position - screen.transform.forward * 0.008f;
             var laptopLight = MakeLight("LaptopLight", laptop, LightType.Point, new Vector3(0, 0.15f, -0.2f), new Color(0.35f, 1f, 0.55f), 0.6f, 2.2f, LightShadows.None);
             Rod("PowerCable", laptop, new Vector3(0.18f, 0.01f, 0.05f), new Vector3(0.6f, 0.0f, 0.3f), 0.004f, cable);
 
             // ---------- desk lamp ----------
             var lamp = Group("DeskLamp").transform;
             lamp.position = new Vector3(1.15f, 0.76f, 2.75f);
-            Prim(PrimitiveType.Cylinder, "Base", lamp, new Vector3(0, 0.012f, 0), new Vector3(0.16f, 0.012f, 0.16f), lampMetal, default, false, false);
-            Vector3 elbowP = new Vector3(-0.05f, 0.42f, 0.05f);
+            Vector3 aim = new Vector3(0.35f, 0.25f, 1.3f);
             Vector3 headP = new Vector3(-0.15f, 0.55f, -0.2f);
-            Rod("ArmLower", lamp, new Vector3(0, 0.02f, 0), elbowP, 0.008f, lampMetal, false, false);
-            Rod("ArmUpper", lamp, elbowP, headP, 0.008f, lampMetal, false, false);
-            Prim(PrimitiveType.Sphere, "Joint", lamp, elbowP, Vector3.one * 0.03f, lampMetal, default, false, false);
+            float bulbOffset = 0.07f, bulbSize = 0.05f;
+            var lampModel = NBPolyHaven.Place("desk_lamp_arm_01", lamp, Vector3.zero, 0f, 0.62f);
+            if (lampModel != null && NBPolyHaven.FindSubmesh(lampModel, "light", out var bulbW, out _, out _, out _))
+            {
+                // turn the lamp so its head reaches toward the aim point, then pivot the lights at its bulb
+                Vector3 reach = lamp.InverseTransformPoint(bulbW); reach.y = 0;
+                Vector3 want = lamp.InverseTransformPoint(aim); want.y = 0;
+                lampModel.transform.localRotation = Quaternion.Euler(0, Vector3.SignedAngle(reach, want, Vector3.up), 0);
+                NBPolyHaven.FindSubmesh(lampModel, "light", out bulbW, out _, out _, out _);
+                headP = lamp.InverseTransformPoint(bulbW);
+                bulbOffset = 0f; bulbSize = 0.03f;
+            }
+            else if (lampModel != null) { Object.DestroyImmediate(lampModel); lampModel = null; }
+            if (lampModel == null)
+            {
+                Prim(PrimitiveType.Cylinder, "Base", lamp, new Vector3(0, 0.012f, 0), new Vector3(0.16f, 0.012f, 0.16f), lampMetal, default, false, false);
+                Vector3 elbowP = new Vector3(-0.05f, 0.42f, 0.05f);
+                Rod("ArmLower", lamp, new Vector3(0, 0.02f, 0), elbowP, 0.008f, lampMetal, false, false);
+                Rod("ArmUpper", lamp, elbowP, headP, 0.008f, lampMetal, false, false);
+                Prim(PrimitiveType.Sphere, "Joint", lamp, elbowP, Vector3.one * 0.03f, lampMetal, default, false, false);
+            }
             // head pivot points from the head toward the desk front / room
             var lampHead = Group("LampHead", lamp).transform;
             lampHead.localPosition = headP;
             Vector3 headWorld = lamp.TransformPoint(headP);
-            Vector3 aim = new Vector3(0.35f, 0.25f, 1.3f);
             lampHead.rotation = Quaternion.LookRotation((aim - headWorld).normalized, Vector3.up);
-            Prim(PrimitiveType.Cylinder, "Shade", lampHead, new Vector3(0, 0, 0.03f), new Vector3(0.13f, 0.06f, 0.13f), lampMetal, new Vector3(90, 0, 0), false, false);
-            Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
-            var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, 0.07f), Vector3.one * 0.05f, bulbMat, default, false, false);
-            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, 0.09f), new Color(1f, 0.78f, 0.5f), 6f, 9f, LightShadows.Soft);
+            if (lampModel == null)
+            {
+                Prim(PrimitiveType.Cylinder, "Shade", lampHead, new Vector3(0, 0, 0.03f), new Vector3(0.13f, 0.06f, 0.13f), lampMetal, new Vector3(90, 0, 0), false, false);
+                Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
+            }
+            var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, bulbOffset), Vector3.one * bulbSize, bulbMat, default, false, false);
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), new Color(1f, 0.78f, 0.5f), 6f, 9f, LightShadows.Soft);
             spot.spotAngle = 100f;
             spot.innerSpotAngle = 45f;
             spot.transform.localRotation = Quaternion.identity;
-            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, 0.12f), new Color(1f, 0.75f, 0.45f), 1.5f, 7f, LightShadows.None);
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset + 0.05f), new Color(1f, 0.75f, 0.45f), 1.5f, 7f, LightShadows.None);
             var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
             if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
             var cone = ConeMesh(1.1f, 0.75f, 32);
             AssetDatabase.CreateAsset(cone, beamMeshPath);
             var beam = new GameObject("LampBeam");
             beam.transform.SetParent(lampHead, false);
-            beam.transform.localPosition = new Vector3(0, 0, 0.08f);
+            beam.transform.localPosition = new Vector3(0, 0, bulbOffset + 0.01f);
             beam.AddComponent<MeshFilter>().sharedMesh = cone;
             var beamR = beam.AddComponent<MeshRenderer>();
             beamR.sharedMaterial = beamMat;
@@ -366,6 +433,9 @@ namespace NightBuild.EditorTools
             var shelves = Group("Shelves").transform;
             shelves.position = new Vector3(-2.22f, 0, 0.7f);
             shelves.rotation = Quaternion.Euler(0, 90, 0); // facing +X (into room)
+            var shelfModel = NBPolyHaven.Place("steel_frame_shelves_01", shelves, Vector3.zero, 0f, 2.0f);
+            if (shelfModel != null) { NBPolyHaven.AddMeshColliders(shelfModel); FillModelShelves(shelfModel, shelves, cardboard, paintRed, paintBlue, paintGrey); }
+            else {
             foreach (var x in new[] { -0.8f, 0.8f })
                 foreach (var z in new[] { -0.2f, 0.2f })
                     Box("Post", shelves, new Vector3(x, 1f, z), new Vector3(0.04f, 2f, 0.04f), darkMetal);
@@ -398,15 +468,27 @@ namespace NightBuild.EditorTools
                     x += w + 0.03f;
                 }
             }
+            }
             // spare robot parts on the floor next to the shelves
             Prim(PrimitiveType.Sphere, "SpareHead", rt, new Vector3(-2.1f, 0.12f, -0.6f), new Vector3(0.22f, 0.24f, 0.22f), Mat("RobotSkinSpare", new Color(0.8f, 0.78f, 0.73f), 0f, 0.6f), new Vector3(0, 0, 70));
             Rod("SpareArm", rt, new Vector3(-1.9f, 0.02f, -1.0f), new Vector3(-1.6f, 0.02f, -0.75f), 0.016f, darkMetal);
 
             // workbench / boxes near east wall
-            Box("Crate1", rt, new Vector3(2.1f, 0.25f, -1.2f), new Vector3(0.5f, 0.5f, 0.5f), cardboard, true, true, new Vector3(0, 12, 0));
-            Box("Crate2", rt, new Vector3(2.15f, 0.65f, -1.15f), new Vector3(0.4f, 0.3f, 0.4f), cardboard, true, true, new Vector3(0, -8, 0));
-            Box("Crate3", rt, new Vector3(2.0f, 0.2f, -0.55f), new Vector3(0.45f, 0.4f, 0.55f), cardboard, true, true, new Vector3(0, 30, 0));
-            Box("Toolbox", rt, new Vector3(1.9f, 0.12f, 0.4f), new Vector3(0.55f, 0.24f, 0.25f), paintRed);
+            if (NBPolyHaven.Has("cardboard_box_01"))
+            {
+                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.05f, 0f, -1.2f), 12f, 0.5f, 0f, "Crate1"));
+                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.1f, 0.5f, -1.18f), -8f, 0.34f, 0f, "Crate2"));
+                Collide(NBPolyHaven.Place("cardboard_box_01", rt, new Vector3(2.0f, 0f, -0.5f), 30f, 0.4f, 0f, "Crate3"));
+            }
+            else
+            {
+                Box("Crate1", rt, new Vector3(2.1f, 0.25f, -1.2f), new Vector3(0.5f, 0.5f, 0.5f), cardboard, true, true, new Vector3(0, 12, 0));
+                Box("Crate2", rt, new Vector3(2.15f, 0.65f, -1.15f), new Vector3(0.4f, 0.3f, 0.4f), cardboard, true, true, new Vector3(0, -8, 0));
+                Box("Crate3", rt, new Vector3(2.0f, 0.2f, -0.55f), new Vector3(0.45f, 0.4f, 0.55f), cardboard, true, true, new Vector3(0, 30, 0));
+            }
+            if (Collide(NBPolyHaven.Place("metal_tool_chest", rt, new Vector3(1.95f, 0f, 0.4f), -90f, 0f, 0.6f, "Toolbox")) == null)
+                Box("Toolbox", rt, new Vector3(1.9f, 0.12f, 0.4f), new Vector3(0.55f, 0.24f, 0.25f), paintRed);
+            Collide(NBPolyHaven.Place("plastic_crate_01", rt, new Vector3(1.0f, 0f, -2.55f), 5f, 0.3f, 0f, "PlasticCrate"));
 
             // floor cables
             Rod("FloorCable1", rt, new Vector3(0.9f, 0.01f, 2.9f), new Vector3(0.2f, 0.01f, 0.5f), 0.008f, cable);
@@ -417,9 +499,10 @@ namespace NightBuild.EditorTools
 
             // ---------- sticky notes ----------
             var notes = Group("StickyNotes").transform;
-            AddStickyWall(notes, "Notes_BehindDesk", new Vector3(0.4f, 0.95f, RoomD / 2 - 0.005f), Vector3.back, 2.6f, 1.5f, 230, 11);
-            AddStickyWall(notes, "Notes_ByChair", new Vector3(-RoomW / 2 + 0.005f, 0.85f, -1.75f), Vector3.right, 1.3f, 1.3f, 120, 23);
-            AddStickyWall(notes, "Notes_EastWall", new Vector3(RoomW / 2 - 0.005f, 1.0f, 1.9f), Vector3.left, 1.4f, 1.2f, 90, 37);
+            const float note = 0.076f * 0.6f;
+            AddStickyWall(notes, "Notes_BehindDesk", new Vector3(0.4f, 0.95f, RoomD / 2 - 0.005f), Vector3.back, 2.6f, 1.5f, 260, 11, note);
+            AddStickyWall(notes, "Notes_ByChair", new Vector3(-RoomW / 2 + 0.005f, 0.85f, -1.75f), Vector3.right, 1.3f, 1.3f, 140, 23, note);
+            AddStickyWall(notes, "Notes_EastWall", new Vector3(RoomW / 2 - 0.005f, 1.0f, 1.9f), Vector3.left, 1.4f, 1.2f, 110, 37, note);
 
             // ---------- other lights ----------
             var lights = Group("Lights").transform;
@@ -429,6 +512,12 @@ namespace NightBuild.EditorTools
             Prim(PrimitiveType.Cylinder, "Tube", tube, Vector3.zero, new Vector3(0.035f, 0.6f, 0.035f), tubeMat, new Vector3(90, 0, 0), false, false);
             var tubeLight = MakeLight("TubeLight", tube, LightType.Point, new Vector3(0, -0.1f, 0), new Color(0.75f, 0.85f, 0.95f), 0.3f, 3.2f, LightShadows.None);
             var crackLight = MakeLight("DoorCrackLight", lights, LightType.Point, new Vector3(-1.0f, 0.12f, -RoomD / 2 + 0.25f), new Color(0.35f, 0.45f, 0.85f), 0.55f, 3.5f, LightShadows.None);
+            // the robot must stay readable in its chair: a dim warm bounce from the lamp's side, and a faint cool rim from behind
+            Vector3 chairFwdL = Quaternion.Euler(0, chairYaw, 0) * Vector3.forward;
+            var bounceLight = MakeLight("LampBounce_Chair", lights, LightType.Point, ChairPos + chairFwdL * 1.0f + Vector3.right * 0.25f + Vector3.up * 1.05f, new Color(1f, 0.72f, 0.46f), 0.45f, 2.6f, LightShadows.None);
+            var rimLight = MakeLight("RobotRim", lights, LightType.Spot, ChairPos - chairFwdL * 0.5f + Vector3.up * 1.75f, new Color(0.55f, 0.7f, 1f), 2.2f, 3f, LightShadows.None);
+            rimLight.transform.rotation = Quaternion.LookRotation((ChairPos + chairFwdL * 0.1f + Vector3.up * 0.95f) - rimLight.transform.position, Vector3.up);
+            rimLight.spotAngle = 70f; rimLight.innerSpotAngle = 30f;
 
             // ---------- post processing ----------
             var baseProfile = MakeProfile(SettingsDir + "/NB_Base.asset", p =>
@@ -436,12 +525,12 @@ namespace NightBuild.EditorTools
                 var t = p.Add<Tonemapping>(false); t.mode.Override(TonemappingMode.ACES);
                 var ca = p.Add<ColorAdjustments>(false);
                 ca.postExposure.Override(0.3f); ca.contrast.Override(15f); ca.saturation.Override(-25f);
-                ca.colorFilter.Override(new Color(0.92f, 0.96f, 1f));
+                ca.colorFilter.Override(new Color(0.98f, 0.99f, 0.96f));
                 var v = p.Add<Vignette>(false); v.intensity.Override(0.42f); v.smoothness.Override(0.45f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium1); fg.intensity.Override(0.35f); fg.response.Override(0.8f);
                 var b = p.Add<Bloom>(false); b.threshold.Override(1f); b.intensity.Override(0.6f); b.scatter.Override(0.7f);
                 var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.12f);
-                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.06f, 0f));
+                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1.01f, 0.99f, 0f));
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
             {
@@ -519,10 +608,10 @@ namespace NightBuild.EditorTools
             nm.laptopScreen = screenCentre;
             nm.laptopScreenRenderer = screenRenderer;
             nm.laptopLight = laptopLight;
-            nm.lampLights = new[] { spot, bulbLight };
+            nm.lampLights = new[] { spot, bulbLight, bounceLight };
             nm.lampBulb = bulb.GetComponent<Renderer>();
             nm.lampBeam = beamR;
-            nm.flickerLights = new[] { tubeLight, crackLight };
+            nm.flickerLights = new[] { tubeLight, crackLight, rimLight };
             nm.fearVolume = fearVol;
             nm.lampHead = lampHead;
 
@@ -541,6 +630,63 @@ namespace NightBuild.EditorTools
             Debug.Log("NB: scene built");
         }
 
+        static Material PHSurface(string name, string slug, Vector2 tiling, Color tint, float smooth)
+        {
+            var m = NBPolyHaven.Surface(slug, tiling, tint, smooth);
+            if (m == null) return null;
+            m = SaveMat(m, "NB_" + name);
+            mats[name] = m;
+            return m;
+        }
+
+        static GameObject Collide(GameObject go)
+        {
+            if (go != null) NBPolyHaven.AddMeshColliders(go);
+            return go;
+        }
+
+        /// Finds the shelf levels of a shelf model by ray casting and puts boxes and cans on them.
+        static void FillModelShelves(GameObject model, Transform shelves, Material cardboard, Material red, Material blue, Material grey)
+        {
+            Physics.SyncTransforms();
+            var b = NBPolyHaven.LocalBounds(shelves, model);
+            var rnd = new System.Random(5);
+            var levels = new List<float>();
+            foreach (var hit in Physics.RaycastAll(shelves.TransformPoint(new Vector3(b.center.x + 0.05f, b.max.y + 0.5f, b.center.z)), Vector3.down, b.size.y + 1f))
+                if (hit.collider.transform.IsChildOf(model.transform)) levels.Add(shelves.InverseTransformPoint(hit.point).y);
+            levels.Sort();
+            var used = new List<float>();
+            foreach (var y in levels)
+                if (y > 0.05f && y < b.max.y - 0.1f && (used.Count == 0 || y - used[used.Count - 1] > 0.15f)) used.Add(y);
+            for (int s = 0; s < used.Count; s++)
+            {
+                float y = used[s];
+                float x = b.min.x + 0.08f;
+                while (x < b.max.x - 0.2f)
+                {
+                    int kind = rnd.Next(4); float w;
+                    if (kind == 0)
+                    {
+                        w = 0.18f + (float)rnd.NextDouble() * 0.15f;
+                        var g = NBPolyHaven.Place("cardboard_box_01", shelves, new Vector3(x + w / 2, y, b.center.z), 90f + (float)(rnd.NextDouble() - 0.5) * 12f, 0f, w, "Box");
+                        if (g == null) Box("Box", shelves, new Vector3(x + w / 2, y + w * 0.4f, b.center.z), new Vector3(w, w * 0.8f, 0.3f), cardboard);
+                    }
+                    else if (kind == 1)
+                    {
+                        w = 0.14f; var m = rnd.Next(3) == 0 ? red : (rnd.Next(2) == 0 ? blue : grey);
+                        Prim(PrimitiveType.Cylinder, "PaintCan", shelves, new Vector3(x + 0.07f, y + 0.08f, b.center.z), new Vector3(0.14f, 0.08f, 0.14f), m);
+                    }
+                    else if (kind == 2 && s > 0)
+                    {
+                        w = 0.22f;
+                        if (NBPolyHaven.Place("plastic_crate_01", shelves, new Vector3(x + 0.11f, y, b.center.z), 90f, 0f, 0.3f, "Crate") == null) w = 0.1f;
+                    }
+                    else w = 0.08f + (float)rnd.NextDouble() * 0.12f; // gap
+                    x += w + 0.03f;
+                }
+            }
+        }
+
         static NBPosePoint Pose(Transform parent, string name, Vector3 pos, float yaw, NBPose pose)
         {
             var g = new GameObject(name);
@@ -552,14 +698,14 @@ namespace NightBuild.EditorTools
             return p;
         }
 
-        static void AddStickyWall(Transform parent, string name, Vector3 pos, Vector3 facing, float w, float h, int count, int seed)
+        static void AddStickyWall(Transform parent, string name, Vector3 pos, Vector3 facing, float w, float h, int count, int seed, float noteSize)
         {
             var g = new GameObject(name);
             g.transform.SetParent(parent, false);
             g.transform.position = pos;
             g.transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
             var s = g.AddComponent<NBStickyWall>();
-            s.width = w; s.height = h; s.count = count; s.seed = seed;
+            s.width = w; s.height = h; s.count = count; s.seed = seed; s.noteSize = noteSize;
             s.Build();
             // NBStickyWall builds runtime materials; save them so the scene keeps them
             foreach (var r in g.GetComponentsInChildren<Renderer>(true))
