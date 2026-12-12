@@ -180,6 +180,16 @@ namespace NightBuild
             robot.Scripted = true;
             for (float t = 0; t < 4f; t += Time.deltaTime) yield return null;   // let fear/grade settle like real play
             Grab(Path.Combine(dir, "seat_start.jpg"));
+            {
+                // film-framing candidates: lamp top-left, note wall, robot right of the desk; and the view toward the door
+                Vector3 rh = robot.HeadPos;
+                P.EyeOffset = -0.3f;
+                var cands = new[] { (new Vector3(-1.0f, 0, 1.15f), rh + new Vector3(0.05f, -0.3f, 0.3f)), (new Vector3(-1.2f, 0, 1.35f), rh + new Vector3(0.15f, -0.32f, 0.25f)), (new Vector3(-1.05f, 0, 1.0f), rh + new Vector3(-0.1f, -0.1f, 0.35f)) };
+                for (int c = 0; c < cands.Length; c++) { for (int k = 0; k < 10; k++) { AimAt(cands[c].Item1, cands[c].Item2); yield return null; } Grab(Path.Combine(dir, $"film_start{c}.jpg")); }
+                for (int k = 0; k < 10; k++) { AimAt(new Vector3(-0.6f, 0, 0.2f), new Vector3(2.5f, 1.1f, -1.95f)); yield return null; }
+                Grab(Path.Combine(dir, "door_view.jpg"));
+                P.EyeOffset = 0f;
+            }
             { var f0 = P.transform.position; P.Teleport(f0, P.transform.eulerAngles.y, 70f); for (int k = 0; k < 10; k++) yield return null; Grab(Path.Combine(dir, "look_down.jpg")); }
             // the seated robot close up from four sides (bug pass: clipping, stretched wires, missing arm/legs)
             {

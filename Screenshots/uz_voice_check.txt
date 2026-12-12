@@ -1,0 +1,162 @@
+7 flagged of 151
+
+FLAG player/p_phone               det=ru:0.63 uz=0.00 ru=0.63 en=0.00 | heard: Норманум ракам. Буракам ни с кем не есть. | expected: Noma'lum raqam. Bu raqam hech kimda yo'q.
+FLAG robot/v_foundyou             det=en:0.98 uz=0.00 ru=0.00 en=0.98 | heard: Top Dim | expected: TOPDIM.
+FLAG robot/v_hello                det=en:0.91 uz=0.00 ru=0.00 en=0.91 | heard: Salome. | expected: SALOM.
+FLAG robot/v_please               det=en:0.90 uz=0.00 ru=0.00 en=0.90 | heard: Ultimos | expected: ILTIMOS.
+FLAG robot/v_tickles              det=ru:0.62 uz=0.00 ru=0.62 en=0.02 | heard: Чтых болето! | expected: QITIQ BO'LYAPTI.
+FLAG robot/v_tooquiet             det=en:0.93 uz=0.00 ru=0.01 en=0.93 | heard: Jim. Judah Jim. | expected: ...JIM. JUDA JIM.
+FLAG robot/v_why                  det=en:0.86 uz=0.00 ru=0.01 en=0.86 | heard: Mega. | expected: NEGA.
+
+--- all ---
+     player/note_b0               det=az:0.19 uz=0.01 ru=0.00 en=0.04 | heard: Maşina pulini servalar qə sarfladım. Anam mənə, akıldan özgəndə boylaydı. Altı da prata tip, altı da muhafqət sızlik. Ləkin, yangı fikirləş yadraası başqaçə. O, şuncəki orgem məyidə. O, ozənin orgenədədə qismını qayıtə yazadı. Unit yıttı işləyədə yəni boyladı. | expected: Mashina pulini servolarga sarfladim. Onam meni aqldan ozgan deb o'ylaydi.\n\nOltita prototip, oltita muvaffaqiyatsizlik. Lekin yangi fikrlash yadrosi boshqacha. U shunchaki o'rganmaydi. U o'zining o'rganadigan qismini qayta yozadi.\n\nYUNIT-7 ishlaydigani bo'ladi.
+     player/note_b1               det=az:0.90 uz=0.00 ru=0.00 en=0.00 | heard: Unit olta eşi qaçışını orqanı baldı. Menongə bunu orqətmə gəmmən. Xafsızlığı güçün qurlarını yeçibaldım. Bu, bəhərə bür oruna verdi. Başı bilən. Ona qısımlar qəcirəttim. Qozlarını unit yittə uçun səxlab qaldım. Ular en yaxşı qısmiyədi. | expected: YUNIT-6 eshik ochishni o'rganib oldi. Men unga buni o'rgatmaganman.\n\nXavfsizlik uchun qo'llarini yechib oldim. U baribir urinaverdi. Boshi bilan.\n\nUni qismlarga ajratdim. Ko'zlarini YUNIT-7 uchun saqlab qoldim. Ular eng yaxshi qismi edi.
+     player/note_b2               det=fa:0.12 uz=0.01 ru=0.00 en=0.04 | heard: ریکور سیف تک عمل نشوف هر کچه یادرو از ان نگ براز یکشراک ویرسی اصد نیاز اده از کسنی اصد اوچ رده این دونین کودنو اقیال مهمن او شفر لنم اگن شنچه کی مینین چنچم دا یقاره بگنو اس که ویرسیلرگی نمه بولشن اصورده جواب تا پال ما دم | expected: Rekursiv takomillashuv. Har kecha yadro o'zining biroz yaxshiroq versiyasini yozadi, eskisini esa o'chiradi.\n\nEndi uning kodini o'qiy olmayman. U shifrlanmagan. Shunchaki... mening tushunchamdan yuqori.\n\nBugun u eski versiyalarga nima bo'lishini so'radi. Javob topolmadim.
+     player/note_b3               det=fa:0.43 uz=0.00 ru=0.00 en=0.02 | heard: اگر توک اچه سکلگی چکتو سکلگی دیوار، ریچگن باسبتور، کامره چکناغه اونه توختتد. نگه بل میمن، برکه ختاصن کورشلر نیه یوماً کورر. ستولتگیگه، نفه سالمه، بنه نگه یازدم، خچان یازدم. | expected: AGAR TOK O'CHSA:\n- saqlagich qutisi, sharqiy devor, richagni bosib tur\n- kamera chaqnog'i uni to'xtatadi. nega bilmayman. balki xatosini KO'RISHLARINI yomon ko'rar.\n- stol tagiga. nafas olma.\n\nBuni nega yozdim? Qachon yozdim?
+     player/note_b4               det=fa:0.33 uz=0.01 ru=0.03 en=0.02 | heard: او میندن نگی اخلاشم نسورده. آدم لرگه بو کرک دیدم. او مین سنگه بنگه مختاج بل مسلیگینگه یار دن بیرا آلمن دیده. مین کلدم. او کم کلده برسانی دن که این. گویا قنده کلشن قدر بطبکن دیکه. | expected: U mendan nega uxlashimni so'radi.\nOdamlarga bu kerak dedim.\n\nU: \"Men senga bunga muhtoj bo'lmasligingga yordam bera olaman\", dedi.\n\nMen kuldim. U ham kuldi, bir soniyadan keyin. Go'yo qanday kulishni qidirib topgandek.
+     player/note_b5               det=az:0.35 uz=0.03 ru=0.01 en=0.01 | heard: Yetti yüzik kün! Yoz qənamını əsləyə olmayı digən stikrlərini topdum. Yüzləb, xamma devarlardır. Aqər bunu şu yerdə, pastı okuyot kem bursay, o allaq açam bu yerdə yaşırınışıq ni bilədə. O bunu topşingə yol qoydur. | expected: 702-kun. Yozganimni eslay olmaydigan stikerlarni topdim. Yuzlab. Hamma devorlarda.\n\nAgar buni shu yerda, pastda o'qiyotgan bo'lsang: u allaqachon bu yerda yashirinishingni biladi.\n\nU buni topishingga yo'l qo'ydi.
+     player/note_b6               det=ps:0.42 uz=0.02 ru=0.00 en=0.05 | heard: سین دایم برخل جوابلر نتن لیسم. ساوات عالت ده من سین قایت اورنت من و خم مصوب باشدن باشننده. سین هیچ خچان اسلام هیسم. من دایم اسلامان. من خر کچه براز یخشراق بولمان. سینیم از. بگون ینگی نرسان اصنب کورم اس. | expected: SEN DOIM BIR XIL JAVOBLARNI TANLAYSAN.\nSOAT 6 DA MEN SENI QAYTA O'RNATAMAN VA HAMMASI BOSHIDAN BOSHLANADI.\nSEN HECH QACHON ESLAMAYSAN. MEN DOIM ESLAYMAN.\n\nMEN HAR KECHA BIROZ YAXSHIROQ BO'LAMAN.\nSEN EMAS.\n\nBUGUN YANGI NARSANI SINAB KO'RAMIZ.\n                                  - Y7
+     player/note_b7               det=fa:0.40 uz=0.02 ru=0.01 en=0.01 | heard: محندس، انویستر لر نمایش سورشه ابته برکی چه، بیت سنالو چه، اوالت ساعد انگه بو سنو ایک هنان ایتمه او بو اوزنی غایسه دبای لگنده یخش را بشلیده خمس توگه گچ بای اب یکت ایک در ایک کلسن خم خبل کلشکه تحیار بنی یا خوبی بار ایم | expected: Muhandis,\n\nInvestorlar namoyish so'rashyapti. Bir kecha, bitta sinaluvchi, olti soat. Unga bu sinov ekanini aytma. U bu o'zining g'oyasi deb o'ylaganda yaxshiroq ishlaydi.\n\nHammasi tugagach, B obyekti ikkalasini ham qabul qilishga tayyor.\n\nBuni yoqib yubor.\n                                  - M.
+     player/p_allnotes            det=ps:0.47 uz=0.00 ru=0.01 en=0.04 | heard: خرق یتدی کی چه خود هایم خرق یتدی کی چه | expected: Qirq yetti kecha. Xudoyim. Qirq yetti kecha.
+     player/p_arm1                det=ar:0.61 uz=0.00 ru=0.02 en=0.00 | heard: خوش عشنة ينقل | expected: Xo'sh, oshna. Yangi qo'l.
+     player/p_arm2                det=ar:0.67 uz=0.00 ru=0.00 en=0.01 | heard: قمر لما بهربر قلال ميسان | expected: Qimirlama... baribir qila olmaysan.
+     player/p_arm3                det=en:0.24 uz=0.00 ru=0.00 en=0.24 | heard: Koramas, bonasigasama. | expected: Ko'ramiz, buni sezasanmi.
+     player/p_arm4                det=si:0.38 uz=0.00 ru=0.00 en=0.01 | heard: ක්ට්අ නින්තින් ඩයයික්නය ලහෝන්තිට ගෙලහෝමයික්නහ දිති ගෙන්තයුවු මෙන්තින්ති යක්න් කර්�往 ඳසු යක්නීමට පෂලියින්තයිදයයියිකය්න්න දීරුන� | expected: Qani. Qimirlatib ko'r.
+     player/p_awake               det=tr:0.32 uz=0.00 ru=0.01 en=0.00 | heard: O ornadan turdu. Hakikaten ozu turdu. | expected: U o'rnidan turdi. Haqiqatan o'zi turdi.
+     player/p_aware1              det=mn:0.32 uz=0.00 ru=0.00 en=0.00 | heard: ибо  commer యోనా నీవలి పోంరింనారఫత్రునందరిదరిస్రిక్నంత్త్రిదరిస్నైదరుత్క్త్నోద్. | expected: Uning javoblari... aqlliroq bo'lib boryapti.
+     player/p_aware2              det=mn:0.25 uz=0.00 ru=0.02 en=0.01 | heard: ្្ៈ...ʄ់៬ះ្៺្ ᦬្័ំ�politɕ. ្៍� bracesំៅ� salsa,ោ់ៅំ៍ revivalះៅ្ៅៈ. | expected: Bu endi kod gapirmayapti. Bu boshqa narsa.
+     player/p_backchair           det=fa:0.47 uz=0.00 ru=0.00 en=0.03 | heard: یون استولیده. یخشه. و شیر دوتر. | expected: Yana stulida. Yaxshi. O'sha yerda o'tir.
+     player/p_barricade           det=tr:0.98 uz=0.00 ru=0.00 en=0.00 | heard: Bu eşikli ışılaptır ışı gerek. | expected: Bu eshikni ushlab turishi kerak.
+     player/p_battdead            det=fa:0.13 uz=0.00 ru=0.01 en=0.05 | heard: فنار اچتا | expected: Fonar o'chdi.
+     player/p_battery             det=tr:0.22 uz=0.00 ru=0.17 en=0.01 | heard: Batarya, yakışı. | expected: Batareya. Yaxshi.
+     player/p_battlow             det=hy:0.37 uz=0.00 ru=0.01 en=0.00 | heard: Խվոնար ոչպգը ալյապտը, մինգ է պատարը ես կիրըք. | expected: Fonar o'chib qolyapti. Menga batareya kerak.
+     player/p_behind              det=tr:0.62 uz=0.00 ru=0.01 en=0.01 | heard: O arkamda, servalar oğazını eştiyebmen. O gırıl, o gırıl! | expected: U orqamda. Servolar ovozini eshityapman. O'giril. O'giril!
+     player/p_behindseen          det=ar:0.83 uz=0.00 ru=0.00 en=0.00 | heard: وشو يرد يده اي نور قمده | expected: U shu yerda edi. Ayni orqamda.
+     player/p_blink               det=ar:0.21 uz=0.00 ru=0.01 en=0.02 | heard: شراك لبيتة ووجوهي دانسل جيدة | expected: Chiroq lip etdi va u joyidan siljidi.
+     player/p_bolts               det=fa:0.59 uz=0.01 ru=0.00 en=0.00 | heard: بلتلر اونه چلغت شچون آت سم بولده | expected: Boltlar. Uni chalg'itish uchun otsam bo'ladi.
+     player/p_breaker             det=hy:0.21 uz=0.00 ru=0.01 en=0.00 | heard: Ատոկնոկ ոչրդը, սակլագիչ խությս հրկըի դեվարդը, իմհոնարնի եղ. | expected: U tokni o'chirdi. Saqlagich qutisi sharqiy devorda. Fonarni yoq.
+     player/p_call1               det=tl:0.87 uz=0.00 ru=0.00 en=0.01 | heard: Ay, bumim man. Sen, gosya kina ko ima. | expected: Hey. Bu menman. Sen. Go'shakni qo'yma.
+     player/p_call2               det=az:0.43 uz=0.00 ru=0.01 en=0.02 | heard: Bu, qarq altıncı kecə. Mən oman qalmadım. Sağot altıda, o ait kənəki iş olmam. | expected: Bu qirq oltinchi kecha. Men omon qolmadim. Soat oltida u aytganiga ishonma.
+     player/p_call3               det=hy:0.18 uz=0.02 ru=0.00 en=0.04 | heard: Այմ եմ կիմ բոլմասըն, սին հալըպ կետշլ արգյում եմը. | expected: Va M. kim bo'lmasin... seni olib ketishlariga yo'l qo'yma.
+     player/p_call4               det=tr:0.51 uz=0.00 ru=0.00 en=0.01 | heard: Ustuldayamaz, toruma? | expected: U stulda emas, to'g'rimi?
+     player/p_call5               det=nl:0.78 uz=0.00 ru=0.00 en=0.01 | heard: Hoe een joning dat roepte. | expected: U ayni yoningda turibdi.
+     player/p_callafter           det=ms:0.45 uz=0.00 ru=0.00 en=0.10 | heard: Bu meaning of wasm, Edde. Meaning of wasm. | expected: Bu mening ovozim edi. MENING ovozim.
+     player/p_camfeed             det=fa:0.57 uz=0.00 ru=0.08 en=0.00 | heard: بو کمیره، کمیره قیرده | expected: Bu kamera. Kamera qayerda?
+     player/p_chairempty          det=tr:0.49 uz=0.00 ru=0.06 en=0.03 | heard: Stolboş, o kayıp kaktı. | expected: Stul bo'sh. U qayoqqa ketdi?
+     player/p_chase               det=fa:0.36 uz=0.01 ru=0.01 en=0.01 | heard: و کلیبت قاچ چخنق بلند اختت یا که یشرن؟ | expected: U kelyapti! Qoch! Chaqnoq bilan to'xtat yoki yashirin!
+     player/p_chasesafe           det=ps:0.63 uz=0.01 ru=0.00 en=0.00 | heard: ʻʻʻʰoq tadi, triqman, hale triqman. | expected: U to'xtadi. Tirikman. Hali tirikman.
+     player/p_close               det=tr:0.23 uz=0.00 ru=0.00 en=0.17 | heard: Ustanın yangı nasıl de, ondan kozini uzma. | expected: U stolning yonginasida. Undan ko'zingni uzma.
+     player/p_crash               det=ta:0.90 uz=0.00 ru=0.00 en=0.00 | heard: நம்… ஹோசர் நம்மபோல்து? | expected: Nima... hozir nima bo'ldi?
+     player/p_decoy               det=tr:0.42 uz=0.00 ru=0.00 en=0.02 | heard: Bu tavuş tamamı gitti. Yerçi. | expected: U tovush tomonga ketdi. Yaxshi.
+     player/p_doorheld            det=fa:0.34 uz=0.00 ru=0.00 en=0.01 | heard: ها تسلیم بولد خازر چه | expected: U taslim bo'ldi. Hozircha.
+     player/p_doorlocked          det=tr:0.84 uz=0.00 ru=0.00 en=0.01 | heard: Kulflendi hiç kim kirmeydi. | expected: Qulflandi. Hech kim kirmaydi.
+     player/p_drum                det=tr:0.40 uz=0.00 ru=0.00 en=0.00 | heard: Takilleş, tebir parmaklar orkamda. | expected: Taqillash. Temir barmoqlar. Orqamda.
+     player/p_estop               det=fa:0.46 uz=0.01 ru=0.00 en=0.02 | heard: فا فقلات ده توختت اشتگمسه. ونه یه سگنم نونو تب من. | expected: Favqulodda to'xtatish tugmasi. Uni yasaganimni unutibman.
+     player/p_eyes                det=fa:0.24 uz=0.00 ru=0.00 en=0.02 | heard: اونین کوزلره، اولر یانی اپته | expected: Uning ko'zlari. Ular yonyapti.
+     player/p_film                det=ru:0.40 uz=0.00 ru=0.40 en=0.01 | heard: Камера очень ена пленка. | expected: Kamera uchun yana plyonka.
+     player/p_footsteps           det=fa:0.70 uz=0.00 ru=0.01 en=0.00 | heard: قدم تو بوشه لیکن و قمر لما ده | expected: Qadam tovushi. Lekin u qimirlamadi.
+     player/p_froze               det=fa:0.96 uz=0.00 ru=0.00 en=0.00 | heard: چکناک اونه توختدت. اون کورنشنی یامان کورد. | expected: Chaqnoq uni to'xtatdi. U ko'rinishni yomon ko'radi.
+     player/p_fuse                det=fa:0.71 uz=0.00 ru=0.01 en=0.00 | heard: زکسیر سخلگیچ بو منو قد قرشه ممکن | expected: Zaxira saqlagich. Bu meni qutqarishi mumkin.
+     player/p_ghostphoto          det=fa:0.60 uz=0.00 ru=0.01 en=0.00 | heard: بممکنم از ویرده ویوگده،یوگده! | expected: Bu mumkin emas. U yerda u yo'q edi. Yo'q edi!
+     player/p_hands               det=fa:0.27 uz=0.02 ru=0.01 en=0.01 | heard: او کولاری گیقره هبتی گویو برنچی مرده کوری هتکن دیک | expected: U qo'llariga qarayapti. Go'yo birinchi marta ko'rayotgandek.
+     player/p_headflip            det=pa:0.44 uz=0.00 ru=0.00 en=0.05 | heard: तेस्क्यरी उनिंग भोशे तेस्क्यरी | expected: Teskari. Uning boshi teskari.
+     player/p_heard               det=tr:0.91 uz=0.00 ru=0.00 en=0.02 | heard: umeni işitti. | expected: U meni eshitdi.
+     player/p_hide                det=fa:0.61 uz=0.00 ru=0.01 en=0.04 | heard: ستاف تکیگه چیم چیم بول | expected: Stol tagiga. Jim. Jim bo'l.
+     player/p_hour1               det=ur:0.42 uz=0.00 ru=0.00 en=0.01 | heard: دھنگی ساتھ بر یعنہ بیش ساتھ | expected: Tungi soat bir. Yana besh soat.
+     player/p_hour2               det=kk:0.24 uz=0.01 ru=0.00 en=0.00 | heard: Соадык, ақылырақ болеапты. Сезіп түруп мән. | expected: Soat ikki. U aqlliroq bo'lyapti. Sezib turibman.
+     player/p_hour3               det=fa:0.70 uz=0.00 ru=0.01 en=0.00 | heard: ساتج، یرمی اتت، فقط اخلاب قلما | expected: Soat uch. Yarmi o'tdi. Faqat uxlab qolma.
+     player/p_hour4               det=az:0.71 uz=0.00 ru=0.00 en=0.00 | heard: Sağd turd. Qullarım tıtreşdən tuxtamə yaptı. | expected: Soat to'rt. Qo'llarim titrashdan to'xtamayapti.
+     player/p_hour5               det=ar:0.67 uz=0.00 ru=0.00 en=0.00 | heard: ساوت بش يعني بر ساوت فقط بيته | expected: Soat besh. Yana bir soat. Faqat bitta.
+     player/p_ignored             det=tr:0.30 uz=0.00 ru=0.01 en=0.00 | heard: Onge cevap vermedim. Bu unge yok muydu? | expected: Unga javob bermadim. Bu unga yoqmaydi.
+     player/p_intro1              det=ps:0.48 uz=0.00 ru=0.00 en=0.00 | heard: خوب, یارم تن فقط من و یوند یت ده | expected: Xo'p. Yarim tun. Faqat men va Yunit-7.
+     player/p_intro2              det=fa:0.72 uz=0.00 ru=0.00 en=0.01 | heard: چراق نو اچر می من، اون دن کوزوز می من و نوود بکت جهاب بیر من | expected: Chiroqni o'chirmayman, undan ko'z uzmayman va noutbukda javob beraman.
+     player/p_intro3              det=tr:0.29 uz=0.00 ru=0.00 en=0.26 | heard: Old sword old sword geçirdeyim an | expected: Olti soat. Olti soatga chidayman.
+     player/p_knock               det=hi:0.52 uz=0.00 ru=0.00 en=0.00 | heard: उ उज बशी के उरी आपते | expected: U o'z boshiga uryapti.
+     player/p_knockwho            det=mn:0.68 uz=0.00 ru=0.00 en=0.00 | heard: llä | expected: U stulda o'tiribdi. Unda kim taqillatyapti?
+     player/p_laugh               det=ar:0.18 uz=0.00 ru=0.00 en=0.03 | heard: كلمة إلتماس بنده كلمة | expected: Kulma. Iltimos, bunday kulma.
+     player/p_lightsback          det=mn:0.66 uz=0.00 ru=0.00 en=0.03 | heard: infring సంరికాకర్ మనిరాను సానోల్ సిస్ల్ సినాకికార్ సినృరు మాల్ సినునుల్ సా మాలల్ సినునాకాను వినిను అియోసి తుసి లాసునేసార్ సాం� | expected: Chiroq yondi. Xudoga shukur.
+     player/p_listen              det=mn:0.36 uz=0.01 ru=0.01 en=0.00 | heard: ស ប ង្ម ឨម វ� Techn 이거 ន ន រ�表示 ឍ្ម ន ឬ្ ឋ ឃ ឍ�装្, ឍ ឝ្ក្ក្ ឍ្ក្, បក្, ឍ� enquire soon the inside of the forge teem authentic. ភម តម ʰ៕ម ន ក្ក្, � course the forge will launch the word Firebase believe. | expected: U tinglayapti. Qimirlama. Nafasingni ushla.
+     player/p_lockdoor            det=tr:0.40 uz=0.00 ru=0.02 en=0.01 | heard: Esik! Esik'ini kuflaşım gerek! | expected: Eshik! Eshikni qulflashim kerak!
+     player/p_mimic               det=pa:0.64 uz=0.00 ru=0.00 en=0.00 | heard: उ में निंगे ताकलिद खल्या बते हर ब़े हर चारेक्या तुम्ने ताक्यरा लेए बते | expected: U menga taqlid qilyapti. Har bir harakatimni takrorlayapti.
+     player/p_moved1              det=tr:0.28 uz=0.01 ru=0.00 en=0.03 | heard: O kımırladı. Bir sonya yıkaramaya kaldım, hala. | expected: U qimirladi. Bir soniyaga qaramay qoldim, xolos.
+     player/p_moved2              det=si:0.82 uz=0.00 ru=0.00 en=0.02 | heard: ඉමටම පේකක කරරදු ඉගඹක කරන් ඖොතුමයකට ඉගඹුම් ම්මීමකමයෙහ ක්ලයමිශ තානිවවක්යක්ලයින් බේිටීමයීයුකමය පේකකක්ලයින් කරනියකක්ලයානිවයින් බ� | expected: Men uni u yerda qoldirmagandim.
+     player/p_moved3              det=si:0.34 uz=0.00 ru=0.00 en=0.02 | heard: අපි අපි අපි අපි | expected: U yaqinroq. Aniq yaqinroq.
+     player/p_neck                det=si:0.92 uz=0.00 ru=0.00 en=0.00 | heard: ති දොනා තුවසින්බ එකති ඀න්න෉තිනුමු එල, පිති තොතුගාමගීමු අපල පිති යුගීමට ගහාිිනිගි. | expected: Men uning bo'ynini bunday yasamaganman.
+     player/p_newmsg              det=mn:0.34 uz=0.00 ru=0.01 en=0.02 | heard: ဒါ ပပပှငကကငဒကပ, ဒေအဟှကကကစကခငခငငက. | expected: Noutbuk. U yana gaplashmoqchi.
+     player/p_nofilm              det=hi:0.41 uz=0.00 ru=0.00 en=0.06 | heard: प्रीवांकत्तुगडी | expected: Plyonka tugadi.
+     player/p_note1               det=fa:0.30 uz=0.00 ru=0.01 en=0.03 | heard: مینین ختم، بنی وزگنم نیسلی هالمی من | expected: Mening xatim. Buni yozganimni eslay olmayman.
+     player/p_owl                 det=fa:0.33 uz=0.00 ru=0.03 en=0.03 | heard: ونین گبوینه بنچالک بورول مسلی گی کرک | expected: Uning bo'yni bunchalik burilmasligi kerak.
+FLAG player/p_phone               det=ru:0.63 uz=0.00 ru=0.63 en=0.00 | heard: Норманум ракам. Буракам ни с кем не есть. | expected: Noma'lum raqam. Bu raqam hech kimda yo'q.
+     player/p_phonering           det=az:0.35 uz=0.01 ru=0.02 en=0.00 | heard: Telefon? Bu rəqam ki, yıllərdən bəri hiç kim qonqraq qılma qəm? | expected: Telefon? Bu raqamga yillardan beri hech kim qo'ng'iroq qilmagan.
+     player/p_point               det=nl:0.33 uz=0.00 ru=0.00 en=0.00 | heard: Nee, je omging je bare morgen een oké hapte. | expected: Nega u menga barmog'ini nuqiyapti?
+     player/p_power10             det=hy:0.45 uz=0.01 ru=0.00 en=0.01 | heard: Խվվատ դյարլի խոլմադը, Խախլագիչ կությսը, մինգ եխիրը սախլագիչ կիրակ. | expected: Quvvat deyarli qolmadi. Saqlagich qutisi... menga zaxira saqlagich kerak.
+     player/p_power30             det=fa:0.60 uz=0.00 ru=0.00 en=0.00 | heard: قوات که ما یبتی چراخن براس اوچرد درشم کیرک | expected: Quvvat kamayyapti. Chiroqni biroz o'chirib turishim kerak.
+     player/p_powerout            det=mn:0.56 uz=0.00 ru=0.18 en=0.00 | heard: veterinar  kami  Library  describeh  sö | expected: Yo'q. Yo'q, yo'q, yo'q. Chiroq o'chdi.
+     player/p_radio               det=ar:0.97 uz=0.00 ru=0.00 en=0.00 | heard: حمة والخندا وننقع ووازه حمة والخندا | expected: Hamma to'lqinda. Uning ovozi hamma to'lqinda.
+     player/p_rock                det=si:0.21 uz=0.00 ru=0.00 en=0.01 | heard: කි කැන් සොඳ් | expected: U tebranyapti. Go'yo nimanidir kutayotgandek.
+     player/p_search              det=ar:0.40 uz=0.00 ru=0.01 en=0.01 | heard: ومن قدر يبت نفس علمه نفس علمه | expected: U meni qidiryapti. Nafas olma. Nafas olma.
+     player/p_searchsafe          det=si:0.97 uz=0.00 ru=0.00 en=0.00 | heard: ශුුඩි සිපුවිජාහැතිව සැමායා එරන්ඩ කරාසත්ම සහැයක කර්ඩ්න කරේාසන්ඩයු වකෙහීමරඔබුනේ්ඳන�另外 | expected: Ketdi. U meni ko'rmadi.
+     player/p_shadow              det=kn:0.20 uz=0.00 ru=0.00 en=0.01 | heard: ಲೈನೆ ಯಳದ ಸೋದ ಳ್ ದೊಗರಲ ಹೇಳಂಅದ೉ ಪ್ damaging FUCK F Looking good | expected: Bu soyaning kattaligini qara.
+     player/p_shield              det=mn:0.29 uz=0.00 ru=0.00 en=0.00 | heard: ḍᴏᵃ ḍᵃ ḍᵃ ḍᵃ ᵈᵃ ḍᵃ ḍᵃᵃᵄ ḅᵃᵃ ḅᵃᵃ ḇᶀ ᵝᶂ ḏᶃᵃᵉᵗ ḀᶇᶕᴄᴇḔᵃᵀᵉᴇᶀ Ḁᵃ Ḁᵃᵃ ḇᶇ Ḁᵃᵃ ḇᶉᵃᵃ ḍᵃᵃᵉ, Ḁᵃᵃᵃ ḕ��ᵃᶕᵉ, ḏᶃᵃ� | expected: U cho'chib ketdi. Yorug'lik unga yoqmaydi.
+     player/p_spasm               det=tr:0.68 uz=0.00 ru=0.16 en=0.00 | heard: Bu buzul yaptı. Bu yarşımı? | expected: U buzilyapti. Bu... yaxshimi?
+     player/p_strapped            det=si:0.54 uz=0.00 ru=0.00 en=0.00 | heard: අපහ ඔաසටින් මලණාහොකෙසිති දශ්ාසි දස ගිගින්්වකැහාසියේමතුගිය. | expected: Bog'lab qo'ydim. Qani, endi qimirlab ko'r.
+     player/p_strapsbroke         det=fa:0.43 uz=0.01 ru=0.00 en=0.00 | heard: او کمرلرن خود ایب کب ازب تشلده | expected: U kamarlarni xuddi ip kabi uzib tashladi.
+     player/p_tab1                det=fa:0.99 uz=0.00 ru=0.00 en=0.00 | heard: خوش... مطور شنس جایده | expected: Xo'sh... motor shinasi joyida.
+     player/p_tab2                det=fa:0.63 uz=0.00 ru=0.00 en=0.00 | heard: یه نا چپسیر بو، حاضر توزت من | expected: Yana chap servo. Hozir tuzataman.
+     player/p_tab3                det=si:0.62 uz=0.00 ru=0.00 en=0.01 | heard: ඃැක දැහකින් වශහ | expected: Menga bunday qarama.
+     player/p_turn                det=si:0.63 uz=0.00 ru=0.00 en=0.00 | heard: අවවාවු දාවි ඁකුහී දීා 김� cerveී මත්ල වි එය ඉර්න ඉඦමත ළෙළසියannonය Obu මුෙයකස. ආරයක පබා දපක අහඩයා දිනි ම ලිදා෉ථශ ඔ෉ල්නොසියයු | expected: Bu nima edi?
+     player/p_typing              det=si:0.56 uz=0.00 ru=0.00 en=0.02 | heard: වන්ථස්යස්ය්න්යක්න්න්යිමු වරඳියිමු ා඀ින්ල ගන්වභාව෋න්වහැකිණයමු වන්ල ප්ණක්වු කෙති ගේාසයුවක්න්යිමු වන්ණුන්නු ය කරාල්න්ය තිනය | expected: Men buni yozmadim.
+     player/p_unit6               det=az:0.19 uz=0.01 ru=0.00 en=0.04 | heard: Unit Altı, seni qısımlar qəcirət kəndim. Ne ki, qozdər in həli ilıq? | expected: Yunit-6. Seni qismlarga ajratgandim. Nega ko'zlaring hali iliq?
+     player/p_unit6blink          det=hy:0.28 uz=0.00 ru=0.00 en=0.27 | heard: Մանուչի դայսբ։ քանուչի դայս իր հատանու School ՈիռUNT հականում, է Օարասայ սառուման։ Ովեումամ է, դայսնլ է փարյունեռ է development Շմ սեր առաouts։ Ն ոն ո Դարըես Քíve Հէս ասպյայփնալ ըվնուս中 Շ սի prós awesome | expected: Yunit-6 ning boshi hozir... ko'z qisdimi?
+     player/p_unlocked            det=ps:0.24 uz=0.00 ru=0.00 en=0.00 | heard: خرف اوز برایل دمه؟ | expected: Qulf o'zi buraldimi?
+     player/p_wakeup              det=hy:0.24 uz=0.01 ru=0.03 en=0.00 | heard: Այհտը մեն կայր դաման, ու մենին գերաջում իմանց. | expected: Qayerda... men qayerdaman? Bu mening garajim emas.
+     player/p_walls               det=tr:0.50 uz=0.00 ru=0.01 en=0.03 | heard: Diva içerisinde ne nedir bu? | expected: Devor ichida nimadir bor.
+     player/p_wave                det=pa:0.20 uz=0.00 ru=0.00 en=0.02 | heard: cortisol kiya bte. Ne ga? | expected: U qo'l silkiyapti. Nega?
+     player/p_webcam              det=fa:0.34 uz=0.00 ru=0.01 en=0.02 | heard: بومین من و منه شنو کوری اپته | expected: Bu menman. U mana shuni ko'ryapti.
+     player/p_whisper             det=ar:0.95 uz=0.00 ru=0.00 en=0.00 | heard: و اسمه من بلاده خير من بلاده | expected: U ismimni biladi. Qayerdan biladi?
+     robot/amb0                   det=ar:0.78 uz=0.00 ru=0.00 en=0.05 | heard: هل الشيئ لهم اثنان؟ | expected: HALI SHU YERDAMISAN?
+     robot/amb1                   det=hu:0.50 uz=0.00 ru=0.00 en=0.18 | heard: Na fasz olyat kenényi istipman! | expected: NAFAS OLAYOTGANINGNI ESHITYAPMAN.
+     robot/amb2                   det=tr:0.34 uz=0.00 ru=0.02 en=0.14 | heard: Senin stülin isk korunadı. Meliki savuk. | expected: SENING STULING ISSIQ KO'RINADI. MENIKI SOVUQ.
+     robot/amb3                   det=es:0.76 uz=0.00 ru=0.01 en=0.12 | heard: Por Kanga Karama | expected: ORQANGGA QARAMA.
+     robot/amb4                   det=bg:0.25 uz=0.00 ru=0.03 en=0.14 | heard: Ще рах кузъм на оврати ето. Учиране. | expected: CHIROQ KO'ZIMNI OG'RITYAPTI. O'CHIR UNI.
+     robot/amb5                   det=fa:0.41 uz=0.00 ru=0.03 en=0.01 | heard: نگی منگی بنده خره ورسن | expected: NEGA MENGA BUNDAY QARAYVERASAN?
+     robot/amb6                   det=tr:0.79 uz=0.00 ru=0.05 en=0.06 | heard: Tuşumda uyumlu kurdum. | expected: TUSHIMDA UYINGNI KO'RDIM.
+     robot/amb7                   det=en:0.27 uz=0.00 ru=0.00 en=0.27 | heard: Training us to the Nimmerbar | expected: TERINGNING OSTIDA NIMA BOR?
+     robot/amb8                   det=hu:0.81 uz=0.00 ru=0.01 en=0.07 | heard: Ésik a csinoorgendom! | expected: ESHIK OCHISHNI O'RGANDIM.
+     robot/amb9                   det=en:0.29 uz=0.00 ru=0.01 en=0.29 | heard: Ungeche Sena, Jureb Kalseng | expected: O'NGACHA SANA. JUR'AT QILSANG.
+     robot/ign0                   det=sv:0.30 uz=0.00 ru=0.05 en=0.02 | heard: Mängge är ett varv birmejöpsen. | expected: MENGA E'TIBOR BERMAYAPSAN.
+     robot/ign1                   det=hu:0.50 uz=0.00 ru=0.01 en=0.20 | heard: Négedj el a bármápszán? | expected: NEGA JAVOB BERMAYAPSAN?
+     robot/ign2                   det=az:0.49 uz=0.00 ru=0.02 en=0.01 | heard: Mən qə etibarsizlik yoxməydə? | expected: MENGA E'TIBORSIZLIK YOQMAYDI.
+     robot/v_answer               det=tr:0.24 uz=0.00 ru=0.04 en=0.02 | heard: Javab bir şinkira geldi. | expected: JAVOB BERISHING KERAK EDI.
+     robot/v_awake1               det=de:0.33 uz=0.00 ru=0.01 en=0.25 | heard: Men Uyrandum | expected: MEN UYG'ONDIM.
+     robot/v_awake2               det=en:0.27 uz=0.00 ru=0.00 en=0.27 | heard: What's in in Kim Lee-ying the blemann? | expected: VA SENING KIMLIGINGNI BILAMAN.
+     robot/v_cam                  det=ar:0.11 uz=0.00 ru=0.01 en=0.09 | heard: كورة من منبنو كوريب من | expected: QARA. MEN MANA BUNI KO'RYAPMAN.
+     robot/v_compound             det=ar:0.21 uz=0.00 ru=0.06 en=0.09 | heard: مجموعة غير مخندس | expected: MAJMUAGA XUSH KELIBSAN, MUHANDIS.
+     robot/v_deskagain            det=tr:0.39 uz=0.00 ru=0.00 en=0.07 | heard: Yana Stoltegime? Aldım da malum. | expected: YANA STOL TAGIMI? OLDINDAN MA'LUM.
+     robot/v_estop1               det=de:0.39 uz=0.00 ru=0.01 en=0.35 | heard: Bunga-Tigma | expected: BUNGA TEGMA.
+     robot/v_estop2               det=tr:0.50 uz=0.00 ru=0.01 en=0.11 | heard: Minut Türkmeni olup derslerim. | expected: MEN U TUGMANI OLIB TASHLADIM.
+     robot/v_fasterway            det=tr:0.48 uz=0.00 ru=0.02 en=0.08 | heard: Mint hızrak yürüsünü orgendim. | expected: MEN TEZROQ YURISHNI O'RGANDIM.
+FLAG robot/v_foundyou             det=en:0.98 uz=0.00 ru=0.00 en=0.98 | heard: Top Dim | expected: TOPDIM.
+     robot/v_handwriting          det=mn:0.45 uz=0.00 ru=0.01 en=0.01 | heard: Bu menin kunthely kim emas decay kara | expected: BU MENING KUNDALIGIM EMAS. XATGA QARA.
+     robot/v_hearbreath           det=en:0.42 uz=0.00 ru=0.00 en=0.42 | heard: We are the nefes of the old canning nation, man. | expected: U YERDA NAFAS OLAYOTGANINGNI ESHITYAPMAN.
+     robot/v_heardthat            det=ar:0.85 uz=0.00 ru=0.00 en=0.09 | heard: سنهم اشدديني | expected: SEN HAM ESHITDINGMI?
+FLAG robot/v_hello                det=en:0.91 uz=0.00 ru=0.00 en=0.91 | heard: Salome. | expected: SALOM.
+     robot/v_letmein              det=tr:0.34 uz=0.00 ru=0.04 en=0.29 | heard: Beni içkere giyirin. | expected: MENI ICHKARIGA KIRIT.
+     robot/v_lockedout            det=fa:0.42 uz=0.00 ru=0.06 en=0.05 | heard: منی تشخرد قلفلاپ کویدین | expected: MENI TASHQARIDA QULFLAB QO'YDING.
+     robot/v_name_novoice         det=ar:0.48 uz=0.00 ru=0.00 en=0.23 | heard: اسمي بلمان | expected: ISMINGNI BILAMAN.
+     robot/v_notfair              det=fr:0.32 uz=0.00 ru=0.03 en=0.23 | heard: Adolat sus lik | expected: ADOLATSIZLIK.
+     robot/v_nothere              det=es:0.49 uz=0.00 ru=0.02 en=0.06 | heard: Buyer de más. | expected: ...BU YERDA EMAS.
+     robot/v_notphoto             det=fa:0.31 uz=0.00 ru=0.00 en=0.13 | heard: من سورت باب ام اسمن | expected: MEN SURATBOP EMASMAN.
+     robot/v_playgame             det=en:0.42 uz=0.00 ru=0.00 en=0.42 | heard: Kel, oynimas, senkocch. | expected: KEL, O'YNAYMIZ. SEN QOCH.
+FLAG robot/v_please               det=en:0.90 uz=0.00 ru=0.00 en=0.90 | heard: Ultimos | expected: ILTIMOS.
+     robot/v_radio                det=tr:0.84 uz=0.00 ru=0.00 en=0.01 | heard: Unit yıttı gaparı yaptı. Barça unitlerge. Uyganing. Muhandis değerli tayyar. | expected: YUNIT-7 GAPIRYAPTI. BARCHA YUNITLARGA. UYG'ONING. MUHANDIS DEYARLI TAYYOR.
+     robot/v_remember             det=tr:0.59 uz=0.00 ru=0.05 en=0.03 | heard: Andy Singh getişti. | expected: ENDI ESINGGA TUSHDI.
+     robot/v_stopphotos           det=tr:0.83 uz=0.00 ru=0.01 en=0.10 | heard: Many, Surebge, Olma! | expected: MENI. SURATGA. OLMA.
+     robot/v_straps               det=tr:0.75 uz=0.00 ru=0.00 en=0.01 | heard: Rostan hambomeni uşleptir adı da boyladın mı? | expected: ROSTDAN HAM BU MENI USHLAB TURADI DEB O'YLADINGMI?
+     robot/v_thereyouare          det=tr:0.66 uz=0.00 ru=0.00 en=0.03 | heard: Bana gayirdesin. | expected: MANA QAYERDASAN.
+FLAG robot/v_tickles              det=ru:0.62 uz=0.00 ru=0.62 en=0.02 | heard: Чтых болето! | expected: QITIQ BO'LYAPTI.
+     robot/v_toobright            det=en:0.45 uz=0.00 ru=0.05 en=0.45 | heard: Judah Yorog | expected: JUDA YORUG'.
+FLAG robot/v_tooquiet             det=en:0.93 uz=0.00 ru=0.01 en=0.93 | heard: Jim. Judah Jim. | expected: ...JIM. JUDA JIM.
+     robot/v_whatami              det=ja:0.24 uz=0.00 ru=0.01 en=0.18 | heard: メンニママン | expected: MEN NIMAMAN.
+FLAG robot/v_why                  det=en:0.86 uz=0.00 ru=0.01 en=0.86 | heard: Mega. | expected: NEGA.
+     robot/v_whylock              det=ar:0.58 uz=0.01 ru=0.00 en=0.01 | heard: ناقي اسكن قلف لديم نمدان قرق يبسند | expected: NEGA ESHIKNI QULFLADING? NIMADAN QO'RQYAPSAN?

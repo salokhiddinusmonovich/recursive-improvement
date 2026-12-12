@@ -112,13 +112,23 @@ namespace NightBuild
                 bounce.transform.position = lampHead.position + Vector3.down * 0.55f;
             }
             // a soft room fill so the far half of the room (shelves, bench, door) never falls to black
-            foreach (var (pos, inten, range) in new[] { (new Vector3(0.2f, 1.9f, 0.2f), 1.0f, 7.5f), (new Vector3(-0.9f, 1.3f, -1.7f), 0.7f, 4.5f), (new Vector3(1.6f, 1.3f, -1.6f), 0.5f, 3.5f) })
+            foreach (var (pos, inten, range) in new[] { (new Vector3(-0.6f, 2.0f, -0.6f), 0.38f, 6.5f), (new Vector3(1.3f, 1.6f, -1.8f), 0.25f, 3.5f), (new Vector3(0.7f, 0.8f, 1.2f), 0.35f, 2.6f) })
             {
                 var f = new GameObject("RoomFill").AddComponent<Light>();
                 f.type = LightType.Point; f.shadows = LightShadows.None; f.color = new Color(0.86f, 0.88f, 0.92f);
                 f.intensity = inten; f.range = range; f.transform.position = pos;
+                if (false) { f.type = LightType.Spot; f.spotAngle = 120f; f.transform.position = pos + Vector3.up * 1.2f; f.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.back * 0.2f); f.intensity = inten * 1.6f; }   // floor-only fill: the coils read, the walls stay dark
                 roomFills.Add(f); roomFillBase.Add(inten);
             }
+            {
+                // the floor in the dark half: a faint downlight so the cable coils read like the film (walls stay dark)
+                var fl = new GameObject("FloorFill").AddComponent<Light>();
+                fl.type = LightType.Spot; fl.shadows = LightShadows.None; fl.color = new Color(0.9f, 0.9f, 0.92f);
+                fl.spotAngle = 100f; fl.innerSpotAngle = 30f; fl.range = 3.2f; fl.intensity = 1.2f;
+                fl.transform.position = new Vector3(0.9f, 2.4f, 1.3f); fl.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+                roomFills.Add(fl); roomFillBase.Add(fl.intensity);
+            }
+            NBEasterPhotos.Place();
             flickerBase = Bases(flickerLights);
             if (laptopLight != null) laptopBase = laptopLight.intensity;
             if (laptopScreenRenderer != null)
@@ -595,8 +605,8 @@ namespace NightBuild
             if (bounce != null)
             {
                 float lit = Mathf.Clamp01(lampF);
-                bounce.intensity = Mathf.Lerp(0.6f, 0.9f, lit);
-                bounce.color = Color.Lerp(new Color(0.7f, 0.78f, 0.95f), new Color(1f, 0.92f, 0.82f), lit);
+                bounce.intensity = Mathf.Lerp(0.18f, 0.25f, lit);
+                bounce.color = Color.Lerp(new Color(0.82f, 0.85f, 0.9f), new Color(1f, 0.97f, 0.93f), lit);
             }
             for (int i = 0; i < roomFills.Count; i++) roomFills[i].intensity = roomFillBase[i] * Mathf.Lerp(0.75f, 1f, Mathf.Clamp01(lampF));
             for (int i = 0; i < flickerBase.Length; i++) if (flickerLights[i] != null) flickerLights[i].intensity = flickerBase[i] * flickerLevel;
@@ -627,7 +637,7 @@ namespace NightBuild
             float fw = State == GameState.Caught ? 1f : Mathf.Clamp01(Flash + target * 0.12f);
             if (fearVolume != null) fearVolume.weight = Mathf.Lerp(fearVolume.weight, fw, dt * 3f);
             // lamp off: a faint cool fill so the room and his silhouette still read
-            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, LampOn ? new Color(0.2f, 0.195f, 0.19f) : new Color(0.15f, 0.16f, 0.19f), dt * 2f);
+            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, LampOn ? new Color(0.11f, 0.11f, 0.11f) : new Color(0.1f, 0.103f, 0.11f), dt * 2f);
             duck = Mathf.MoveTowards(duck, DuckTarget, dt * (DuckTarget < duck ? 6f : 0.8f));   // drops fast, creeps back
             if (hum != null && State != GameState.Caught) hum.volume = (LampOn ? 0.028f + Awareness * 0.03f : 0.008f) * duck;
             if (room != null && State != GameState.Caught) room.volume = 0.035f * duck;

@@ -48,7 +48,7 @@ namespace NightBuild
             NBProp.Box("LED", root, new Vector3(0.12f, 0.17f, 0.068f), new Vector3(0.018f, 0.018f, 0.006f), ledMat, false).GetComponent<Renderer>();
             led = NBProp.PointLight(root, new Vector3(0.12f, 0.17f, 0.2f), new Color(1f, 0.15f, 0.1f), 0f, 1.6f);
             NBProp.Cyl("Conduit", root, new Vector3(0, 0.6f, -0.02f), new Vector3(0.04f, 0.35f, 0.04f), dark);
-            NBProp.Label(root, new Vector3(0, -0.2f, 0.067f), Quaternion.identity, NBLoc.T("lbl_main"), 0.006f, new Color(0.1f, 0.1f, 0.1f));
+            NBProp.Label(root, new Vector3(0, -0.2f, 0.067f), Quaternion.Euler(0, 180f, 0), NBLoc.T("lbl_main"), 0.006f, new Color(0.1f, 0.1f, 0.1f));
 
             usable = root.gameObject.AddComponent<NBUsable>();
             usable.range = 1.6f;

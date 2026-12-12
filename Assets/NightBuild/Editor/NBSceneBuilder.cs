@@ -22,8 +22,8 @@ namespace NightBuild.EditorTools
         // room bounds (metres): x -2.5..2.5, z -3..3, height 2.7
         const float RoomW = 5f, RoomD = 6f, RoomH = 2.7f;
 
-        static readonly Vector3 PlayerStart = new Vector3(0.5f, 0f, 1.75f);
-        static readonly Vector3 ChairPos = new Vector3(1.55f, 0f, 2.15f);   // beside the desk, in the lamp's light, facing the engineer
+        static readonly Vector3 PlayerStart = new Vector3(-0.8f, 0f, 1.75f);   // the desk corner sits 1.3 m west of the east wall: depth to the right like the film
+        static readonly Vector3 ChairPos = new Vector3(0.25f, 0f, 2.15f);   // beside the desk, in the lamp's light, facing the engineer
 
         // yaw that turns the Poly Haven desk's drawer side toward the room (glTF front is +Z)
         const float DeskYaw = 180f;
@@ -235,7 +235,7 @@ namespace NightBuild.EditorTools
             Lightmapping.lightingSettings = ls;
 
             // ---------- materials ----------
-            var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(1.1f, 1.1f, 1.08f), 0.08f)
+            var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.5f, 0.5f, 0.5f), 0.08f)
                            ?? Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
             // clean light-grey painted concrete: nearly white where the lamp hits it
             var wall = Mat("WallPaint", new Color(0.68f, 0.69f, 0.7f), 0f, 0.12f);   // light grey plaster like the film
@@ -302,7 +302,7 @@ namespace NightBuild.EditorTools
 
             // ---------- desk (north wall) ----------
             var desk = Group("Desk").transform;
-            desk.position = new Vector3(0.6f, 0, 2.6f);
+            desk.position = new Vector3(-0.7f, 0, 2.6f);
             var deskModel = NBPolyHaven.Place("WoodenTable_03", desk, new Vector3(0, 0, -0.07f), DeskYaw, 0.76f);   // a worn wooden desk
             if (deskModel != null)
             {
@@ -330,7 +330,7 @@ namespace NightBuild.EditorTools
 
             // ---------- laptop ----------
             var laptop = Group("Laptop").transform;
-            laptop.position = new Vector3(0.5f, 0.76f, 2.47f);  // near the front edge, where you'd actually type
+            laptop.position = new Vector3(-0.8f, 0.76f, 2.47f);  // near the front edge, where you'd actually type
             // the modern dark laptop built in Blender (Tools: AssetJobs/laptop); falls back to the Poly Haven one
             var genLaptop = NBGen.Place("GenLaptop", "GenLaptop", laptop, new Vector3(0, 0, 0.02f), 0f, 0f, 0f, "GenLaptop");
             Renderer genScreen = null;
@@ -400,8 +400,8 @@ namespace NightBuild.EditorTools
 
             // ---------- desk lamp ----------
             var lamp = Group("DeskLamp").transform;
-            lamp.position = new Vector3(1.15f, 0.76f, 2.75f);
-            Vector3 aim = new Vector3(1.5f, 0.85f, 2.1f);   // the pool takes in the desk corner and UNIT-7 in its chair   // between the keyboard and UNIT-7: both sit in the one pool of light
+            lamp.position = new Vector3(-0.15f, 0.76f, 2.75f);
+            Vector3 aim = new Vector3(-0.45f, 0.76f, 2.35f);   // the pool takes in the desk corner and UNIT-7 in its chair   // between the keyboard and UNIT-7: both sit in the one pool of light
             Vector3 headP = new Vector3(-0.15f, 0.55f, -0.2f);
             float bulbOffset = 0.07f, bulbSize = 0.05f;
             var lampModel = NBPolyHaven.Place("desk_lamp_arm_01", lamp, Vector3.zero, 0f, 0.62f);
@@ -447,13 +447,13 @@ namespace NightBuild.EditorTools
                 Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
             }
             var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, bulbOffset), Vector3.one * bulbSize, bulbMat, default, false, false);
-            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 2.8f, 6f, LightShadows.Soft);   // one key light; the pool falls off to black ~1.5 m away
-            spot.spotAngle = 68f;
-            spot.innerSpotAngle = 22f;
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), new Color(1f, 0.97f, 0.92f), 2.6f, 5.5f, LightShadows.Soft);   // THE key light, white like the film   // one key light; the pool falls off to black ~1.5 m away
+            spot.spotAngle = 120f;
+            spot.innerSpotAngle = 70f;
             spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
             spot.shadowBias = 0.12f; spot.shadowNormalBias = 0.8f;   // flat painted walls showed shadow-acne stripes
             spot.transform.localRotation = Quaternion.identity;
-            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), Warm2700K, 0.12f, 3f, LightShadows.None);
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), new Color(1f, 0.97f, 0.92f), 0.25f, 2.2f, LightShadows.None);
             var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
             if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
             var cone = ConeMesh(1.3f, 0.8f, 48);
@@ -555,7 +555,7 @@ namespace NightBuild.EditorTools
             // (crates, tool chest and plastic crate removed: the film's room is sparse, cables and paper on bare concrete)
 
             // floor cables
-            Rod("FloorCable1", rt, new Vector3(0.9f, 0.01f, 2.9f), new Vector3(0.2f, 0.01f, 0.5f), 0.008f, cable);
+            Rod("FloorCable1", rt, new Vector3(-0.4f, 0.01f, 2.9f), new Vector3(0.2f, 0.01f, 0.5f), 0.008f, cable);
             Rod("FloorCable2", rt, new Vector3(0.2f, 0.01f, 0.5f), new Vector3(-1.2f, 0.01f, -1.6f), 0.008f, cable);
             // Blender-built floor dressing (AssetJobs/props): coiled cables, the orange power cable to UNIT-7, paper balls, power strip
             if (NBGen.Has("GenProps", "OrangeCable"))
@@ -564,12 +564,12 @@ namespace NightBuild.EditorTools
                 NBGen.Place("GenProps", "CableCoil_A", rt, new Vector3(-0.55f, 0f, 1.25f), 20f, 0f, 0f, "CableCoilA");
                 NBGen.Place("GenProps", "CableCoil_B", rt, new Vector3(1.3f, 0f, 0.85f), 70f, 0f, 0f, "CableCoilB");
                 NBGen.Place("GenProps", "CableCoil_C", rt, new Vector3(-1.45f, 0f, 0.15f), -30f, 0f, 0f, "CableCoilC");
-                NBGen.Place("GenProps", "CableCoil_A", rt, new Vector3(2.05f, 0f, 2.85f), 140f, 0f, 0f, "CableCoilD");
+                NBGen.Place("GenProps", "CableCoil_A", rt, new Vector3(0.75f, 0f, 2.75f), 140f, 0f, 0f, "CableCoilD");
                 NBGen.Place("GenProps", "PaperBall_A", rt, new Vector3(0.05f, 0f, 1.35f), 0f, 0f, 0f, "PaperBall1");
                 NBGen.Place("GenProps", "PaperBall_B", rt, new Vector3(0.95f, 0f, 1.6f), 40f, 0f, 0f, "PaperBall2");
                 NBGen.Place("GenProps", "PaperBall_C", rt, new Vector3(-0.35f, 0f, 0.85f), 80f, 0f, 0f, "PaperBall3");
                 NBGen.Place("GenProps", "PaperBall_A", rt, new Vector3(1.25f, 0f, 1.95f), 150f, 0f, 0f, "PaperBall4");
-                NBGen.Place("GenProps", "PaperBall_C", rt, new Vector3(0.35f, 0.76f, 2.82f), 10f, 0f, 0f, "PaperBallDesk");
+                NBGen.Place("GenProps", "PaperBall_C", rt, new Vector3(-0.95f, 0.76f, 2.82f), 10f, 0f, 0f, "PaperBallDesk");
                 NBGen.Place("GenProps", "CableCoil_A", rt, new Vector3(0.35f, 0f, -1.85f), 60f, 0f, 0f, "CableCoilE");
                 NBGen.Place("GenProps", "CableCoil_C", rt, new Vector3(-1.6f, 0f, -1.7f), 200f, 0f, 0f, "CableCoilF");
                 NBGen.Place("GenProps", "CableCoil_B", rt, new Vector3(0.5f, 0f, -0.35f), 110f, 0f, 0f, "CableCoilG");
@@ -584,12 +584,20 @@ namespace NightBuild.EditorTools
             else
             {
                 Rod("FloorCable3", rt, new Vector3(-1.2f, 0.01f, -1.6f), new Vector3(-1.85f, 0.01f, -2.1f), 0.008f, orangeCable);
-                Rod("FloorCable4", rt, new Vector3(1.6f, 0.01f, 2.9f), new Vector3(1.8f, 0.01f, 0.9f), 0.01f, orangeCable);
+                Rod("FloorCable4", rt, new Vector3(0.3f, 0.01f, 2.9f), new Vector3(0.5f, 0.01f, 0.9f), 0.01f, orangeCable);
             }
             Rod("FloorCable5", rt, new Vector3(-0.4f, 0.01f, 2.9f), new Vector3(-1.4f, 0.01f, 1.2f), 0.007f, cable);
 
+            {
+                // the film's dark right half: steel shelving with boxes and cables, just past the lamp's reach
+                var sh2 = Group("ShelvesEast").transform;
+                sh2.position = new Vector3(2.2f, 0, 2.15f); sh2.rotation = Quaternion.Euler(0, -90, 0);
+                var m2 = NBPolyHaven.Place("steel_frame_shelves_01", sh2, Vector3.zero, 0f, 2.0f);
+                if (m2 != null) { NBPolyHaven.AddMeshColliders(m2); FillModelShelves(m2, sh2, cardboard, paintRed, paintBlue, paintGrey); }
+            }
             // ---------- workshop clutter (Poly Haven, CC0) ----------
             BuildClutter(rt);
+            Declutter(rt.root);
 
             // ---------- sticky notes ----------
             var notes = Group("StickyNotes").transform;
@@ -600,7 +608,10 @@ namespace NightBuild.EditorTools
             {
                 // Blender-built dense sticky-note sheets (handwritten, curled corners): behind UNIT-7 and above the desk
                 NBGen.Place("GenNotes", "GenNotes", notes, new Vector3(RoomW / 2 - 0.003f, 1.3f, 2.05f), 90f, 0f, 0f, "Notes_EastWall", true);
-                NBGen.Place("GenNotes", "GenNotes", notes, new Vector3(0.75f, 1.45f, RoomD / 2 - 0.003f), 0f, 0f, 0f, "Notes_DeskWall", true);
+                NBGen.Place("GenNotes", "GenNotes", notes, new Vector3(-0.55f, 1.45f, RoomD / 2 - 0.003f), 0f, 0f, 0f, "Notes_DeskWall", true);
+                // the film's wall: hundreds of pastel notes, densest around the lamp
+                AddStickyWall(notes, "Notes_DenseDesk", new Vector3(-0.55f, 1.35f, RoomD / 2 - 0.009f), Vector3.back, 3.4f, 1.9f, 520, 41, note);
+                if (false) AddStickyWall(notes, "Notes_DenseEast", new Vector3(RoomW / 2 - 0.009f, 1.3f, 1.9f), Vector3.left, 2.0f, 1.8f, 320, 57, note);
             }
             else AddStickyWall(notes, "Notes_EastWall", new Vector3(RoomW / 2 - 0.005f, 1.15f, 2.1f), Vector3.left, 1.9f, 1.3f, 230, 37, note);   // behind UNIT-7
 
@@ -652,7 +663,7 @@ namespace NightBuild.EditorTools
             Box("FrameL", win, new Vector3(-0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
             Box("FrameR", win, new Vector3(0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
             Box("Mullion", win, new Vector3(0, 0, 0.015f), new Vector3(0.025f, 0.4f, 0.03f), darkMetal, false);
-            var moon = MakeLight("Moonlight", win, LightType.Spot, new Vector3(0, 0, 0.12f), new Color(0.52f, 0.62f, 0.85f), 2.2f, 8f, LightShadows.None);   // barely there: the desk lamp is the only real light
+            var moon = MakeLight("Moonlight", win, LightType.Spot, new Vector3(0, 0, 0.12f), new Color(0.74f, 0.77f, 0.84f), 0.7f, 8f, LightShadows.None);   // barely there: the desk lamp is the only real light
             moon.transform.rotation = Quaternion.LookRotation(new Vector3(-1.9f, 0.3f, -1.9f) - moon.transform.position, Vector3.up);
             moon.spotAngle = 95f; moon.innerSpotAngle = 20f;
             moon.lightmapBakeType = LightmapBakeType.Mixed;
@@ -679,7 +690,7 @@ namespace NightBuild.EditorTools
             var hangLight = MakeLight("HangingBulbLight", hang, LightType.Point, new Vector3(0, -0.76f, 0), new Color(0.7f, 0.78f, 0.9f), 0.22f, 6f, LightShadows.None);   // was a warm room-filling bulb that turned everything brown; now only a faint cool fill
             // the robot must stay readable in its chair: a dim warm bounce from the lamp's side, and a faint cool rim from behind
             Vector3 chairFwdL = Quaternion.Euler(0, chairYaw, 0) * Vector3.forward;
-            var bounceLight = MakeLight("LampBounce_Chair", lights, LightType.Point, ChairPos + chairFwdL * 1.0f + Vector3.right * 0.25f + Vector3.up * 1.05f, Warm2700K, 0.55f, 2.6f, LightShadows.None);
+            var bounceLight = MakeLight("LampBounce_Chair", lights, LightType.Point, ChairPos + chairFwdL * 1.0f + Vector3.right * 0.25f + Vector3.up * 1.05f, new Color(1f, 0.97f, 0.93f), 0.3f, 2.2f, LightShadows.None);
             var rimLight = MakeLight("RobotRim", lights, LightType.Spot, ChairPos - chairFwdL * 0.5f + Vector3.up * 1.75f, new Color(0.55f, 0.68f, 0.95f), 1.6f, 3f, LightShadows.None);
             rimLight.transform.rotation = Quaternion.LookRotation((ChairPos + chairFwdL * 0.1f + Vector3.up * 0.95f) - rimLight.transform.position, Vector3.up);
             rimLight.spotAngle = 70f; rimLight.innerSpotAngle = 30f;
@@ -695,7 +706,7 @@ namespace NightBuild.EditorTools
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.12f); fg.response.Override(0.8f);
                 var b = p.Add<Bloom>(false); b.threshold.Override(1.4f); b.intensity.Override(0.18f); b.scatter.Override(0.65f);
                 var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.04f);
-                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1f, 1.01f, -0.015f));   // crushed blacks // lift blacks a touch so shapes read
+                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.003f));   // crushed blacks // lift blacks a touch so shapes read
                 var smh = p.Add<ShadowsMidtonesHighlights>(false); smh.shadows.Override(new Vector4(0.98f, 1f, 1.03f, 0.015f));
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
@@ -749,10 +760,10 @@ namespace NightBuild.EditorTools
             // 0: in the chair (hips over the back half of the seat)
             Vector3 chairFwd = Quaternion.Euler(0, chairYaw, 0) * Vector3.forward;
             points.Add(Pose(path, "Pose0_Chair", ChairPos - chairFwd * 0.13f, chairYaw, NBPose.Sit));
-            points.Add(Pose(path, "Pose1_BesideChair", new Vector3(1.45f, 0, 1.55f), YawTo(new Vector3(1.45f, 0, 1.55f), PlayerStart), NBPose.Stand));
+            points.Add(Pose(path, "Pose1_BesideChair", new Vector3(0.75f, 0, 1.55f), YawTo(new Vector3(0.75f, 0, 1.55f), PlayerStart), NBPose.Stand));
             points.Add(Pose(path, "Pose2_ShelfCrouch", new Vector3(-1.65f, 0, -0.35f), YawTo(new Vector3(-1.65f, 0, -0.35f), PlayerStart), NBPose.Crouch));
             points.Add(Pose(path, "Pose3_Middle", new Vector3(-0.3f, 0, -0.3f), YawTo(new Vector3(-0.3f, 0, -0.3f), PlayerStart), NBPose.Stand));
-            points.Add(Pose(path, "Pose4_LeanByDesk", new Vector3(-0.95f, 0, 1.55f), YawTo(new Vector3(-0.95f, 0, 1.55f), PlayerStart), NBPose.Lean));
+            points.Add(Pose(path, "Pose4_LeanByDesk", new Vector3(-2.0f, 0, 1.4f), YawTo(new Vector3(-2.0f, 0, 1.4f), PlayerStart), NBPose.Lean));
             points.Add(Pose(path, "Pose5_BehindYou", new Vector3(0.5f, 0, 1.0f), 0f, NBPose.Reach));
 
             var robotGo = new GameObject("UNIT-7");
@@ -860,6 +871,17 @@ namespace NightBuild.EditorTools
 
         /// Dense workshop clutter: a workbench in the NW corner, tool cart NE, trash SE, odds and ends.
         /// Keeps the robot pose points, the desk, door (east, z -1.95), fuse box (east, z 0.95) and window clear.
+        /// Like the film: one lamp, everything else dark. Unlit or removed: ceiling tube, hanging bulb, bench work lamp,
+        /// the blue rim light, the folding table, most floor coils (2-3 stay near the robot).
+        static void Declutter(Transform root)
+        {
+            string[] off = { "Notes_EastWall", "FluoTube", "HangingBulb", "WorkLamp", "BenchWorkLight", "RobotRim", "FoldingTable",
+                             "CableCoilA", "CableCoilC", "CableCoilE", "CableCoilF", "CableCoilG", "PaperBall5", "PaperBall6",
+                             "FloorCoil2", "FloorCoil3", "FloorCoil4", "FloorCoil5", "FloorCoil6", "FloorCoil7", "FloorCoil8", "FloorCoil9" };
+            var set = new System.Collections.Generic.HashSet<string>(off);
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (set.Contains(t.name)) t.gameObject.SetActive(false);
+        }
+
         static void BuildClutter(Transform rt)
         {
             var clutter = Group("Clutter", rt).transform;
@@ -904,7 +926,7 @@ namespace NightBuild.EditorTools
             }
             Collide(NBPolyHaven.Place("metal_stool_01", clutter, new Vector3(-1.85f, 0f, 1.95f), 25f, 0.62f, 0f, "Stool"));
             // the engineer's own stool at the desk (the opening scene sits him on it); no collider, it's tucked under the desk edge
-            NBPolyHaven.Place("metal_stool_01", clutter, new Vector3(0.5f, 0f, 2.12f), 8f, 0.62f, 0f, "DeskStool");
+            NBPolyHaven.Place("metal_stool_01", clutter, new Vector3(-0.8f, 0f, 2.12f), 8f, 0.62f, 0f, "DeskStool");
 
             // tool cart in the NE corner
             GameObject cart = null;   // the green tool cart is gone

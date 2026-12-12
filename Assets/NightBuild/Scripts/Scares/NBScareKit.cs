@@ -30,7 +30,7 @@ namespace NightBuild
             Add<NBChase>(go);
             Add<NBExtraScares>(go);
             Add<NBThrow>(go);
-            Add<NBBarricade>(go);
+            // Add<NBBarricade>(go);   // the UNIT-6 crate: removed, the film's room is sparse
             Add<NBRadio>(go);
             Add<NBEStop>(go);
             Add<NBStraps>(go);
@@ -55,7 +55,7 @@ namespace NightBuild
     {
         public const float MinX = -2.15f, MaxX = 2.15f, MinZ = -2.6f, MaxZ = 2.2f;
         public static readonly Vector3 DeskFront = new Vector3(0.6f, 0f, 1.85f);
-        public static readonly Vector3 UnderDesk = new Vector3(0.6f, 0f, 2.5f); // centre of the desk model's knee space (x 0.11..1.09)
+        public static readonly Vector3 UnderDesk = new Vector3(-0.7f, 0f, 2.5f); // centre of the desk model's knee space (x 0.11..1.09)
         public static readonly Vector3 FuseBox = new Vector3(2.44f, 1.45f, 0.95f);
         public static readonly Vector3 DoorCenter = new Vector3(2.48f, 0f, -1.95f);
         public static readonly Vector3 Outside = new Vector3(4.2f, 0f, -1.95f);
