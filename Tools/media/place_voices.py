@@ -11,7 +11,7 @@ pat=re.compile(r'^(player|robot)_(en|ru|uz)__([A-Za-z0-9_]+)\.mp3$')
 done={'player':0,'robot':0}; skipped=[]
 for f in sorted(os.listdir(DL)):
     m=pat.match(f)
-    if not m or f=='robot_en__m0_q.mp3': continue
+    if not m: continue
     who,lang,key=m.groups(); src=os.path.join(DL,f)
     d=os.path.join(V,lang,'player') if who=='player' else os.path.join(V,lang)
     if not os.path.isdir(d): skipped.append(f); continue
