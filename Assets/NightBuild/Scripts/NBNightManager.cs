@@ -77,7 +77,7 @@ namespace NightBuild
         /// 1 = normal room tone, 0 = dead air (NBTension.DeadAir).
         public float DuckTarget { get; set; } = 1f;
         float duck = 1f;
-        Light bounce;
+        Light bounce, deskSpill;
         readonly System.Collections.Generic.List<Light> roomFills = new System.Collections.Generic.List<Light>();
         readonly System.Collections.Generic.List<float> roomFillBase = new System.Collections.Generic.List<float>();
         void Unduck() { DuckTarget = 1f; }
@@ -112,7 +112,7 @@ namespace NightBuild
                 bounce.transform.position = lampHead.position + Vector3.down * 0.55f;
             }
             // a soft room fill so the far half of the room (shelves, bench, door) never falls to black
-            foreach (var (pos, inten, range) in new[] { (new Vector3(-0.6f, 2.0f, -0.6f), 0.38f, 6.5f), (new Vector3(1.3f, 1.6f, -1.8f), 0.25f, 3.5f), (new Vector3(0.7f, 0.8f, 1.2f), 0.35f, 2.6f) })
+            foreach (var (pos, inten, range) in new[] { (new Vector3(-0.6f, 2.0f, -0.6f), 0.38f, 6.5f), (new Vector3(1.3f, 1.6f, -1.8f), 0.25f, 3.5f), (new Vector3(0.7f, 0.8f, 1.2f), 0.2f, 2.6f) })
             {
                 var f = new GameObject("RoomFill").AddComponent<Light>();
                 f.type = LightType.Point; f.shadows = LightShadows.None; f.color = new Color(0.86f, 0.88f, 0.92f);
@@ -127,6 +127,13 @@ namespace NightBuild
                 fl.spotAngle = 100f; fl.innerSpotAngle = 30f; fl.range = 3.2f; fl.intensity = 1.2f;
                 fl.transform.position = new Vector3(0.9f, 2.4f, 1.3f); fl.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
                 roomFills.Add(fl); roomFillBase.Add(fl.intensity);
+            }
+            if (laptop != null)
+            {
+                // the lamp's spill on the desk wood (the film's desk glows warm under the lamp)
+                deskSpill = new GameObject("DeskSpill").AddComponent<Light>();
+                deskSpill.type = LightType.Point; deskSpill.shadows = LightShadows.None; deskSpill.color = new Color(1f, 0.95f, 0.88f);
+                deskSpill.range = 1.1f; deskSpill.intensity = 0.55f; deskSpill.transform.position = laptop.position + new Vector3(0.35f, 0.35f, -0.1f);
             }
             NBEasterPhotos.Place();
             flickerBase = Bases(flickerLights);
@@ -605,7 +612,8 @@ namespace NightBuild
             if (bounce != null)
             {
                 float lit = Mathf.Clamp01(lampF);
-                bounce.intensity = Mathf.Lerp(0.18f, 0.25f, lit);
+                bounce.intensity = Mathf.Lerp(0.18f, 0.12f, lit);
+                if (deskSpill != null) deskSpill.intensity = 0.28f * lit;
                 bounce.color = Color.Lerp(new Color(0.82f, 0.85f, 0.9f), new Color(1f, 0.97f, 0.93f), lit);
             }
             for (int i = 0; i < roomFills.Count; i++) roomFills[i].intensity = roomFillBase[i] * Mathf.Lerp(0.75f, 1f, Mathf.Clamp01(lampF));

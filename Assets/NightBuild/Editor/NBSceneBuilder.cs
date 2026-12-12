@@ -238,7 +238,7 @@ namespace NightBuild.EditorTools
             var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.5f, 0.5f, 0.5f), 0.08f)
                            ?? Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
             // clean light-grey painted concrete: nearly white where the lamp hits it
-            var wall = Mat("WallPaint", new Color(0.68f, 0.69f, 0.7f), 0f, 0.12f);   // light grey plaster like the film
+            var wall = Mat("WallPaint", new Color(0.56f, 0.56f, 0.56f), 0f, 0.12f);   // light grey plaster like the film
             var wallLow = Mat("WallGrime", new Color(0.28f, 0.27f, 0.24f), 0f, 0.1f);
             var ceiling = Mat("Ceiling", new Color(0.25f, 0.25f, 0.24f), 0f, 0.05f);
             var doorMetal = Mat("DoorMetal", new Color(0.3f, 0.32f, 0.33f), 0.75f, 0.35f);
@@ -453,7 +453,7 @@ namespace NightBuild.EditorTools
             spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
             spot.shadowBias = 0.12f; spot.shadowNormalBias = 0.8f;   // flat painted walls showed shadow-acne stripes
             spot.transform.localRotation = Quaternion.identity;
-            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), new Color(1f, 0.97f, 0.92f), 0.25f, 2.2f, LightShadows.None);
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), new Color(1f, 0.97f, 0.92f), 0.08f, 1.5f, LightShadows.None);
             var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
             if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
             var cone = ConeMesh(1.3f, 0.8f, 48);
@@ -610,7 +610,8 @@ namespace NightBuild.EditorTools
                 NBGen.Place("GenNotes", "GenNotes", notes, new Vector3(RoomW / 2 - 0.003f, 1.3f, 2.05f), 90f, 0f, 0f, "Notes_EastWall", true);
                 NBGen.Place("GenNotes", "GenNotes", notes, new Vector3(-0.55f, 1.45f, RoomD / 2 - 0.003f), 0f, 0f, 0f, "Notes_DeskWall", true);
                 // the film's wall: hundreds of pastel notes, densest around the lamp
-                AddStickyWall(notes, "Notes_DenseDesk", new Vector3(-0.55f, 1.35f, RoomD / 2 - 0.009f), Vector3.back, 3.4f, 1.9f, 520, 41, note);
+                AddStickyWall(notes, "Notes_DenseDesk", new Vector3(-0.55f, 0.85f, RoomD / 2 - 0.009f), Vector3.back, 3.4f, 1.75f, 520, 41, note);
+                AddStickyWall(notes, "Notes_DenseLamp", new Vector3(0.25f, 0.95f, RoomD / 2 - 0.012f), Vector3.back, 1.5f, 1.5f, 260, 77, note);   // thickest right by the lamp and behind UNIT-7
                 if (false) AddStickyWall(notes, "Notes_DenseEast", new Vector3(RoomW / 2 - 0.009f, 1.3f, 1.9f), Vector3.left, 2.0f, 1.8f, 320, 57, note);
             }
             else AddStickyWall(notes, "Notes_EastWall", new Vector3(RoomW / 2 - 0.005f, 1.15f, 2.1f), Vector3.left, 1.9f, 1.3f, 230, 37, note);   // behind UNIT-7

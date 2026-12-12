@@ -183,8 +183,8 @@ namespace NightBuild
             {
                 // film-framing candidates: lamp top-left, note wall, robot right of the desk; and the view toward the door
                 Vector3 rh = robot.HeadPos;
-                P.EyeOffset = -0.3f;
-                var cands = new[] { (new Vector3(-1.0f, 0, 1.15f), rh + new Vector3(0.05f, -0.3f, 0.3f)), (new Vector3(-1.2f, 0, 1.35f), rh + new Vector3(0.15f, -0.32f, 0.25f)), (new Vector3(-1.05f, 0, 1.0f), rh + new Vector3(-0.1f, -0.1f, 0.35f)) };
+                P.EyeOffset = -0.36f;   // seated on the stool, like the film's camera
+                var cands = new[] { (new Vector3(-0.75f, 0, 2.0f), rh + new Vector3(-0.1f, -0.3f, 0.15f)), (new Vector3(-0.7f, 0, 1.8f), rh + new Vector3(-0.15f, -0.3f, 0.25f)), (new Vector3(-0.85f, 0, 1.9f), rh + new Vector3(-0.2f, -0.25f, 0.2f)) };
                 for (int c = 0; c < cands.Length; c++) { for (int k = 0; k < 10; k++) { AimAt(cands[c].Item1, cands[c].Item2); yield return null; } Grab(Path.Combine(dir, $"film_start{c}.jpg")); }
                 for (int k = 0; k < 10; k++) { AimAt(new Vector3(-0.6f, 0, 0.2f), new Vector3(2.5f, 1.1f, -1.95f)); yield return null; }
                 Grab(Path.Combine(dir, "door_view.jpg"));

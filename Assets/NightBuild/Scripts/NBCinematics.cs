@@ -133,7 +133,8 @@ namespace NightBuild
             Vector3 robotFace = body.head.position - Vector3.up * 0.05f;
             Vector3 toRobot = Vector3.ProjectOnPlane(robotFace - seat, Vector3.up).normalized;
             Vector3 tabletView = seat + toRobot * 1.0f + Vector3.up * 0.74f;   // eyes ~30 degrees down: the tablet low in frame, UNIT-7 above it
-            player.Teleport(seat, YawTo(seat, robotFace), 28f);
+            Vector3 filmView = robotFace + new Vector3(-0.15f, -0.25f, 0.2f);   // the film's framing: lamp top-left, wall left, UNIT-7 big at the light edge
+            player.Teleport(seat, YawTo(seat, filmView), 12f);
             player.EyeOffset = -0.36f;
             night.LampDim = 0.75f;
             if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Tablet; eng.TabletOnDesk = false; }
@@ -142,7 +143,7 @@ namespace NightBuild
             // fade in from black: looking down at the tablet
             Card = " ";
             Subtitle = NBLoc.T("c_night");
-            Look(tabletView, 3f);
+            Look(filmView, 3f);
             for (float t = 0; t < 1.8f && !skip; t += Time.deltaTime) { CardAlpha = 1f - t / 1.8f; SkipCheck(); yield return null; }
             Card = null; CardAlpha = 0f;
             var tension = NBTension.Get();
