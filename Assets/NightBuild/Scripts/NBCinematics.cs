@@ -133,7 +133,8 @@ namespace NightBuild
             Vector3 robotFace = body.head.position - Vector3.up * 0.05f;
             Vector3 toRobot = Vector3.ProjectOnPlane(robotFace - seat, Vector3.up).normalized;
             Vector3 tabletView = seat + toRobot * 1.0f + Vector3.up * 0.74f;   // eyes ~30 degrees down: the tablet low in frame, UNIT-7 above it
-            Vector3 filmView = robotFace + new Vector3(-0.15f, -0.25f, 0.2f);   // the film's framing: lamp top-left, wall left, UNIT-7 big at the light edge
+            seat = new Vector3(-1.05f, stand.y, 1.9f);   // pushed back from the desk, turned toward UNIT-7: the film's framing
+            Vector3 filmView = robotFace + new Vector3(-0.4f, 0.06f, 0.5f);   // the film's framing: lamp top-left, wall left, UNIT-7 big at the light edge
             player.Teleport(seat, YawTo(seat, filmView), 12f);
             player.EyeOffset = -0.36f;
             night.LampDim = 0.75f;

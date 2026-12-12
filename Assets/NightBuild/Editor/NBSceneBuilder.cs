@@ -400,11 +400,11 @@ namespace NightBuild.EditorTools
 
             // ---------- desk lamp ----------
             var lamp = Group("DeskLamp").transform;
-            lamp.position = new Vector3(-0.15f, 0.76f, 2.75f);
-            Vector3 aim = new Vector3(-0.45f, 0.76f, 2.35f);   // the pool takes in the desk corner and UNIT-7 in its chair   // between the keyboard and UNIT-7: both sit in the one pool of light
+            lamp.position = new Vector3(-0.3f, 0.76f, 2.72f);   // close to the stool: the shade looms big in the top-left like the film
+            Vector3 aim = new Vector3(-0.75f, 0.85f, 2.5f);   // the pool floods the note wall and the desk; UNIT-7 sits at its edge like the film   // the pool takes in the desk corner and UNIT-7 in its chair   // between the keyboard and UNIT-7: both sit in the one pool of light
             Vector3 headP = new Vector3(-0.15f, 0.55f, -0.2f);
             float bulbOffset = 0.07f, bulbSize = 0.05f;
-            var lampModel = NBPolyHaven.Place("desk_lamp_arm_01", lamp, Vector3.zero, 0f, 0.62f);
+            var lampModel = NBPolyHaven.Place("desk_lamp_arm_01", lamp, Vector3.zero, 0f, 0.74f);
             if (lampModel != null)
             {
                 // a white enamelled architect lamp, not the orange one the scan came with
@@ -447,7 +447,7 @@ namespace NightBuild.EditorTools
                 Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
             }
             var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, bulbOffset), Vector3.one * bulbSize, bulbMat, default, false, false);
-            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), new Color(1f, 0.97f, 0.92f), 2.6f, 5.5f, LightShadows.Soft);   // THE key light, white like the film   // one key light; the pool falls off to black ~1.5 m away
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), new Color(1f, 0.97f, 0.92f), 2.8f, 5.5f, LightShadows.Soft);   // THE key light, white like the film   // one key light; the pool falls off to black ~1.5 m away
             spot.spotAngle = 120f;
             spot.innerSpotAngle = 70f;
             spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
