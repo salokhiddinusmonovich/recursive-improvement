@@ -123,6 +123,7 @@ namespace NightBuild
             if (robot == null) robot = FindFirstObjectByType<NBRobot>();
             if (cine == null) cine = GetComponent<NBCinematics>();
             if (cine == null) cine = gameObject.AddComponent<NBCinematics>();
+            if (GetComponent<NBScares>() == null) gameObject.AddComponent<NBScares>();
             Awareness = startAwareness;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -307,6 +308,12 @@ namespace NightBuild
             }
             Fear = Mathf.Lerp(Fear, Mathf.Clamp01(closeness * 0.7f + Awareness * 0.4f), dt * 0.8f);
         }
+
+        /// True for the split second the lights cut out during a flicker.
+        public bool FlickerDark => flickerLeft > 0f && flickerLevel < 0.15f;
+        public void ForceBlackout(float seconds) { flickerLeft = seconds; flickerLevel = 0f; sfx.PlayOneShot(buzzClip, 0.5f); }
+        public void RobotSay(string line) { AddLog("UNIT-7: " + line); Notify(); }
+        public Renderer ScreenRenderer => laptopScreenRenderer;
 
         public void PlayBeep() { sfx.PlayOneShot(beepClip, 0.6f); }
         public void PlayBuzz() { sfx.PlayOneShot(buzzClip, 0.7f); }

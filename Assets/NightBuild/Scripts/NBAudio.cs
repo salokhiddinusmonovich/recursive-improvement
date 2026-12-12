@@ -141,5 +141,45 @@ namespace NightBuild
                 return Mathf.Sign(Mathf.Sin(2 * Mathf.PI * f * t)) * 0.4f * (Mathf.Repeat(step, 3f) < 2f ? 1f : 0f);
             });
         }
+    
+        public static AudioClip FingerTaps()
+        {
+            float[] hits = { 0f, 0.12f, 0.24f, 0.36f, 0.9f, 1.02f, 1.14f, 1.26f, 1.8f, 1.92f, 2.04f, 2.16f };
+            return Make("nb_taps", 2.4f, (t, i) =>
+            {
+                float v = 0f;
+                foreach (var h in hits) if (t > h) { float d = t - h; v += (Noise() * 0.6f + Mathf.Sin(2 * Mathf.PI * 2400f * d) * 0.5f) * Mathf.Exp(-d * 260f); }
+                return v;
+            });
+        }
+
+        /// Breathy whisper-like noise (no words, the brain fills them in).
+        public static AudioClip Whisper()
+        {
+            float lp = 0f, lp2 = 0f;
+            return Make("nb_whisper", 2.2f, (t, i) =>
+            {
+                float n = Noise();
+                lp += (n - lp) * 0.35f;           // low-pass
+                lp2 += (lp - lp2) * 0.04f;        // remove lows -> band
+                float band = lp - lp2;
+                float syll = Mathf.Max(0f, Mathf.Sin(t * 2f * Mathf.PI * 3.1f + Mathf.Sin(t * 5f) * 1.5f));
+                float formant = 0.6f + 0.4f * Mathf.Sin(2 * Mathf.PI * (500f + 300f * Mathf.Sin(t * 7f)) * t);
+                float env = Mathf.Clamp01(t * 3f) * Mathf.Clamp01((2.2f - t) * 3f);
+                return band * syll * formant * env;
+            });
+        }
+
+        public static AudioClip Sting()
+        {
+            float p = 0f;
+            return Make("nb_sting", 0.9f, (t, i) =>
+            {
+                float f = 90f + 1800f * Mathf.Exp(-t * 6f);
+                p += f / Rate;
+                float s = (Mathf.Repeat(p, 1f) * 2f - 1f) * 0.6f + Noise() * 0.7f * Mathf.Exp(-t * 4f);
+                return (float)System.Math.Tanh(s * 4f) * Mathf.Clamp01((0.9f - t) * 3f);
+            });
+        }
     }
 }

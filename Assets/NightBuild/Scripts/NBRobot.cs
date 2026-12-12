@@ -33,6 +33,11 @@ namespace NightBuild
         /// While true, a cutscene drives the robot and its own logic pauses.
         public bool Scripted { get; set; }
         public NBRobotBody Body => body;
+        /// Scare events can take over the neck (owl turn, mimicking the player).
+        public bool NeckOverride { get; set; }
+        public Quaternion NeckOverrideRotation { get; set; } = Quaternion.identity;
+        public bool Peeking { get; private set; }
+        Vector3 peekReturnPos; Quaternion peekReturnRot; NBPose peekReturnPose;
         public Transform HeadTransform => body != null ? body.head : transform;
 
         NBRobotBody body;
@@ -73,6 +78,7 @@ namespace NightBuild
             var cam = Cam;
             if (cam == null) return false;
             if (night != null && night.TerminalOpen) return false;
+            if (night != null && night.FlickerDark) return false; // lights out for a blink: you can't see it
             Vector3[] probes =
             {
                 HeadPos,
@@ -111,6 +117,28 @@ namespace NightBuild
             lastPointTimer = 0f;
             if (playSound && moveClip != null) voice.PlayOneShot(moveClip, 0.9f);
         }
+
+        /// Fake-out scare: appear somewhere for a moment, then go back.
+        public void BeginPeek(Vector3 feetPos, Quaternion rot, NBPose pose)
+        {
+            if (Attacking || Peeking) return;
+            Peeking = true;
+            peekReturnPos = transform.position; peekReturnRot = transform.rotation; peekReturnPose = body.CurrentPose;
+            transform.SetPositionAndRotation(feetPos, rot);
+            body.ApplyPose(pose, 1f);
+            body.neck.localRotation = Quaternion.identity;
+            body.head.localRotation = Quaternion.Euler(-5, 0, Random.Range(-35f, 35f));
+        }
+
+        public void EndPeek()
+        {
+            if (!Peeking) return;
+            transform.SetPositionAndRotation(peekReturnPos, peekReturnRot);
+            body.ApplyPose(peekReturnPose, 1f);
+            Peeking = false;
+        }
+
+        public AudioSource Voice => voice;
 
         /// Teleports to a pose point without sound (cutscenes).
         public void SnapTo(int index) { GoToPose(index, false); ScheduleNextMove(); }
@@ -170,6 +198,7 @@ namespace NightBuild
         {
             if (night == null) night = NBNightManager.Instance;
             if (Attacking) { UpdateAttack(); return; }
+            if (Peeking) return;
             if (Scripted)
             {
                 var c = Cam;
@@ -235,7 +264,8 @@ namespace NightBuild
                     float pitch = Mathf.Clamp(Mathf.DeltaAngle(0, e.x), -35f, 35f);
                     neckTarget = Quaternion.Euler(pitch * 0.5f, yaw, 0);
                 }
-                if (!seen) body.neck.localRotation = Quaternion.Slerp(body.neck.localRotation, neckTarget, Time.deltaTime * 1.2f);
+                if (NeckOverride) body.neck.localRotation = Quaternion.Slerp(body.neck.localRotation, NeckOverrideRotation, Time.deltaTime * 6f);
+                else if (!seen) body.neck.localRotation = Quaternion.Slerp(body.neck.localRotation, neckTarget, Time.deltaTime * 1.2f);
             }
 
             // pupils
