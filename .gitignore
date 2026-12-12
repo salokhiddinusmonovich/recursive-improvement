@@ -9,3 +9,8 @@
 *.csproj
 *.sln
 .vs/
+
+# secrets
+.elevenlabs_key
+*.key
+.env
