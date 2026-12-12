@@ -28,7 +28,7 @@ namespace NightBuild.EditorTools
             var opts = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = "Build/RecursiveImprovement.x86_64",
+                locationPathName = OutDir() + "/RecursiveImprovement.x86_64",
                 target = BuildTarget.StandaloneLinux64,
                 options = BuildOptions.None
             };
@@ -36,6 +36,14 @@ namespace NightBuild.EditorTools
             var s = report.summary;
             Debug.Log($"NB: build {s.result} size={s.totalSize} errors={s.totalErrors} time={s.totalTime}");
             return s.result == BuildResult.Succeeded;
+        }
+
+        /// Output folder: "Build", or the value after -nbOut on the command line.
+        static string OutDir()
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-nbOut") return a[i + 1];
+            return "Build";
         }
 
         [MenuItem("Night Build/Render Preview Screenshots")]
