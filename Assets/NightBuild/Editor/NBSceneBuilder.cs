@@ -447,7 +447,7 @@ namespace NightBuild.EditorTools
                 Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
             }
             var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, bulbOffset), Vector3.one * bulbSize, bulbMat, default, false, false);
-            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 2.3f, 6f, LightShadows.Soft);   // one key light; the pool falls off to black ~1.5 m away
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 2.8f, 6f, LightShadows.Soft);   // one key light; the pool falls off to black ~1.5 m away
             spot.spotAngle = 68f;
             spot.innerSpotAngle = 22f;
             spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
@@ -482,7 +482,18 @@ namespace NightBuild.EditorTools
             Box("BackRail2", chair, new Vector3(0, 0.68f, -0.21f), new Vector3(0.44f, 0.05f, 0.025f), wood);
             // the chair and orange power cable made with UNIT-7 v3 in Blender (the cable's end meets the robot's lower back)
             if (NBGen.Place("UNIT7Props", "Props", chair, Vector3.zero, 180f, 0f, 0f, "ChairV3", true, new[] { "Chair", "OrangeCable" }) != null)
+            {
                 foreach (Transform c in chair) if (c.name != "ChairV3") { var cr = c.GetComponent<Renderer>(); if (cr != null) cr.enabled = false; }
+                // warm worn wood like the film's chair, and a saturated orange power cable
+                foreach (var cr in chair.Find("ChairV3").GetComponentsInChildren<Renderer>(true))
+                    foreach (var cm in cr.sharedMaterials)
+                    {
+                        if (cm == null) continue;
+                        string cn = cm.name.ToLowerInvariant();
+                        if (cn.Contains("chair")) { cm.SetColor("_BaseColor", new Color(0.95f, 0.62f, 0.38f)); cm.SetFloat("_Smoothness", 0.35f); EditorUtility.SetDirty(cm); }
+                        if (cn.Contains("cable")) { cm.SetColor("_BaseColor", new Color(1f, 0.5f, 0.12f)); cm.EnableKeyword("_EMISSION"); cm.SetColor("_EmissionColor", new Color(0.12f, 0.04f, 0.0f)); EditorUtility.SetDirty(cm); }
+                    }
+            }
 
             // ---------- shelves (west wall) ----------
             var shelves = Group("Shelves").transform;
@@ -678,7 +689,7 @@ namespace NightBuild.EditorTools
             {
                 var t = p.Add<Tonemapping>(false); t.mode.Override(TonemappingMode.ACES);
                 var ca = p.Add<ColorAdjustments>(false);
-                ca.postExposure.Override(1.0f); ca.contrast.Override(24f); ca.saturation.Override(-38f);   // near-monochrome cool grey; colour survives only in small objects
+                ca.postExposure.Override(1.3f); ca.contrast.Override(24f); ca.saturation.Override(-38f);   // near-monochrome cool grey; colour survives only in small objects
                 ca.colorFilter.Override(new Color(0.96f, 0.99f, 1.0f));
                 var v = p.Add<Vignette>(false); v.intensity.Override(0.16f); v.smoothness.Override(0.5f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.12f); fg.response.Override(0.8f);

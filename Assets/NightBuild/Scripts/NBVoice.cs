@@ -10,6 +10,7 @@ namespace NightBuild
         public static bool Muted;
         public void StopAll() { if (src != null) src.Stop(); }
         AudioSource src;
+        static float lastSpoken = -999f;
 
         void Awake()
         {
@@ -39,6 +40,10 @@ namespace NightBuild
             var clip = Load(key);
             if (Muted) clip = null;
             if (clip == null) { Debug.Log("NB voice: no clip for " + NBLoc.Code + "/" + key); return false; }
+            // like the film: after the opening it speaks rarely, at most one spoken line every 90 s
+            var nm = NBNightManager.Instance;
+            if (nm != null && !nm.InCutscene && Time.time - lastSpoken < 90f) { Debug.Log("NB voice: held back " + key); return false; }
+            lastSpoken = Time.time;
             Debug.Log("NB voice: UNIT-7 says " + NBLoc.Code + "/" + key + " (" + clip.length.ToString("0.0") + "s)");
             Debug.Log($"NBVLINE t={Time.time:0.0} robot {key}");
             src.Stop();

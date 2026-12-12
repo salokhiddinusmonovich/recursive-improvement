@@ -27,7 +27,7 @@ namespace NightBuild
         float fade;            // 0 clear .. 1 black
         float playT = -1f;     // time since Play was pressed
         float headT;           // robot glance timer
-        float menuT;
+        float menuT, eye0; bool eyeSaved;
 
         void Awake()
         {
@@ -75,7 +75,7 @@ namespace NightBuild
                 {
                     // 2-3 s of black and silence, then into the opening
                     var p = night.player;
-                    if (p != null && haveStart) p.Teleport(startPos, startYaw, 0f);
+                    if (p != null && haveStart) { p.Teleport(startPos, startYaw, 0f); if (eyeSaved) p.EyeOffset = eye0; }
                     Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
                     night.BeginFromMenu();
                 }
@@ -93,13 +93,13 @@ namespace NightBuild
             var p = night.player; var robot = night.robot;
             if (p == null || robot == null) return;
             // a very slow drift on the hero corner: desk, lamp, UNIT-7 in its chair
+            // the film's framing: lamp big in the top-left, laptop bottom-left, UNIT-7 centre-right about a metre away
             Vector3 rp = robot.transform.position;
-            Vector3 eye = new Vector3(rp.x - 1.35f, 0f, rp.z - 1.25f) + new Vector3(Mathf.Sin(menuT * 0.05f) * 0.18f, 0, Mathf.Sin(menuT * 0.037f) * 0.1f);
-            Vector3 look = rp + new Vector3(-0.55f, 0.95f, 0.2f);
-            Vector3 d = look - (eye + Vector3.up * 1.55f);
-            float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
-            float pitch = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
-            p.Teleport(eye, yaw, pitch);
+            Vector3 eye = new Vector3(rp.x - 1.2f, 0f, rp.z - 0.6f) + new Vector3(Mathf.Sin(menuT * 0.05f) * 0.05f, 0, Mathf.Sin(menuT * 0.037f) * 0.04f);
+            if (!eyeSaved) { eye0 = p.EyeOffset; eyeSaved = true; }
+            p.EyeOffset = -0.42f;   // seated eye height, like the camera at the desk
+            float yaw = Mathf.Atan2(1.2f, 0.6f) * Mathf.Rad2Deg - 16f + Mathf.Sin(menuT * 0.06f) * 1.5f;
+            p.Teleport(eye, yaw, 6f);
             // once in a long while its head turns a little toward you, then sinks back
             var body = robot.Body;
             if (body != null && body.head != null)
