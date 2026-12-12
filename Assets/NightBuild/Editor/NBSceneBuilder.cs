@@ -23,11 +23,11 @@ namespace NightBuild.EditorTools
         const float RoomW = 5f, RoomD = 6f, RoomH = 2.7f;
 
         static readonly Vector3 PlayerStart = new Vector3(0.5f, 0f, 1.75f);
-        static readonly Vector3 ChairPos = new Vector3(1.78f, 0f, 2.42f);   // beside the desk, in the lamp's light, facing the engineer
+        static readonly Vector3 ChairPos = new Vector3(1.55f, 0f, 2.15f);   // beside the desk, in the lamp's light, facing the engineer
 
         // yaw that turns the Poly Haven desk's drawer side toward the room (glTF front is +Z)
         const float DeskYaw = 180f;
-        static readonly Color Warm2700K = new Color(1f, 0.95f, 0.88f);   // the desk lamp: a near-white LED, neutral and cool, not orange
+        static readonly Color Warm2700K = new Color(1f, 0.98f, 0.95f);   // the desk lamp: a near-white LED, neutral and cool, not orange
 
         static Dictionary<string, Material> mats;
         static int matCounter;
@@ -237,8 +237,8 @@ namespace NightBuild.EditorTools
             // ---------- materials ----------
             var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.8f, 0.8f, 0.78f), 0.08f)
                            ?? Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
-            var wall = PHSurface("WallPaint", "dirty_concrete", new Vector2(3f, 1.6f), new Color(0.66f, 0.67f, 0.69f), 0.08f)
-                       ?? Mat("WallPaint", new Color(0.46f, 0.45f, 0.41f), 0f, 0.08f);
+            // clean light-grey painted concrete: nearly white where the lamp hits it
+            var wall = Mat("WallPaint", new Color(0.57f, 0.59f, 0.62f), 0f, 0.12f);
             var wallLow = Mat("WallGrime", new Color(0.28f, 0.27f, 0.24f), 0f, 0.1f);
             var ceiling = Mat("Ceiling", new Color(0.25f, 0.25f, 0.24f), 0f, 0.05f);
             var doorMetal = Mat("DoorMetal", new Color(0.3f, 0.32f, 0.33f), 0.75f, 0.35f);
@@ -319,7 +319,7 @@ namespace NightBuild.EditorTools
             // clutter on desk
             Box("PCB_A", desk, new Vector3(-0.55f, 0.765f, 0.05f), new Vector3(0.15f, 0.01f, 0.1f), pcbGreen, false, false, new Vector3(0, 20, 0));
             Box("PCB_B", desk, new Vector3(-0.35f, 0.765f, -0.15f), new Vector3(0.1f, 0.01f, 0.08f), pcbGreen, false, false, new Vector3(0, -12, 0));
-            if (NBGen.Place("GenProps", "Mug", desk, new Vector3(0.36f, 0.76f, -0.12f), 210f, 0f, 0f, "Mug") == null)
+            if (NBGen.Place("GenProps", "Mug", desk, new Vector3(0.36f, 0.76f, -0.12f), 210f, 0.085f, 0f, "Mug") == null)
                 Prim(PrimitiveType.Cylinder, "Mug", desk, new Vector3(0.35f, 0.81f, -0.15f), new Vector3(0.08f, 0.05f, 0.08f), paintGrey, default, false, false);
             if (NBPolyHaven.Place("office_notepads", desk, new Vector3(-0.2f, 0.76f, 0.12f), 8f, 0f, 0.5f, "Notepads") == null)
                 Box("Notebook", desk, new Vector3(-0.15f, 0.765f, 0.15f), new Vector3(0.21f, 0.015f, 0.29f), paintRed, false, false, new Vector3(0, 8, 0));
@@ -401,7 +401,7 @@ namespace NightBuild.EditorTools
             // ---------- desk lamp ----------
             var lamp = Group("DeskLamp").transform;
             lamp.position = new Vector3(1.15f, 0.76f, 2.75f);
-            Vector3 aim = new Vector3(1.62f, 0.55f, 2.05f);   // the pool takes in the desk corner and UNIT-7 in its chair   // between the keyboard and UNIT-7: both sit in the one pool of light
+            Vector3 aim = new Vector3(1.5f, 0.85f, 2.1f);   // the pool takes in the desk corner and UNIT-7 in its chair   // between the keyboard and UNIT-7: both sit in the one pool of light
             Vector3 headP = new Vector3(-0.15f, 0.55f, -0.2f);
             float bulbOffset = 0.07f, bulbSize = 0.05f;
             var lampModel = NBPolyHaven.Place("desk_lamp_arm_01", lamp, Vector3.zero, 0f, 0.62f);
@@ -571,9 +571,15 @@ namespace NightBuild.EditorTools
             // ---------- sticky notes ----------
             var notes = Group("StickyNotes").transform;
             const float note = 0.076f * 0.6f;
-            AddStickyWall(notes, "Notes_BehindDesk", new Vector3(0.4f, 0.95f, RoomD / 2 - 0.005f), Vector3.back, 2.6f, 1.5f, 260, 11, note);
+            if (!NBGen.Has("GenNotes", "GenNotes")) AddStickyWall(notes, "Notes_BehindDesk", new Vector3(0.4f, 0.95f, RoomD / 2 - 0.005f), Vector3.back, 2.6f, 1.5f, 260, 11, note);
             AddStickyWall(notes, "Notes_ByChair", new Vector3(-RoomW / 2 + 0.005f, 0.85f, -1.75f), Vector3.right, 1.3f, 1.3f, 140, 23, note);
-            AddStickyWall(notes, "Notes_EastWall", new Vector3(RoomW / 2 - 0.005f, 1.15f, 2.1f), Vector3.left, 1.9f, 1.3f, 230, 37, note);   // behind UNIT-7
+            if (NBGen.Has("GenNotes", "GenNotes"))
+            {
+                // Blender-built dense sticky-note sheets (handwritten, curled corners): behind UNIT-7 and above the desk
+                NBGen.Place("GenNotes", "GenNotes", notes, new Vector3(RoomW / 2 - 0.003f, 1.3f, 2.05f), 90f, 0f, 0f, "Notes_EastWall", true);
+                NBGen.Place("GenNotes", "GenNotes", notes, new Vector3(0.75f, 1.45f, RoomD / 2 - 0.003f), 0f, 0f, 0f, "Notes_DeskWall", true);
+            }
+            else AddStickyWall(notes, "Notes_EastWall", new Vector3(RoomW / 2 - 0.005f, 1.15f, 2.1f), Vector3.left, 1.9f, 1.3f, 230, 37, note);   // behind UNIT-7
 
             // ---------- other lights ----------
             var lights = Group("Lights").transform;
@@ -733,7 +739,7 @@ namespace NightBuild.EditorTools
             robotGo.transform.SetPositionAndRotation(points[0].transform.position, points[0].transform.rotation);
             body.ApplyPose(NBPose.Sit, 1f);
             SaveRobotMaterials(robotGo);
-            if (NBUnit7.Available) { NBUnit7.SetupImport(); NBUnit7.Attach(body); }
+            if (NBUnit7.Available) { NBUnit7.SetupImport(); NBUnit7.Attach(body); NBUnit7.MakeLooseArm(new Vector3(-1.45f, 0.905f, RoomD / 2 - 0.42f), Vector3.right); }
             var robot = robotGo.AddComponent<NBRobot>();
             robot.posePoints = points.ToArray();
 

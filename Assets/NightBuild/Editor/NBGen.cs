@@ -63,7 +63,8 @@ namespace NightBuild.EditorTools
                     var c = t.Trim('|').Split('|').Select(x => x.Trim().Trim('`', '*')).ToArray();
                     if (c.Length >= 3 && c[1].StartsWith("T_")) readme[c[0]] = c.Skip(1).ToArray();
                 }
-            var texFiles = Directory.Exists(tdir) ? Directory.GetFiles(tdir, "*.png").Select(f => f.Replace('\\', '/')).ToArray() : new string[0];
+            var texFiles = (Directory.Exists(tdir) ? Directory.GetFiles(tdir, "*.png") : new string[0])
+                .Concat(Directory.GetFiles($"{Root}/{folder}", "*.png")).Select(f => f.Replace('\\', '/')).ToArray();
             foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
             {
                 var ms = r.sharedMaterials;

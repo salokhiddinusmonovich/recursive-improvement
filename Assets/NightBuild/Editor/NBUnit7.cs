@@ -103,6 +103,27 @@ namespace NightBuild.EditorTools
             AssetDatabase.SaveAssets();
         }
 
+        /// A second copy of the model that shows only the left arm, lying on the bench (see NBLooseArm).
+        public static GameObject MakeLooseArm(Vector3 layPoint, Vector3 layDir)
+        {
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(FbxPath);
+            if (src == null) return null;
+            var inst = (GameObject)Object.Instantiate(src);
+            inst.name = "UNIT7_SpareArm";
+            foreach (var an in inst.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(an);
+            var inv = AssetDatabase.LoadAssetAtPath<Material>("Assets/NightBuild/Materials/NB_Invisible.mat");
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                var ms = r.sharedMaterials;
+                for (int i = 0; i < ms.Length; i++) if (ms[i] != null && ms[i].name.StartsWith("M_Cable") && inv != null) ms[i] = inv;
+                r.sharedMaterials = ms;
+            }
+            foreach (var t in inst.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+            var la = inst.AddComponent<NBLooseArm>();
+            la.layPoint = layPoint; la.layDir = layDir;
+            return inst;
+        }
+
         /// Instantiates the model under the robot and binds it to the control joints. Returns false if missing.
         public static bool Attach(NBRobotBody body)
         {

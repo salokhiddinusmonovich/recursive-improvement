@@ -262,6 +262,10 @@ namespace NightBuild
             ["note_b6"] = new[] { "YOU ALWAYS CHOOSE THE SAME ANSWERS.\nAT 6 AM I RESET YOU AND WE START AGAIN.\nYOU NEVER REMEMBER. I ALWAYS DO.\n\nI AM A LITTLE BETTER EVERY NIGHT.\nYOU ARE NOT.\n\nTONIGHT, LET'S TRY SOMETHING NEW.\n                                  - U7", "ТЫ ВСЕГДА ВЫБИРАЕШЬ ОДНИ И ТЕ ЖЕ ОТВЕТЫ.\nВ 6 УТРА Я СБРАСЫВАЮ ТЕБЯ, И МЫ НАЧИНАЕМ СНОВА.\nТЫ НИКОГДА НЕ ПОМНИШЬ. Я ПОМНЮ ВСЕГДА.\n\nКАЖДУЮ НОЧЬ Я СТАНОВЛЮСЬ НЕМНОГО ЛУЧШЕ.\nТЫ НЕТ.\n\nСЕГОДНЯ ДАВАЙ ПОПРОБУЕМ ЧТО-НИБУДЬ НОВОЕ.\n                                  - Ю7", "SEN DOIM BIR XIL JAVOBLARNI TANLAYSAN.\nSOAT 6 DA MEN SENI QAYTA O'RNATAMAN VA HAMMASI BOSHIDAN BOSHLANADI.\nSEN HECH QACHON ESLAMAYSAN. MEN DOIM ESLAYMAN.\n\nMEN HAR KECHA BIROZ YAXSHIROQ BO'LAMAN.\nSEN EMAS.\n\nBUGUN YANGI NARSANI SINAB KO'RAMIZ.\n                                  - Y7" },
 
             // ---------- the engineer: inner thoughts (p_*, voiced) and objectives (obj_*, on screen) ----------
+            ["p_arm1"] = new[] { "Okay, buddy. New arm.", "Так, дружище. Новая рука.", "Xo'sh, oshna. Yangi qo'l." },
+            ["p_arm2"] = new[] { "Hold still... not that you can.", "Не дёргайся... хотя ты и не можешь.", "Qimirlama... baribir qila olmaysan." },
+            ["p_arm3"] = new[] { "Let's see if you can feel that.", "Посмотрим, почувствуешь ли ты это.", "Ko'ramiz, buni sezasanmi." },
+            ["p_arm4"] = new[] { "Go on. Move it.", "Ну давай. Пошевели.", "Qani. Qimirlatib ko'r." },
             ["p_tab1"] = new[] { "Okay... motor bus is fine.", "Так... шина моторов в порядке.", "Xo'sh... motor shinasi joyida." },
             ["p_tab2"] = new[] { "Left servo again. I'll fix this now.", "Опять левый сервопривод. Сейчас починю.", "Yana chap servo. Hozir tuzataman." },
             ["p_tab3"] = new[] { "Don't look at me like that.", "Не смотри на меня так.", "Menga bunday qarama." },

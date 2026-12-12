@@ -108,6 +108,15 @@ namespace NightBuild
             robot.SnapTo(0);
             body.neck.localRotation = Quaternion.identity;
             body.head.localRotation = Quaternion.Euler(48, 0, 10); // slumped, powered off
+            var spare = NBLooseArm.Instance;
+            Transform robotArm = null;
+            if (spare != null)
+            {
+                var model = robot.transform.Find("UNIT7_Model") ?? FindDeep(robot.transform, "UNIT7_Model");
+                if (model != null) robotArm = FindDeep(model, "ShoulderL");
+                if (robotArm != null) robotArm.localScale = Vector3.one * 1e-4f;   // the left arm is off: it lies on the workbench
+                else spare = null;
+            }
 
             // sit him at the desk
             Vector3 stand = player.transform.position;
@@ -123,7 +132,7 @@ namespace NightBuild
             // turned on the stool toward UNIT-7, the diagnostic tablet in his hands
             Vector3 robotFace = body.head.position - Vector3.up * 0.05f;
             Vector3 toRobot = Vector3.ProjectOnPlane(robotFace - seat, Vector3.up).normalized;
-            Vector3 tabletView = seat + toRobot * 1.0f + Vector3.up * 0.62f;   // eyes ~30 degrees down: the tablet low in frame, UNIT-7 above it
+            Vector3 tabletView = seat + toRobot * 1.0f + Vector3.up * 0.74f;   // eyes ~30 degrees down: the tablet low in frame, UNIT-7 above it
             player.Teleport(seat, YawTo(seat, robotFace), 28f);
             player.EyeOffset = -0.36f;
             night.LampDim = 0.75f;
@@ -154,6 +163,13 @@ namespace NightBuild
                 yield return Wait(0.8f);
                 yield return Speak("p_tab3", 0.5f);
             }
+            if (spare != null && robotArm != null)
+            {
+                if (!skip) yield return FitArm(spare, robotArm, seat, body);
+                spare.Hide(); robotArm.localScale = Vector3.one;
+                player.Teleport(seat); player.EyeOffset = -0.36f; if (eng != null) { eng.Sit = 1f; eng.TabletOnDesk = true; }
+                player.Zoom = 0f;
+            }
             // put the tablet down, turn to the laptop
             if (eng != null) { eng.Arms = NBEngineer.ArmPose.Desk; }
             Look(deskView, 1.6f);
@@ -173,6 +189,8 @@ namespace NightBuild
                 Look(deskView, 3f);
                 yield return TypeLine("> boot unit-7 --core recursive_v0.1", true);
                 night.PlayBeep();
+                // behind his back the new arm moves by itself: the forearm lifts, the hand half-closes
+                if (body.elbowL != null) { robot.PlayServo(0.22f); body.elbowL.localRotation *= Quaternion.Euler(-35f, 0, 0); }
                 yield return Wait(0.8f);
             }
             if (!skip)
@@ -247,6 +265,166 @@ namespace NightBuild
             body.head.localRotation = BaseHead;
             body.neck.localRotation = Quaternion.identity;
             End(true);
+        }
+
+        static Transform FindDeep(Transform root, string name)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+            return null;
+        }
+
+        static AudioClip clickClip;
+        void Click(Vector3 at, float vol = 0.7f, float pitch = 1.6f)
+        {
+            if (clickClip == null) clickClip = NBAudio.KeyClick();
+            var go = new GameObject("Click"); go.transform.position = at;
+            var a = go.AddComponent<AudioSource>(); a.clip = clickClip; a.pitch = pitch; a.volume = vol; a.spatialBlend = 0.6f; a.Play();
+            Destroy(go, 1f);
+        }
+
+        /// He walks to the bench, picks up UNIT-7's left arm in both hands, carries it over and fits it to the shoulder:
+        /// leans in, turns the hex key (ratchet clicks), plugs the wires in, talking to it quietly. Then back to the stool.
+        IEnumerator FitArm(NBLooseArm arm, Transform robotArm, Vector3 seat, NBRobotBody body)
+        {
+            var eng = NBEngineer.Instance;
+            Vector3 floorY = new Vector3(0, seat.y, 0);
+            if (eng != null) { eng.Arms = NBEngineer.ArmPose.Desk; eng.TabletOnDesk = true; }
+            Look(arm.Mid, 2.2f);
+            yield return Wait(0.8f);
+
+            // stand and walk to the bench
+            Vector3 benchStand = new Vector3(arm.Mid.x, seat.y, arm.Mid.z - 0.62f);
+            float sit0 = eng != null ? eng.Sit : 0f, eye0 = player.EyeOffset;
+            for (float t = 0; t < 2.6f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 2.6f);
+                if (eng != null) eng.Sit = Mathf.Lerp(sit0, 0f, Mathf.Clamp01(t / 0.8f));
+                player.EyeOffset = Mathf.Lerp(eye0, -0.08f, Mathf.Clamp01(t / 0.8f));
+                player.Teleport(Vector3.Lerp(seat, benchStand, k) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 5.5f)) * 0.012f);
+                Look(arm.Mid, 3f);
+                yield return null;
+            }
+            player.Teleport(benchStand);
+            yield return Speak("p_arm1", 0.2f);
+
+            // hands onto the arm, then lift it (heavy: slow start)
+            if (eng != null) { eng.Arms = NBEngineer.ArmPose.Carry; eng.CarryGrip = 0f; }
+            for (float t = 0; t < 0.7f; t += Time.deltaTime)
+            {
+                if (eng != null) { eng.CarryL = arm.Fore + Vector3.up * 0.03f; eng.CarryR = arm.Upper + Vector3.up * 0.03f; eng.CarryGrip = t / 0.7f; }
+                yield return null;
+            }
+            Vector3 p0 = arm.Shoulder.position; Quaternion r0 = arm.Shoulder.rotation;
+            Transform cam = player.cam.transform;
+            System.Func<Vector3> carryPt = () => cam.position + Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized * 0.3f - Vector3.up * 0.42f
+                                                 - Vector3.Cross(Vector3.up, cam.forward).normalized * 0.18f;
+            System.Func<Quaternion> carryRot = () => Quaternion.FromToRotation(arm.Along, Vector3.Cross(Vector3.up, cam.forward).normalized) * arm.Shoulder.rotation;
+            for (float t = 0; t < 1.1f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 1.1f); k *= k;
+                arm.Shoulder.position = Vector3.Lerp(p0, carryPt(), k);
+                arm.Shoulder.rotation = Quaternion.Slerp(r0, carryRot(), k);
+                if (eng != null) { eng.CarryL = arm.Fore; eng.CarryR = arm.Upper; }
+                yield return null;
+            }
+
+            // carry it to the chair
+            Vector3 sh = robotArm.position;
+            Vector3 toPlayer = Vector3.ProjectOnPlane(seat - sh, Vector3.up).normalized;
+            Vector3 robotLeft = Vector3.Cross(Vector3.up, toPlayer).normalized;   // its left as it faces us... either side works for the stand point
+            Vector3 stand = new Vector3(sh.x, seat.y, sh.z) + toPlayer * 0.78f - robotLeft * 0.18f;
+            Vector3 walk0 = player.transform.position;
+            for (float t = 0; t < 3.0f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 3.0f);
+                player.Teleport(Vector3.Lerp(walk0, stand, k) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 5.2f)) * 0.014f);
+                Look(Vector3.Lerp(arm.Mid, sh, Mathf.Clamp01(t / 1.5f)), 2.6f);
+                arm.Shoulder.position = Vector3.Lerp(arm.Shoulder.position, carryPt(), 1f - Mathf.Exp(-12f * Time.deltaTime));
+                arm.Shoulder.rotation = Quaternion.Slerp(arm.Shoulder.rotation, carryRot(), 1f - Mathf.Exp(-10f * Time.deltaTime));
+                if (eng != null) { eng.CarryL = arm.Fore; eng.CarryR = arm.Upper; }
+                yield return null;
+            }
+            player.Teleport(stand);
+            yield return Speak("p_arm2", 0.1f);
+
+            // lift it to the shoulder and line it up; lean in
+            p0 = arm.Shoulder.position; r0 = arm.Shoulder.rotation;
+            Vector3 approach = sh + toPlayer * 0.06f - Vector3.up * 0.02f;
+            for (float t = 0; t < 1.8f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 1.8f);
+                Vector3 pos = k < 0.75f ? Vector3.Lerp(p0, approach, k / 0.75f) : Vector3.Lerp(approach, sh, (k - 0.75f) / 0.25f);
+                arm.Shoulder.position = pos;
+                arm.Shoulder.rotation = Quaternion.Slerp(r0, robotArm.rotation, Mathf.SmoothStep(0, 1, k));
+                player.Zoom = Mathf.Lerp(0f, 0.22f, k);
+                Look(sh, 3f);
+                if (eng != null) { eng.CarryL = arm.Fore; eng.CarryR = arm.Upper; }
+                yield return null;
+            }
+            arm.Shoulder.SetPositionAndRotation(sh, robotArm.rotation);
+            Click(sh, 0.9f, 0.7f); robot.PlayServo(0.25f);
+            // it's on: swap the loose copy for the robot's own arm
+            arm.Hide(); robotArm.localScale = Vector3.one;
+            yield return Wait(0.4f);
+
+            // hex key: left hand steadies the upper arm, right hand turns in small arcs, ratchet clicks
+            Vector3 bolt = sh + toPlayer * 0.035f + Vector3.up * 0.012f;
+            Vector3 steady = sh - Vector3.up * 0.1f + toPlayer * 0.03f;
+            Vector3 ax1 = robotLeft, ax2 = Vector3.up;
+            float nextClick = 0f;
+            for (float t = 0; t < 2.8f && !skip; t += Time.deltaTime)
+            {
+                float a = t * 9f;
+                if (eng != null)
+                {
+                    eng.CarryGrip = 0.85f;
+                    eng.CarryL = steady;
+                    eng.CarryR = bolt + toPlayer * 0.06f + (ax1 * Mathf.Cos(a) + ax2 * Mathf.Sin(a)) * 0.018f;
+                }
+                if (t >= nextClick) { Click(bolt, 0.55f, 1.8f + Random.Range(-0.1f, 0.1f)); nextClick = t + 0.17f; }
+                Look(bolt, 4f);
+                SkipCheck();
+                yield return null;
+            }
+            // the wire connector: push it into the socket at its chest
+            Vector3 socket = body.torso != null ? body.torso.position + Vector3.up * 0.12f + toPlayer * 0.08f : sh - Vector3.up * 0.15f;
+            for (float t = 0; t < 1.0f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t);
+                if (eng != null) { eng.CarryR = Vector3.Lerp(bolt + toPlayer * 0.06f, socket + toPlayer * 0.04f * (1f - k), k); eng.CarryL = steady; }
+                Look(Vector3.Lerp(bolt, socket, k), 3f);
+                yield return null;
+            }
+            Click(socket, 0.8f, 1.1f);
+            robot.PlayGlitch(0.12f);
+            yield return Wait(0.3f);
+            yield return Speak("p_arm3", 0.3f);
+
+            // step back and look at it
+            if (eng != null) { eng.Arms = NBEngineer.ArmPose.Rest; eng.CarryGrip = 1f; }
+            Vector3 back = stand + toPlayer * 0.45f;
+            for (float t = 0; t < 1.0f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t);
+                player.Teleport(Vector3.Lerp(stand, back, k));
+                player.Zoom = Mathf.Lerp(0.22f, 0f, k);
+                Look(body.head.position - Vector3.up * 0.25f, 2.5f);
+                yield return null;
+            }
+            yield return Speak("p_arm4", 0.2f);
+            yield return Wait(1.6f);   // nothing. it doesn't move.
+
+            // back to the stool
+            Vector3 b0 = player.transform.position;
+            for (float t = 0; t < 2.2f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 2.2f);
+                player.Teleport(Vector3.Lerp(b0, seat, k) + Vector3.up * Mathf.Abs(Mathf.Sin(t * 5.5f)) * 0.012f * (1f - k));
+                if (eng != null) eng.Sit = Mathf.Clamp01((t - 1.5f) / 0.7f);
+                player.EyeOffset = Mathf.Lerp(-0.08f, -0.36f, Mathf.Clamp01((t - 1.5f) / 0.7f));
+                Look(night.laptop.position, 2f);
+                yield return null;
+            }
         }
 
         static float YawTo(Vector3 from, Vector3 to) { var d = to - from; return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }

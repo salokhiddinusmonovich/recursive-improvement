@@ -16,7 +16,7 @@ namespace NightBuild
         public float scale = 0.965f;
         public float backOffset = 0.06f;  // first person: the (hidden) head sits just behind the camera
 
-        public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield, Inspect, Desk, Tablet }
+        public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield, Inspect, Desk, Tablet, Carry }
         public bool Cinematic { get; set; }
         public ArmPose Arms { get; set; } = ArmPose.Auto;
         public Vector3? LookTarget { get; set; }
@@ -26,7 +26,11 @@ namespace NightBuild
         public bool Tapping { get; set; }
         /// The diagnostic tablet: held in both hands in ArmPose.Tablet, otherwise lying on the desk once it has been used.
         public bool TabletOnDesk { get; set; }
-        Transform tablet; Vector3 tabletC;      // Inspect: the left hand smacks the flashlight
+        Transform tablet; Vector3 tabletC;
+        /// ArmPose.Carry: world-space hand targets set by a cutscene each frame (holding the robot's arm, turning a hex key...).
+        public Vector3 CarryL, CarryR;
+        /// Grip strength of the fingers in ArmPose.Carry, 0..1.
+        public float CarryGrip = 1f;      // Inspect: the left hand smacks the flashlight
         public float Sit { get; set; }         // 0 standing .. 1 sitting on the stool (first person: the camera drops too)
         public float Grab { get; set; } = -1f; // >=0 overrides the right hand's curl (holding the laptop lid)
 
@@ -354,6 +358,9 @@ namespace NightBuild
                     dL = dR - vr * (0.19f - tap * 0.06f) - vu * 0.05f - vf * 0.02f;   // heel of the hand smacks its side
                     break;
                 }
+                case ArmPose.Carry:
+                    dL = CarryL; dR = CarryR;
+                    break;
                 case ArmPose.Tablet:
                 {
                     // the diagnostic tablet held low in both hands, tilted up toward the eyes
@@ -399,13 +406,14 @@ namespace NightBuild
                 rp = Vector3.Lerp(rp, reachPt - vf * 0.05f, rk);
                 if (pose == ArmPose.Flashlight) dL = rp; else dR = rp;
             }
+            bool carrying = pose == ArmPose.Carry;
             // shaking hands when scared, breathing bob
             float fear = night != null ? night.Fear : 0f;
             float tr = 0.0035f + fear * 0.012f + Tremble * 0.018f;
             dL += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 1f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 2f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
             dR += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 3f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 4f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
             if (!haveTgt) { tgtL = dL; tgtR = dR; haveTgt = true; }
-            float k = 1f - Mathf.Exp(-dt * (guard > 0.3f ? 22f : 10f));
+            float k = 1f - Mathf.Exp(-dt * (carrying ? 28f : guard > 0.3f ? 22f : 10f));
             tgtL = Vector3.Lerp(tgtL, dL, k); tgtR = Vector3.Lerp(tgtR, dR, k);
 
             if (armsModel != null && mhUaL != null)
@@ -425,6 +433,7 @@ namespace NightBuild
             {
                 case ArmPose.Type: case ArmPose.Reach: case ArmPose.Desk: wantL = wantR = Vector3.down; break;
                 case ArmPose.Inspect: wantL = vr; wantR = (-vr - vu * 0.4f).normalized; break;
+                case ArmPose.Carry: wantL = (Vector3.down * 0.7f + vr * 0.5f).normalized; wantR = (Vector3.down * 0.7f - vr * 0.5f).normalized; break;
                 case ArmPose.Tablet: wantL = (vr + vf * 0.6f).normalized; wantR = (-vr + vf * 0.6f).normalized; break;   // palms inward, toward the tablet's edges
                 case ArmPose.Guard: case ArmPose.Shield: wantL = wantR = vf; break;
                 case ArmPose.Flashlight: wantL = right; wantR = (-vr - vu * 0.4f).normalized; break;
@@ -607,6 +616,11 @@ namespace NightBuild
                     }
                     else if (right && Grab >= 0f) want = k == 4 ? Grab * 0.6f : Grab;
                     else if (pose == ArmPose.Inspect && !right) want = 62f + k * 6f;   // a loose fist: the heel of the hand does the smacking
+                    else if (pose == ArmPose.Carry)
+                    {
+                        want = Mathf.Lerp(12f, k == 4 ? 40f : 70f + k * 3f, CarryGrip);   // wrapped around the part
+                        spread = (1f - CarryGrip) * 6f;
+                    }
                     else if (pose == ArmPose.Tablet)
                     {
                         // fingers under the tablet, thumbs on its face; the right thumb taps when Tapping
