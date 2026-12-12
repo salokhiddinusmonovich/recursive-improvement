@@ -95,6 +95,7 @@ namespace NightBuild
                 case NBPickupKind.Fuse: if (NBFuseBox.Instance != null) NBFuseBox.Instance.AddFuse(); break;
             }
             NBStingers.Instance.Ui(NBStingers.Instance.lockClick, 0.5f);
+            if (NBDirector.Instance != null) NBDirector.Instance.Note("pickup-" + kind);
             Destroy(go);
         }
     }

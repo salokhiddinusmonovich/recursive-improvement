@@ -19,5 +19,14 @@ set pieces each hour (laptop typing by itself, a listening test, knocking at the
 UNIT-7 coming back through the door, hunts/chases, a fake game crash, a crawling hunt at 5 AM) plus random fill events that get
 bigger and more frequent as the night and UNIT-7's awareness go up. Player tools: flashlight with battery, camera flash,
 hiding + holding breath, fuse box with spare fuses, lockable door, 7 story notes, battery/film/fuse pickups.
+The engineer has an inner voice (`NBThoughts`): ~70 short spoken thoughts with subtitles that react to every event,
+a spoken intro, hourly lines, notes read aloud, and an on-screen OBJECTIVE line that always says what to do next.
+
+### Voices
+1. ElevenLabs: menu **Night Build → Generate Voice Lines (ElevenLabs)** (key in `.elevenlabs_key`). Makes UNIT-7's lines and the
+   engineer's lines (`Resources/Voice/<lang>/player/`, second voice, `-nbPlayerVoice <id>` to change it).
+2. Whatever is still missing (free quota used up), for free: `pip install edge-tts piper-tts` then `python3 tools/free_voices.py`
+   (Edge neural voices incl. Uzbek, then offline Piper, then espeak-ng). It never overwrites existing clips.
+
 Dev keys (editor / development build): F5 hunt, F6 door, F7 behind you, F8 fake crash, F9 random event, F10 listen, F11 breaker, F12 crawl hunt.
 All sounds are generated in code; no external assets are required.

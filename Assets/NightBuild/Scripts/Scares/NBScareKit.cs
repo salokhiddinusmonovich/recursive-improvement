@@ -30,6 +30,7 @@ namespace NightBuild
             Add<NBChase>(go);
             Add<NBExtraScares>(go);
             Add<NBDirector>(go);
+            Add<NBThoughts>(go);
             Add<NBActionsUI>(go);
         }
 

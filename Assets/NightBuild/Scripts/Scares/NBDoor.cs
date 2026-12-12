@@ -12,6 +12,8 @@ namespace NightBuild
         public bool Locked { get; private set; }
         public bool Open => openAmount > 0.05f;
         public bool EventRunning { get; private set; }
+        /// True while it's outside trying to get in (the objective says: lock the door).
+        public bool WantsIn { get; private set; }
         public Transform Root { get; private set; }
 
         NBNightManager night;
@@ -79,6 +81,8 @@ namespace NightBuild
             bolt.localRotation = Quaternion.Euler(0, 0, Locked ? 90f : 0f);
         }
 
+        static void Note(string what) { if (NBDirector.Instance != null) NBDirector.Instance.Note(what); }
+
         Vector3 SoundPos => Root.position + Root.forward * -0.2f + Vector3.up * 1.2f;
 
         /// Knocking while UNIT-7 sits right there in its chair. Who is that, then?
@@ -111,6 +115,7 @@ namespace NightBuild
             if (wait >= 12f) { night.ForceBlackout(0.4f); yield return new WaitForSeconds(0.1f); }
             robot.Scripted = true;
             robot.transform.position = NBRoom.Outside;
+            Note("door-left");
             NBStingers.At(st.doorCreak, SoundPos, 0.35f, 16f, 1.3f);
             yield return new WaitForSeconds(4f);
 
@@ -119,12 +124,15 @@ namespace NightBuild
             shake = 0.6f;
             yield return new WaitForSeconds(1.6f);
             night.Say("v_letmein");
+            WantsIn = true;
+            if (!Locked) Note("door-knocking");
             NBStingers.At(st.handleRattle, SoundPos, 1f, 16f);
             shake = 0.8f;
             st.Play(NBSting.Riser, 0.6f);
             if (NBDirector.Instance != null) NBDirector.Instance.Hint(Locked ? NBLoc.T("sc_hint_door_locked") : NBLoc.T("sc_hint_door_open"), 6f);
             float t = 0f;
             while (t < 6f && night.Running) { t += Time.deltaTime; yield return null; }
+            WantsIn = false;
             if (!night.Running) { if (!night.InCutscene) { robot.Scripted = false; robot.SnapTo(0); } EventRunning = false; yield break; }
 
             if (Locked)

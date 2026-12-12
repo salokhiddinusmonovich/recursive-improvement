@@ -123,6 +123,9 @@ namespace NightBuild
 
         // ---------------- public API for the other systems ----------------
 
+        /// Every fired event and every note from the other systems (the engineer's inner voice listens to this).
+        public static event System.Action<string> OnEvent;
+
         public void Lock(bool on) { locks = Mathf.Max(0, locks + (on ? 1 : -1)); }
         public bool Locked => locks > 0;
 
@@ -131,6 +134,7 @@ namespace NightBuild
         /// Systems report what happened; UNIT-7 reacts to patterns.
         public void Note(string what)
         {
+            OnEvent?.Invoke(what);
             counts.TryGetValue(what, out int n);
             counts[what] = ++n;
             Tension = Mathf.Clamp01(Tension + 0.1f);
@@ -256,6 +260,7 @@ namespace NightBuild
         void Fired(string id, int size)
         {
             LastEvent = id;
+            OnEvent?.Invoke(id);
             Tension = Mathf.Clamp01(Tension + 0.08f + size * 0.12f);
             if (size >= 1 && Random.value < 0.35f + size * 0.25f) NBStingers.Instance.Play(size == 2 ? NBSting.Whoosh : NBSting.Drop, 0.35f + size * 0.15f);
         }

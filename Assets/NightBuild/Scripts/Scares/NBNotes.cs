@@ -93,6 +93,7 @@ namespace NightBuild
             else NBStingers.Instance.Play(NBSting.Reveal, 0.35f);
             if (night.player != null) night.player.InputLocked = true;
             Destroy(g);
+            if (NBThoughts.Instance != null) NBThoughts.Instance.ReadNote(Pages[i].id);
             if (NBDirector.Instance != null) NBDirector.Instance.Note("note");
         }
 
@@ -102,6 +103,7 @@ namespace NightBuild
             if (night.player != null && night.State == NBNightManager.GameState.Playing && !night.TerminalOpen && !(night.robot != null && night.robot.Attacking))
                 night.player.InputLocked = false;
             NBStingers.Instance.Ui(NBStingers.Instance.paper, 0.4f);
+            if (NBThoughts.Instance != null) NBThoughts.Instance.StopReading();
             if (Found == Total) night.Say("v_remember");
             // you looked away for a while...
             if (NBExtraScares.Instance != null && night.Awareness > 0.4f && Random.value < 0.35f)

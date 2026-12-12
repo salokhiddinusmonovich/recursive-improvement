@@ -95,7 +95,23 @@ namespace NightBuild
             if (night.BreakerTripped && Mathf.Repeat(Time.time, 1f) < 0.6f)
             {
                 var red = new GUIStyle(sSmall); red.normal.textColor = new Color(1f, 0.3f, 0.25f);
-                GUI.Label(new Rect(28 * k, 78 * k, 600 * k, 30 * k), NBLoc.T("sc_breaker"), red);
+                GUI.Label(new Rect(28 * k, 112 * k, 600 * k, 30 * k), NBLoc.T("sc_breaker"), red);
+            }
+
+            // objective line under the clock and power
+            var th = NBThoughts.Instance;
+            if (th != null && !string.IsNullOrEmpty(th.Objective))
+            {
+                var os = new GUIStyle(sSmall) { wordWrap = true }; os.normal.textColor = new Color(1f, 0.85f, 0.5f, 0.9f);
+                GUI.Label(new Rect(28 * k, 80 * k, 760 * k, 30 * k), NBLoc.T("obj_label") + ":  " + th.Objective, os);
+            }
+            // inner-voice subtitle
+            if (th != null && !string.IsNullOrEmpty(th.Subtitle) && th.SubtitleAlpha > 0f)
+            {
+                var ss = new GUIStyle(sHint) { fontStyle = FontStyle.Italic, wordWrap = true, fontSize = Mathf.RoundToInt(23 * k) };
+                ss.normal.textColor = new Color(0.8f, 0.9f, 1f, th.SubtitleAlpha);
+                Rect(new Rect(W * 0.2f, H * 0.845f - 4 * k, W * 0.6f, 40 * k), new Color(0, 0, 0, 0.35f * th.SubtitleAlpha));
+                GUI.Label(new Rect(W * 0.2f, H * 0.845f, W * 0.6f, 32 * k), "\u201C" + th.Subtitle + "\u201D", ss);
             }
 
             // prompts (below NBGameUI's)

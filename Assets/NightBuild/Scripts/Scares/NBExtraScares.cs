@@ -187,6 +187,7 @@ namespace NightBuild
             }
             if (seen)
             {
+                if (NBDirector.Instance != null) NBDirector.Instance.Note("behind-seen");
                 NBStingers.Instance.Play(NBSting.Hit, 1f);
                 night.Spike(0.9f);
                 night.player.Shake(0.8f);
@@ -260,6 +261,7 @@ namespace NightBuild
             if (ListenLevel >= 1f)
             {
                 night.Say("v_thereyouare");
+                if (NBDirector.Instance != null) NBDirector.Instance.Note("listen-heard");
                 NBStingers.Instance.Play(NBSting.Hit, 0.9f);
                 night.ForceBlackout(0.3f);
                 yield return new WaitForSeconds(0.1f);
