@@ -41,7 +41,12 @@ namespace NightBuild
             if (!night.Running || night.TerminalOpen || NBNotes.Reading) return;
             if (NBInputX.Pressed(NBAct.Photo))
             {
-                if (film <= 0 || cool > 0f) { NBStingers.Instance.Ui(NBStingers.Instance.lockClick, 0.4f); return; }
+                if (film <= 0 || cool > 0f)
+                {
+                    NBStingers.Instance.Ui(NBStingers.Instance.lockClick, 0.4f);
+                    if (film <= 0 && NBDirector.Instance != null) NBDirector.Instance.Note("no-film");
+                    return;
+                }
                 StartCoroutine(TakePhoto());
             }
         }
@@ -117,6 +122,7 @@ namespace NightBuild
             }
             if (LastPhotoHaunted)
             {
+                if (NBDirector.Instance != null) NBDirector.Instance.Note("photo-ghost");
                 yield return new WaitForSeconds(1.1f); // the photo "develops"
                 st.Play(NBSting.Hit, 0.9f);
                 night.Spike(0.7f);

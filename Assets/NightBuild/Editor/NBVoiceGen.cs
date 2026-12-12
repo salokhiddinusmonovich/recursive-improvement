@@ -10,7 +10,9 @@ namespace NightBuild.EditorTools
     /// Generates UNIT-7's voice lines with ElevenLabs, for every language.
     /// Reads the API key from <project>/.elevenlabs_key (git-ignored, never logged).
     /// Batch: Unity -batchmode -projectPath . -executeMethod NightBuild.EditorTools.NBVoiceGen.GenerateFromCommandLine
-    /// Optional args: -nbVoice <voice_id>  -nbModel <model_id>  -nbLangs en,ru,uz  -nbForce
+    /// Optional args: -nbVoice <voice_id>  -nbPlayerVoice <voice_id>  -nbModel <model_id>  -nbLangs en,ru,uz  -nbForce  -nbOnly robot|player
+    /// The engineer's lines (p_*, note_b*) go to Resources/Voice/<lang>/player/ with a second voice.
+    /// Lines that fail (quota used up) can be filled in for free with tools/free_voices.py.
     public static class NBVoiceGen
     {
         const string DefaultModel = "eleven_v3";
@@ -19,12 +21,16 @@ namespace NightBuild.EditorTools
         [MenuItem("Night Build/Generate Voice Lines (ElevenLabs)")]
         public static void GenerateMenu() { Generate(null, null, "en,ru,uz", false); }
 
+        const string DefaultPlayerVoice = "TxGEqnHWrfWFTfGW9XjX"; // premade "Josh" (young male); override with -nbPlayerVoice
+        static string playerVoice, only;
+
         public static void GenerateFromCommandLine()
         {
             int code = 0;
             try
             {
                 string voice = Arg("-nbVoice"), model = Arg("-nbModel"), langs = Arg("-nbLangs") ?? "en,ru,uz";
+                playerVoice = Arg("-nbPlayerVoice"); only = Arg("-nbOnly");
                 bool force = Environment.GetCommandLineArgs().Length > 0 && Array.IndexOf(Environment.GetCommandLineArgs(), "-nbForce") >= 0;
                 code = Generate(voice, model, langs, force) ? 0 : 1;
             }
@@ -57,14 +63,32 @@ namespace NightBuild.EditorTools
                 Directory.CreateDirectory(dir);
                 foreach (var k in NBLoc.VoiceKeys())
                 {
+                    if (only == "player") break;
                     if (k == "v_name") continue; // contains the player's name, voiced as v_name_novoice
                     string path = $"{dir}/{k}.mp3";
-                    if (!force && File.Exists(path)) { skipped++; continue; }
+                    if (!force && (File.Exists(path) || File.Exists(path.Replace(".mp3", ".wav")))) { skipped++; continue; }
                     string text = Speakable(NBLoc.Raw(k, li), li);
                     byte[] audio = Request(key, voiceId, model, text, NBLoc.LangCodes[li]);
                     if (audio == null && model != FallbackModel && li != 2) audio = Request(key, voiceId, FallbackModel, text, NBLoc.LangCodes[li]);
                     if (audio == null) { fail++; Debug.LogWarning($"NB voice: failed {lang}/{k}"); continue; }
                     File.WriteAllBytes(path, audio);
+                    ok++;
+                }
+
+                // the engineer: inner thoughts and notes read aloud, in a second voice
+                if (only == "robot") continue;
+                string pdir = dir + "/player";
+                Directory.CreateDirectory(pdir);
+                string pv = string.IsNullOrEmpty(playerVoice) ? DefaultPlayerVoice : playerVoice;
+                foreach (var k in NBLoc.PlayerVoiceKeys())
+                {
+                    if (!force && (File.Exists($"{pdir}/{k}.mp3") || File.Exists($"{pdir}/{k}.wav"))) { skipped++; continue; }
+                    string raw = NBLoc.Raw(k, li);
+                    string text = raw == raw.ToUpperInvariant() ? Speakable(raw, li) : raw; // UNIT-7's all-caps note
+                    byte[] audio = Request(key, pv, model, text, NBLoc.LangCodes[li], true);
+                    if (audio == null && model != FallbackModel && li != 2) audio = Request(key, pv, FallbackModel, text, NBLoc.LangCodes[li], true);
+                    if (audio == null) { fail++; Debug.LogWarning($"NB voice: failed {lang}/player/{k}"); continue; }
+                    File.WriteAllBytes($"{pdir}/{k}.mp3", audio);
                     ok++;
                 }
             }
@@ -89,10 +113,10 @@ namespace NightBuild.EditorTools
             return sb.ToString();
         }
 
-        static byte[] Request(string apiKey, string voiceId, string model, string text, string lang)
+        static byte[] Request(string apiKey, string voiceId, string model, string text, string lang, bool player = false)
         {
             string url = $"https://api.elevenlabs.io/v1/text-to-speech/{voiceId}?output_format=mp3_44100_128";
-            string payloadText = model == "eleven_v3" ? "[whispers] [slowly] " + text : text;
+            string payloadText = model == "eleven_v3" ? (player ? "[nervous] [quietly] " : "[whispers] [slowly] ") + text : text;
             string json = "{\"text\":" + JsonString(payloadText) + ",\"model_id\":\"" + model + "\",\"language_code\":\"" + lang +
                           "\",\"voice_settings\":{\"stability\":0.5,\"similarity_boost\":0.75,\"style\":0.3}}";
             using (var req = new UnityWebRequest(url, "POST"))

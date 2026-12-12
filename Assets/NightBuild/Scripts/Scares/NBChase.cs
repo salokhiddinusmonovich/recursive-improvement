@@ -63,6 +63,7 @@ namespace NightBuild
             if (NBDirector.Instance != null) NBDirector.Instance.Lock(true);
             st.DroneTarget = 1f;
             st.Play(NBSting.Shriek, 0.8f);
+            if (NBDirector.Instance != null) NBDirector.Instance.Note("chase-start");
             robot.Voice.PlayOneShot(robot.screamClip, 0.35f);
 
             bool caught = false, toSearch = false;

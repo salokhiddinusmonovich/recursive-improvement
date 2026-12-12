@@ -14,3 +14,6 @@
 .elevenlabs_key
 *.key
 .env
+
+# downloaded Piper voice models (tools/free_voices.py)
+/tools/piper_models/

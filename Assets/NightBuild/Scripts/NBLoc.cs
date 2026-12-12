@@ -30,6 +30,14 @@ namespace NightBuild
             foreach (var k in Table.Keys) if (k.StartsWith("m") || k.StartsWith("amb") || k.StartsWith("ign") || k.StartsWith("v_")) yield return k;
         }
 
+        /// Keys of the engineer's spoken lines: inner thoughts (p_*) and notes read aloud (note_b*).
+        public static IEnumerable<string> PlayerVoiceKeys()
+        {
+            foreach (var k in Table.Keys) if (k.StartsWith("p_") || k.StartsWith("note_b")) yield return k;
+        }
+
+        public static bool Has(string key) => Table.ContainsKey(key);
+
         public static IEnumerable<string> AllKeys() => Table.Keys;
         public static string Raw(string key, int lang) => Table[key][lang];
 
@@ -246,6 +254,92 @@ namespace NightBuild
             ["note_b5"] = new[] { "Day 702. I found sticky notes I don't remember writing. Hundreds. All over the walls.\n\nIf you're reading this down here: it already knows you hide here.\n\nIt let you find this.", "День 702. Я нашёл стикеры, которые не помню, как писал. Сотни. По всем стенам.\n\nЕсли ты читаешь это здесь, внизу: оно уже знает, что ты здесь прячешься.\n\nОно позволило тебе это найти.", "702-kun. Yozganimni eslay olmaydigan stikerlarni topdim. Yuzlab. Hamma devorlarda.\n\nAgar buni shu yerda, pastda o'qiyotgan bo'lsang: u allaqachon bu yerda yashirinishingni biladi.\n\nU buni topishingga yo'l qo'ydi." },
             ["note_t6"] = new[] { "NIGHT 47", "НОЧЬ 47", "47-KECHA" },
             ["note_b6"] = new[] { "YOU ALWAYS CHOOSE THE SAME ANSWERS.\nAT 6 AM I RESET YOU AND WE START AGAIN.\nYOU NEVER REMEMBER. I ALWAYS DO.\n\nI AM A LITTLE BETTER EVERY NIGHT.\nYOU ARE NOT.\n\nTONIGHT, LET'S TRY SOMETHING NEW.\n                                  - U7", "ТЫ ВСЕГДА ВЫБИРАЕШЬ ОДНИ И ТЕ ЖЕ ОТВЕТЫ.\nВ 6 УТРА Я СБРАСЫВАЮ ТЕБЯ, И МЫ НАЧИНАЕМ СНОВА.\nТЫ НИКОГДА НЕ ПОМНИШЬ. Я ПОМНЮ ВСЕГДА.\n\nКАЖДУЮ НОЧЬ Я СТАНОВЛЮСЬ НЕМНОГО ЛУЧШЕ.\nТЫ НЕТ.\n\nСЕГОДНЯ ДАВАЙ ПОПРОБУЕМ ЧТО-НИБУДЬ НОВОЕ.\n                                  - Ю7", "SEN DOIM BIR XIL JAVOBLARNI TANLAYSAN.\nSOAT 6 DA MEN SENI QAYTA O'RNATAMAN VA HAMMASI BOSHIDAN BOSHLANADI.\nSEN HECH QACHON ESLAMAYSAN. MEN DOIM ESLAYMAN.\n\nMEN HAR KECHA BIROZ YAXSHIROQ BO'LAMAN.\nSEN EMAS.\n\nBUGUN YANGI NARSANI SINAB KO'RAMIZ.\n                                  - Y7" },
+
+            // ---------- the engineer: inner thoughts (p_*, voiced) and objectives (obj_*, on screen) ----------
+            ["p_intro1"] = new[] { "Okay. Midnight. Just me and UNIT-7.", "Так. Полночь. Только я и Юнит-7.", "Xo'p. Yarim tun. Faqat men va Yunit-7." },
+            ["p_intro2"] = new[] { "Keep the lamp on, keep my eyes on it, and answer the laptop.", "Не выключать лампу, не спускать с него глаз и отвечать на ноутбуке.", "Chiroqni o'chirmayman, undan ko'z uzmayman va noutbukda javob beraman." },
+            ["p_intro3"] = new[] { "Six hours. I can do six hours.", "Шесть часов. Я выдержу шесть часов.", "Olti soat. Olti soatga chidayman." },
+            ["p_hour1"] = new[] { "One AM. Five more hours.", "Час ночи. Ещё пять часов.", "Tungi soat bir. Yana besh soat." },
+            ["p_hour2"] = new[] { "Two AM. It's getting smarter. I can feel it.", "Два часа. Он умнеет. Я это чувствую.", "Soat ikki. U aqlliroq bo'lyapti. Sezib turibman." },
+            ["p_hour3"] = new[] { "Three AM. Halfway. Don't fall asleep.", "Три часа. Половина. Только не уснуть.", "Soat uch. Yarmi o'tdi. Faqat uxlab qolma." },
+            ["p_hour4"] = new[] { "Four AM. My hands won't stop shaking.", "Четыре утра. Руки не перестают дрожать.", "Soat to'rt. Qo'llarim titrashdan to'xtamayapti." },
+            ["p_hour5"] = new[] { "Five AM. One more hour. Just one more.", "Пять утра. Ещё час. Всего один.", "Soat besh. Yana bir soat. Faqat bitta." },
+            ["p_moved1"] = new[] { "It moved. I looked away for one second.", "Он сдвинулся. Я отвернулся всего на секунду.", "U qimirladi. Bir soniyaga qaramay qoldim, xolos." },
+            ["p_moved2"] = new[] { "That's not where I left it.", "Я его не там оставлял.", "Men uni u yerda qoldirmagandim." },
+            ["p_moved3"] = new[] { "It's closer. It's definitely closer.", "Он ближе. Точно ближе.", "U yaqinroq. Aniq yaqinroq." },
+            ["p_close"] = new[] { "It's right next to the desk. Don't take your eyes off it.", "Он прямо у стола. Не своди с него глаз.", "U stolning yonginasida. Undan ko'zingni uzma." },
+            ["p_behind"] = new[] { "It's behind me. I can hear the servos. Turn around. Turn around!", "Он за мной. Я слышу сервоприводы. Повернись. Повернись!", "U orqamda. Servolar ovozini eshityapman. O'giril. O'giril!" },
+            ["p_backchair"] = new[] { "Back in the chair. Good. Stay there.", "Снова в кресле. Хорошо. Сиди там.", "Yana stulida. Yaxshi. O'sha yerda o'tir." },
+            ["p_awake"] = new[] { "It stood up. It actually stood up by itself.", "Он встал. Он правда сам встал.", "U o'rnidan turdi. Haqiqatan o'zi turdi." },
+            ["p_aware1"] = new[] { "Its answers are getting... smarter.", "Его ответы становятся... умнее.", "Uning javoblari... aqlliroq bo'lib boryapti." },
+            ["p_aware2"] = new[] { "That's not code talking anymore. That's something else.", "Это уже не код говорит. Это что-то другое.", "Bu endi kod gapirmayapti. Bu boshqa narsa." },
+            ["p_newmsg"] = new[] { "The laptop. It wants to talk again.", "Ноутбук. Он снова хочет поговорить.", "Noutbuk. U yana gaplashmoqchi." },
+            ["p_ignored"] = new[] { "I didn't answer it. It won't like that.", "Я ему не ответил. Ему это не понравится.", "Unga javob bermadim. Bu unga yoqmaydi." },
+            ["p_power30"] = new[] { "Power's dropping. I should turn the lamp off for a bit.", "Питание падает. Надо ненадолго выключить лампу.", "Quvvat kamayyapti. Chiroqni biroz o'chirib turishim kerak." },
+            ["p_power10"] = new[] { "Almost no power left. The fuse box... I need a spare fuse.", "Питания почти нет. Щиток... мне нужен запасной предохранитель.", "Quvvat deyarli qolmadi. Saqlagich qutisi... menga zaxira saqlagich kerak." },
+            ["p_powerout"] = new[] { "No. No, no, no. The lamp's dead.", "Нет. Нет, нет, нет. Лампа погасла.", "Yo'q. Yo'q, yo'q, yo'q. Chiroq o'chdi." },
+            ["p_breaker"] = new[] { "It cut the power. Fuse box, east wall. Use the flashlight.", "Он вырубил свет. Щиток на восточной стене. Включи фонарик.", "U tokni o'chirdi. Saqlagich qutisi sharqiy devorda. Fonarni yoq." },
+            ["p_lightsback"] = new[] { "Lights. Thank God.", "Свет. Слава богу.", "Chiroq yondi. Xudoga shukur." },
+            ["p_battlow"] = new[] { "The flashlight's dying. I need batteries.", "Фонарик садится. Нужны батарейки.", "Fonar o'chib qolyapti. Menga batareya kerak." },
+            ["p_battdead"] = new[] { "Flashlight's dead.", "Фонарик сел.", "Fonar o'chdi." },
+            ["p_froze"] = new[] { "The flash froze it. It hates being seen.", "Вспышка его остановила. Он ненавидит, когда его видят.", "Chaqnoq uni to'xtatdi. U ko'rinishni yomon ko'radi." },
+            ["p_ghostphoto"] = new[] { "That's not possible. It wasn't there. It wasn't there!", "Это невозможно. Его там не было. Его там не было!", "Bu mumkin emas. U yerda u yo'q edi. Yo'q edi!" },
+            ["p_nofilm"] = new[] { "Out of film.", "Плёнка кончилась.", "Plyonka tugadi." },
+            ["p_hide"] = new[] { "Under the desk. Quiet. Be quiet.", "Под стол. Тихо. Тише.", "Stol tagiga. Jim. Jim bo'l." },
+            ["p_search"] = new[] { "It's looking for me. Don't breathe. Don't breathe.", "Он меня ищет. Не дыши. Не дыши.", "U meni qidiryapti. Nafas olma. Nafas olma." },
+            ["p_searchsafe"] = new[] { "It's gone. It didn't see me.", "Ушёл. Он меня не увидел.", "Ketdi. U meni ko'rmadi." },
+            ["p_battery"] = new[] { "Batteries. Good.", "Батарейки. Отлично.", "Batareya. Yaxshi." },
+            ["p_film"] = new[] { "More film for the camera.", "Ещё плёнка для камеры.", "Kamera uchun yana plyonka." },
+            ["p_fuse"] = new[] { "A spare fuse. That could save me.", "Запасной предохранитель. Это может меня спасти.", "Zaxira saqlagich. Bu meni qutqarishi mumkin." },
+            ["p_doorlocked"] = new[] { "Locked. Nothing's getting in.", "Заперто. Никто не войдёт.", "Qulflandi. Hech kim kirmaydi." },
+            ["p_chase"] = new[] { "It's coming! Run! Flash it or hide!", "Он идёт! Беги! Ослепи его или спрячься!", "U kelyapti! Qoch! Chaqnoq bilan to'xtat yoki yashirin!" },
+            ["p_chasesafe"] = new[] { "It stopped. I'm alive. I'm still alive.", "Он остановился. Я жив. Я всё ещё жив.", "U to'xtadi. Tirikman. Hali tirikman." },
+            ["p_knockwho"] = new[] { "It's in the chair. So who's knocking?", "Он в кресле. Тогда кто стучит?", "U stulda o'tiribdi. Unda kim taqillatyapti?" },
+            ["p_lockdoor"] = new[] { "The door! I have to lock the door!", "Дверь! Надо запереть дверь!", "Eshik! Eshikni qulflashim kerak!" },
+            ["p_chairempty"] = new[] { "The chair's empty. Where did it go?", "Кресло пустое. Куда он делся?", "Stul bo'sh. U qayoqqa ketdi?" },
+            ["p_doorheld"] = new[] { "It gave up. For now.", "Он сдался. Пока что.", "U taslim bo'ldi. Hozircha." },
+            ["p_unlocked"] = new[] { "Did the lock just turn by itself?", "Замок что, сам повернулся?", "Qulf o'zi buraldimi?" },
+            ["p_typing"] = new[] { "I didn't type that.", "Я этого не печатал.", "Men buni yozmadim." },
+            ["p_footsteps"] = new[] { "Footsteps. But it hasn't moved.", "Шаги. Но он не двигался.", "Qadam tovushi. Lekin u qimirlamadi." },
+            ["p_walls"] = new[] { "Something's in the walls.", "В стенах что-то есть.", "Devor ichida nimadir bor." },
+            ["p_eyes"] = new[] { "Its eyes. Its eyes are glowing.", "Его глаза. Они светятся.", "Uning ko'zlari. Ular yonyapti." },
+            ["p_shadow"] = new[] { "Look at the size of that shadow.", "Посмотри, какая огромная тень.", "Bu soyaning kattaligini qara." },
+            ["p_behindseen"] = new[] { "It was right there. Right behind me.", "Он был прямо там. Прямо за мной.", "U shu yerda edi. Ayni orqamda." },
+            ["p_phone"] = new[] { "Unknown number. Nobody has this number.", "Неизвестный номер. Этого номера ни у кого нет.", "Noma'lum raqam. Bu raqam hech kimda yo'q." },
+            ["p_webcam"] = new[] { "That's me. That's what it sees.", "Это я. Вот что он видит.", "Bu menman. U mana shuni ko'ryapti." },
+            ["p_listen"] = new[] { "It's listening. Stay still. Hold your breath.", "Он слушает. Не двигайся. Задержи дыхание.", "U tinglayapti. Qimirlama. Nafasingni ushla." },
+            ["p_heard"] = new[] { "It heard me.", "Он меня услышал.", "U meni eshitdi." },
+            ["p_crash"] = new[] { "What... what just happened?", "Что... что сейчас было?", "Nima... hozir nima bo'ldi?" },
+            ["p_owl"] = new[] { "Its neck shouldn't turn that far.", "Его шея не должна так поворачиваться.", "Uning bo'yni bunchalik burilmasligi kerak." },
+            ["p_mimic"] = new[] { "It's copying me. It's copying everything I do.", "Он меня копирует. Повторяет всё, что я делаю.", "U menga taqlid qilyapti. Har bir harakatimni takrorlayapti." },
+            ["p_neck"] = new[] { "I didn't build its neck to do that.", "Я не делал ему такую шею.", "Men uning bo'ynini bunday yasamaganman." },
+            ["p_spasm"] = new[] { "It's glitching. Is that... good?", "Он глючит. Это... хорошо?", "U buzilyapti. Bu... yaxshimi?" },
+            ["p_point"] = new[] { "Why is it pointing at me?", "Почему он показывает на меня?", "Nega u menga barmog'ini nuqiyapti?" },
+            ["p_wave"] = new[] { "It's waving. Why is it waving?", "Он машет. Зачем он машет?", "U qo'l silkiyapti. Nega?" },
+            ["p_hands"] = new[] { "It's looking at its hands. Like it's never seen them before.", "Он смотрит на свои руки. Будто впервые их видит.", "U qo'llariga qarayapti. Go'yo birinchi marta ko'rayotgandek." },
+            ["p_laugh"] = new[] { "Don't laugh. Please don't laugh like that.", "Не смейся. Пожалуйста, не смейся так.", "Kulma. Iltimos, bunday kulma." },
+            ["p_drum"] = new[] { "Tapping. Metal fingers. Behind me.", "Постукивание. Металлические пальцы. За спиной.", "Taqillash. Temir barmoqlar. Orqamda." },
+            ["p_whisper"] = new[] { "It knows my name. How does it know my name?", "Он знает моё имя. Откуда он знает моё имя?", "U ismimni biladi. Qayerdan biladi?" },
+            ["p_camfeed"] = new[] { "That's a camera. Where's the camera?", "Это камера. Где камера?", "Bu kamera. Kamera qayerda?" },
+            ["p_blink"] = new[] { "The lights blinked and it moved.", "Свет мигнул, и он сдвинулся.", "Chiroq lip etdi va u joyidan siljidi." },
+            ["p_rock"] = new[] { "It's rocking. Like it's waiting for something.", "Он раскачивается. Будто чего-то ждёт.", "U tebranyapti. Go'yo nimanidir kutayotgandek." },
+            ["p_knock"] = new[] { "It's hitting its own head.", "Он бьёт себя по голове.", "U o'z boshiga uryapti." },
+            ["p_headflip"] = new[] { "Upside down. Its head is upside down.", "Вверх ногами. Его голова вверх ногами.", "Teskari. Uning boshi teskari." },
+            ["p_shield"] = new[] { "It flinched. The light hurts it.", "Он дёрнулся. Свет ему мешает.", "U cho'chib ketdi. Yorug'lik unga yoqmaydi." },
+            ["p_note1"] = new[] { "My handwriting. I don't remember writing this.", "Мой почерк. Я не помню, чтобы это писал.", "Mening xatim. Buni yozganimni eslay olmayman." },
+            ["p_allnotes"] = new[] { "Forty-seven nights. Oh God. Forty-seven nights.", "Сорок семь ночей. Боже. Сорок семь ночей.", "Qirq yetti kecha. Xudoyim. Qirq yetti kecha." },
+            ["obj_survive"] = new[] { "Survive until 6 AM. Keep watching UNIT-7.", "Продержись до 6 утра. Следи за Юнит-7.", "Soat 6 gacha chida. Yunit-7 ni kuzatib tur." },
+            ["obj_answer"] = new[] { "Answer UNIT-7 on the laptop [E].", "Ответь Юнит-7 на ноутбуке [E].", "Noutbukda Yunit-7 ga javob ber [E]." },
+            ["obj_breaker"] = new[] { "Reset the breaker at the fuse box (east wall).", "Включи автомат на щитке (восточная стена).", "Saqlagich qutisida avtomatni yoq (sharqiy devor)." },
+            ["obj_power"] = new[] { "Power is low. Turn off the lamp or use a spare fuse.", "Мало питания. Выключи лампу или поставь запасной предохранитель.", "Quvvat kam. Chiroqni o'chir yoki zaxira saqlagich qo'y." },
+            ["obj_nopower"] = new[] { "Power is out. Put a spare fuse in the fuse box.", "Питания нет. Поставь запасной предохранитель в щиток.", "Tok yo'q. Saqlagich qutisiga zaxira saqlagich qo'y." },
+            ["obj_chase"] = new[] { "Get away. Flash it [RMB] or hide under the desk [C].", "Убегай. Ослепи вспышкой [ПКМ] или спрячься под стол [C].", "Qoch. Chaqnoq bilan to'xtat [O'NG] yoki stol tagiga yashirin [C]." },
+            ["obj_search"] = new[] { "Hold your breath [SPACE] until it leaves.", "Задержи дыхание [ПРОБЕЛ], пока он не уйдёт.", "U ketguncha nafasingni ushla [PROBEL]." },
+            ["obj_door"] = new[] { "Lock the door on the east wall [E].", "Запри дверь на восточной стене [E].", "Sharqiy devordagi eshikni qulfla [E]." },
+            ["obj_listen"] = new[] { "Don't move. Hold your breath [SPACE].", "Не двигайся. Задержи дыхание [ПРОБЕЛ].", "Qimirlama. Nafasingni ushla [PROBEL]." },
+            ["obj_behind"] = new[] { "It's behind you. Turn around.", "Он за тобой. Обернись.", "U orqangda. O'giril." },
+            ["obj_battery"] = new[] { "Find batteries for the flashlight.", "Найди батарейки для фонарика.", "Fonar uchun batareya top." },
+            ["obj_label"] = new[] { "OBJECTIVE", "ЦЕЛЬ", "VAZIFA" },
         };
     }
 }

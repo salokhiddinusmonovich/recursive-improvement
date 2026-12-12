@@ -113,6 +113,7 @@ namespace NightBuild
             robot.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
             robot.PlayServo(0.7f);
             st.Play(NBSting.Riser, 0.5f);
+            if (NBDirector.Instance != null) NBDirector.Instance.Note("search-start");
             yield return robot.AnimatePose(NBPose.Crouch, 1.2f, true);
 
             var body = robot.Body;
@@ -150,6 +151,7 @@ namespace NightBuild
             robot.PlayServo(0.6f);
             yield return robot.AnimatePose(NBPose.Stand, 0.8f, true);
             night.Say("v_nothere");
+            if (NBDirector.Instance != null) NBDirector.Instance.Note("search-safe");
             Vector3 away = NBRoom.Clamp(robot.transform.position + new Vector3(-1.5f, 0, -1.6f));
             yield return anims.WalkTo(away, 0.7f, false, () => !night.Running);
             night.ForceBlackout(0.4f);
