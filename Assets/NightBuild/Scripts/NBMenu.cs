@@ -35,6 +35,8 @@ namespace NightBuild
             VoiceVolume = PlayerPrefs.GetFloat("nb_voice", 1f);
             AudioListener.volume = PlayerPrefs.GetFloat("nb_master", 0.9f);
             screen = PlayerPrefs.HasKey("nb_lang") ? Screen_.Main : Screen_.Lang;
+            if (PlayerPrefs.HasKey("nb_lang")) NBLoc.Lang = (NBLang)Mathf.Clamp(PlayerPrefs.GetInt("nb_lang", 0), 0, 2);
+            Debug.Log("NB: language " + NBLoc.Code);
             fade = 1f;
         }
 
@@ -95,11 +97,11 @@ namespace NightBuild
             // a very slow drift on the hero corner: desk, lamp, UNIT-7 in its chair
             // the film's framing: lamp big in the top-left, laptop bottom-left, UNIT-7 centre-right about a metre away
             Vector3 rp = robot.transform.position;
-            Vector3 eye = new Vector3(rp.x - 1.2f, 0f, rp.z - 0.6f) + new Vector3(Mathf.Sin(menuT * 0.05f) * 0.05f, 0, Mathf.Sin(menuT * 0.037f) * 0.04f);
+            Vector3 eye = new Vector3(rp.x - 1.05f, 0f, rp.z - 0.45f) + new Vector3(Mathf.Sin(menuT * 0.05f) * 0.04f, 0, Mathf.Sin(menuT * 0.037f) * 0.03f);
             if (!eyeSaved) { eye0 = p.EyeOffset; eyeSaved = true; }
             p.EyeOffset = -0.42f;   // seated eye height, like the camera at the desk
-            float yaw = Mathf.Atan2(1.2f, 0.6f) * Mathf.Rad2Deg - 16f + Mathf.Sin(menuT * 0.06f) * 1.5f;
-            p.Teleport(eye, yaw, 6f);
+            float yaw = 44f + Mathf.Sin(menuT * 0.06f) * 1.5f;   // lamp shade big and close top-left, robot centre-right
+            p.Teleport(eye, yaw, 2f);
             // once in a long while its head turns a little toward you, then sinks back
             var body = robot.Body;
             if (body != null && body.head != null)

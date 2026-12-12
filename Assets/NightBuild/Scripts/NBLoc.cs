@@ -9,7 +9,7 @@ namespace NightBuild
     /// (Resources/Voice/en|ru|uz/<key>).
     public static class NBLoc
     {
-        public static NBLang Lang = (NBLang)PlayerPrefs.GetInt("nb_lang", 0);
+        public static NBLang Lang = NBLang.EN;   // loaded in NBMenu.Awake: PlayerPrefs read from a static initializer used the wrong (unknown/unknown) file
         public static readonly string[] LangNames = { "ENGLISH", "РУССКИЙ", "O'ZBEKCHA" };
         public static readonly string[] LangCodes = { "en", "ru", "uz" };
         public static string Code => LangCodes[(int)Lang];

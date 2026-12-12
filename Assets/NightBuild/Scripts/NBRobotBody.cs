@@ -243,8 +243,9 @@ namespace NightBuild
             {
                 case NBPose.Sit:
                     d.hipDrop = 0.47f; d.torsoPitch = -4f; d.headTilt = 12f; d.headPitch = 10f;
-                    d.shoulderL = new Vector3(-25, 0, -4); d.shoulderR = new Vector3(-25, 0, 4);
-                    d.elbowL = new Vector3(-70, 0, 0); d.elbowR = new Vector3(-70, 0, 0);
+                    // hands resting on the thighs (the v3 shoulder bar is wide, so the arms swing in)
+                    d.shoulderL = new Vector3(-30, 0, 12); d.shoulderR = new Vector3(-30, 0, -12);
+                    d.elbowL = new Vector3(-58, 0, 0); d.elbowR = new Vector3(-58, 0, 0);
                     d.hipL = new Vector3(-90, 0, -4); d.hipR = new Vector3(-90, 0, 4);
                     d.kneeL = new Vector3(90, 0, 0); d.kneeR = new Vector3(90, 0, 0);
                     d.fingerCurl = 35f; break;
