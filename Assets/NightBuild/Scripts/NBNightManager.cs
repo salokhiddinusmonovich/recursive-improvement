@@ -10,6 +10,7 @@ namespace NightBuild
     {
         public static NBNightManager Instance { get; private set; }
         public enum GameState { Intro, Playing, Caught, Ending }
+        public enum EndingKind { JustAMachine, AccessDenied, Friends, Awake }
 
         [Header("Scene references")]
         public NBRobot robot;
@@ -24,6 +25,7 @@ namespace NightBuild
         public Light[] flickerLights;       // other lights that flicker
         public Volume fearVolume;           // heavy grain / aberration, weight follows fear
         public Transform lampHead;          // swings a little
+        public NBCinematics cine;
 
         [Header("Night")]
         public float secondsPerHour = 80f;
@@ -39,7 +41,11 @@ namespace NightBuild
 
         // ----- state -----
         public GameState State { get; private set; } = GameState.Intro;
-        public bool Running => State == GameState.Playing;
+        public bool Running => State == GameState.Playing && !InCutscene;
+        public bool InCutscene { get; set; }
+        /// Cutscenes can force the lamp: -1 = normal, 0 = off, 1 = on.
+        public float CineLamp { get; set; } = -1f;
+        public EndingKind Ending { get; private set; }
         public bool TerminalOpen { get; private set; }
         public bool LampOn { get; private set; } = true;
         public float Power { get; private set; } = 1f;
@@ -59,7 +65,7 @@ namespace NightBuild
 
         int nextMessage;
         float ambientTimer = 50f, flickerLeft, flickerLevel = 1f, lampBrokenTime, heartTimer;
-        bool choseShutdown, choseKeep;
+        bool choseShutdown, choseKeep, awakeningDone;
         float[] lampBase, flickerBase;
         float laptopBase;
         AudioSource sfx, hum, room;
@@ -114,6 +120,8 @@ namespace NightBuild
         {
             if (player == null) player = FindFirstObjectByType<NBPlayer>();
             if (robot == null) robot = FindFirstObjectByType<NBRobot>();
+            if (cine == null) cine = GetComponent<NBCinematics>();
+            if (cine == null) cine = gameObject.AddComponent<NBCinematics>();
             Awareness = startAwareness;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -158,11 +166,11 @@ namespace NightBuild
                     if (NBInput.Pressed(NBKey.Enter) || NBInput.Pressed(NBKey.Space) || NBInput.ClickPressed()) StartNight();
                     break;
                 case GameState.Playing:
-                    TickPlaying(dt);
+                    if (!InCutscene) TickPlaying(dt);
                     break;
                 case GameState.Caught:
                 case GameState.Ending:
-                    EndTimer += dt;
+                    if (!InCutscene) EndTimer += dt;
                     if (EndTimer > 2.5f && (NBInput.Pressed(NBKey.R) || NBInput.Pressed(NBKey.Enter)))
                         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
                     break;
@@ -174,8 +182,9 @@ namespace NightBuild
         void StartNight()
         {
             State = GameState.Playing;
-            if (player != null) player.InputLocked = false;
             sfx.PlayOneShot(clickClip);
+            if (cine != null && robot != null && player != null) StartCoroutine(cine.Intro());
+            else if (player != null) player.InputLocked = false;
         }
 
         void TickPlaying(float dt)
@@ -194,6 +203,14 @@ namespace NightBuild
                 }
                 AddLog("SYS: " + ClockText);
                 if (Hour >= 6) { FinishNight(); return; }
+            }
+
+            // the robot "wakes up" once: when it gets smart enough, or at 3 AM at the latest
+            if (!awakeningDone && cine != null && robot != null && player != null && (Awareness >= 0.5f || Hour >= 3) && BusyTime <= 0f)
+            {
+                awakeningDone = true;
+                StartCoroutine(cine.Awakening());
+                return;
             }
 
             if (nextMessage == Hour && nextMessage < NBStory.Messages.Length && Elapsed - Hour * secondsPerHour > messageDelay)
@@ -277,6 +294,12 @@ namespace NightBuild
             }
             Fear = Mathf.Lerp(Fear, Mathf.Clamp01(closeness * 0.7f + Awareness * 0.4f), dt * 0.8f);
         }
+
+        public void PlayBeep() { sfx.PlayOneShot(beepClip, 0.6f); }
+        public void PlayBuzz() { sfx.PlayOneShot(buzzClip, 0.7f); }
+        public void PlayPowerDown() { sfx.PlayOneShot(powerDownClip, 0.9f); }
+        public void Spike(float amount) { Flash = Mathf.Max(Flash, amount); Fear = Mathf.Max(Fear, amount); }
+        public void ForceCloseTerminal() { if (TerminalOpen) CloseTerminal(); }
 
         void Notify()
         {
@@ -393,6 +416,8 @@ namespace NightBuild
             EndTimer = 0f;
             if (player != null) player.InputLocked = true;
             bool high = Awareness >= 0.6f;
+            Ending = choseShutdown ? (high ? EndingKind.AccessDenied : EndingKind.JustAMachine) : (high ? EndingKind.Awake : EndingKind.Friends);
+            if (cine != null && robot != null && player != null) StartCoroutine(cine.Ending(Ending));
             if (choseShutdown && !high)
             {
                 EndTitle = "ENDING: JUST A MACHINE";
@@ -437,6 +462,8 @@ namespace NightBuild
             float strobe = Flash > 0f ? (Random.value < 0.5f ? 0.05f : 1.4f) : 1f;
             bool lampVisible = LampOn || State == GameState.Intro || (State == GameState.Ending && !choseShutdown);
             if (State == GameState.Caught) lampVisible = false;
+            if (State == GameState.Ending && Ending == EndingKind.AccessDenied) lampVisible = false;
+            if (CineLamp >= 0f) lampVisible = CineLamp > 0.5f;
             float lampF = (lampVisible ? 1f : 0f) * flickerLevel * strobe;
 
             for (int i = 0; i < lampBase.Length; i++) if (lampLights[i] != null) lampLights[i].intensity = lampBase[i] * lampF;

@@ -20,7 +20,7 @@ namespace NightBuild
         AudioSource feet;
         AudioClip stepClip;
         Vector3 camBase;
-        Transform lookTarget; float lookBlend;
+        Transform lookTarget; float focusSpeed = 5f;
 
         void Awake()
         {
@@ -39,7 +39,7 @@ namespace NightBuild
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); }
 
         /// Smoothly turn the view toward something (used by the laptop).
-        public void FocusOn(Transform t) { lookTarget = t; }
+        public void FocusOn(Transform t, float speed = 5f) { lookTarget = t; focusSpeed = speed; }
         public void ClearFocus() { lookTarget = null; }
 
         void Update()
@@ -57,8 +57,8 @@ namespace NightBuild
             {
                 Vector3 d = lookTarget.position - cam.transform.position;
                 var r = Quaternion.LookRotation(d.normalized).eulerAngles;
-                yaw = Mathf.LerpAngle(yaw, r.y, dt * 5f);
-                pitch = Mathf.Lerp(pitch, Mathf.DeltaAngle(0, r.x), dt * 5f);
+                yaw = Mathf.LerpAngle(yaw, r.y, dt * focusSpeed);
+                pitch = Mathf.Lerp(pitch, Mathf.DeltaAngle(0, r.x), dt * focusSpeed);
             }
 
             transform.rotation = Quaternion.Euler(0, yaw, 0);

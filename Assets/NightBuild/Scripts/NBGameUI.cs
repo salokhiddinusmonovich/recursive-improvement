@@ -48,6 +48,12 @@ namespace NightBuild
             Styles();
             float W = Screen.width, H = Screen.height, k = H / 1080f;
 
+            if (night.InCutscene)
+            {
+                DrawCutscene(W, H, k);
+                return;
+            }
+
             switch (night.State)
             {
                 case NBNightManager.GameState.Intro: DrawIntro(W, H, k); return;
@@ -72,6 +78,23 @@ namespace NightBuild
                 GUI.Label(new Rect(0, H - 90 * k, W, 30 * k), "NEW MESSAGE ON THE LAPTOP", sHint);
             if (night.Elapsed < 25f)
                 GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), "[WASD] move   [SHIFT] faster   [F] lamp   [E] laptop", sHint);
+        }
+
+        void DrawCutscene(float W, float H, float k)
+        {
+            var cine = night.cine;
+            float bar = H * 0.11f;
+            Rect(new Rect(0, 0, W, bar), Color.black);
+            Rect(new Rect(0, H - bar, W, bar), Color.black);
+            if (cine != null && !string.IsNullOrEmpty(cine.Subtitle))
+            {
+                var st = new GUIStyle(sCenter);
+                if (cine.Subtitle.StartsWith("UNIT-7")) st.normal.textColor = new Color(1f, 0.35f, 0.3f);
+                else if (cine.Subtitle.StartsWith(">") || cine.Subtitle.StartsWith("ACCESS")) st.normal.textColor = new Color(0.35f, 1f, 0.5f);
+                GUI.Label(new Rect(0, H - bar, W, bar), cine.Subtitle, st);
+            }
+            if (night.State == NBNightManager.GameState.Playing && night.Elapsed < 1f)
+                GUI.Label(new Rect(0, 0, W, bar), "SPACE to skip", sHint);
         }
 
         void DrawIntro(float W, float H, float k)

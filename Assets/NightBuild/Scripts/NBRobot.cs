@@ -30,6 +30,10 @@ namespace NightBuild
         public bool Attacking { get; private set; }
         public bool AtLastPoint => posePoints != null && PoseIndex >= posePoints.Length - 1;
         public float SeenTime { get; private set; }
+        /// While true, a cutscene drives the robot and its own logic pauses.
+        public bool Scripted { get; set; }
+        public NBRobotBody Body => body;
+        public Transform HeadTransform => body != null ? body.head : transform;
 
         NBRobotBody body;
         NBNightManager night;
@@ -108,6 +112,44 @@ namespace NightBuild
             if (playSound && moveClip != null) voice.PlayOneShot(moveClip, 0.9f);
         }
 
+        /// Teleports to a pose point without sound (cutscenes).
+        public void SnapTo(int index) { GoToPose(index, false); ScheduleNextMove(); }
+
+        public void PlayServo(float volume = 0.9f) { if (moveClip != null) voice.PlayOneShot(moveClip, volume); }
+        public void PlayGlitch(float volume = 0.6f) { if (glitchClip != null) voice.PlayOneShot(glitchClip, volume); }
+
+        /// Visibly animates into a pose. stepped = jerky stop-motion movement.
+        public System.Collections.IEnumerator AnimatePose(NBPose pose, float duration, bool stepped)
+        {
+            float t = 0f, stepTimer = 0f;
+            while (t < duration)
+            {
+                float dt = Time.deltaTime;
+                t += dt; stepTimer += dt;
+                if (!stepped) body.ApplyPose(pose, Mathf.Clamp01(dt * 3.5f / duration * 1.6f));
+                else if (stepTimer > 0.11f) { stepTimer = 0f; body.ApplyPose(pose, Random.Range(0.12f, 0.3f)); }
+                yield return null;
+            }
+            body.ApplyPose(pose, 1f);
+        }
+
+        /// Turns the neck to face a world point over time.
+        public System.Collections.IEnumerator TurnHeadTo(Vector3 worldPoint, float duration)
+        {
+            Vector3 local = body.neck.parent.InverseTransformPoint(worldPoint);
+            var target = Quaternion.LookRotation(local.normalized, Vector3.up);
+            var e = target.eulerAngles;
+            target = Quaternion.Euler(Mathf.Clamp(Mathf.DeltaAngle(0, e.x), -35f, 35f) * 0.5f, Mathf.Clamp(Mathf.DeltaAngle(0, e.y), -85f, 85f), 0);
+            var from = body.neck.localRotation;
+            float t = 0f;
+            while (t < duration)
+            {
+                t += Time.deltaTime;
+                body.neck.localRotation = Quaternion.Slerp(from, target, Mathf.SmoothStep(0, 1, t / duration));
+                yield return null;
+            }
+        }
+
         /// Moves one step closer right now (used by the story).
         public void ForceAdvance()
         {
@@ -128,6 +170,12 @@ namespace NightBuild
         {
             if (night == null) night = NBNightManager.Instance;
             if (Attacking) { UpdateAttack(); return; }
+            if (Scripted)
+            {
+                var c = Cam;
+                if (c != null) { TrackPupil(body.pupilL, body.eyeL, c.transform.position); TrackPupil(body.pupilR, body.eyeR, c.transform.position); }
+                return;
+            }
             if (night == null || !night.Running)
             {
                 IdleAnimation(true);
