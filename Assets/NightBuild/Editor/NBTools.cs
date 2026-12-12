@@ -1,0 +1,120 @@
+using System.IO;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+namespace NightBuild.EditorTools
+{
+    /// Build + preview helpers. Batch:
+    ///   -executeMethod NightBuild.EditorTools.NBTools.BuildLinux
+    ///   -executeMethod NightBuild.EditorTools.NBTools.Screenshots
+    public static class NBTools
+    {
+        const string ScenePath = "Assets/NightBuild/Scenes/NightBuild.unity";
+
+        [MenuItem("Night Build/Build Linux Player")]
+        public static void BuildLinuxMenu() => DoBuildLinux();
+
+        public static void BuildLinux()
+        {
+            bool ok = DoBuildLinux();
+            EditorApplication.Exit(ok ? 0 : 1);
+        }
+
+        static bool DoBuildLinux()
+        {
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Build/RecursiveImprovement.x86_64",
+                target = BuildTarget.StandaloneLinux64,
+                options = BuildOptions.None
+            };
+            var report = BuildPipeline.BuildPlayer(opts);
+            var s = report.summary;
+            Debug.Log($"NB: build {s.result} size={s.totalSize} errors={s.totalErrors} time={s.totalTime}");
+            return s.result == BuildResult.Succeeded;
+        }
+
+        [MenuItem("Night Build/Render Preview Screenshots")]
+        public static void ScreenshotsMenu() => DoScreenshots();
+
+        public static void Screenshots()
+        {
+            int code = 0;
+            try { DoScreenshots(); }
+            catch (System.Exception e) { Debug.LogException(e); code = 1; }
+            EditorApplication.Exit(code);
+        }
+
+        static void DoScreenshots()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Directory.CreateDirectory("Screenshots");
+
+            var playerCam = GameObject.Find("PlayerCamera").GetComponent<Camera>();
+            var body = Object.FindFirstObjectByType<NBRobotBody>();
+
+            // shot 2: the player's start view, with the real player camera
+            Render(playerCam, "Screenshots/room.png");
+
+            // shot 1: close-up of UNIT-7 from ~1.2 m in front, at head height
+            var go = new GameObject("NB_TempShotCam");
+            var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(playerCam);
+            cam.fieldOfView = 40f;
+            var data = cam.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            Vector3 headPos = body.head.position + Vector3.up * 0.1f;
+            Vector3 fwd = body.transform.forward; fwd.y = 0; fwd.Normalize();
+            Vector3 aim = headPos - Vector3.up * 0.2f;               // frame head + chest
+            go.transform.position = headPos + fwd * 1.2f;
+            go.transform.rotation = Quaternion.LookRotation(aim - go.transform.position, Vector3.up);
+            Render(cam, "Screenshots/robot_closeup.png");
+            Object.DestroyImmediate(go);
+            Debug.Log("NB: screenshots done");
+        }
+
+        static void Render(Camera cam, string path)
+        {
+            const int w = 1920, h = 1080;
+            var rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            var prev = cam.targetTexture;
+            cam.targetTexture = rt;
+            // render a few frames so temporal effects settle
+            for (int i = 0; i < 3; i++) cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            RenderTexture.active = null;
+            cam.targetTexture = prev;
+            Object.DestroyImmediate(tex);
+            rt.Release();
+            Object.DestroyImmediate(rt);
+            Debug.Log("NB: wrote " + path);
+        }
+    }
+
+    /// Opens the NightBuild scene when the editor starts on an empty/untitled scene.
+    [InitializeOnLoad]
+    static class NBOpenSceneOnStartup
+    {
+        static NBOpenSceneOnStartup()
+        {
+            if (Application.isBatchMode || SessionState.GetBool("NB_SceneOpened", false)) return;
+            EditorApplication.delayCall += () =>
+            {
+                SessionState.SetBool("NB_SceneOpened", true);
+                var active = EditorSceneManager.GetActiveScene();
+                if (string.IsNullOrEmpty(active.path) && File.Exists(ScenePathFull))
+                    EditorSceneManager.OpenScene("Assets/NightBuild/Scenes/NightBuild.unity");
+            };
+        }
+        static string ScenePathFull => Path.GetFullPath("Assets/NightBuild/Scenes/NightBuild.unity");
+    }
+}

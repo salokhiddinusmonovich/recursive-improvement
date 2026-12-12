@@ -16,7 +16,9 @@ namespace NightBuild
         void Start()
         {
             night = NBNightManager.Instance;
-            mono = Font.CreateDynamicFontFromOSFont(new[] { "DejaVu Sans Mono", "Ubuntu Mono", "Liberation Mono", "Consolas", "Courier New" }, 18);
+            // bundled DejaVu Sans Mono (Resources/NBMono.ttf); OS lookup by name fails on Linux ("Book" vs "Regular")
+            mono = Resources.Load<Font>("NBMono");
+            if (mono == null) mono = Font.CreateDynamicFontFromOSFont(new[] { "DejaVu Sans Mono", "Ubuntu Mono", "Liberation Mono", "Consolas", "Courier New" }, 18);
             white = Texture2D.whiteTexture;
         }
 
