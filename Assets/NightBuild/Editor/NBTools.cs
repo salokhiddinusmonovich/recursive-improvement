@@ -46,6 +46,13 @@ namespace NightBuild.EditorTools
             return "Build";
         }
 
+        static string ShotName()
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-nbShot") return a[i + 1];
+            return "intro_view";
+        }
+
         [MenuItem("Night Build/Render Preview Screenshots")]
         public static void ScreenshotsMenu() => DoScreenshots();
 
@@ -89,6 +96,12 @@ namespace NightBuild.EditorTools
             go.transform.rotation = Quaternion.LookRotation(mid - go.transform.position, Vector3.up);
             cam.fieldOfView = 45f;
             Render(cam, "Screenshots/robot_full.png");
+
+            // shot 4: the intro view: from the player's eyes, turned toward the robot in its chair
+            go.transform.position = playerCam.transform.position;
+            go.transform.rotation = Quaternion.LookRotation(body.head.position - go.transform.position, Vector3.up);
+            cam.fieldOfView = playerCam.fieldOfView;
+            Render(cam, "Screenshots/" + ShotName() + ".png");
             Object.DestroyImmediate(go);
             Debug.Log("NB: screenshots done");
         }
