@@ -10,3 +10,12 @@ Free downloadable models from Sketchfab. Nothing downloaded yet, only the previe
 | 4 | opt4.jpg | Rigged Arms | mrgyarmati | CC Attribution | 8236 | yes | 0 | bare arms, very simple, basic rig | https://sketchfab.com/3d-models/rigged-arms-76f4c7ae0b3e4cf9a57613ab991fad06 |
 | 5 | opt5.jpg | Fists (2025) | First Person Animations | 1Matzh | CC Attribution | 10646 | yes | 16 | realistic bare hands with skin detail, 16 animations (punch etc.) | https://sketchfab.com/3d-models/fists-2025-first-person-animations-c7e8f959c4094be991b02213d4e66c20 |
 | 6 | opt6.jpg | FP arms | DJMaesen | CC Attribution | 9860 | yes | 0 | dark sleeves + leather fingerless gloves, 4k maps | https://sketchfab.com/3d-models/fp-arms-06ee1407117d4e5ab343becb4ee44bb6 |
+
+## Alternatives that download without an account
+
+| # | Preview | Name | Author | License | Rigged fingers | Look | Link |
+|---|---|---|---|---|---|---|---|
+| alt1 | alt1.jpg | fps arms (rigged only) | OpenGameArt user | CC0 | yes (full finger rig) | bare arms, plain skin, no texture, no sleeves: needs texturing | https://opengameart.org/content/fps-arms-rigged-only |
+| alt2 | alt2.png | Low Poly Arms (Rigged) | OpenGameArt user | CC0 | rig (Rigify), fingers unclear | low-poly, stylised: does not match a realistic game | https://opengameart.org/node/156502 |
+
+Neither is as good as option 2. Option 2 (DJMaesen) needs a free Sketchfab sign-in to download.
