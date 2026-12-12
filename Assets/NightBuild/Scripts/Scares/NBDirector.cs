@@ -114,7 +114,7 @@ namespace NightBuild
             if (NBFuseBox.Instance == null || night.BreakerTripped) return false;
             NBFuseBox.Instance.Trip();
             NBStingers.Instance.Play(NBSting.Drop, 0.8f);
-            Hint("THE POWER'S OUT. FUSE BOX ON THE EAST WALL.  [Q] FLASHLIGHT", 7f);
+            Hint(NBLoc.T("sc_hint_breaker"), 7f);
             Invoke(nameof(EyesInDark), 3f);
             return true;
         }
@@ -138,17 +138,17 @@ namespace NightBuild
             switch (what)
             {
                 case "photo-freeze":
-                    if (n == 2) night.RobotSay("STOP. TAKING. PICTURES.");
-                    if (n == 4) night.RobotSay("I AM NOT PHOTOGENIC.");
+                    if (n == 2) night.Say("v_stopphotos");
+                    if (n == 4) night.Say("v_notphoto");
                     break;
                 case "note":
                     if (n == 1) Invoke(nameof(FirstNoteLine), 3f);
                     break;
                 case "hide":
-                    if (n == 3) night.RobotSay("THE DESK AGAIN? PREDICTABLE.");
+                    if (n == 3) night.Say("v_deskagain");
                     break;
                 case "door-locked":
-                    if (n == 1 && night.Hour >= 2) night.RobotSay("WHY DID YOU LOCK THE DOOR? WHAT ARE YOU AFRAID OF?");
+                    if (n == 1 && night.Hour >= 2) night.Say("v_whylock");
                     break;
                 case "chase-survived":
                     night.AddAwareness(0.03f);
@@ -156,7 +156,7 @@ namespace NightBuild
             }
         }
 
-        void FirstNoteLine() { if (night.Running) night.RobotSay("THAT ISN'T MY DIARY. LOOK AT THE HANDWRITING."); }
+        void FirstNoteLine() { if (night.Running) night.Say("v_handwriting"); }
 
         // ---------------- the loop ----------------
 
@@ -192,7 +192,7 @@ namespace NightBuild
             if (!introHinted)
             {
                 introHintT += dt;
-                if (introHintT > 6f) { introHinted = true; Hint("[Q] FLASHLIGHT   [RMB] CAMERA FLASH   [SPACE] HOLD BREATH   [C] HIDE AT THE DESK", 9f); }
+                if (introHintT > 6f) { introHinted = true; Hint(NBLoc.T("sc_hint_intro"), 9f); }
             }
 
             if (hour != lastHour)

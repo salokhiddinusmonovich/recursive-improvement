@@ -53,7 +53,7 @@ namespace NightBuild
             atLastPointHidden = robot.AtLastPoint ? atLastPointHidden + Time.deltaTime : 0f;
             if (atLastPointHidden > 2.5f || HiddenTime > maxHideSeconds)
             {
-                if (HiddenTime > maxHideSeconds) night.RobotSay("I CAN HEAR YOU BREATHING UNDER THERE.");
+                if (HiddenTime > maxHideSeconds) night.Say("v_hearbreath");
                 StartCoroutine(Search());
             }
         }
@@ -139,7 +139,7 @@ namespace NightBuild
             {
                 Searching = false;
                 robot.Scripted = false;
-                night.RobotSay("FOUND YOU.");
+                night.Say("v_foundyou");
                 st.Play(NBSting.Hit, 1f);
                 robot.StartAttack();
                 if (NBDirector.Instance != null) NBDirector.Instance.Lock(false);
@@ -149,7 +149,7 @@ namespace NightBuild
             // it gives up
             robot.PlayServo(0.6f);
             yield return robot.AnimatePose(NBPose.Stand, 0.8f, true);
-            night.RobotSay("...NOT HERE.");
+            night.Say("v_nothere");
             Vector3 away = NBRoom.Clamp(robot.transform.position + new Vector3(-1.5f, 0, -1.6f));
             yield return anims.WalkTo(away, 0.7f, false, () => !night.Running);
             night.ForceBlackout(0.4f);

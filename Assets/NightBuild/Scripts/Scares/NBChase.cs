@@ -46,8 +46,8 @@ namespace NightBuild
             yield return new WaitForSeconds(2.5f);
             if (!night.Running) yield break;
             night.robot.PlayGlitch(1f);
-            night.RobotSay(crawl ? "I LEARNED A FASTER WAY TO MOVE." : "LET'S PLAY A GAME. YOU RUN.");
-            if (NBDirector.Instance != null) NBDirector.Instance.Hint("RUN TO THE FUSE BOX. FLASH IT WITH THE CAMERA [RMB].", 6f);
+            night.Say(crawl ? "v_fasterway" : "v_playgame");
+            if (NBDirector.Instance != null) NBDirector.Instance.Hint(NBLoc.T("sc_hint_hunt"), 6f);
             yield return new WaitForSeconds(1.2f);
             StartChase(crawl, "hunt");
             while (Active) yield return null;
@@ -135,7 +135,7 @@ namespace NightBuild
             else if (night.State == NBNightManager.GameState.Playing)
             {
                 // it gives up: lights blink and it's back where it started
-                if (endByPower) { robot.PlayGlitch(0.8f); night.RobotSay("NOT FAIR."); }
+                if (endByPower) { robot.PlayGlitch(0.8f); night.Say("v_notfair"); }
                 night.ForceBlackout(0.45f);
                 yield return new WaitForSeconds(0.1f);
                 robot.Scripted = false;

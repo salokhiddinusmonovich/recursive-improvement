@@ -156,7 +156,7 @@ namespace NightBuild
         /// A slow, friendly wave. It's worse than it sounds.
         IEnumerator Wave()
         {
-            night.RobotSay("HELLO.");
+            night.Say("v_hello");
             float t = 0f;
             Quaternion from = body.shoulderR.localRotation;
             while (t < 5f)
@@ -206,7 +206,7 @@ namespace NightBuild
                 bool lookUp = t > 4.6f;
                 body.head.localRotation = Quaternion.Slerp(body.head.localRotation,
                     lookUp ? Quaternion.Euler(body.HeadPitchBase - 5f, 0, body.HeadTiltBase) : Quaternion.Euler(45f, 0, 10f), Time.deltaTime * (lookUp ? 14f : 3f));
-                if (lookUp && t - Time.deltaTime <= 4.6f) { robot.PlayServo(0.3f); night.RobotSay("WHAT AM I."); }
+                if (lookUp && t - Time.deltaTime <= 4.6f) { robot.PlayServo(0.3f); night.Say("v_whatami"); }
                 yield return null;
             }
         }

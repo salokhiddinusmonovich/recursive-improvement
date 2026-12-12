@@ -54,7 +54,7 @@ namespace NightBuild
             usable.range = 1.6f;
             usable.holdSeconds = 2.2f;
             usable.canUse = () => night.BreakerTripped || (night.Power < 0.05f && spareFuses > 0);
-            usable.promptFunc = () => night.BreakerTripped ? "HOLD [E] RESET BREAKER" : "HOLD [E] PUT IN SPARE FUSE (" + spareFuses + ")";
+            usable.promptFunc = () => night.BreakerTripped ? NBLoc.T("sc_reset_breaker") : NBLoc.T("sc_spare_fuse", spareFuses);
             usable.onUse = Use;
         }
 
@@ -95,7 +95,7 @@ namespace NightBuild
             night.PlayPowerDown();
             NBStingers.At(NBStingers.Instance.fuseClunk, Box.position, 1f, 14f);
             NBStingers.At(NBStingers.Instance.sparks, Box.position, 0.8f, 14f);
-            if (announce) night.AddLog("SYS: BREAKER TRIPPED. CHECK THE FUSE BOX.");
+            if (announce) night.AddLog(NBLoc.T("sc_sys_tripped"));
         }
 
         void Use()
@@ -107,7 +107,7 @@ namespace NightBuild
                 night.BreakerTripped = false;
                 night.SetLamp(true);
                 night.PlayBuzz();
-                night.AddLog("SYS: BREAKER RESET. POWER RESTORED.");
+                night.AddLog(NBLoc.T("sc_sys_reset"));
                 if (NBChase.Instance != null && NBChase.Instance.Active) NBChase.Instance.EndChase(true);
                 if (NBDirector.Instance != null) NBDirector.Instance.Note("breaker-reset");
                 StartCoroutine(LightsOnScare());
@@ -118,7 +118,7 @@ namespace NightBuild
                 night.SetPower(night.Power + emergencyPower);
                 night.SetLamp(true);
                 night.PlayBuzz();
-                night.AddLog("SYS: EMERGENCY FUSE INSTALLED. +" + Mathf.RoundToInt(emergencyPower * 100) + "% POWER.");
+                night.AddLog(NBLoc.T("sc_sys_fuse", Mathf.RoundToInt(emergencyPower * 100)));
             }
         }
 
