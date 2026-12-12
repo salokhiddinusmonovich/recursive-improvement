@@ -332,7 +332,7 @@ namespace NightBuild
             Vector3 sh = robotArm.position;
             Vector3 toPlayer = Vector3.ProjectOnPlane(seat - sh, Vector3.up).normalized;
             Vector3 robotLeft = Vector3.Cross(Vector3.up, toPlayer).normalized;   // its left as it faces us... either side works for the stand point
-            Vector3 stand = new Vector3(sh.x, seat.y, sh.z) + toPlayer * 0.78f - robotLeft * 0.18f;
+            Vector3 stand = new Vector3(sh.x, seat.y, sh.z) + toPlayer * 0.9f - robotLeft * 0.2f;
             Vector3 walk0 = player.transform.position;
             for (float t = 0; t < 3.0f; t += Time.deltaTime)
             {
@@ -356,8 +356,8 @@ namespace NightBuild
                 Vector3 pos = k < 0.75f ? Vector3.Lerp(p0, approach, k / 0.75f) : Vector3.Lerp(approach, sh, (k - 0.75f) / 0.25f);
                 arm.Shoulder.position = pos;
                 arm.Shoulder.rotation = Quaternion.Slerp(r0, robotArm.rotation, Mathf.SmoothStep(0, 1, k));
-                player.Zoom = Mathf.Lerp(0f, 0.22f, k);
-                Look(sh, 3f);
+                player.Zoom = Mathf.Lerp(0f, 0.15f, k);
+                Look(sh - Vector3.up * 0.14f, 3f);
                 if (eng != null) { eng.CarryL = arm.Fore; eng.CarryR = arm.Upper; }
                 yield return null;
             }
@@ -382,7 +382,7 @@ namespace NightBuild
                     eng.CarryR = bolt + toPlayer * 0.06f + (ax1 * Mathf.Cos(a) + ax2 * Mathf.Sin(a)) * 0.018f;
                 }
                 if (t >= nextClick) { Click(bolt, 0.55f, 1.8f + Random.Range(-0.1f, 0.1f)); nextClick = t + 0.17f; }
-                Look(bolt, 4f);
+                Look(bolt - Vector3.up * 0.12f, 4f);
                 SkipCheck();
                 yield return null;
             }
@@ -407,7 +407,7 @@ namespace NightBuild
             {
                 float k = Mathf.SmoothStep(0, 1, t);
                 player.Teleport(Vector3.Lerp(stand, back, k));
-                player.Zoom = Mathf.Lerp(0.22f, 0f, k);
+                player.Zoom = Mathf.Lerp(0.15f, 0f, k);
                 Look(body.head.position - Vector3.up * 0.25f, 2.5f);
                 yield return null;
             }

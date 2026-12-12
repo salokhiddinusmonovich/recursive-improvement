@@ -24,12 +24,12 @@ namespace NightBuild.EditorTools
             if (imp.materialLocation != ModelImporterMaterialLocation.External) { imp.materialLocation = ModelImporterMaterialLocation.External; dirty = true; }
             if (!imp.importAnimation) { imp.importAnimation = true; dirty = true; }
             if (dirty) imp.SaveAndReimport();
-            foreach (var p in new[] { "Metal_Normal" })
+            foreach (var p in new[] { "Metal_Normal", "Atlas_Normal" })
             {
                 var ti = AssetImporter.GetAtPath($"{Dir}/Textures/UNIT7_{p}.png") as TextureImporter;
                 if (ti != null && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; ti.SaveAndReimport(); }
             }
-            foreach (var p in new[] { "Metal_MetallicSmoothness", "PCB_MetallicSmoothness" })
+            foreach (var p in new[] { "Metal_MetallicSmoothness", "PCB_MetallicSmoothness", "Atlas_MetallicSmoothness" })
             {
                 var ti = AssetImporter.GetAtPath($"{Dir}/Textures/UNIT7_{p}.png") as TextureImporter;
                 if (ti != null && ti.sRGBTexture) { ti.sRGBTexture = false; ti.SaveAndReimport(); }
@@ -53,7 +53,17 @@ namespace NightBuild.EditorTools
                     if (m.shader != lit) m.shader = lit;
                     string n = m.name.ToLowerInvariant();
                     m.SetColor("_BaseColor", new Color(tint.r, tint.g, tint.b, 1f));
-                    if (n.Contains("cornea"))
+                    if (n.Contains("atlas"))
+                    {
+                        // v3: one baked 4K atlas for the whole robot
+                        m.SetTexture("_BaseMap", Tex("Atlas_Albedo")); m.SetColor("_BaseColor", Color.white);
+                        var ams = Tex("Atlas_MetallicSmoothness");
+                        if (ams != null) { m.SetTexture("_MetallicGlossMap", ams); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); m.SetFloat("_Metallic", 1f); }
+                        var an = Tex("Atlas_Normal"); if (an != null) { m.SetTexture("_BumpMap", an); m.EnableKeyword("_NORMALMAP"); }
+                        var ae = Tex("Atlas_Emission");
+                        if (ae != null) { m.SetTexture("_EmissionMap", ae); m.SetColor("_EmissionColor", Color.white * 4f); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+                    }
+                    else if (n.Contains("cornea"))
                     {
                         m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
                         m.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.15f));
@@ -92,8 +102,12 @@ namespace NightBuild.EditorTools
                     else if (n.Contains("metal") || n.Contains("steel") || n.Contains("frame") || n.Contains("chrome") || n.Contains("iron") || n.Contains("rust") || n.Contains("bolt"))
                     {
                         if (m.GetTexture("_BaseMap") == null) m.SetTexture("_BaseMap", Tex("Metal_Albedo"));
-                        var ms = Tex("Metal_MetallicSmoothness");
-                        if (ms != null) { m.SetTexture("_MetallicGlossMap", ms); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); }
+                        // readable under one lamp in a dark room: scratched anodized grey, only partly metallic
+                        // (fully metallic frames reflect the black room and vanish)
+                        bool dark = n.Contains("dark");
+                        m.SetColor("_BaseColor", dark ? new Color(0.62f, 0.63f, 0.66f) : new Color(0.95f, 0.95f, 0.97f));
+                        m.SetTexture("_MetallicGlossMap", null); m.DisableKeyword("_METALLICSPECGLOSSMAP");
+                        m.SetFloat("_Metallic", dark ? 0.35f : 0.6f); m.SetFloat("_Smoothness", dark ? 0.42f : 0.55f);
                         var nm = Tex("Metal_Normal");
                         if (nm != null) { m.SetTexture("_BumpMap", nm); m.EnableKeyword("_NORMALMAP"); }
                     }

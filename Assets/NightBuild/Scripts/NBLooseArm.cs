@@ -26,7 +26,7 @@ namespace NightBuild
             }
             if (Shoulder == null || hips == null) { enabled = false; return; }
             Shoulder.SetParent(transform, true);
-            hips.localScale = Vector3.one * 1e-4f;
+            hips.localScale = Vector3.one * 1e-4f; hipsT = hips;
             foreach (var smr in GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = true;
             // lie flat on the bench, elbow slightly bent
             if (elbow != null) elbow.localRotation *= Quaternion.Euler(12f, 0, 0);
@@ -38,6 +38,13 @@ namespace NightBuild
         public Vector3 Mid => wrist != null ? (Shoulder.position + wrist.position) * 0.5f : Shoulder.position;
         public Vector3 Upper => Shoulder.position + Along * 0.07f;     // where the right hand grabs (upper arm)
         public Vector3 Fore => elbow != null ? Vector3.Lerp(elbow.position, wrist != null ? wrist.position : elbow.position, 0.35f) : Shoulder.position + Along * 0.36f;
+
+        Transform hipsT;
+        void LateUpdate()
+        {
+            // the collapsed rest of the body sits inside the shoulder joint, so no skin triangle stretches across the room
+            if (hipsT != null && Shoulder != null) hipsT.position = Shoulder.position;
+        }
 
         public void Hide() { foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = false; }
     }

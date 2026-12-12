@@ -446,12 +446,13 @@ namespace NightBuild.EditorTools
                 Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
             }
             var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, bulbOffset), Vector3.one * bulbSize, bulbMat, default, false, false);
-            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 2.6f, 7f, LightShadows.Hard);   // crisp shadows; the pool falls off to black ~1.5 m away
-            spot.spotAngle = 100f;
-            spot.innerSpotAngle = 40f;
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 2.3f, 6f, LightShadows.Soft);   // one key light; the pool falls off to black ~1.5 m away
+            spot.spotAngle = 68f;
+            spot.innerSpotAngle = 22f;
             spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
+            spot.shadowBias = 0.12f; spot.shadowNormalBias = 0.8f;   // flat painted walls showed shadow-acne stripes
             spot.transform.localRotation = Quaternion.identity;
-            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), Warm2700K, 0.45f, 5f, LightShadows.None);
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), Warm2700K, 0.12f, 3f, LightShadows.None);
             var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
             if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
             var cone = ConeMesh(1.3f, 0.8f, 48);
@@ -478,6 +479,9 @@ namespace NightBuild.EditorTools
             Box("BackR", chair, new Vector3(0.2f, 0.72f, -0.21f), new Vector3(0.035f, 0.52f, 0.035f), woodDark);
             Box("BackRail1", chair, new Vector3(0, 0.9f, -0.21f), new Vector3(0.44f, 0.08f, 0.025f), wood);
             Box("BackRail2", chair, new Vector3(0, 0.68f, -0.21f), new Vector3(0.44f, 0.05f, 0.025f), wood);
+            // the chair and orange power cable made with UNIT-7 v3 in Blender (the cable's end meets the robot's lower back)
+            if (NBGen.Place("UNIT7Props", "Props", chair, Vector3.zero, 180f, 0f, 0f, "ChairV3", true, new[] { "Chair", "OrangeCable" }) != null)
+                foreach (Transform c in chair) if (c.name != "ChairV3") { var cr = c.GetComponent<Renderer>(); if (cr != null) cr.enabled = false; }
 
             // ---------- shelves (west wall) ----------
             var shelves = Group("Shelves").transform;
@@ -547,7 +551,6 @@ namespace NightBuild.EditorTools
             if (NBGen.Has("GenProps", "OrangeCable"))
             {
                 NBGen.Place("GenProps", "PowerStrip", rt, new Vector3(-0.95f, 0f, 2.05f), 100f, 0f, 0f, "PowerStrip");
-                NBGen.Place("GenProps", "OrangeCable", rt, new Vector3(-0.78f, 0f, 2.12f), 186f, 0f, 0f, "OrangeCable", true);
                 NBGen.Place("GenProps", "CableCoil_A", rt, new Vector3(-0.55f, 0f, 1.25f), 20f, 0f, 0f, "CableCoilA");
                 NBGen.Place("GenProps", "CableCoil_B", rt, new Vector3(1.3f, 0f, 0.85f), 70f, 0f, 0f, "CableCoilB");
                 NBGen.Place("GenProps", "CableCoil_C", rt, new Vector3(-1.45f, 0f, 0.15f), -30f, 0f, 0f, "CableCoilC");
@@ -629,7 +632,7 @@ namespace NightBuild.EditorTools
             Box("FrameL", win, new Vector3(-0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
             Box("FrameR", win, new Vector3(0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
             Box("Mullion", win, new Vector3(0, 0, 0.015f), new Vector3(0.025f, 0.4f, 0.03f), darkMetal, false);
-            var moon = MakeLight("Moonlight", win, LightType.Spot, new Vector3(0, 0, 0.12f), new Color(0.52f, 0.62f, 0.85f), 18f, 12f, LightShadows.Soft);
+            var moon = MakeLight("Moonlight", win, LightType.Spot, new Vector3(0, 0, 0.12f), new Color(0.52f, 0.62f, 0.85f), 2.2f, 8f, LightShadows.None);   // barely there: the desk lamp is the only real light
             moon.transform.rotation = Quaternion.LookRotation(new Vector3(-1.9f, 0.3f, -1.9f) - moon.transform.position, Vector3.up);
             moon.spotAngle = 95f; moon.innerSpotAngle = 20f;
             moon.lightmapBakeType = LightmapBakeType.Mixed;
@@ -850,7 +853,7 @@ namespace NightBuild.EditorTools
                 var hl = NBPolyHaven.Place("hanging_industrial_lamp", clutter, Vector3.zero, 0f, 0.9f, 0f, "WorkLamp");
                 if (hl != null) hl.transform.localPosition = new Vector3(-1.5f, RoomH - 0.9f, RoomD / 2 - 0.45f);
                 // a weak cool work light far back over the bench, the only other light in the room
-                var wl = MakeLight("BenchWorkLight", clutter, LightType.Spot, new Vector3(-1.5f, RoomH - 1.0f, RoomD / 2 - 0.45f), new Color(0.82f, 0.9f, 1f), 1.1f, 3.2f, LightShadows.Soft);
+                var wl = MakeLight("BenchWorkLight", clutter, LightType.Spot, new Vector3(-1.5f, RoomH - 1.0f, RoomD / 2 - 0.45f), new Color(0.82f, 0.9f, 1f), 0.9f, 3.2f, LightShadows.None);
                 wl.spotAngle = 95f; wl.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.forward * 0.25f, Vector3.forward);
             }
             else bench = Collide(NBPolyHaven.Place("WoodenTable_03", clutter, new Vector3(-1.78f, 0f, 2.62f), 0f, 0f, 1.25f, "Workbench"));
@@ -884,7 +887,13 @@ namespace NightBuild.EditorTools
             NBPolyHaven.Place("metal_stool_01", clutter, new Vector3(0.5f, 0f, 2.12f), 8f, 0.62f, 0f, "DeskStool");
 
             // tool cart in the NE corner
-            Collide(NBPolyHaven.Place("tool_cart", clutter, new Vector3(2.12f, 0f, 1.25f), -90f, 0.95f, 0f, "ToolCart"));
+            var cart = Collide(NBPolyHaven.Place("tool_cart", clutter, new Vector3(2.12f, 0f, 0.85f), -90f, 0.95f, 0f, "ToolCart"));
+            if (cart != null)
+            {
+                // the green paint pulled the eye: knock it down to dark grey
+                var cartGrey = Mat("CartGrey", new Color(0.16f, 0.165f, 0.17f), 0.4f, 0.35f);
+                foreach (var cr in cart.GetComponentsInChildren<Renderer>(true)) { var cms = cr.sharedMaterials; for (int i = 0; i < cms.Length; i++) cms[i] = cartGrey; cr.sharedMaterials = cms; }
+            }
             // radio on top of the tool chest
             var chest = rt.Find("Toolbox");
             if (chest != null)

@@ -16,7 +16,7 @@ namespace NightBuild.EditorTools
         public static bool Has(string folder, string file) => File.Exists($"{Root}/{folder}/{file}.fbx");
 
         /// Instantiates at real size (scale 1) unless targetHeight/targetWidth are given; bounds bottom-centre at localPos.
-        public static GameObject Place(string folder, string file, Transform parent, Vector3 localPos, float yaw, float targetHeight = 0f, float targetWidth = 0f, string name = null, bool keepPivot = false)
+        public static GameObject Place(string folder, string file, Transform parent, Vector3 localPos, float yaw, float targetHeight = 0f, float targetWidth = 0f, string name = null, bool keepPivot = false, string[] keepOnly = null)
         {
             string path = $"{Root}/{folder}/{file}.fbx";
             var imp = AssetImporter.GetAtPath(path) as ModelImporter;
@@ -34,6 +34,12 @@ namespace NightBuild.EditorTools
             inst.name = file + "_model";
             inst.transform.SetParent(root.transform, false);
             inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one;
+            if (keepOnly != null)
+                for (int i = inst.transform.childCount - 1; i >= 0; i--)
+                {
+                    var c = inst.transform.GetChild(i);
+                    if (System.Array.IndexOf(keepOnly, c.name) < 0) Object.DestroyImmediate(c.gameObject);
+                }
             var b = NBPolyHaven.LocalBounds(root.transform, inst);
             float s = 1f;
             if (targetHeight > 0f && b.size.y > 1e-4f) s = targetHeight / b.size.y;
@@ -80,7 +86,8 @@ namespace NightBuild.EditorTools
                     ms[i] = m;
                 }
                 r.sharedMaterials = ms;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                // flat wall sheets (sticky notes) must not cast: self-shadowing a few mm off the wall shows as stripes
+                r.shadowCastingMode = folder == "GenNotes" ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
             }
         }
 
