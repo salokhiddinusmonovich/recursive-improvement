@@ -103,7 +103,9 @@ namespace NightBuild
         void DrawIntro(float W, float H, float k)
         {
             Rect(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.82f));
-            GUI.Label(new Rect(0, H * 0.18f, W, 90 * k), "RECURSIVE IMPROVEMENT", sTitle);
+            GUI.Label(new Rect(0, H * 0.18f, W, 90 * k), NBCredits.GameTitle, sTitle);
+            var dev = new GUIStyle(sHint); dev.normal.textColor = new Color(0.75f, 0.72f, 0.68f, 0.9f);
+            GUI.Label(new Rect(0, H * 0.18f + 80 * k, W, 30 * k), NBLoc.T("ui_devby", NBCredits.Developer.ToUpperInvariant()), dev);
             string body = NBLoc.T("ui_intro");
             GUI.Label(new Rect(W * 0.15f, H * 0.33f, W * 0.7f, H * 0.5f), body, sBody);
             var ls = new GUIStyle(sHint); ls.normal.textColor = new Color(1f, 0.85f, 0.5f);
@@ -124,6 +126,7 @@ namespace NightBuild
             GUI.Label(new Rect(0, H * 0.25f, W, 90 * k), night.EndTitle, title);
             GUI.Label(new Rect(W * 0.2f, H * 0.4f, W * 0.6f, H * 0.4f), night.EndText, sBody);
             if (t > 2.5f) GUI.Label(new Rect(0, H * 0.85f, W, 40 * k), NBLoc.T("ui_again"), sCenter);
+            if (t > 2.5f) GUI.Label(new Rect(0, H * 0.93f, W, 30 * k), NBLoc.T("ui_credits", NBCredits.Developer), sHint);
         }
 
         void DrawTerminal(float W, float H, float k)

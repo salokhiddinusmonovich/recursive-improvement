@@ -142,6 +142,8 @@ namespace NightBuild
             ["ui_lampon"] = new[] { "LAMP ON", "ЛАМПА ВКЛ", "CHIROQ YONIQ" },
             ["ui_lampoff"] = new[] { "LAMP OFF", "ЛАМПА ВЫКЛ", "CHIROQ O'CHIQ" },
             ["ui_again"] = new[] { "PRESS R TO PLAY AGAIN", "НАЖМИ R, ЧТОБЫ СЫГРАТЬ СНОВА", "QAYTA O'YNASH UCHUN R NI BOS" },
+            ["ui_devby"] = new[] { "A GAME BY {0}", "ИГРА ОТ {0}", "{0} TOMONIDAN YARATILGAN O'YIN" },
+            ["ui_credits"] = new[] { "Developed by {0}  ·  3D props: Poly Haven (CC0)  ·  See CREDITS.md", "Разработчик: {0}  ·  3D-модели: Poly Haven (CC0)  ·  См. CREDITS.md", "Ishlab chiquvchi: {0}  ·  3D modellar: Poly Haven (CC0)  ·  CREDITS.md ga qarang" },
             ["ui_skip"] = new[] { "SPACE to skip", "ПРОБЕЛ - пропустить", "PROBEL - o'tkazib yuborish" },
 
             // ---------- cutscenes ----------
