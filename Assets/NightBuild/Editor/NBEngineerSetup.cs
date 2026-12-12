@@ -70,8 +70,11 @@ namespace NightBuild.EditorTools
             if (imp.materialImportMode != ModelImporterMaterialImportMode.None) { imp.materialImportMode = ModelImporterMaterialImportMode.None; dirty = true; }
             if (imp.importAnimation) { imp.importAnimation = false; dirty = true; }
             if (dirty) imp.SaveAndReimport();
-            var ni = AssetImporter.GetAtPath($"{Dir}/Textures/male_worksuit01_normal.png") as TextureImporter;
-            if (ni != null && ni.textureType != TextureImporterType.NormalMap) { ni.textureType = TextureImporterType.NormalMap; ni.SaveAndReimport(); }
+            foreach (var nn in new[] { "male_worksuit01_normal", "engineer_gloves_normal" })
+            {
+                var ni = AssetImporter.GetAtPath($"{Dir}/Textures/{nn}.png") as TextureImporter;
+                if (ni != null && ni.textureType != TextureImporterType.NormalMap) { ni.textureType = TextureImporterType.NormalMap; ni.SaveAndReimport(); }
+            }
             foreach (var n in new[] { "eyebrow006", "eyelashes02", "short02_diffuse" })
             {
                 var ti = AssetImporter.GetAtPath($"{Dir}/Textures/{n}.png") as TextureImporter;
@@ -116,6 +119,13 @@ namespace NightBuild.EditorTools
                 else if (n.Contains("eyebrow")) m = Mat("Brows", Tex("eyebrow006"), new Color(0.2f, 0.15f, 0.12f), 0.1f, true);
                 else if (n.Contains("eyelash")) m = Mat("Lashes", Tex("eyelashes02"), new Color(0.1f, 0.08f, 0.07f), 0.1f, true);
                 else if (n.Contains("high-poly") || n.Contains("eye")) m = Mat("Eyes", Tex("brown_eye"), Color.white, 0.85f);
+                else if (Tex("engineer_gloves") != null)
+                {
+                    // dark worn sleeves + leather fingerless gloves; smoothness in albedo alpha
+                    m = Mat("Skin", Tex("engineer_gloves"), new Color(0.97f, 0.9f, 0.84f), 1f, false, Tex("engineer_gloves_normal"));
+                    m.SetFloat("_SmoothnessTextureChannel", 1f); m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
+                    m.SetFloat("_BumpScale", 0.8f);
+                }
                 else m = Mat("Skin", Tex("skin_sleeves") ?? Tex("young_lightskinned_male_diffuse3"), new Color(0.93f, 0.84f, 0.76f), 0.32f);
                 var mats = new Material[r.sharedMaterials.Length];
                 for (int i = 0; i < mats.Length; i++) mats[i] = m;

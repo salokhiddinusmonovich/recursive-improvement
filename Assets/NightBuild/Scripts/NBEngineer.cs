@@ -300,7 +300,7 @@ namespace NightBuild
             }
             guard = Mathf.MoveTowards(guard, 0f, dt * 0.9f);
 
-            if (fill != null && cam != null) fill.transform.position = cam.position - cam.up * 0.15f + cam.forward * 0.05f;
+            if (fill != null && cam != null) { fill.transform.position = cam.position - cam.up * 0.15f + cam.forward * 0.05f; fill.intensity = Mathf.Lerp(0.22f, 0.05f, Sit); fill.range = Mathf.Lerp(0.9f, 0.5f, Sit); }
             // reach out when using something (E)
             if (!Cinematic && cam != null && NBInput.Pressed(NBKey.E) && (night == null || !night.TerminalOpen))
             {
@@ -356,9 +356,9 @@ namespace NightBuild
                     Vector3 key = night != null && night.laptop != null ? night.laptop.position : eye + vf * 0.45f - vu * 0.4f;
                     Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
                     Vector3 kf = Vector3.Cross(kr, Vector3.up);
-                    Vector3 edge = key - kf * 0.16f + Vector3.up * 0.01f;
-                    edge = eye + (edge - eye).normalized * Mathf.Min(Vector3.Distance(eye, edge), Mathf.Lerp(0.5f, 0.6f, Sit));
-                    dL = edge - kr * 0.2f; dR = edge + kr * 0.2f;
+                    Vector3 edge = key - kf * 0.13f + Vector3.up * 0.015f;
+                    edge = eye + (edge - eye).normalized * Mathf.Min(Vector3.Distance(eye, edge), Mathf.Lerp(0.5f, 0.55f, Sit));
+                    dL = edge - kr * 0.14f; dR = edge + kr * 0.14f;
                     break;
                 }
                 case ArmPose.Shield:

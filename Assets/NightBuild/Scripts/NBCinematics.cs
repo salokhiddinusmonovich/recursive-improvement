@@ -113,20 +113,23 @@ namespace NightBuild
             Vector3 stand = player.transform.position;
             float standYaw = player.Yaw;
             var stool = GameObject.Find("DeskStool");
-            Vector3 seat = stool != null ? new Vector3(stool.transform.position.x, stand.y, stool.transform.position.z - 0.02f) : stand + player.transform.forward * 0.3f;
+            Vector3 seat = stool != null ? new Vector3(stool.transform.position.x, stand.y, stool.transform.position.z + 0.04f) : stand + player.transform.forward * 0.3f;
             Transform lapT = night.laptop;
             Vector3 lapFrom = lapT != null ? lapT.position : Vector3.zero;
             Transform screenT = night.laptopScreen != null ? night.laptopScreen : night.laptop;
+            // eyes rest between the screen and the keys, so the hands on the keyboard stay in frame
+            Vector3 deskView = Vector3.Lerp(screenT.position, night.laptop.position, 0.5f);
             player.SetCollision(false);
             player.Teleport(seat, YawTo(seat, lapFrom), 28f);
             player.EyeOffset = -0.45f;
-            night.LampDim = 0.5f;
+            night.LampDim = 0.18f;
             if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Desk; }
+            player.Lean = 0.06f;   // leaning over the desk: his own chest stays out of the shot
 
             // fade in from black
             Card = " ";
             Subtitle = NBLoc.T("c_night");
-            Look(screenT, 3f);
+            Look(deskView, 3f);
             for (float t = 0; t < 1.8f && !skip; t += Time.deltaTime) { CardAlpha = 1f - t / 1.8f; SkipCheck(); yield return null; }
             Card = null; CardAlpha = 0f;
             yield return Wait(0.6f);
@@ -140,7 +143,7 @@ namespace NightBuild
             {
                 // lean in and type
                 if (eng != null) eng.Arms = NBEngineer.ArmPose.Type;
-                Look(screenT, 3f);
+                Look(deskView, 3f);
                 yield return TypeLine("> boot unit-7 --core recursive_v0.1", true);
                 night.PlayBeep();
                 yield return Wait(0.8f);
@@ -153,7 +156,7 @@ namespace NightBuild
                 Look(body.head.position, 2.2f);
                 yield return Wait(1.3f);
                 yield return Speak("p_glance");
-                Look(screenT, 2.6f);
+                Look(deskView, 2.6f); player.Lean = 0.06f;
                 yield return Wait(0.9f);
             }
             if (!skip)
@@ -196,7 +199,7 @@ namespace NightBuild
             // stand up and take control
             if (eng != null) { eng.Tremble = 0f; eng.Arms = NBEngineer.ArmPose.Auto; eng.Grab = -1f; }
             player.Lean = 0f; player.Roll = 0f;
-            Look(screenT, 2f);
+            Look(deskView, 2f);
             float sitFrom = eng != null ? eng.Sit : 0f, eyeFrom = player.EyeOffset;
             Vector3 seatNow = player.transform.position;
             for (float t = 0; t < 0.9f && !skip; t += Time.deltaTime)
@@ -204,7 +207,7 @@ namespace NightBuild
                 float k = Mathf.SmoothStep(0, 1, t / 0.9f);
                 if (eng != null) eng.Sit = Mathf.Lerp(sitFrom, 0f, k);
                 player.EyeOffset = Mathf.Lerp(eyeFrom, 0f, k);
-                night.LampDim = Mathf.Lerp(0.5f, 1f, k);
+                night.LampDim = Mathf.Lerp(0.18f, 1f, k);
                 player.Teleport(Vector3.Lerp(seatNow, stand, k));
                 yield return null;
             }
@@ -235,7 +238,7 @@ namespace NightBuild
         /// A terminal line appears on the laptop as subtitles; typed ones come with key clicks and a lean in.
         IEnumerator TypeLine(string text, bool typed)
         {
-            player.Lean = typed ? 0.07f : player.Lean;
+            player.Lean = typed ? 0.09f : player.Lean;
             for (int i = 1; i <= text.Length && !skip; i++)
             {
                 Subtitle = text.Substring(0, i) + "_";
