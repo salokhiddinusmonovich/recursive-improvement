@@ -124,7 +124,7 @@ namespace NightBuild.EditorTools
                     // dark worn sleeves + leather fingerless gloves; smoothness in albedo alpha
                     m = Mat("Skin", Tex("engineer_gloves"), new Color(0.97f, 0.9f, 0.84f), 1f, false, Tex("engineer_gloves_normal"));
                     m.SetFloat("_SmoothnessTextureChannel", 1f); m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A");
-                    m.SetFloat("_BumpScale", 0.8f);
+                    m.SetFloat("_BumpScale", 0.5f);
                 }
                 else m = Mat("Skin", Tex("skin_sleeves") ?? Tex("young_lightskinned_male_diffuse3"), new Color(0.93f, 0.84f, 0.76f), 0.32f);
                 var mats = new Material[r.sharedMaterials.Length];

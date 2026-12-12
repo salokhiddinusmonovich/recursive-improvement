@@ -347,7 +347,7 @@ namespace NightBuild
                     // the dead flashlight brought up in front of the face, the other hand smacking it
                     dR = eye + vf * 0.32f - vu * 0.12f + vr * 0.06f;
                     float tap = Tapping ? Mathf.Pow(Mathf.Abs(Mathf.Sin(Time.time * 6.5f)), 5f) : 0f;
-                    dL = dR - vr * (0.14f - tap * 0.07f) - vu * 0.01f - vf * 0.03f;   // heel of the hand smacks its side
+                    dL = dR - vr * (0.19f - tap * 0.06f) - vu * 0.05f - vf * 0.02f;   // heel of the hand smacks its side
                     break;
                 }
                 case ArmPose.Desk:
@@ -552,7 +552,7 @@ namespace NightBuild
                         spread = g < 0.45f ? 7f : 0f;
                     }
                     else if (right && Grab >= 0f) want = k == 4 ? Grab * 0.6f : Grab;
-                    else if (pose == ArmPose.Inspect && !right) want = 28f + k * 4f;
+                    else if (pose == ArmPose.Inspect && !right) want = 62f + k * 6f;   // a loose fist: the heel of the hand does the smacking
                     else if (pose == ArmPose.Desk)
                     {
                         // fingers drumming / pressing on the desk, nervous
