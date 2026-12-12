@@ -12,6 +12,8 @@ namespace NightBuild
         public float sightDistance = 7f;
 
         public bool On { get; private set; }
+        /// 03:12: it won't switch on until the bolting stops.
+        public static bool Jammed;
         public float Battery { get; private set; } = 0.6f;
         public Light Beam { get; private set; }
         /// Scripted moments: >= 0 multiplies the beam (0 = dead), -1 = normal.
@@ -120,7 +122,7 @@ namespace NightBuild
 
         void Toggle()
         {
-            if (!On && Battery <= 0f) { NBStingers.Instance.Ui(click, 0.6f); return; }
+            if (!On && (Battery <= 0f || Jammed)) { NBStingers.Instance.Ui(click, 0.6f); return; }
             On = !On;
             NBStingers.Instance.Ui(click, 1f);
         }
@@ -134,6 +136,7 @@ namespace NightBuild
             bool playing = night.State == NBNightManager.GameState.Playing && !night.InCutscene;
             if (playing && !night.TerminalOpen && !NBNotes.Reading && NBInputX.Pressed(NBAct.Flashlight)) Toggle();
             if (!playing && night.State != NBNightManager.GameState.Playing) On = false;
+            if (Jammed) On = false;
 
             if (On)
             {

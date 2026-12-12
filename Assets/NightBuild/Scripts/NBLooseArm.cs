@@ -46,6 +46,16 @@ namespace NightBuild
             if (hipsT != null && Shoulder != null) hipsT.position = Shoulder.position;
         }
 
+        /// 03:12: it lies on the desk, palm up.
+        public void ShowOnDeskPalmUp(Vector3 at)
+        {
+            if (Shoulder == null) return;
+            foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = true;
+            Shoulder.rotation = Quaternion.FromToRotation(Along, Vector3.left) * Shoulder.rotation;
+            Shoulder.rotation = Quaternion.AngleAxis(180f, Along) * Shoulder.rotation;   // palm up
+            Shoulder.position += at + Vector3.up * 0.035f - Mid;
+        }
+
         public void Hide() { foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = false; }
     }
 }

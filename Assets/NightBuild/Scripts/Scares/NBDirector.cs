@@ -14,7 +14,7 @@ namespace NightBuild
 
         [Tooltip("Base intensity per in-game hour (12 AM .. 5 AM).")]
         public float[] hourIntensity = { 0.22f, 0.36f, 0.5f, 0.65f, 0.82f, 1f };
-        public float maxGap = 38f, minGap = 12f;
+        public float maxGap = 60f, minGap = 25f;   // sparse, like the film
 
         public float Intensity { get; private set; }
         public float Tension { get; private set; }
@@ -221,6 +221,8 @@ namespace NightBuild
 
             DebugKeys();
 
+            // story v1: the first hour belongs to the opening and the arm; scares start in Act 2
+            if (night.Hour < 1) return;
             // set pieces first
             float sph = night.secondsPerHour;
             foreach (var p in pieces)

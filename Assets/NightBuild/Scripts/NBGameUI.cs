@@ -46,6 +46,16 @@ namespace NightBuild
             var old = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = old;
         }
 
+        /// Hint text with a soft dark drop shadow, so it reads over bright spots (the ceiling bulb, the lamp).
+        static void Shadowed(Rect r, string text, GUIStyle st)
+        {
+            var c = st.normal.textColor;
+            st.normal.textColor = new Color(0f, 0f, 0f, 0.75f * c.a);
+            GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), text, st);
+            st.normal.textColor = c;
+            GUI.Label(r, text, st);
+        }
+
         void OnGUI()
         {
             if (night == null) { night = NBNightManager.Instance; if (night == null) return; }
@@ -73,7 +83,7 @@ namespace NightBuild
             var pc = night.Power < 0.2f ? new Color(1f, 0.3f, 0.25f) : sSmall.normal.textColor;
             var ps = new GUIStyle(sSmall); ps.normal.textColor = pc;
             GUI.Label(new Rect(28 * k, 50 * k, 700 * k, 30 * k), NBLoc.T("ui_power") + " " + power + "   " + NBLoc.T(night.LampOn ? "ui_lampon" : "ui_lampoff"), ps);
-            GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), NBLoc.T("ui_controls"), sHint);
+            Shadowed(new Rect(0, H * 0.88f, W, 30 * k), NBLoc.T("ui_controls"), sHint);
             }
 
             // crosshair dot
@@ -84,9 +94,9 @@ namespace NightBuild
             if (night.CanUseLaptop()) GUI.Label(new Rect(0, H * 0.62f, W, 30 * k), NBLoc.T("ui_laptop"), sHint);
             if (night.CanUseLamp()) GUI.Label(new Rect(0, H * 0.62f + 32 * k, W, 30 * k), NBLoc.T(night.LampOn ? "ui_lamp_off" : "ui_lamp_on"), sHint);
             if (night.HasUnread && Mathf.Repeat(Time.time, 1.2f) < 0.8f)
-                GUI.Label(new Rect(0, H - 90 * k, W, 30 * k), NBLoc.T("ui_newmsg"), sHint);
+                Shadowed(new Rect(0, H * 0.8f, W, 30 * k), NBLoc.T("ui_newmsg"), sHint);
             if (night.Elapsed < 12f && !info)
-                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), NBLoc.T("ui_tabinfo"), sHint);
+                Shadowed(new Rect(0, H * 0.85f, W, 30 * k), NBLoc.T("ui_tabinfo"), sHint);
         }
 
         void DrawCutscene(float W, float H, float k)

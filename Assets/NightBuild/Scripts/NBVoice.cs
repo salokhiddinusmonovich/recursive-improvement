@@ -59,6 +59,9 @@ namespace NightBuild
             return true;
         }
 
+        /// Any clip through the robot's speaker (filters on), e.g. his own voice coming out of it.
+        public void PlayRaw(AudioClip c, float pitch = 1f) { if (c == null || Muted) return; src.Stop(); src.pitch = pitch; src.clip = c; src.volume = NBMenu.VoiceVolume; src.Play(); }
+
         public bool Speaking => src != null && src.isPlaying;
     }
 }

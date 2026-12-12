@@ -235,7 +235,7 @@ namespace NightBuild.EditorTools
             Lightmapping.lightingSettings = ls;
 
             // ---------- materials ----------
-            var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.8f, 0.8f, 0.78f), 0.08f)
+            var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(1.1f, 1.1f, 1.08f), 0.08f)
                            ?? Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
             // clean light-grey painted concrete: nearly white where the lamp hits it
             var wall = Mat("WallPaint", new Color(0.68f, 0.69f, 0.7f), 0f, 0.12f);   // light grey plaster like the film
@@ -700,7 +700,7 @@ namespace NightBuild.EditorTools
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
             {
-                var v = p.Add<Vignette>(false); v.intensity.Override(0.45f); v.color.Override(new Color(0.03f, 0.02f, 0.02f)); v.smoothness.Override(0.6f);
+                var v = p.Add<Vignette>(false); v.intensity.Override(0.3f); v.color.Override(new Color(0.03f, 0.02f, 0.02f)); v.smoothness.Override(0.6f);
                 var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.45f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium2); fg.intensity.Override(0.4f);
                 var ld = p.Add<LensDistortion>(false); ld.intensity.Override(-0.15f);
