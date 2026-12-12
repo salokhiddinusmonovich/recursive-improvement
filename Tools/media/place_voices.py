@@ -3,14 +3,15 @@ player -> Voice/<lang>/player/<key>.mp3 ; robot -> Voice/<lang>/<key>.wav (robot
 Originals stay in ~/Загрузки (copied, not moved)."""
 import os, re, shutil, importlib.util
 HERE=os.path.dirname(os.path.abspath(__file__))
-DL=os.path.expanduser('~/Загрузки')
+import sys
+DL=sys.argv[1] if len(sys.argv)>1 else os.path.expanduser('~/Загрузки')
 V=os.path.expanduser('~/Документы/RecursiveImprovement/Assets/NightBuild/Resources/Voice')
 spec=importlib.util.spec_from_file_location('rb',os.path.join(HERE,'rbfx.py')); rb=importlib.util.module_from_spec(spec); spec.loader.exec_module(rb)
 pat=re.compile(r'^(player|robot)_(en|ru|uz)__([A-Za-z0-9_]+)\.mp3$')
 done={'player':0,'robot':0}; skipped=[]
 for f in sorted(os.listdir(DL)):
     m=pat.match(f)
-    if not m: continue
+    if not m or f=='robot_en__m0_q.mp3': continue
     who,lang,key=m.groups(); src=os.path.join(DL,f)
     d=os.path.join(V,lang,'player') if who=='player' else os.path.join(V,lang)
     if not os.path.isdir(d): skipped.append(f); continue
