@@ -15,6 +15,8 @@ namespace NightBuild
         public float eyeHeight = 1.62f;
 
         public bool InputLocked { get; set; }
+        /// Cutscene camera: when set, the camera films from this transform (third person shots of the engineer).
+        public Transform CineShot { get; set; }
         /// Look around but don't walk (hiding under the desk).
         public bool MoveLocked { get; set; }
         /// Added to eye height (negative = crouch / under the desk).
@@ -171,6 +173,8 @@ namespace NightBuild
             {
                 cam.transform.localPosition = camBase + Vector3.up * EyeOffset + bob + shakeOffset;
                 cam.transform.localRotation = Quaternion.Euler(pitch + Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f);
+                if (CineShot != null)
+                    cam.transform.SetPositionAndRotation(CineShot.position + shakeOffset, CineShot.rotation * Quaternion.Euler(Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, 0));
             }
         }
     }

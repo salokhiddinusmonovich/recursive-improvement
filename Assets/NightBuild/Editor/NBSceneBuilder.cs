@@ -637,6 +637,7 @@ namespace NightBuild.EditorTools
             fearVol.isGlobal = true; fearVol.priority = 1; fearVol.weight = 0f; fearVol.sharedProfile = fearProfile;
 
             // ---------- player ----------
+            if (NBEngineerSetup.Available) NBEngineerSetup.Attach(null);
             var playerGo = new GameObject("Player");
             playerGo.layer = 2;
             playerGo.transform.position = PlayerStart;

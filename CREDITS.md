@@ -43,6 +43,10 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 
 - `Assets/NightBuild/ThirdParty/UNIT7/` — sculpted, rigged and textured for this project in Blender by script (`~/Документы/UNIT7_Blender`). Original work, no third-party assets.
 
+## The engineer (player body and hands)
+
+- Built with MakeHuman / MPFB2 for Blender (https://static.makehumancommunity.org, https://extensions.blender.org/add-ons/mpfb/) from the "MakeHuman system assets" pack: base body, young_asian_male skin, eyes, eyebrow006, eyelashes02, short02 hair, male_worksuit01 overalls, shoes06. Assets and exported models: CC0 1.0. Rig: MPFB "game_engine". Animation is procedural (NBEngineer.cs).
+
 ## Voices
 
 - UNIT-7 (EN/RU/UZ): Microsoft Edge neural voices (en-US-ChristopherNeural, ru-RU-DmitryNeural, uz-UZ-SardorNeural) via the free `edge-tts` tool, then our own processing (pitch down, metallic ring-mod, whispered double, small metallic room). Note: the redistribution terms of Edge TTS output are unclear; replace before any commercial release.

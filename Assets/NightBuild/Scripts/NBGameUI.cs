@@ -98,6 +98,14 @@ namespace NightBuild
             }
             if (night.State == NBNightManager.GameState.Playing && night.Elapsed < 1f)
                 GUI.Label(new Rect(0, 0, W, bar), NBLoc.T("ui_skip"), sHint);
+            if (cine != null && cine.Card != null)
+            {
+                Rect(new Rect(0, 0, W, H), Color.black);
+                var cs = new GUIStyle(sCenter); cs.wordWrap = true; cs.fontSize = Mathf.RoundToInt(26 * k);
+                cs.normal.textColor = new Color(0.92f, 0.9f, 0.86f, cine.CardAlpha);
+                GUI.Label(new Rect(W * 0.15f, H * 0.35f, W * 0.7f, H * 0.3f), cine.Card, cs);
+                GUI.Label(new Rect(0, H - 40 * k, W, 30 * k), NBLoc.T("ui_skip"), sHint);
+            }
         }
 
         void DrawIntro(float W, float H, float k)

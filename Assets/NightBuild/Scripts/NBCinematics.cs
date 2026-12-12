@@ -9,6 +9,21 @@ namespace NightBuild
     {
         public string Subtitle { get; private set; }
         public bool Letterbox { get; private set; }
+        /// Full-screen story card (black screen, centred text) and its fade.
+        public string Card { get; private set; }
+        public float CardAlpha { get; private set; }
+
+        IEnumerator ShowCard(string key, float seconds)
+        {
+            Card = NBLoc.T(key);
+            for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
+            {
+                if (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter)) skip = true;
+                CardAlpha = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((seconds - t) / 0.5f);
+                yield return null;
+            }
+            Card = null; CardAlpha = 0f;
+        }
 
         NBNightManager night;
         NBPlayer player;
@@ -92,6 +107,14 @@ namespace NightBuild
             robot.SnapTo(0);
             body.neck.localRotation = Quaternion.identity;
             body.head.localRotation = Quaternion.Euler(48, 0, 10); // slumped, powered off
+
+            // story first: where, who, what
+            foreach (var key in new[] { "c_pro1", "c_pro2", "c_pro3", "c_pro4" })
+            {
+                if (skip) break;
+                yield return ShowCard(key, key == "c_pro2" ? 4.6f : 3.6f);
+            }
+            Card = null;
 
             Subtitle = NBLoc.T("c_night");
             Look(night.laptopScreen != null ? night.laptopScreen : night.laptop, 3f);

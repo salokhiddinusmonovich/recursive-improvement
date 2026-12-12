@@ -10,7 +10,7 @@ namespace NightBuild
     /// Frames (30 fps, 1280x720 jpg, no HUD) and the game audio (AudioRenderer, offline) go to the folder, then it quits.
     public class NBTeaser : MonoBehaviour
     {
-        string dir; int frame; bool rec; bool v2;
+        string dir; int frame; bool rec; bool v2, eng;
         readonly List<float> audio = new List<float>(1 << 22);
         RenderTexture rt; Texture2D tex;
 
@@ -24,6 +24,11 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     go.AddComponent<NBTeaser>().dir = a[i + 1];
                 }
+                else if (a[i] == "-nbEngShots")
+                {
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.eng = true;
+                }
                 else if (a[i] == "-nbTeaser2")
                 {
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
@@ -36,6 +41,7 @@ namespace NightBuild
         IEnumerator Start()
         {
             if (v2) { yield return Shots(); yield break; }
+            if (eng) { yield return EngShots(); yield break; }
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 30;
             NBThoughts.Muted = true;
@@ -258,6 +264,66 @@ namespace NightBuild
             Application.Quit();
         }
 
+        IEnumerator EngShots()
+        {
+            Directory.CreateDirectory(dir);
+            yield return new WaitForSeconds(1f);
+            night = NBNightManager.Instance; P = night.player; robot = night.robot;
+            NBThoughts.Muted = true;
+            typeof(NBNightManager).GetMethod("StartNight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            float w = 0f; yield return null;
+            while (night.InCutscene && w < 60f) { w += Time.deltaTime; yield return null; }
+            if (NBDirector.Instance != null) NBDirector.Instance.Lock(true);
+            robot.Scripted = true; robot.SnapTo(0);
+            var eng = NBEngineer.Instance;
+            Debug.Log("NBENG: engineer " + (eng != null));
+            Vector3 desk = P.transform.position;
+            Vector3 lap = night.laptop != null ? night.laptop.position : desk + Vector3.forward;
+
+            // first person: forward with the flashlight
+            AimAt(desk, robot.HeadPos);
+            var fl = NBFlashlight.Instance;
+            if (fl != null && !fl.On) { fl.AddBattery(1f); typeof(NBFlashlight).GetMethod("Toggle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(fl, null); }
+            for (float t = 0; t < 1.2f; t += Time.deltaTime) { AimAt(desk, robot.HeadPos); yield return null; }
+            Shot2("engineer_fp_flashlight");
+            // looking down at himself
+            for (float t = 0; t < 0.8f; t += Time.deltaTime) { P.Teleport(desk, P.transform.eulerAngles.y, 62f); yield return null; }
+            Shot2("engineer_fp_down");
+            if (fl != null && fl.On) fl.ForceOff();
+            // typing on the laptop
+            typeof(NBNightManager).GetMethod("OpenTerminal", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            for (float t = 0; t < 1.2f; t += Time.deltaTime) { AimAt(desk, lap); yield return null; }
+            Shot2("engineer_fp_typing");
+            night.ForceCloseTerminal();
+            // flinch
+            for (float t = 0; t < 0.6f; t += Time.deltaTime) { AimAt(desk, robot.HeadPos); yield return null; }
+            night.Spike(1f);
+            for (float t = 0; t < 0.3f; t += Time.deltaTime) { AimAt(desk, robot.HeadPos); yield return null; }
+            Shot2("engineer_fp_flinch");
+            yield return new WaitForSeconds(1.2f);
+
+            // reaching for the lamp
+            Vector3 lampP = lap + Vector3.right * 0.35f + Vector3.up * 0.05f;
+            for (float t = 0; t < 0.5f; t += Time.deltaTime) { AimAt(desk, lampP); yield return null; }
+            eng.Reach(lampP);
+            for (float t = 0; t < 0.27f; t += Time.deltaTime) { AimAt(desk, lampP); yield return null; }
+            Shot2("engineer_fp_reach");
+            // flashlight, looking at the robot from close
+            if (fl != null && !fl.On) typeof(NBFlashlight).GetMethod("Toggle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(fl, null);
+            night.CineLamp = 0f;
+            Vector3 rp2 = robot.transform.position + robot.transform.forward * 1.6f; rp2.y = 0f;
+            for (float t = 0; t < 1.0f; t += Time.deltaTime) { AimAt(rp2, robot.HeadPos); yield return null; }
+            Shot2("engineer_fp_dark_flashlight");
+            Debug.Log("NBENG: done");
+            Application.Quit();
+        }
+
+        void Shot2(string n)
+        {
+            Grab(Path.Combine(dir, n + ".png"));
+            Debug.Log("NBENG: shot " + n);
+        }
+
         IEnumerator WalkCrawl(Vector3 cam, bool crawl, float speed, System.Action onClose)
         {
             yield return NBRobotAnims.Instance.WalkTo(cam, speed, crawl, () => { var r = robot.transform.position; r.y = 0; return Vector3.Distance(r, cam) < (crawl ? 1.0f : 1.25f); });
@@ -332,7 +398,7 @@ namespace NightBuild
             var old = RenderTexture.active; RenderTexture.active = rt;
             tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply();
             RenderTexture.active = old;
-            File.WriteAllBytes(path, tex.EncodeToJPG(92));
+            File.WriteAllBytes(path, path.EndsWith(".png") ? tex.EncodeToPNG() : tex.EncodeToJPG(92));
         }
 
         void WriteWav(string path)

@@ -147,6 +147,10 @@ namespace NightBuild
             ["ui_skip"] = new[] { "SPACE to skip", "ПРОБЕЛ - пропустить", "PROBEL - o'tkazib yuborish" },
 
             // ---------- cutscenes ----------
+            ["c_pro1"] = new[] { "A garage workshop on the edge of the city. Almost midnight.", "Гаражная мастерская на окраине города. Почти полночь.", "Shahar chetidagi garaj-ustaxona. Yarim tunga oz qoldi." },
+            ["c_pro2"] = new[] { "You are the engineer who built UNIT-7: a robot that rewrites its own code to get better.", "Ты инженер, который собрал UNIT-7: робота, который сам переписывает свой код, чтобы стать лучше.", "Sen UNIT-7 ni yasagan muhandissan: o'z kodini o'zi qayta yozib, yaxshilanadigan robot." },
+            ["c_pro3"] = new[] { "Tonight it runs on its own for the first time. You have to watch it until 6 AM.", "Сегодня он впервые работает сам. Ты должен следить за ним до 6 утра.", "Bugun u ilk bor o'zi ishlaydi. Sen uni ertalab soat 6 gacha kuzatishing kerak." },
+            ["c_pro4"] = new[] { "Keep the lamp on. Answer the laptop. Never let it out of your sight.", "Не выключай лампу. Отвечай на ноутбуке. Не своди с него глаз.", "Chiroqni o'chirma. Noutbukka javob ber. Undan ko'zingni uzma." },
             ["c_night"] = new[] { "12:00 AM.  Test night #214.", "00:00.  Тестовая ночь №214.", "00:00.  214-sinov kechasi." },
             ["c_looking"] = new[] { "It's looking at you.", "Он смотрит на тебя.", "U senga qarayapti." },
             ["c_6am"] = new[] { "6:00 AM.", "6:00 утра.", "Ertalab soat 6:00." },

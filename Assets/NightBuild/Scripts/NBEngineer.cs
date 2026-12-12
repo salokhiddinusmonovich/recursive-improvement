@@ -1,0 +1,377 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace NightBuild
+{
+    /// The engineer you play (MakeHuman model, procedural animation, no clips).
+    /// First person: the body follows the player, arms reach by two-bone IK for the flashlight, the laptop
+    /// keyboard and a flinch guard on scares; you see your hands and, looking down, your overalls and boots.
+    /// Cutscenes: Cinematic = true, then PlaceAt / LookAt / Arms drive him while the camera films him.
+    public class NBEngineer : MonoBehaviour
+    {
+        public static NBEngineer Instance { get; private set; }
+        public Transform model;
+        public float scale = 0.965f;
+        public float backOffset = 0.06f;  // first person: the (hidden) head sits just behind the camera
+
+        public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield }
+        public bool Cinematic { get; set; }
+        public ArmPose Arms { get; set; } = ArmPose.Auto;
+        public Vector3? LookTarget { get; set; }
+        public Vector3 ReachTarget { get; set; }
+        public float WalkSpeed { get; set; }   // cinematic leg swing (m/s, negative = backwards)
+
+        Transform head, neck, spine3, pelvis, clavL, clavR, uaL, laL, hL, uaR, laR, hR, thL, cfL, thR, cfR;
+        readonly Dictionary<Transform, Quaternion> bind = new Dictionary<Transform, Quaternion>();
+        readonly List<Transform> all = new List<Transform>();
+        Transform[] fingL, fingR;
+        float l1L, l2L, l1R, l2R;
+        float palmSignL = 1f, palmSignR = 1f;
+        Quaternion fix = Quaternion.identity;
+        Vector3 tgtL, tgtR; bool haveTgt;
+        float guard, lastFear, legPhase, typeT, reachT;
+        Vector3 reachPt;
+        Transform torch;
+        NBNightManager night; NBPlayer player;
+        float cineYaw; Vector3 cineFeet;
+
+        void Awake() { Instance = this; }
+
+        void Start()
+        {
+            night = NBNightManager.Instance; player = NBPlayer.Instance;
+            if (model == null) { enabled = false; return; }
+            model.localScale = Vector3.one * scale;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) { all.Add(t); bind[t] = t.localRotation; }
+            head = F("head"); neck = F("neck_01"); spine3 = F("spine_03"); pelvis = F("pelvis");
+            clavL = F("clavicle_l"); clavR = F("clavicle_r");
+            uaL = F("upperarm_l"); laL = F("lowerarm_l"); hL = F("hand_l");
+            uaR = F("upperarm_r"); laR = F("lowerarm_r"); hR = F("hand_r");
+            thL = F("thigh_l"); cfL = F("calf_l"); thR = F("thigh_r"); cfR = F("calf_r");
+            if (head == null || uaL == null || uaR == null) { Debug.LogWarning("NB: engineer bones missing"); enabled = false; return; }
+            l1L = Vector3.Distance(uaL.position, laL.position); l2L = Vector3.Distance(laL.position, hL.position);
+            l1R = Vector3.Distance(uaR.position, laR.position); l2R = Vector3.Distance(laR.position, hR.position);
+            fingL = Fingers("_l"); fingR = Fingers("_r");
+            // A-pose: palms face down; remember which cross-product sign that is
+            palmSignL = Vector3.Dot(RawPalm(hL, fingL), Vector3.down) >= 0f ? 1f : -1f;
+            palmSignR = Vector3.Dot(RawPalm(hR, fingR), Vector3.down) >= 0f ? 1f : -1f;
+            // which way does the model face? toes point forward
+            var foot = F("foot_l"); var ball = F("ball_l");
+            Vector3 fwd = ball != null && foot != null ? ball.position - foot.position : model.forward;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude > 1e-4f) fix = Quaternion.Inverse(Quaternion.LookRotation(fwd.normalized, Vector3.up)) * model.rotation;
+            fix = Quaternion.Euler(0, fix.eulerAngles.y, 0);
+            MakeTorch();
+            // first person: the head's own parts would fill the view when looking down; keep only their shadows
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
+            {
+                string n = r.name.ToLowerInvariant();
+                if (n.Contains("eye") || n.Contains("lash") || n.Contains("brow") || n.Contains("short0") || n.Contains("hair") || n.Contains("high-poly"))
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
+            }
+            Debug.Log("NB: engineer ready, arm " + (l1R + l2R).ToString("0.00") + " m");
+        }
+
+        Transform F(string n) { foreach (var t in all) if (t.name == n) return t; return null; }
+
+        Transform[] Fingers(string side)
+        {
+            var l = new List<Transform>();
+            foreach (var f in new[] { "index", "middle", "ring", "pinky" })
+                for (int i = 1; i <= 3; i++) { var t = F($"{f}_0{i}{side}"); if (t != null) l.Add(t); }
+            return l.ToArray();
+        }
+
+        void MakeTorch()
+        {
+            torch = new GameObject("HeldFlashlight").transform;
+            torch.SetParent(hR, false);
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(body.GetComponent<Collider>());
+            body.transform.SetParent(torch, false);
+            body.transform.localScale = new Vector3(0.035f, 0.075f, 0.035f) / scale;
+            body.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            var mr = body.GetComponent<MeshRenderer>();
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.SetColor("_BaseColor", new Color(0.08f, 0.08f, 0.09f)); m.SetFloat("_Smoothness", 0.6f); m.SetFloat("_Metallic", 0.7f);
+            mr.sharedMaterial = m;
+            var lens = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Destroy(lens.GetComponent<Collider>());
+            lens.transform.SetParent(torch, false);
+            lens.transform.localScale = new Vector3(0.042f, 0.006f, 0.042f) / scale;
+            lens.transform.localPosition = new Vector3(0, 0, 0.078f) / scale;
+            lens.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            var lm = new Material(Shader.Find("Universal Render Pipeline/Lit")); lm.SetColor("_BaseColor", Color.white); lm.EnableKeyword("_EMISSION"); lm.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.8f) * 2f);
+            lens.GetComponent<MeshRenderer>().sharedMaterial = lm;
+            torch.gameObject.SetActive(false);
+        }
+
+        /// Called by the camera punch: hands come up.
+        public void Flinch(float k) { guard = Mathf.Max(guard, Mathf.Lerp(0.5f, 1.1f, k)); }
+
+        public void Reach(Vector3 point) { reachT = 0.55f; reachPt = point; }
+
+        public void PlaceAt(Vector3 feet, float yaw) { cineFeet = feet; cineYaw = yaw; }
+
+        void LateUpdate()
+        {
+            if (player == null) player = NBPlayer.Instance;
+            if (night == null) night = NBNightManager.Instance;
+            if (player == null) return;
+            float dt = Time.deltaTime;
+            var cam = player.cam != null ? player.cam.transform : null;
+
+            // reset to bind pose
+            foreach (var kv in bind) kv.Key.localRotation = kv.Value;
+
+            // place the body
+            Vector3 fwd; float speed;
+            if (Cinematic)
+            {
+                transform.position = cineFeet;
+                transform.rotation = Quaternion.Euler(0, cineYaw, 0);
+                fwd = transform.forward; speed = WalkSpeed;
+            }
+            else
+            {
+                Vector3 pf = player.transform.forward;
+                float pitchDown = cam != null ? Mathf.DeltaAngle(0, cam.eulerAngles.x) : 0f;
+                float backBy = backOffset + 0.04f * Mathf.Clamp01((pitchDown - 25f) / 35f);
+                transform.position = player.transform.position - pf * backBy;
+                transform.rotation = player.transform.rotation;
+                fwd = pf; speed = player.Noise * 3.2f;
+            }
+            model.localRotation = fix;
+            // first person you are the camera: the head collapses away (it would fill the view)
+            head.localScale = Cinematic ? Vector3.one : Vector3.one * 0.0001f;
+            model.localPosition = Vector3.zero;
+
+            // breathing
+            float br = Mathf.Sin(Time.time * 1.3f);
+            if (spine3 != null) spine3.rotation = Quaternion.AngleAxis(br * 1.2f, transform.right) * spine3.rotation;
+
+            // legs: simple swing when walking
+            legPhase += dt * Mathf.Abs(speed) * 5.5f;
+            float sw = Mathf.Clamp01(Mathf.Abs(speed) / 1.2f) * 28f * Mathf.Sign(speed == 0 ? 1 : speed);
+            Swing(thL, cfL, Mathf.Sin(legPhase) * sw);
+            Swing(thR, cfR, -Mathf.Sin(legPhase) * sw);
+
+            // head and neck look
+            Vector3 lookDir;
+            if (!Cinematic && cam != null)
+            {
+                float p = Mathf.Clamp(Mathf.DeltaAngle(0, cam.eulerAngles.x), -30f, 12f);
+                lookDir = Quaternion.Euler(p, cam.eulerAngles.y, 0) * Vector3.forward;
+            }
+            else if (LookTarget.HasValue) lookDir = (LookTarget.Value - head.position).normalized;
+            else lookDir = fwd;
+            Aim(neck, lookDir, 0.35f);
+            Aim(head, lookDir, 1f);
+
+            // fear guard from the night's scare spikes
+            if (night != null)
+            {
+                if (night.Fear > lastFear + 0.35f) Flinch(night.Fear);
+                lastFear = night.Fear;
+            }
+            guard = Mathf.MoveTowards(guard, 0f, dt * 0.9f);
+
+            // reach out when using something (E)
+            if (!Cinematic && cam != null && NBInput.Pressed(NBKey.E) && (night == null || !night.TerminalOpen))
+            {
+                reachT = 0.55f;
+                reachPt = Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, 1.6f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? hit.point : cam.position + cam.forward * 0.6f;
+            }
+            reachT = Mathf.MoveTowards(reachT, 0f, dt);
+
+            // arms
+            ArmPose pose = Arms;
+            bool torchOn = NBFlashlight.Instance != null && NBFlashlight.Instance.On;
+            if (pose == ArmPose.Auto)
+            {
+                if (night != null && night.TerminalOpen) pose = ArmPose.Type;
+                else pose = torchOn ? ArmPose.Flashlight : ArmPose.Rest;
+            }
+            Vector3 eye = cam != null && !Cinematic ? cam.position : head.position + Vector3.up * 0.08f + fwd * 0.08f;
+            Vector3 vf = cam != null && !Cinematic ? cam.forward : (LookTarget.HasValue ? (LookTarget.Value - eye).normalized : fwd);
+            Vector3 vr = Vector3.Cross(Vector3.up, vf).normalized; Vector3 vu = Vector3.Cross(vf, vr);
+            Vector3 dL, dR;
+            Rest(out Vector3 restL, out Vector3 restR);
+            switch (pose)
+            {
+                case ArmPose.Flashlight:
+                    dL = restL;
+                    dR = eye + vr * 0.17f - vu * 0.2f + vf * 0.36f + vu * Mathf.Sin(Time.time * 1.3f) * 0.006f;
+                    break;
+                case ArmPose.Type:
+                {
+                    typeT += dt;
+                    Vector3 key = night != null && night.laptop != null ? night.laptop.position + Vector3.up * 0.03f : eye + vf * 0.45f - vu * 0.4f;
+                    key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), 0.5f); // over the keys, in reach
+                    Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
+                    Vector3 kf = Vector3.Cross(kr, Vector3.up);
+                    dL = key - kr * 0.1f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 17f)) * 0.01f;
+                    dR = key + kr * 0.1f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 19f + 1.3f)) * 0.01f;
+                    break;
+                }
+                case ArmPose.Reach:
+                    dL = restL; dR = ReachTarget;
+                    break;
+                case ArmPose.Shield:
+                    dL = eye - vr * 0.14f - vu * 0.08f + vf * 0.3f;
+                    dR = eye + vr * 0.14f - vu * 0.1f + vf * 0.34f;
+                    break;
+                case ArmPose.Guard:
+                    dL = eye - vr * 0.13f - vu * 0.05f + vf * 0.28f;
+                    dR = eye + vr * 0.13f - vu * 0.05f + vf * 0.28f;
+                    break;
+                default: dL = restL; dR = restR; break;
+            }
+            if (guard > 0f && pose != ArmPose.Shield)
+            {
+                float g = Mathf.SmoothStep(0, 1, Mathf.Clamp01(guard));
+                dL = Vector3.Lerp(dL, eye - vr * 0.14f - vu * 0.07f + vf * 0.27f, g);
+                if (pose != ArmPose.Flashlight) dR = Vector3.Lerp(dR, eye + vr * 0.14f - vu * 0.07f + vf * 0.27f, g);
+                else dR = Vector3.Lerp(dR, eye + vr * 0.1f - vu * 0.1f + vf * 0.3f, g * 0.6f);
+            }
+            if (reachT > 0f)
+            {
+                float rk = Mathf.Sin(Mathf.Clamp01(reachT / 0.55f) * Mathf.PI);
+                Vector3 rp = pose == ArmPose.Flashlight ? dL : dR;
+                rp = Vector3.Lerp(rp, reachPt - vf * 0.05f, rk);
+                if (pose == ArmPose.Flashlight) dL = rp; else dR = rp;
+            }
+            // shaking hands when scared, breathing bob
+            float fear = night != null ? night.Fear : 0f;
+            float tr = 0.0035f + fear * 0.012f;
+            dL += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 1f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 2f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
+            dR += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 3f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 4f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
+            if (!haveTgt) { tgtL = dL; tgtR = dR; haveTgt = true; }
+            float k = 1f - Mathf.Exp(-dt * (guard > 0.3f ? 22f : 10f));
+            tgtL = Vector3.Lerp(tgtL, dL, k); tgtR = Vector3.Lerp(tgtR, dR, k);
+
+            Vector3 down = -transform.up, back = -transform.forward;
+            IK(uaL, laL, hL, tgtL, laL.position + down * 0.3f - transform.right * 0.25f + back * 0.1f, l1L, l2L);
+            IK(uaR, laR, hR, tgtR, laR.position + down * 0.3f + transform.right * 0.25f + back * 0.1f, l1R, l2R);
+            // hands: straight wrists, palms facing the right way, fingers curled
+            Point(hL, laL, vf, pose == ArmPose.Type);
+            Point(hR, laR, vf, pose == ArmPose.Type);
+            bool grip = pose == ArmPose.Flashlight;
+            Vector3 right = transform.right;
+            Vector3 wantL, wantR;
+            switch (pose)
+            {
+                case ArmPose.Type: case ArmPose.Reach: wantL = wantR = Vector3.down; break;
+                case ArmPose.Guard: case ArmPose.Shield: wantL = wantR = vf; break;
+                case ArmPose.Flashlight: wantL = right; wantR = (-vr - vu * 0.4f).normalized; break;
+                default: wantL = right; wantR = -right; break;
+            }
+            if (guard > 0.4f) { wantL = vf; if (!grip) wantR = vf; }
+            Roll(hL, wantL); Roll(hR, wantR);
+            Curl(fingR, hR, grip ? 75f : (pose == ArmPose.Type ? 15f : (pose == ArmPose.Guard || pose == ArmPose.Shield || guard > 0.4f ? 2f : 25f)));
+            Curl(fingL, hL, pose == ArmPose.Type ? 15f : (pose == ArmPose.Guard || pose == ArmPose.Shield || guard > 0.4f ? 2f : 25f));
+            if (torch != null)
+            {
+                torch.gameObject.SetActive(grip);
+                if (grip)
+                {
+                    Vector3 al = Along(hR), pn = Palm(hR);
+                    torch.position = hR.position + al * 0.075f + pn * 0.035f;
+                    torch.rotation = Quaternion.LookRotation(vf, vu);
+                    var beam = NBFlashlight.Instance != null ? NBFlashlight.Instance.Beam : null;
+                    if (beam != null) beam.transform.SetPositionAndRotation(torch.position + vf * 0.1f, Quaternion.LookRotation(vf, vu));
+                }
+            }
+        }
+
+        static Transform Find(Transform[] f, string prefix) { foreach (var t in f) if (t.name.StartsWith(prefix)) return t; return null; }
+
+        static Vector3 RawPalm(Transform hand, Transform[] fing)
+        {
+            var i1 = Find(fing, "index_01"); var p1 = Find(fing, "pinky_01"); var m1 = Find(fing, "middle_01");
+            if (i1 == null || p1 == null || m1 == null) return Vector3.down;
+            return Vector3.Cross(m1.position - hand.position, i1.position - p1.position).normalized;
+        }
+
+        Vector3 Palm(Transform hand) => hand == hL ? RawPalm(hL, fingL) * palmSignL : RawPalm(hR, fingR) * palmSignR;
+        Vector3 Along(Transform hand) { var m1 = Find(hand == hL ? fingL : fingR, "middle_01"); return m1 != null ? (m1.position - hand.position).normalized : hand.up; }
+
+        /// Roll the hand about its own length so the palm faces 'want'.
+        void Roll(Transform hand, Vector3 want)
+        {
+            Vector3 along = Along(hand);
+            Vector3 cur = Vector3.ProjectOnPlane(Palm(hand), along), w = Vector3.ProjectOnPlane(want, along);
+            if (cur.sqrMagnitude < 1e-6f || w.sqrMagnitude < 1e-6f) return;
+            hand.rotation = Quaternion.FromToRotation(cur.normalized, w.normalized) * hand.rotation;
+        }
+
+        void Rest(out Vector3 l, out Vector3 r)
+        {
+            Vector3 down = -transform.up, f = transform.forward, right = transform.right;
+            l = uaL.position + down * 0.52f - right * 0.07f + f * 0.06f;
+            r = uaR.position + down * 0.52f + right * 0.07f + f * 0.06f;
+        }
+
+        void Swing(Transform thigh, Transform calf, float deg)
+        {
+            if (thigh == null) return;
+            thigh.rotation = Quaternion.AngleAxis(deg, transform.right) * thigh.rotation;
+            if (calf != null && deg < 0f) calf.rotation = Quaternion.AngleAxis(-deg * 0.9f, transform.right) * calf.rotation;
+        }
+
+        void Aim(Transform b, Vector3 dir, float w)
+        {
+            if (b == null) return;
+            // rotate the bone so the body's forward turns toward dir, limited
+            Vector3 f = transform.forward;
+            Quaternion q = Quaternion.FromToRotation(f, Vector3.Slerp(f, dir, 1f));
+            float ang; Vector3 ax; q.ToAngleAxis(out ang, out ax);
+            if (ang > 180f) ang -= 360f;
+            ang = Mathf.Clamp(ang, -75f, 75f) * w;
+            b.rotation = Quaternion.AngleAxis(ang, ax) * b.rotation;
+        }
+
+        static void IK(Transform a, Transform b, Transform c, Vector3 t, Vector3 pole, float l1, float l2)
+        {
+            Vector3 ap = a.position, d = t - ap;
+            float dist = Mathf.Clamp(d.magnitude, 0.08f, (l1 + l2) * 0.995f);
+            Vector3 dir = d.normalized;
+            float cosA = (l1 * l1 + dist * dist - l2 * l2) / (2f * l1 * dist);
+            float A = Mathf.Acos(Mathf.Clamp(cosA, -1f, 1f));
+            Vector3 pd = Vector3.ProjectOnPlane(pole - ap, dir);
+            if (pd.sqrMagnitude < 1e-6f) pd = Vector3.ProjectOnPlane(Vector3.down, dir);
+            pd.Normalize();
+            Vector3 elbow = ap + (dir * Mathf.Cos(A) + pd * Mathf.Sin(A)) * l1;
+            a.rotation = Quaternion.FromToRotation(b.position - ap, elbow - ap) * a.rotation;
+            b.rotation = Quaternion.FromToRotation(c.position - b.position, ap + dir * dist - b.position) * b.rotation;
+        }
+
+        static void Point(Transform hand, Transform fore, Vector3 viewF, bool flat)
+        {
+            if (hand == null) return;
+            // keep the wrist straight-ish: blend the hand toward the forearm direction
+            Vector3 fd = (hand.position - fore.position).normalized;
+            if (flat) fd = Vector3.Slerp(fd, Vector3.ProjectOnPlane(fd, Vector3.up).normalized + Vector3.down * 0.25f, 0.6f);
+            var child = hand.childCount > 0 ? hand.GetChild(0) : null;
+            if (child == null) return;
+            Vector3 cur = (child.position - hand.position).normalized;
+            hand.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(cur, fd), 0.7f) * hand.rotation;
+        }
+
+        void Curl(Transform[] fingers, Transform hand, float deg)
+        {
+            if (fingers == null || fingers.Length < 2) return;
+            // curl axis: across the palm
+            Transform i1 = null, p1 = null;
+            foreach (var f in fingers) { if (f.name.StartsWith("index_01")) i1 = f; if (f.name.StartsWith("pinky_01")) p1 = f; }
+            if (i1 == null || p1 == null) return;
+            Vector3 along = Along(hand);
+            Vector3 palm = Palm(hand);
+            Vector3 axis = Vector3.Cross(along, palm).normalized;
+            foreach (var f in fingers)
+            {
+                float a = f.name.Contains("_01") ? deg * 0.7f : deg;
+                f.rotation = Quaternion.AngleAxis(a, axis) * f.rotation;
+            }
+        }
+    }
+}
