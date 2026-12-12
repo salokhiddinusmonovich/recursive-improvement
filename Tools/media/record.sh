@@ -1,0 +1,16 @@
+#!/bin/bash
+# Build the scene + Linux player and record offscreen (no window on screen). Usage: Tools/media/record.sh [clip|tz4|both|build]
+cd /home/salokhiddin/Документы/RecursiveImprovement; R=$PWD/Recordings; U=/home/salokhiddin/Unity/Hub/Editor/6000.3.25f1/Editor/Unity
+export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia
+mode=${1:-clip}
+if [ "$mode" != "norebuild" ]; then
+  $U -batchmode -projectPath . -executeMethod NightBuild.EditorTools.NBSceneBuilder.BuildFromCommandLine -nbNoBake -logFile $R/scene.log; grep -E "error CS|NB: scene" $R/scene.log | head -8
+  grep -q "NB: scene" $R/scene.log || exit 1
+  rm -rf Build_new; $U -batchmode -projectPath . -executeMethod NightBuild.EditorTools.NBTools.BuildLinux -nbOut Build_new -quit -logFile $R/build.log; grep -E "NB: build|error CS" $R/build.log | head -3
+fi
+if [ "$mode" = clip ] || [ "$mode" = both ] || [ "$mode" = norebuild ]; then
+  rm -rf $R/clip; timeout 2400 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbClip $R/clip -logFile $R/clip.log >/dev/null 2>&1; grep -E "NBSHOT|NBTEASER|Exception" $R/clip.log | head -20
+fi
+if [ "$mode" = tz4 ] || [ "$mode" = both ]; then
+  rm -rf $R/tz4; timeout 2400 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbTeaser2 $R/tz4 -logFile $R/tz4.log >/dev/null 2>&1; grep -E "NBSHOT|NBTEASER|Exception" $R/tz4.log | head -30
+fi

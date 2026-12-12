@@ -66,8 +66,17 @@ namespace NightBuild.EditorTools
                     }
                     else if (n.Contains("led"))
                     {
-                        m.SetColor("_BaseColor", new Color(0.3f, 0.02f, 0.02f));
-                        NBMat.SetEmission(m, new Color(1f, 0.08f, 0.05f) * 3f);
+                        Color e = n.Contains("green") ? new Color(0.15f, 1f, 0.25f) : n.Contains("blue") ? new Color(0.25f, 0.45f, 1f) : new Color(1f, 0.08f, 0.05f);
+                        m.SetColor("_BaseColor", e * 0.3f);
+                        NBMat.SetEmission(m, e * 3f);
+                    }
+                    else if (n.StartsWith("m_wire"))
+                    {
+                        m.SetFloat("_Smoothness", 0.72f); m.SetFloat("_Metallic", 0f);   // glossy PVC insulation
+                    }
+                    else if (n == "m_skin")
+                    {
+                        m.SetFloat("_Smoothness", 0.8f); m.SetFloat("_Metallic", 0f);   // glazed ceramic shell
                     }
                     else if (n.Contains("eye") || n.Contains("iris") || n.Contains("pupil"))
                     {
@@ -182,6 +191,7 @@ namespace NightBuild.EditorTools
                 r.gameObject.layer = 2;
             }
             foreach (var t in inst.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 2;
+            if (inst.GetComponent<NBBlinkLEDs>() == null) inst.AddComponent<NBBlinkLEDs>();
             skin.Sync();
             return true;
         }

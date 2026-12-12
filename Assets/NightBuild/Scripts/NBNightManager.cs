@@ -108,6 +108,10 @@ namespace NightBuild
                     if (screenMat.HasProperty("_BaseColor")) screenMat.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.12f));
                     if (screenMat.HasProperty("_EmissionMap")) screenMat.SetTexture("_EmissionMap", term);
                     screenMat.EnableKeyword("_EMISSION");
+                    // matte LCD: no specular hot spot from the lamp or the screen's own glow light
+                    if (screenMat.HasProperty("_Smoothness")) screenMat.SetFloat("_Smoothness", 0f);
+                    if (screenMat.HasProperty("_SpecularHighlights")) { screenMat.SetFloat("_SpecularHighlights", 0f); screenMat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); }
+                    if (screenMat.HasProperty("_EnvironmentReflections")) { screenMat.SetFloat("_EnvironmentReflections", 0f); screenMat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF"); }
                 }
             }
             if (lampBulb != null)
@@ -370,13 +374,46 @@ namespace NightBuild
             TerminalOpen = true;
             HasUnread = false;
             if (player != null) { player.InputLocked = true; player.FocusOn(laptopScreen != null ? laptopScreen : laptop); }
+            if (seatRoutine != null) StopCoroutine(seatRoutine);
+            seatRoutine = StartCoroutine(SitAtDesk(true));
             sfx.PlayOneShot(clickClip);
+        }
+
+        // Using the laptop: sit down on the desk stool, hands on the keys, view narrowed onto the screen.
+        Coroutine seatRoutine; Vector3 seatFrom; float seatYawFrom; bool seated;
+        System.Collections.IEnumerator SitAtDesk(bool sit)
+        {
+            if (player == null || laptop == null) yield break;
+            var eng = NBEngineer.Instance;
+            var stool = GameObject.Find("DeskStool");
+            if (sit && !seated) { seatFrom = player.transform.position; seatYawFrom = player.Yaw; }
+            Vector3 seat = stool != null ? new Vector3(stool.transform.position.x, seatFrom.y, stool.transform.position.z - 0.01f) : seatFrom;
+            Vector3 a = player.transform.position, b = sit ? seat : seatFrom;
+            float eyeA = player.EyeOffset, eyeB = sit ? -0.36f : 0f;
+            float sitA = eng != null ? eng.Sit : 0f, sitB = sit ? 1f : 0f;
+            if (sit) { player.SetCollision(false); seated = true; }
+            player.Zoom = sit ? 1f : 0f;
+            for (float t = 0; t < 1f; t += Time.deltaTime / 0.55f)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t);
+                player.Teleport(Vector3.Lerp(a, b, k));
+                player.EyeOffset = Mathf.Lerp(eyeA, eyeB, k);
+                if (eng != null) eng.Sit = Mathf.Lerp(sitA, sitB, k);
+                yield return null;
+            }
+            player.Teleport(b, sit ? (float?)null : seatYawFrom);
+            player.EyeOffset = eyeB;
+            if (eng != null) eng.Sit = sitB;
+            if (!sit) { player.SetCollision(true); seated = false; }
+            seatRoutine = null;
         }
 
         void CloseTerminal()
         {
             TerminalOpen = false;
             if (player != null) { player.InputLocked = false; player.ClearFocus(); }
+            if (seatRoutine != null) StopCoroutine(seatRoutine);
+            if (seated) seatRoutine = StartCoroutine(SitAtDesk(false));
         }
 
         void Answer(bool a)

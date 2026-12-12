@@ -16,14 +16,17 @@ namespace NightBuild
         public float scale = 0.965f;
         public float backOffset = 0.06f;  // first person: the (hidden) head sits just behind the camera
 
-        public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield, Inspect, Desk }
+        public enum ArmPose { Auto, Rest, Flashlight, Type, Guard, Reach, Shield, Inspect, Desk, Tablet }
         public bool Cinematic { get; set; }
         public ArmPose Arms { get; set; } = ArmPose.Auto;
         public Vector3? LookTarget { get; set; }
         public Vector3 ReachTarget { get; set; }
         public float WalkSpeed { get; set; }   // cinematic leg swing (m/s, negative = backwards)
         public float Tremble { get; set; }     // extra hand shake (scripted fear)
-        public bool Tapping { get; set; }      // Inspect: the left hand smacks the flashlight
+        public bool Tapping { get; set; }
+        /// The diagnostic tablet: held in both hands in ArmPose.Tablet, otherwise lying on the desk once it has been used.
+        public bool TabletOnDesk { get; set; }
+        Transform tablet; Vector3 tabletC;      // Inspect: the left hand smacks the flashlight
         public float Sit { get; set; }         // 0 standing .. 1 sitting on the stool (first person: the camera drops too)
         public float Grab { get; set; } = -1f; // >=0 overrides the right hand's curl (holding the laptop lid)
 
@@ -300,7 +303,7 @@ namespace NightBuild
             }
             guard = Mathf.MoveTowards(guard, 0f, dt * 0.9f);
 
-            if (fill != null && cam != null) { fill.transform.position = cam.position - cam.up * 0.15f + cam.forward * 0.05f; fill.intensity = Mathf.Lerp(0.22f, 0.05f, Sit); fill.range = Mathf.Lerp(0.9f, 0.5f, Sit); }
+            if (fill != null && cam != null) { fill.transform.position = cam.position - cam.up * 0.15f + cam.forward * 0.05f; fill.intensity = Mathf.Lerp(0.22f, 0.1f, Sit); fill.range = Mathf.Lerp(0.9f, 0.55f, Sit); if (Sit > 0.5f) fill.transform.position = cam.position + cam.forward * 0.25f + cam.up * 0.12f; }   // seated: soft key light from above-front so the gloves read
             // reach out when using something (E)
             if (!Cinematic && cam != null && NBInput.Pressed(NBKey.E) && (night == null || !night.TerminalOpen))
             {
@@ -331,8 +334,9 @@ namespace NightBuild
                 case ArmPose.Type:
                 {
                     typeT += dt;
-                    Vector3 key = night != null && night.laptop != null ? night.laptop.position + Vector3.up * 0.03f : eye + vf * 0.45f - vu * 0.4f;
-                    key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), Mathf.Lerp(0.42f, 0.6f, Sit)) - Vector3.up * 0.04f; // over the keys, in reach
+                    Vector3 key = night != null && night.laptop != null ? night.laptop.position + Vector3.up * 0.055f : eye + vf * 0.45f - vu * 0.4f;   // wrists just above the keycaps
+                    key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), Mathf.Lerp(0.42f, 0.62f, Sit));
+                    if (night != null && night.laptop != null) key.y = Mathf.Max(key.y, night.laptop.position.y + 0.05f);   // never inside the laptop
                     Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
                     Vector3 kf = Vector3.Cross(kr, Vector3.up);
                     dL = key - kr * 0.135f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 17f)) * 0.01f;
@@ -350,14 +354,24 @@ namespace NightBuild
                     dL = dR - vr * (0.19f - tap * 0.06f) - vu * 0.05f - vf * 0.02f;   // heel of the hand smacks its side
                     break;
                 }
+                case ArmPose.Tablet:
+                {
+                    // the diagnostic tablet held low in both hands, tilted up toward the eyes
+                    Vector3 c = eye + vf * 0.42f - vu * 0.2f + vu * Mathf.Sin(Time.time * 1.1f) * 0.004f;
+                    tabletC = c;
+                    // hands grip the left and right edges from behind; thumbs come over onto the glass
+                    dL = c - vr * 0.14f - vu * 0.025f + vf * 0.025f; dR = c + vr * 0.14f - vu * 0.025f + vf * 0.025f;
+                    break;
+                }
                 case ArmPose.Desk:
                 {
                     // both hands resting on the desk edge in front of the laptop
                     Vector3 key = night != null && night.laptop != null ? night.laptop.position : eye + vf * 0.45f - vu * 0.4f;
                     Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
                     Vector3 kf = Vector3.Cross(kr, Vector3.up);
-                    Vector3 edge = key - kf * 0.13f + Vector3.up * 0.015f;
+                    Vector3 edge = key - kf * 0.12f + Vector3.up * 0.04f;   // wrists resting on the palm rest
                     edge = eye + (edge - eye).normalized * Mathf.Min(Vector3.Distance(eye, edge), Mathf.Lerp(0.5f, 0.55f, Sit));
+                    if (night != null && night.laptop != null) edge.y = Mathf.Max(edge.y, night.laptop.position.y + 0.035f);
                     dL = edge - kr * 0.14f; dR = edge + kr * 0.14f;
                     break;
                 }
@@ -411,6 +425,7 @@ namespace NightBuild
             {
                 case ArmPose.Type: case ArmPose.Reach: case ArmPose.Desk: wantL = wantR = Vector3.down; break;
                 case ArmPose.Inspect: wantL = vr; wantR = (-vr - vu * 0.4f).normalized; break;
+                case ArmPose.Tablet: wantL = (vr + vf * 0.6f).normalized; wantR = (-vr + vf * 0.6f).normalized; break;   // palms inward, toward the tablet's edges
                 case ArmPose.Guard: case ArmPose.Shield: wantL = wantR = vf; break;
                 case ArmPose.Flashlight: wantL = right; wantR = (-vr - vu * 0.4f).normalized; break;
                 default: wantL = right; wantR = -right; break;
@@ -420,6 +435,7 @@ namespace NightBuild
             AnimateFingers(pose, grip, dt);
             Hand(hL, fingL, chainL, fcL, spL[0]);
             Hand(hR, fingR, chainR, fcR, spR[0]);
+            UpdateTablet(pose, eye, vf, vr, vu);
             if (torch != null)
             {
                 torch.gameObject.SetActive(grip);
@@ -432,6 +448,44 @@ namespace NightBuild
                     var beam = NBFlashlight.Instance != null ? NBFlashlight.Instance.Beam : null;
                     if (beam != null) beam.transform.SetPositionAndRotation(torch.position + tdir * 0.1f, Quaternion.LookRotation(tdir, Vector3.up));
                 }
+            }
+        }
+
+        void UpdateTablet(ArmPose pose, Vector3 eye, Vector3 vf, Vector3 vr, Vector3 vu)
+        {
+            bool held = pose == ArmPose.Tablet;
+            if (tablet == null)
+            {
+                if (!held && !TabletOnDesk) return;
+                tablet = new GameObject("DiagTablet").transform;
+                var body = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(body.GetComponent<Collider>());
+                body.transform.SetParent(tablet, false); body.transform.localScale = new Vector3(0.25f, 0.17f, 0.011f);
+                var bm = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                bm.SetColor("_BaseColor", new Color(0.06f, 0.065f, 0.07f)); bm.SetFloat("_Smoothness", 0.35f);
+                body.GetComponent<Renderer>().sharedMaterial = bm;
+                var scr = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(scr.GetComponent<Collider>());
+                scr.transform.SetParent(tablet, false); scr.transform.localPosition = new Vector3(0, 0, -0.0062f); scr.transform.localScale = new Vector3(0.226f, 0.15f, 1f);
+                var sm = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                var tex = Resources.Load<Texture2D>("NBTablet");
+                sm.SetTexture("_BaseMap", tex); sm.SetColor("_BaseColor", new Color(0.1f, 0.1f, 0.1f));
+                sm.SetTexture("_EmissionMap", tex); sm.SetColor("_EmissionColor", Color.white * 0.55f); sm.EnableKeyword("_EMISSION");
+                sm.SetFloat("_Smoothness", 0.6f);
+                scr.GetComponent<Renderer>().sharedMaterial = sm;
+                foreach (var rr in tablet.GetComponentsInChildren<Renderer>()) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            if (held)
+            {
+                Vector3 c = tabletC;
+                tablet.position = c;
+                tablet.rotation = Quaternion.LookRotation(c - eye, vu);   // screen (quad's -Z face) toward the eyes
+                TabletOnDesk = true;
+            }
+            else if (TabletOnDesk && night != null && night.laptop != null)
+            {
+                // put down flat on the desk, to the right of the laptop, screen up
+                Vector3 p = night.laptop.position + night.laptop.right * 0.33f + Vector3.up * 0.006f - night.laptop.forward * 0.02f;
+                tablet.position = p;
+                tablet.rotation = Quaternion.LookRotation(Vector3.down, night.laptop.forward) * Quaternion.Euler(0, 0, 8f);
             }
         }
 
@@ -553,6 +607,12 @@ namespace NightBuild
                     }
                     else if (right && Grab >= 0f) want = k == 4 ? Grab * 0.6f : Grab;
                     else if (pose == ArmPose.Inspect && !right) want = 62f + k * 6f;   // a loose fist: the heel of the hand does the smacking
+                    else if (pose == ArmPose.Tablet)
+                    {
+                        // fingers under the tablet, thumbs on its face; the right thumb taps when Tapping
+                        if (k == 4) want = right && Tapping ? 8f + Mathf.Pow(Mathf.Abs(Mathf.Sin(t * 5.2f)), 4f) * 34f : 14f;
+                        else want = 48f + k * 4f + (Mathf.PerlinNoise(t * 0.7f, seed) - 0.5f) * 6f;
+                    }
                     else if (pose == ArmPose.Desk)
                     {
                         // fingers drumming / pressing on the desk, nervous

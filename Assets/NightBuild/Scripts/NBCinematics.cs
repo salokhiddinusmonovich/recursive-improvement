@@ -113,31 +113,58 @@ namespace NightBuild
             Vector3 stand = player.transform.position;
             float standYaw = player.Yaw;
             var stool = GameObject.Find("DeskStool");
-            Vector3 seat = stool != null ? new Vector3(stool.transform.position.x, stand.y, stool.transform.position.z + 0.04f) : stand + player.transform.forward * 0.3f;
+            Vector3 seat = stool != null ? new Vector3(stool.transform.position.x, stand.y, stool.transform.position.z - 0.01f) : stand + player.transform.forward * 0.3f;
             Transform lapT = night.laptop;
             Vector3 lapFrom = lapT != null ? lapT.position : Vector3.zero;
             Transform screenT = night.laptopScreen != null ? night.laptopScreen : night.laptop;
             // eyes rest between the screen and the keys, so the hands on the keyboard stay in frame
             Vector3 deskView = Vector3.Lerp(screenT.position, night.laptop.position, 0.5f);
             player.SetCollision(false);
-            player.Teleport(seat, YawTo(seat, lapFrom), 28f);
-            player.EyeOffset = -0.45f;
-            night.LampDim = 0.18f;
-            if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Desk; }
-            player.Lean = 0.06f;   // leaning over the desk: his own chest stays out of the shot
+            // turned on the stool toward UNIT-7, the diagnostic tablet in his hands
+            Vector3 robotFace = body.head.position - Vector3.up * 0.05f;
+            Vector3 toRobot = Vector3.ProjectOnPlane(robotFace - seat, Vector3.up).normalized;
+            Vector3 tabletView = seat + toRobot * 1.0f + Vector3.up * 0.62f;   // eyes ~30 degrees down: the tablet low in frame, UNIT-7 above it
+            player.Teleport(seat, YawTo(seat, robotFace), 28f);
+            player.EyeOffset = -0.36f;
+            night.LampDim = 0.75f;
+            if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Tablet; eng.TabletOnDesk = false; }
+            player.Lean = 0.02f;
 
-            // fade in from black
+            // fade in from black: looking down at the tablet
             Card = " ";
             Subtitle = NBLoc.T("c_night");
-            Look(deskView, 3f);
+            Look(tabletView, 3f);
             for (float t = 0; t < 1.8f && !skip; t += Time.deltaTime) { CardAlpha = 1f - t / 1.8f; SkipCheck(); yield return null; }
             Card = null; CardAlpha = 0f;
-            yield return Wait(0.6f);
+            yield return Wait(0.5f);
+            if (!skip)
+            {
+                if (eng != null) eng.Tapping = true;
+                yield return Speak("p_tab1", 0.4f);
+                if (eng != null) eng.Tapping = false;
+                // glance up at it: slumped in its chair, right there in the lamp light
+                Look(robotFace, 1.6f);
+                yield return Wait(1.0f);
+                Look(tabletView, 2.2f);
+                if (eng != null) eng.Tapping = true;
+                yield return Speak("p_tab2", 0.3f);
+                if (eng != null) eng.Tapping = false;
+                robot.PlayServo(0.35f);
+                Look(robotFace, 1.4f);
+                yield return Wait(0.8f);
+                yield return Speak("p_tab3", 0.5f);
+            }
+            // put the tablet down, turn to the laptop
+            if (eng != null) { eng.Arms = NBEngineer.ArmPose.Desk; }
+            Look(deskView, 1.6f);
+            yield return Wait(1.0f);
+            if (eng != null) eng.TabletOnDesk = true;
+            player.Lean = 0.06f;   // leaning over the desk: his own chest stays out of the shot
+            yield return Wait(0.3f);
 
             if (!skip)
             {
-                yield return Speak("p_intro1");
-                yield return Speak("p_pull", 0.2f);
+                yield return Wait(1.2f);   // silence: the lamp buzz, the fan
             }
             if (!skip)
             {
@@ -150,12 +177,12 @@ namespace NightBuild
             }
             if (!skip)
             {
-                // glance back over the shoulder: it's still slumped in its chair
+                // glance over at it: still slumped in its chair
                 player.Lean = 0f;
                 if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
                 Look(body.head.position, 2.2f);
                 yield return Wait(1.3f);
-                yield return Speak("p_glance");
+                yield return Wait(1.0f);
                 Look(deskView, 2.6f); player.Lean = 0.06f;
                 yield return Wait(0.9f);
             }
@@ -171,7 +198,7 @@ namespace NightBuild
                 night.PlayBeep();
                 yield return Wait(0.4f);
                 if (eng != null) eng.Tremble = 0.5f;
-                yield return Speak("p_typing");
+                yield return Wait(1.4f);
             }
             if (!skip)
             {
@@ -207,7 +234,7 @@ namespace NightBuild
                 float k = Mathf.SmoothStep(0, 1, t / 0.9f);
                 if (eng != null) eng.Sit = Mathf.Lerp(sitFrom, 0f, k);
                 player.EyeOffset = Mathf.Lerp(eyeFrom, 0f, k);
-                night.LampDim = Mathf.Lerp(0.18f, 1f, k);
+                night.LampDim = Mathf.Lerp(0.75f, 1f, k);
                 player.Teleport(Vector3.Lerp(seatNow, stand, k));
                 yield return null;
             }

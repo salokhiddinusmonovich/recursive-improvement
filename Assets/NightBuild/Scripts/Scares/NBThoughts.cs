@@ -82,11 +82,18 @@ namespace NightBuild
         }
 
         /// Queue a thought. Higher priority interrupts lower; unimportant ones are dropped when it's busy.
+        float lastAnyLine = -999f;
+
         public bool Think(string key, int priority = 1, float cooldown = 40f, float delay = 0f)
         {
             if (night == null || !NBLoc.Has(key)) return false;
-            if (lastSaid.TryGetValue(key, out float t) && Time.time - t < cooldown) return false;
+            // like the film: he talks rarely. Big scares (priority 3) always get a reaction; anything else needs
+            // 45-60 s of silence since his last line, and an ordinary line is never repeated in a night.
+            if (lastSaid.TryGetValue(key, out float t) && (priority < 3 || Time.time - t < cooldown)) return false;
+            float sinceAny = Time.time - lastAnyLine;
+            if (priority < 3 && sinceAny < (priority >= 2 ? 45f : 60f)) return false;
             lastSaid[key] = Time.time;
+            lastAnyLine = Time.time;
             queue.Add(new Pending { key = key, priority = priority, at = Time.time + delay });
             return true;
         }
@@ -187,8 +194,7 @@ namespace NightBuild
                 {
                     introDone = true;
                     // p_intro1 is spoken inside the opening scene now
-                    Think("p_intro2", 2, 999f, 0.5f);
-                    Think("p_intro3", 2, 999f, 5.5f);
+                    lastAnyLine = Time.time;   // the opening scene already had his lines: start with silence
                 }
             }
 

@@ -87,6 +87,10 @@ namespace NightBuild
             fxVol.sharedProfile = prof;
         }
 
+        /// 0..1: narrows the view toward the laptop screen while the terminal is open.
+        public float Zoom { get; set; }
+        float zoomNow;
+
         void UpdateFx(float dt)
         {
             if (cam == null) return;
@@ -96,7 +100,8 @@ namespace NightBuild
             punch = Mathf.SmoothDamp(punch, 0f, ref punchVel, 0.35f);
             fxPulse = Mathf.MoveTowards(fxPulse, 0f, dt * 1.4f);
             float fear = NBNightManager.Instance != null ? NBNightManager.Instance.Fear : 0f;
-            cam.fieldOfView = baseFov - punch * 14f - fear * 2f;
+            zoomNow = Mathf.MoveTowards(zoomNow, Zoom, dt * 2.5f);
+            cam.fieldOfView = Mathf.Lerp(baseFov, 40f, Mathf.SmoothStep(0f, 1f, zoomNow)) - punch * 14f - fear * 2f;
             fxVol.weight = Mathf.Clamp01(fxPulse + fear * 0.25f);
             fxLD.intensity.value = -0.45f * fxPulse;
         }

@@ -138,11 +138,34 @@ namespace NightBuild
             if (t > 2.5f) GUI.Label(new Rect(0, H * 0.93f, W, 30 * k), NBLoc.T("ui_credits", NBCredits.Developer) + "  ·  " + NBCredits.Contact, sHint);
         }
 
+        bool ScreenRectOfLaptop(float W, float H, out Rect r)
+        {
+            r = default;
+            var cam = Camera.main; var rend = night.laptopScreenRenderer;
+            if (cam == null || rend == null) return false;
+            var b = rend.bounds; float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+            for (int i = 0; i < 8; i++)
+            {
+                var c = b.center + Vector3.Scale(b.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                var sp = cam.WorldToScreenPoint(c);
+                if (sp.z <= 0f) return false;
+                float sx = sp.x / Screen.width * W, sy = (1f - sp.y / Screen.height) * H;
+                x0 = Mathf.Min(x0, sx); x1 = Mathf.Max(x1, sx); y0 = Mathf.Min(y0, sy); y1 = Mathf.Max(y1, sy);
+            }
+            r = UnityEngine.Rect.MinMaxRect(Mathf.Max(0, x0), Mathf.Max(0, y0), Mathf.Min(W, x1), Mathf.Min(H, y1));
+            return r.width > 50 && r.height > 50;
+        }
+
         void DrawTerminal(float W, float H, float k)
         {
             float tw = Mathf.Min(W * 0.62f, 1200 * k), th = H * 0.72f;
             var r = new Rect((W - tw) / 2, (H - th) / 2, tw, th);
-            Rect(r, new Color(0.01f, 0.04f, 0.02f, 0.93f));
+            // on the laptop's own screen: fit the panel to where the screen is in the view
+            Rect sr;
+            if (ScreenRectOfLaptop(W, H, out sr) && sr.width > W * 0.28f) r = sr;
+            int baseSize = sTerm.fontSize;
+            sTerm.fontSize = Mathf.Clamp(Mathf.RoundToInt(r.height / 20.5f), 10, Mathf.RoundToInt(22 * k));
+            Rect(r, new Color(0.01f, 0.035f, 0.02f, 0.82f));
             Rect(new Rect(r.x, r.y, r.width, 2 * k), new Color(0.3f, 1f, 0.45f, 0.5f));
             // scanlines
             for (float y = r.y; y < r.yMax; y += 4 * k) Rect(new Rect(r.x, y, r.width, 1), new Color(0, 0, 0, 0.18f));
@@ -188,6 +211,7 @@ namespace NightBuild
             GUI.Label(new Rect(inner.x, inner.y + (logH - used), inner.width, used + lineH), sb.ToString() + (cursor ? "█" : ""), sTerm);
             Rect(new Rect(inner.x, inner.yMax - optH - 9 * k, inner.width, 1), new Color(0.3f, 1f, 0.45f, 0.3f));
             GUI.Label(new Rect(inner.x, inner.yMax - optH, inner.width, optH), optText, sTerm);
+            sTerm.fontSize = baseSize;
         }
 
         string Format(string line)
