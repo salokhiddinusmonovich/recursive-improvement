@@ -10,6 +10,55 @@ namespace NightBuild.EditorTools
         const string Fbx = Dir + "/Engineer.fbx";
         public static bool Available => AssetDatabase.LoadAssetAtPath<GameObject>(Fbx) != null;
 
+        // ---------- optional first-person arms (any rigged FBX/GLB dropped into ThirdParty/FPArms) ----------
+        const string ArmsDir = "Assets/NightBuild/ThirdParty/FPArms";
+
+        static Transform AttachArms(Transform parent)
+        {
+            if (!AssetDatabase.IsValidFolder(ArmsDir)) return null;
+            string path = null;
+            foreach (var g in AssetDatabase.FindAssets("t:GameObject", new[] { ArmsDir }))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(g);
+                string l = p.ToLowerInvariant();
+                if (l.EndsWith(".fbx") || l.EndsWith(".glb") || l.EndsWith(".gltf") || l.EndsWith(".blend")) { path = p; break; }
+            }
+            if (path == null) return null;
+            if (AssetImporter.GetAtPath(path) is ModelImporter imp)
+            {
+                bool dirty = false;
+                if (imp.animationType != ModelImporterAnimationType.Generic) { imp.animationType = ModelImporterAnimationType.Generic; dirty = true; }
+                if (imp.materialImportMode != ModelImporterMaterialImportMode.ImportViaMaterialDescription) { imp.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription; dirty = true; }
+                if (dirty) imp.SaveAndReimport();
+            }
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab == null) return null;
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            inst.name = "FPArms";
+            inst.transform.SetParent(parent, false);
+            // drop any animation component: NBEngineer drives the bones
+            foreach (var an in inst.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(an);
+            foreach (var an in inst.GetComponentsInChildren<Animation>(true)) Object.DestroyImmediate(an);
+            foreach (var r in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                r.updateWhenOffscreen = true;
+                // the film look: URP Lit, a little sheen on the gloves, never pure black
+                var mats = r.sharedMaterials;
+                for (int i = 0; i < mats.Length; i++)
+                    if (mats[i] != null && mats[i].shader != null && !mats[i].shader.name.Contains("Universal"))
+                    {
+                        var m = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                        if (mats[i].HasProperty("_MainTex")) m.SetTexture("_BaseMap", mats[i].GetTexture("_MainTex"));
+                        if (mats[i].HasProperty("_Color")) m.SetColor("_BaseColor", mats[i].GetColor("_Color"));
+                        string mp = $"{ArmsDir}/NB_Arms_{i}_{r.name}.mat";
+                        AssetDatabase.CreateAsset(m, mp); mats[i] = m;
+                    }
+                r.sharedMaterials = mats;
+            }
+            Debug.Log("NB: first-person arms attached from " + path);
+            return inst.transform;
+        }
+
         static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/Textures/{n}.png");
 
         public static void SetupImport()
@@ -76,6 +125,7 @@ namespace NightBuild.EditorTools
             }
             var eng = root.AddComponent<NBEngineer>();
             eng.model = inst.transform;
+            eng.armsModel = AttachArms(root.transform);
             Debug.Log("NB: engineer attached");
             return eng;
         }

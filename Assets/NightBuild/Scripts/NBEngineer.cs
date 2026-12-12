@@ -11,6 +11,8 @@ namespace NightBuild
     {
         public static NBEngineer Instance { get; private set; }
         public Transform model;
+        /// Optional separate first-person arms (any rigged model). When set, its bones replace the MakeHuman arms.
+        public Transform armsModel;
         public float scale = 0.965f;
         public float backOffset = 0.06f;  // first person: the (hidden) head sits just behind the camera
 
@@ -50,6 +52,7 @@ namespace NightBuild
             if (model == null) { enabled = false; return; }
             model.localScale = Vector3.one * scale;
             foreach (var t in model.GetComponentsInChildren<Transform>(true)) { all.Add(t); bind[t] = t.localRotation; }
+            if (armsModel != null && !SetupArms()) { armsModel.gameObject.SetActive(false); armsModel = null; }
             head = F("head"); neck = F("neck_01"); spine3 = F("spine_03"); pelvis = F("pelvis");
             clavL = F("clavicle_l"); clavR = F("clavicle_r");
             uaL = F("upperarm_l"); laL = F("lowerarm_l"); hL = F("hand_l");
@@ -87,6 +90,93 @@ namespace NightBuild
         }
 
         Transform F(string n) { foreach (var t in all) if (t.name == n) return t; return null; }
+
+        // ---------- separate first-person arms ----------
+        Transform mhUaL, mhUaR;
+
+        static int Side(string n)
+        {
+            string l = n.ToLowerInvariant().Replace(" ", "_");
+            if (System.Text.RegularExpressions.Regex.IsMatch(l, @"(^|[^a-z])(l|left)([^a-z]|$)") || l.EndsWith("left") || l.StartsWith("left")) return 0;
+            if (System.Text.RegularExpressions.Regex.IsMatch(l, @"(^|[^a-z])(r|right)([^a-z]|$)") || l.EndsWith("right") || l.StartsWith("right")) return 1;
+            return -1;
+        }
+
+        static int FingerOf(string n)
+        {
+            string l = n.ToLowerInvariant();
+            if (l.Contains("thumb")) return 4;
+            if (l.Contains("index")) return 0;
+            if (l.Contains("middle")) return 1;
+            if (l.Contains("ring")) return 2;
+            if (l.Contains("pinky") || l.Contains("little") || l.Contains("small")) return 3;
+            var m = System.Text.RegularExpressions.Regex.Match(l, @"finger_?([0-4])");   // 3ds Max biped: Finger0 = thumb
+            if (m.Success) { int k = m.Groups[1].Value[0] - '0'; return k == 0 ? 4 : k - 1; }
+            return -1;
+        }
+
+        static int Depth(Transform t) { int d = 0; while (t.parent != null) { d++; t = t.parent; } return d; }
+
+        bool SetupArms()
+        {
+            string[] fn = { "index", "middle", "ring", "pinky", "thumb" };
+            // 1) MakeHuman arm bones step aside (renamed) and collapse later
+            mhUaL = F("upperarm_l"); mhUaR = F("upperarm_r");
+            var mhLaL = F("lowerarm_l"); var mhHL = F("hand_l");
+            if (mhUaL == null || mhUaR == null || mhLaL == null || mhHL == null) return false;
+            float mhLen = Vector3.Distance(mhUaL.position, mhLaL.position) + Vector3.Distance(mhLaL.position, mhHL.position);
+            foreach (var t in all)
+            {
+                string n = t.name;
+                bool armBone = n.StartsWith("upperarm_") || n.StartsWith("lowerarm_") || n.StartsWith("hand_");
+                foreach (var f in fn) if (n.StartsWith(f + "_0")) armBone = true;
+                if (armBone) t.name = "mh_" + n;
+            }
+            // 2) find the finger chains in the new arms
+            var bones = armsModel.GetComponentsInChildren<Transform>(true);
+            var chains = new List<Transform>[2, 5];
+            for (int sd = 0; sd < 2; sd++) for (int k = 0; k < 5; k++) chains[sd, k] = new List<Transform>();
+            Vector3 c = armsModel.position;
+            foreach (var t in bones)
+            {
+                int k = FingerOf(t.name); if (k < 0) continue;
+                if (t.GetComponent<Renderer>() != null) continue;
+                int sd = Side(t.name);
+                if (sd < 0) sd = Vector3.Dot(t.position - c, armsModel.right) < 0 ? 0 : 1;
+                chains[sd, k].Add(t);
+            }
+            var sides = new[] { "_l", "_r" };
+            var handOf = new Transform[2];
+            for (int sd = 0; sd < 2; sd++)
+            {
+                for (int k = 0; k < 5; k++)
+                {
+                    var l = chains[sd, k];
+                    l.Sort((a, b) => Depth(a).CompareTo(Depth(b)));
+                    // keep only a parent->child chain of 3 (skip metacarpals/ends if more)
+                    while (l.Count > 3 && k != 4 && l[0].childCount > 0 && FingerOf(l[0].parent.name) == k) l.RemoveAt(0);
+                    if (l.Count > 3) l.RemoveRange(0, l.Count - 3);
+                    for (int i = 0; i < l.Count; i++) l[i].name = $"{fn[k]}_0{i + 1}{sides[sd]}";
+                }
+                var i1 = chains[sd, 0].Count > 0 ? chains[sd, 0][0] : null;
+                var m1 = chains[sd, 1].Count > 0 ? chains[sd, 1][0] : null;
+                if (i1 == null || m1 == null) { Debug.LogWarning("NB: arms model: fingers not found"); return false; }
+                // the hand is the first common ancestor of the index and middle roots
+                Transform h = i1.parent;
+                while (h != null && !m1.IsChildOf(h)) h = h.parent;
+                if (h == null || h.parent == null || h.parent.parent == null) return false;
+                handOf[sd] = h;
+                h.name = "hand" + sides[sd]; h.parent.name = "lowerarm" + sides[sd]; h.parent.parent.name = "upperarm" + sides[sd];
+            }
+            // 3) the arms join the bone list, sized to the engineer
+            foreach (var t in bones) { all.Add(t); bind[t] = t.localRotation; }
+            var hl = handOf[0];
+            float len = Vector3.Distance(hl.parent.parent.position, hl.parent.position) + Vector3.Distance(hl.parent.position, hl.position);
+            if (len > 1e-4f) armsModel.localScale *= mhLen / len;
+            mhUaL.localScale = Vector3.one * 0.001f; mhUaR.localScale = Vector3.one * 0.001f;
+            Debug.Log("NB: first-person arms in use, scale " + armsModel.localScale.x.ToString("0.000"));
+            return true;
+        }
 
         Transform[][] Chains(string side)
         {
@@ -304,6 +394,10 @@ namespace NightBuild
             float k = 1f - Mathf.Exp(-dt * (guard > 0.3f ? 22f : 10f));
             tgtL = Vector3.Lerp(tgtL, dL, k); tgtR = Vector3.Lerp(tgtR, dR, k);
 
+            if (armsModel != null && mhUaL != null)
+            {
+                uaL.position = mhUaL.position; uaR.position = mhUaR.position;
+            }
             Vector3 down = -transform.up, back = -transform.forward;
             IK(uaL, laL, hL, tgtL, laL.position + down * 0.3f - transform.right * 0.25f + back * 0.1f, l1L, l2L);
             IK(uaR, laR, hR, tgtR, laR.position + down * 0.3f + transform.right * 0.25f + back * 0.1f, l1R, l2R);
