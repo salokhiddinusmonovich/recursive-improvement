@@ -63,6 +63,8 @@ namespace NightBuild
         public float EndTimer { get; private set; }
         public float Fear { get; private set; }
         public float Flash { get; private set; }
+        /// Fuse box: while tripped the lamp is dead until the breaker is reset.
+        public bool BreakerTripped { get; set; }
 
         int nextMessage;
         float ambientTimer = 50f, flickerLeft, flickerLevel = 1f, lampBrokenTime, heartTimer;
@@ -264,6 +266,7 @@ namespace NightBuild
                 lampBrokenTime -= dt;
                 if (lampBrokenTime <= 0f && Power > 0f) { LampOn = true; sfx.PlayOneShot(buzzClip, 0.6f); }
             }
+            if (BreakerTripped) LampOn = false;
             if (LampOn)
             {
                 Power -= lampDrainPerSecond * dt;
@@ -330,6 +333,10 @@ namespace NightBuild
         public void PlayPowerDown() { sfx.PlayOneShot(powerDownClip, 0.9f); }
         public void Spike(float amount) { Flash = Mathf.Max(Flash, amount); Fear = Mathf.Max(Fear, amount); }
         public void ForceCloseTerminal() { if (TerminalOpen) CloseTerminal(); }
+        public void SetPower(float p) { Power = Mathf.Clamp01(p); }
+        public void SetLamp(bool on) { LampOn = on && Power > 0f && !BreakerTripped && lampBrokenTime <= 0f; }
+        public void AddAwareness(float d) { Awareness = Mathf.Clamp01(Awareness + d); }
+        public void PlayClick() { sfx.PlayOneShot(clickClip); }
 
         void Notify()
         {
@@ -339,7 +346,7 @@ namespace NightBuild
 
         void ToggleLamp()
         {
-            if (Power <= 0f || lampBrokenTime > 0f) { sfx.PlayOneShot(clickClip); return; }
+            if (Power <= 0f || lampBrokenTime > 0f || BreakerTripped) { sfx.PlayOneShot(clickClip); return; }
             LampOn = !LampOn;
             sfx.PlayOneShot(clickClip, 1f);
         }

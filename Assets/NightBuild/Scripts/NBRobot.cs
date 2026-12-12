@@ -39,6 +39,12 @@ namespace NightBuild
         public bool Peeking { get; private set; }
         Vector3 peekReturnPos; Quaternion peekReturnRot; NBPose peekReturnPose;
         public Transform HeadTransform => body != null ? body.head : transform;
+        /// Camera flash: while above 0 the robot is frozen as if watched.
+        public float FreezeTime { get; set; }
+        /// Flashlight: lets the player see it this far in the dark.
+        public float ExtraSightDistance { get; set; }
+        /// Hiding: while true it waits at the last point instead of attacking.
+        public bool HoldAttack { get; set; }
 
         NBRobotBody body;
         NBNightManager night;
@@ -91,7 +97,7 @@ namespace NightBuild
                 if (v.z <= 0.05f) continue;
                 if (v.x < screenMargin || v.x > 1f - screenMargin || v.y < screenMargin || v.y > 1f - screenMargin) continue;
                 float dist = Vector3.Distance(cam.transform.position, p);
-                if (night != null && !night.LampOn && dist > darkSightDistance) continue;
+                if (night != null && !night.LampOn && dist > Mathf.Max(darkSightDistance, ExtraSightDistance)) continue;
                 int mask = ~(1 << 2); // ignore the "Ignore Raycast" layer (robot + player)
                 if (Physics.Linecast(cam.transform.position, p, mask, QueryTriggerInteraction.Ignore)) continue;
                 return true;
@@ -212,6 +218,7 @@ namespace NightBuild
             }
 
             bool seen = IsSeenByPlayer();
+            if (FreezeTime > 0f) { FreezeTime -= Time.deltaTime; seen = true; }
             SeenTime = seen ? SeenTime + Time.deltaTime : 0f;
             float a = night.Awareness;
 
@@ -229,7 +236,7 @@ namespace NightBuild
                 }
                 if (AtLastPoint)
                 {
-                    lastPointTimer += Time.deltaTime;
+                    if (!HoldAttack) lastPointTimer += Time.deltaTime;
                     if (lastPointTimer > attackDelay) StartAttack();
                 }
             }
