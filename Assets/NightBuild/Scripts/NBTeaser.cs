@@ -146,6 +146,55 @@ namespace NightBuild
             Vector3 f = robot.transform.forward; f.y = 0f; f.Normalize();
             Vector3 side = Vector3.Cross(Vector3.up, f);
 
+            // v3: his hands on the laptop
+            Vector3 desk0 = P.transform.position;
+            Vector3 lap0 = night.laptop != null ? night.laptop.position : desk0 + Vector3.forward;
+            typeof(NBNightManager).GetMethod("OpenTerminal", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            Begin("typing");
+            for (float t = 0; t < 2.5f; t += Time.deltaTime) { AimAt(desk0, lap0); yield return null; }
+            End();
+            night.ForceCloseTerminal();
+
+            // v3: lights out, trembling hands, the flashlight finds it
+            night.CineLamp = 0f;
+            var fl0 = NBFlashlight.Instance;
+            if (fl0 != null && !fl0.On) { fl0.AddBattery(1f); typeof(NBFlashlight).GetMethod("Toggle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(fl0, null); }
+            Vector3 tp = NBRoom.Clamp(rp + f * 2.2f + side * 0.4f);
+            Begin("torch_robot");
+            for (float t = 0; t < 3.2f; t += Time.deltaTime)
+            {
+                Vector3 look = Vector3.Lerp(robot.transform.position + side * 0.9f + Vector3.up * 0.6f, robot.HeadPos, Mathf.SmoothStep(0, 1, t / 1.6f));
+                AimAt(tp, look);
+                if (t > 0.5f) night.Spike(0.3f);
+                yield return null;
+            }
+            End();
+            if (fl0 != null && fl0.On) fl0.ForceOff();
+
+            // v3: total dark, its eyes light up
+            var eyeLight = new GameObject("TeaserEyeLight").AddComponent<Light>(); eyeLight.type = LightType.Point; eyeLight.color = new Color(1f, 0.08f, 0.04f); eyeLight.range = 1.4f; eyeLight.intensity = 0f;
+            var em = new Material(Shader.Find("Universal Render Pipeline/Lit")); em.SetColor("_BaseColor", Color.black); em.EnableKeyword("_EMISSION");
+            var eL = GameObject.CreatePrimitive(PrimitiveType.Sphere); var eR = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            foreach (var e0 in new[] { eL, eR }) { Destroy(e0.GetComponent<Collider>()); e0.GetComponent<Renderer>().sharedMaterial = em; e0.transform.localScale = Vector3.one * 0.02f; }
+            Vector3 ep = NBRoom.Clamp(rp + f * 1.5f);
+            var rb = robot.Body;
+            Begin("eyes");
+            for (float t = 0; t < 3.2f; t += Time.deltaTime)
+            {
+                AimAt(ep, robot.HeadPos);
+                float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01((t - 1.0f) / 0.5f));
+                if (t > 2.6f && Random.value < 0.35f) k = 0f;
+                eL.transform.position = rb.eyeL.position + rb.eyeL.forward * 0.03f;
+                eR.transform.position = rb.eyeR.position + rb.eyeR.forward * 0.03f;
+                em.SetColor("_EmissionColor", new Color(1f, 0.1f, 0.05f) * 6f * k);
+                eyeLight.transform.position = (rb.eyeL.position + rb.eyeR.position) * 0.5f + rb.head.forward * 0.15f;
+                eyeLight.intensity = 1.8f * k;
+                yield return null;
+            }
+            End();
+            Destroy(eL); Destroy(eR); Destroy(eyeLight.gameObject);
+            night.CineLamp = -1f;
+
             // push-in on the seated robot
             Begin("pushin");
             Vector3 a0 = NBRoom.Clamp(rp + f * 3.2f + side * 0.9f), a1 = NBRoom.Clamp(rp + f * 2.2f + side * 0.3f);

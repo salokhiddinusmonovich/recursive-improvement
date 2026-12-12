@@ -31,7 +31,7 @@ namespace NightBuild
         Vector3 tgtL, tgtR; bool haveTgt;
         float guard, lastFear, legPhase, typeT, reachT;
         Vector3 reachPt;
-        Transform torch;
+        Transform torch; Light fill;
         NBNightManager night; NBPlayer player;
         float cineYaw; Vector3 cineFeet;
 
@@ -62,6 +62,10 @@ namespace NightBuild
             if (fwd.sqrMagnitude > 1e-4f) fix = Quaternion.Inverse(Quaternion.LookRotation(fwd.normalized, Vector3.up)) * model.rotation;
             fix = Quaternion.Euler(0, fix.eulerAngles.y, 0);
             MakeTorch();
+            // soft fill so your own hands never go black in the dark corners
+            var fillGo = new GameObject("HandFill"); fillGo.transform.SetParent(transform, false);
+            fill = fillGo.AddComponent<Light>(); fill.type = LightType.Point; fill.range = 0.9f; fill.intensity = 0.22f;
+            fill.color = new Color(1f, 0.85f, 0.7f); fill.shadows = LightShadows.None;
             // first person: the head's own parts would fill the view when looking down; keep only their shadows
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
             {
@@ -175,6 +179,7 @@ namespace NightBuild
             }
             guard = Mathf.MoveTowards(guard, 0f, dt * 0.9f);
 
+            if (fill != null && cam != null) fill.transform.position = cam.position - cam.up * 0.15f + cam.forward * 0.05f;
             // reach out when using something (E)
             if (!Cinematic && cam != null && NBInput.Pressed(NBKey.E) && (night == null || !night.TerminalOpen))
             {
@@ -200,17 +205,17 @@ namespace NightBuild
             {
                 case ArmPose.Flashlight:
                     dL = restL;
-                    dR = eye + vr * 0.17f - vu * 0.2f + vf * 0.36f + vu * Mathf.Sin(Time.time * 1.3f) * 0.006f;
+                    dR = eye + vr * 0.17f - vu * 0.19f + vf * 0.33f + vu * Mathf.Sin(Time.time * 1.3f) * 0.006f;
                     break;
                 case ArmPose.Type:
                 {
                     typeT += dt;
                     Vector3 key = night != null && night.laptop != null ? night.laptop.position + Vector3.up * 0.03f : eye + vf * 0.45f - vu * 0.4f;
-                    key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), 0.5f); // over the keys, in reach
+                    key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), 0.42f) - Vector3.up * 0.04f; // over the keys, in reach
                     Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
                     Vector3 kf = Vector3.Cross(kr, Vector3.up);
-                    dL = key - kr * 0.1f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 17f)) * 0.01f;
-                    dR = key + kr * 0.1f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 19f + 1.3f)) * 0.01f;
+                    dL = key - kr * 0.135f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 17f)) * 0.01f;
+                    dR = key + kr * 0.135f + Vector3.up * Mathf.Abs(Mathf.Sin(typeT * 19f + 1.3f)) * 0.01f;
                     break;
                 }
                 case ArmPose.Reach:

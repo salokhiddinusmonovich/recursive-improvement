@@ -67,7 +67,7 @@ namespace NightBuild.EditorTools
                 else if (n.Contains("eyebrow")) m = Mat("Brows", Tex("eyebrow006"), new Color(0.2f, 0.15f, 0.12f), 0.1f, true);
                 else if (n.Contains("eyelash")) m = Mat("Lashes", Tex("eyelashes02"), new Color(0.1f, 0.08f, 0.07f), 0.1f, true);
                 else if (n.Contains("high-poly") || n.Contains("eye")) m = Mat("Eyes", Tex("brown_eye"), Color.white, 0.85f);
-                else m = Mat("Skin", Tex("young_lightskinned_male_diffuse3"), new Color(0.93f, 0.84f, 0.76f), 0.32f);
+                else m = Mat("Skin", Tex("skin_sleeves") ?? Tex("young_lightskinned_male_diffuse3"), new Color(0.93f, 0.84f, 0.76f), 0.32f);
                 var mats = new Material[r.sharedMaterials.Length];
                 for (int i = 0; i < mats.Length; i++) mats[i] = m;
                 r.sharedMaterials = mats;
