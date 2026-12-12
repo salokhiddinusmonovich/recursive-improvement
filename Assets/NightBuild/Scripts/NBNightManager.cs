@@ -35,6 +35,7 @@ namespace NightBuild
         public float diagnosticCost = 0.06f;
         public float startAwareness = 0.05f;
         public float laptopUseDistance = 1.6f;
+        public float lampUseDistance = 1.7f;
 
         [Header("Sounds (optional - generated if empty)")]
         public AudioClip beepClip, clickClip, buzzClip, humClip, roomClip, heartClip, powerDownClip;
@@ -146,6 +147,18 @@ namespace NightBuild
                 if (hours >= 6f) { h = 6; m = 0; }
                 return string.Format("{0}:{1:00} AM", h == 0 ? 12 : h, m);
             }
+        }
+
+        /// The lamp can only be switched when you stand at the desk and look toward it.
+        public bool CanUseLamp()
+        {
+            if (player == null || player.cam == null || State != GameState.Playing || InCutscene) return false;
+            Transform lamp = lampHead != null ? lampHead : (lampLights != null && lampLights.Length > 0 && lampLights[0] != null ? lampLights[0].transform : null);
+            if (lamp == null) return true;
+            Vector3 c = player.cam.transform.position;
+            Vector3 l = lamp.position;
+            if (Vector3.Distance(new Vector3(c.x, 0, c.z), new Vector3(l.x, 0, l.z)) > lampUseDistance) return false;
+            return Vector3.Dot(player.cam.transform.forward, (l - c).normalized) > 0.55f;
         }
 
         public bool CanUseLaptop()
@@ -269,7 +282,7 @@ namespace NightBuild
             }
 
             // input
-            if (NBInput.Pressed(NBKey.F) && !TerminalOpen) ToggleLamp();
+            if (NBInput.Pressed(NBKey.F) && !TerminalOpen && CanUseLamp()) ToggleLamp();
             if (NBInput.Pressed(NBKey.E) || (TerminalOpen && NBInput.Pressed(NBKey.Tab)))
             {
                 if (TerminalOpen) CloseTerminal();

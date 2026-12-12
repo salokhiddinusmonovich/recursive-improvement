@@ -76,10 +76,11 @@ namespace NightBuild
             if (night.TerminalOpen) { DrawTerminal(W, H, k); return; }
 
             if (night.CanUseLaptop()) GUI.Label(new Rect(0, H * 0.62f, W, 30 * k), "[E] USE LAPTOP", sHint);
+            if (night.CanUseLamp()) GUI.Label(new Rect(0, H * 0.62f + 32 * k, W, 30 * k), night.LampOn ? "[F] TURN LAMP OFF" : "[F] TURN LAMP ON", sHint);
             if (night.HasUnread && Mathf.Repeat(Time.time, 1.2f) < 0.8f)
                 GUI.Label(new Rect(0, H - 90 * k, W, 30 * k), "NEW MESSAGE ON THE LAPTOP", sHint);
             if (night.Elapsed < 25f)
-                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), "[WASD] move   [SHIFT] faster   [F] lamp   [E] laptop", sHint);
+                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), "[WASD] move   [SHIFT] faster   at the desk: [F] lamp   [E] laptop", sHint);
         }
 
         void DrawCutscene(float W, float H, float k)
