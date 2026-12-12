@@ -98,7 +98,7 @@ namespace NightBuild
                     if (NBRobotAnims.Instance != null && NBRobotAnims.Instance.Play("shield"))
                     {
                         robot.PlayServo(0.5f);
-                        if (Random.value < 0.5f) night.RobotSay("TOO BRIGHT.");
+                        if (Random.value < 0.5f) night.Say("v_toobright");
                     }
                 }
             }

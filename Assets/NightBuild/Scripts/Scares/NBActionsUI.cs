@@ -77,7 +77,7 @@ namespace NightBuild
                 float v = br.Holding ? (1f - br.Air) * 0.55f + 0.12f : 0f;
                 if (v > 0f) { Rect(new Rect(0, 0, W, H * 0.08f), new Color(0, 0, 0, v)); Rect(new Rect(0, H * 0.92f, W, H * 0.08f), new Color(0, 0, 0, v)); }
                 Bar(new Rect(W / 2 - 110 * k, H * 0.78f + 30 * k, 220 * k, 10 * k), br.Air, br.Air < 0.25f ? new Color(1f, 0.3f, 0.25f) : new Color(0.6f, 0.8f, 1f, 0.9f));
-                GUI.Label(new Rect(0, H * 0.78f, W, 26 * k), br.Holding ? "HOLDING BREATH" : "AIR", sHint);
+                GUI.Label(new Rect(0, H * 0.78f, W, 26 * k), NBLoc.T(br.Holding ? "sc_holding" : "sc_air"), sHint);
             }
 
             // inventory, bottom-left
@@ -85,17 +85,17 @@ namespace NightBuild
             var fl = NBFlashlight.Instance;
             if (fl != null)
             {
-                GUI.Label(new Rect(28 * k, y, 300 * k, 24 * k), "[Q] LIGHT " + (fl.On ? "ON" : "OFF"), sSmall);
-                Bar(new Rect(190 * k, y + 6 * k, 110 * k, 10 * k), fl.Battery, fl.Battery < 0.15f ? new Color(1f, 0.3f, 0.2f) : new Color(1f, 0.85f, 0.5f, 0.85f));
+                GUI.Label(new Rect(28 * k, y, 300 * k, 24 * k), NBLoc.T(fl.On ? "sc_light_on" : "sc_light_off"), sSmall);
+                Bar(new Rect(240 * k, y + 6 * k, 110 * k, 10 * k), fl.Battery, fl.Battery < 0.15f ? new Color(1f, 0.3f, 0.2f) : new Color(1f, 0.85f, 0.5f, 0.85f));
             }
-            if (photo != null) GUI.Label(new Rect(28 * k, y + 26 * k, 400 * k, 24 * k), "[RMB] PHOTOS " + photo.film, sSmall);
+            if (photo != null) GUI.Label(new Rect(28 * k, y + 26 * k, 400 * k, 24 * k), NBLoc.T("sc_photos", photo.film), sSmall);
             var fuse = NBFuseBox.Instance;
-            if (fuse != null) GUI.Label(new Rect(28 * k, y + 52 * k, 400 * k, 24 * k), "SPARE FUSES " + fuse.spareFuses, sSmall);
-            if (notes != null) GUI.Label(new Rect(28 * k, y + 78 * k, 400 * k, 24 * k), "NOTES " + notes.Found + "/" + notes.Total, sSmall);
+            if (fuse != null) GUI.Label(new Rect(28 * k, y + 52 * k, 400 * k, 24 * k), NBLoc.T("sc_fuses", fuse.spareFuses), sSmall);
+            if (notes != null) GUI.Label(new Rect(28 * k, y + 78 * k, 400 * k, 24 * k), NBLoc.T("sc_notes", notes.Found, notes.Total), sSmall);
             if (night.BreakerTripped && Mathf.Repeat(Time.time, 1f) < 0.6f)
             {
                 var red = new GUIStyle(sSmall); red.normal.textColor = new Color(1f, 0.3f, 0.25f);
-                GUI.Label(new Rect(28 * k, 78 * k, 600 * k, 30 * k), "BREAKER TRIPPED", red);
+                GUI.Label(new Rect(28 * k, 78 * k, 600 * k, 30 * k), NBLoc.T("sc_breaker"), red);
             }
 
             // prompts (below NBGameUI's)
@@ -106,12 +106,12 @@ namespace NightBuild
             {
                 if (hide.Searching)
                 {
-                    GUI.Label(new Rect(0, H * 0.3f, W, 40 * k), "IT'S RIGHT THERE.  HOLD YOUR BREATH.", sBig);
+                    GUI.Label(new Rect(0, H * 0.3f, W, 40 * k), NBLoc.T("sc_search"), sBig);
                     Bar(new Rect(W / 2 - 150 * k, H * 0.3f + 44 * k, 300 * k, 8 * k), hide.Suspicion, new Color(0.9f, 0.15f, 0.1f));
                 }
-                else GUI.Label(new Rect(0, py, W, 28 * k), "[C] CRAWL OUT", sHint);
+                else GUI.Label(new Rect(0, py, W, 28 * k), NBLoc.T("sc_crawl_out"), sHint);
             }
-            else if (hide != null && hide.CanHide()) GUI.Label(new Rect(0, py, W, 28 * k), "[C] HIDE UNDER THE DESK", sHint);
+            else if (hide != null && hide.CanHide()) GUI.Label(new Rect(0, py, W, 28 * k), NBLoc.T("sc_hide"), sHint);
             if (it != null && it.Target != null)
             {
                 GUI.Label(new Rect(0, py + 30 * k, W, 28 * k), it.Target.Prompt, sHint);
@@ -127,7 +127,7 @@ namespace NightBuild
             if (ch != null && ch.Active && Mathf.Repeat(Time.time, 0.5f) < 0.3f)
             {
                 var r = new GUIStyle(sBig); r.normal.textColor = new Color(1f, 0.2f, 0.15f);
-                GUI.Label(new Rect(0, 30 * k, W, 40 * k), "RUN", r);
+                GUI.Label(new Rect(0, 30 * k, W, 40 * k), NBLoc.T("sc_run"), r);
             }
 
             // director hint
@@ -145,7 +145,7 @@ namespace NightBuild
                 float slide = Mathf.Clamp01(x.PhoneTime * 4f) * Mathf.Clamp01((5f - x.PhoneTime) * 3f);
                 var pr = new Rect(W - (380 * k + 20 * k) * slide, 30 * k, 360 * k, 80 * k);
                 Rect(pr, new Color(0.12f, 0.12f, 0.14f, 0.92f));
-                GUI.Label(new Rect(pr.x + 14 * k, pr.y + 8 * k, pr.width - 28 * k, 22 * k), "MESSAGES  ·  now", sSmall);
+                GUI.Label(new Rect(pr.x + 14 * k, pr.y + 8 * k, pr.width - 28 * k, 22 * k), NBLoc.T("sc_messages"), sSmall);
                 GUI.Label(new Rect(pr.x + 14 * k, pr.y + 32 * k, pr.width - 28 * k, 44 * k), x.PhoneText, sPhone);
             }
 
@@ -164,7 +164,7 @@ namespace NightBuild
                 GUI.DrawTexture(img, photo.Photo, ScaleMode.ScaleAndCrop);
                 GUI.color = o;
                 var cap = new GUIStyle(sNoteBody) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(18 * k) };
-                GUI.Label(new Rect(frame.x, frame.yMax - 50 * k, pw, 44 * k), photo.LastPhotoHaunted && dev >= 1f ? "who took this?" : night.ClockText, cap);
+                GUI.Label(new Rect(frame.x, frame.yMax - 50 * k, pw, 44 * k), photo.LastPhotoHaunted && dev >= 1f ? NBLoc.T("sc_whotook") : night.ClockText, cap);
             }
         }
 
@@ -177,10 +177,10 @@ namespace NightBuild
             for (float ly = r.y + 90 * k; ly < r.yMax - 20 * k; ly += 34 * k) Rect(new Rect(r.x + 20 * k, ly, r.width - 40 * k, 1), new Color(0.4f, 0.5f, 0.8f, 0.25f));
             Rect(new Rect(r.x + 60 * k, r.y, 1.5f, r.height), new Color(0.85f, 0.3f, 0.3f, 0.35f));
             var title = p.robot ? sRobotNote : sNoteTitle;
-            GUI.Label(new Rect(r.x + 75 * k, r.y + 30 * k, r.width - 100 * k, 50 * k), p.title, title);
-            string body = p.robot && Random.value < 0.03f ? Garble(p.body) : p.body;
+            GUI.Label(new Rect(r.x + 75 * k, r.y + 30 * k, r.width - 100 * k, 50 * k), p.Title, title);
+            string body = p.robot && Random.value < 0.03f ? Garble(p.Body) : p.Body;
             GUI.Label(new Rect(r.x + 75 * k, r.y + 95 * k, r.width - 110 * k, r.height - 130 * k), body, p.robot ? sRobotNote : sNoteBody);
-            GUI.Label(new Rect(0, r.yMax + 14 * k, W, 26 * k), "[E] PUT IT DOWN      (it can move while you read)", sHint);
+            GUI.Label(new Rect(0, r.yMax + 14 * k, W, 26 * k), NBLoc.T("sc_put_down"), sHint);
         }
 
         static string Garble(string s)
@@ -201,10 +201,10 @@ namespace NightBuild
             GUI.color = o;
             for (float ly = r.y; ly < r.yMax; ly += 3 * k) Rect(new Rect(r.x, ly, r.width, 1), new Color(0, 0, 0, 0.25f));
             var red = new GUIStyle(sBig) { alignment = TextAnchor.UpperLeft }; red.normal.textColor = new Color(1f, 0.15f, 0.1f);
-            GUI.Label(new Rect(r.x + 24 * k, r.y + 18 * k, 600 * k, 40 * k), (Mathf.Repeat(Time.time, 1f) < 0.6f ? "● " : "  ") + "REC   UNIT-7 / EYE_CAM_0", red);
+            GUI.Label(new Rect(r.x + 24 * k, r.y + 18 * k, 600 * k, 40 * k), (Mathf.Repeat(Time.time, 1f) < 0.6f ? "● " : "  ") + NBLoc.T("sc_rec"), red);
             string who = System.Environment.UserName;
-            if (string.IsNullOrEmpty(who) || who.Length > 20) who = "YOU";
-            GUI.Label(new Rect(r.x + 24 * k, r.yMax - 50 * k, 900 * k, 40 * k), "SUBJECT: " + who.ToUpperInvariant() + "   HEART RATE: " + (95 + (int)(Time.time * 7f) % 40) + " BPM", red);
+            if (string.IsNullOrEmpty(who) || who.Length > 20) who = NBLoc.T("sc_you");
+            GUI.Label(new Rect(r.x + 24 * k, r.yMax - 50 * k, 900 * k, 40 * k), NBLoc.T("sc_subject", who.ToUpperInvariant(), 95 + (int)(Time.time * 7f) % 40), red);
         }
 
         void DrawCrash(float W, float H, float k, NBExtraScares x)
@@ -218,15 +218,15 @@ namespace NightBuild
             Rect(new Rect(r.x, r.y, dw, 34 * k), new Color(0.24f, 0.24f, 0.26f));
             var t = new GUIStyle(sDialog); t.normal.textColor = Color.white;
             GUI.Label(new Rect(r.x + 12 * k, r.y + 8 * k, dw, 24 * k), x.CrashTaunt ? "UNIT-7" : "Recursive Improvement", t);
-            string msg = x.CrashTaunt ? "I'm not frozen.\nYou are." : "\"Recursive Improvement\" is not responding.\nYou may choose to wait a short while for it to continue or force the application to quit.";
+            string msg = NBLoc.T(x.CrashTaunt ? "sc_crash_taunt" : "sc_crash_msg");
             var body = new GUIStyle(sDialog);
             if (x.CrashTaunt) body.normal.textColor = new Color(0.7f, 0.05f, 0.05f);
             GUI.Label(new Rect(r.x + 20 * k, r.y + 48 * k, dw - 40 * k, 90 * k), msg, body);
             Rect(new Rect(r.xMax - 240 * k, r.yMax - 48 * k, 100 * k, 32 * k), new Color(0.85f, 0.85f, 0.85f));
             Rect(new Rect(r.xMax - 125 * k, r.yMax - 48 * k, 110 * k, 32 * k), new Color(0.85f, 0.85f, 0.85f));
             var b = new GUIStyle(sDialog) { alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(r.xMax - 240 * k, r.yMax - 48 * k, 100 * k, 32 * k), "Wait", b);
-            GUI.Label(new Rect(r.xMax - 125 * k, r.yMax - 48 * k, 110 * k, 32 * k), "Force Quit", b);
+            GUI.Label(new Rect(r.xMax - 240 * k, r.yMax - 48 * k, 100 * k, 32 * k), NBLoc.T("sc_wait"), b);
+            GUI.Label(new Rect(r.xMax - 125 * k, r.yMax - 48 * k, 110 * k, 32 * k), NBLoc.T("sc_quit"), b);
         }
     }
 }

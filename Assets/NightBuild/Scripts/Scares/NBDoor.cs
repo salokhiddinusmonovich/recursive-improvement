@@ -58,7 +58,7 @@ namespace NightBuild
             var u = hinge.gameObject.AddComponent<NBUsable>();
             u.range = 1.7f;
             u.canUse = () => !Open;
-            u.promptFunc = () => Locked ? "[E] UNLOCK DOOR" : "[E] LOCK DOOR";
+            u.promptFunc = () => Locked ? NBLoc.T("sc_unlock") : NBLoc.T("sc_lock");
             u.onUse = () => SetLocked(!Locked, true);
         }
 
@@ -92,7 +92,7 @@ namespace NightBuild
             NBStingers.At(st.doorKnock, SoundPos, 0.7f, 16f, 0.9f);
             shake = 0.4f;
             yield return new WaitForSeconds(2f);
-            if (night.Running) night.RobotSay("DID YOU HEAR THAT TOO?");
+            if (night.Running) night.Say("v_heardthat");
             EventRunning = false;
         }
 
@@ -118,11 +118,11 @@ namespace NightBuild
             NBStingers.At(st.doorKnock, SoundPos, 1f, 16f);
             shake = 0.6f;
             yield return new WaitForSeconds(1.6f);
-            night.RobotSay("LET ME IN.");
+            night.Say("v_letmein");
             NBStingers.At(st.handleRattle, SoundPos, 1f, 16f);
             shake = 0.8f;
             st.Play(NBSting.Riser, 0.6f);
-            if (NBDirector.Instance != null) NBDirector.Instance.Hint(Locked ? "IT'S AT THE DOOR. IT'S LOCKED... RIGHT?" : "THE DOOR. LOCK THE DOOR.", 6f);
+            if (NBDirector.Instance != null) NBDirector.Instance.Hint(Locked ? NBLoc.T("sc_hint_door_locked") : NBLoc.T("sc_hint_door_open"), 6f);
             float t = 0f;
             while (t < 6f && night.Running) { t += Time.deltaTime; yield return null; }
             if (!night.Running) { if (!night.InCutscene) { robot.Scripted = false; robot.SnapTo(0); } EventRunning = false; yield break; }
@@ -137,7 +137,7 @@ namespace NightBuild
                     yield return new WaitForSeconds(Random.Range(0.5f, 0.9f));
                 }
                 yield return new WaitForSeconds(2.5f);
-                night.RobotSay("YOU LOCKED ME OUT.");
+                night.Say("v_lockedout");
                 night.AddAwareness(0.04f);
                 yield return new WaitForSeconds(2f);
                 // back in its chair the next time the lights blink, as if it never left

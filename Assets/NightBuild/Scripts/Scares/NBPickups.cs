@@ -78,7 +78,8 @@ namespace NightBuild
             }
             var u = root.gameObject.AddComponent<NBUsable>();
             u.range = 1.8f;
-            u.prompt = kind == NBPickupKind.Battery ? "[E] TAKE BATTERY" : kind == NBPickupKind.Film ? "[E] TAKE FILM (+2 PHOTOS)" : "[E] TAKE SPARE FUSE";
+            u.prompt = null;
+            u.promptFunc = () => NBLoc.T(kind == NBPickupKind.Battery ? "sc_take_battery" : kind == NBPickupKind.Film ? "sc_take_film" : "sc_take_fuse");
             var go = root.gameObject;
             u.onUse = () => Take(kind, go);
             taken[spot] = go;

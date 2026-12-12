@@ -39,16 +39,6 @@ namespace NightBuild
             "> camera0 --stream --target=you",
         };
 
-        static readonly string[] PhoneLines =
-        {
-            "UNKNOWN: don't turn around",
-            "UNKNOWN: you look tired. you should sleep",
-            "UNKNOWN: i'm not in the chair anymore",
-            "UNKNOWN: the door was unlocked when i checked",
-            "UNKNOWN: your heart is so loud",
-            "UNKNOWN: look at the photo again",
-        };
-
         void Awake() { Instance = this; }
         void Start() { night = NBNightManager.Instance; }
 
@@ -211,7 +201,7 @@ namespace NightBuild
         {
             NBStingers.Instance.Ui(NBStingers.Instance.phoneBuzz, 0.7f);
             yield return new WaitForSeconds(0.8f);
-            PhoneText = PhoneLines[Random.Range(0, PhoneLines.Length)];
+            PhoneText = NBLoc.T("ph_" + Random.Range(0, 6));
             PhoneTime = 0f;
             yield return new WaitForSeconds(4f);
         }
@@ -252,7 +242,7 @@ namespace NightBuild
             robot.NeckOverride = true;
             robot.NeckOverrideRotation = Quaternion.Euler(10f, 0, 40f);
             robot.PlayServo(0.4f);
-            if (NBDirector.Instance != null) NBDirector.Instance.Hint("IT'S LISTENING.  DON'T MOVE.  HOLD YOUR BREATH [SPACE].", 6f);
+            if (NBDirector.Instance != null) NBDirector.Instance.Hint(NBLoc.T("sc_hint_listen"), 6f);
             NBStingers.Instance.DroneTarget = 0.9f;
             float t = 0f, heard = 0f;
             while (t < 6.5f && night.Running)
@@ -269,14 +259,14 @@ namespace NightBuild
             if (!night.Running) yield break;
             if (ListenLevel >= 1f)
             {
-                night.RobotSay("THERE YOU ARE.");
+                night.Say("v_thereyouare");
                 NBStingers.Instance.Play(NBSting.Hit, 0.9f);
                 night.ForceBlackout(0.3f);
                 yield return new WaitForSeconds(0.1f);
                 robot.ForceAdvance();
                 robot.ForceAdvance();
             }
-            else night.RobotSay("...QUIET. TOO QUIET.");
+            else night.Say("v_tooquiet");
         }
 
         /// The game "freezes" with a fake Not Responding box. Then it isn't the game that answers.
