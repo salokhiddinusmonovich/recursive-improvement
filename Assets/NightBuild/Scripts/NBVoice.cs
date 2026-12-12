@@ -6,6 +6,8 @@ namespace NightBuild
     /// with filters that make it sound mechanical and wrong. Silent if a clip is missing.
     public class NBVoice : MonoBehaviour
     {
+        /// The teaser recorder lays the voice lines in itself.
+        public static bool Muted;
         public void StopAll() { if (src != null) src.Stop(); }
         AudioSource src;
 
@@ -16,12 +18,12 @@ namespace NightBuild
             src.rolloffMode = AudioRolloffMode.Linear;
             src.minDistance = 1f;
             src.maxDistance = 18f;
-            src.pitch = 0.9f;
+            src.pitch = 1f; // clips are already processed (pitch, ring-mod, metal room)
             src.volume = 1f;
             var dist = gameObject.AddComponent<AudioDistortionFilter>();
-            dist.distortionLevel = 0.35f;
+            dist.distortionLevel = 0.08f;
             var chorus = gameObject.AddComponent<AudioChorusFilter>();
-            chorus.dryMix = 0.7f; chorus.wetMix1 = 0.35f; chorus.wetMix2 = 0f; chorus.wetMix3 = 0f;
+            chorus.dryMix = 0.9f; chorus.wetMix1 = 0.12f; chorus.wetMix2 = 0f; chorus.wetMix3 = 0f;
             chorus.delay = 12f; chorus.rate = 3.5f; chorus.depth = 0.15f;
             var rev = gameObject.AddComponent<AudioReverbFilter>();
             rev.reverbPreset = AudioReverbPreset.Room;
@@ -35,10 +37,11 @@ namespace NightBuild
         public bool Speak(string key, float awareness)
         {
             var clip = Load(key);
+            if (Muted) clip = null;
             if (clip == null) { Debug.Log("NB voice: no clip for " + NBLoc.Code + "/" + key); return false; }
             Debug.Log("NB voice: UNIT-7 says " + NBLoc.Code + "/" + key + " (" + clip.length.ToString("0.0") + "s)");
             src.Stop();
-            src.pitch = Mathf.Lerp(0.95f, 0.8f, awareness);   // gets deeper as it wakes up
+            src.pitch = Mathf.Lerp(1f, 0.93f, awareness);   // gets a little deeper as it wakes up
             src.clip = clip;
             src.Play();
             return true;

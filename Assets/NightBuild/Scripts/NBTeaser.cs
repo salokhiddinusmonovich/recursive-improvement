@@ -10,7 +10,7 @@ namespace NightBuild
     /// Frames (30 fps, 1280x720 jpg, no HUD) and the game audio (AudioRenderer, offline) go to the folder, then it quits.
     public class NBTeaser : MonoBehaviour
     {
-        string dir; int frame; bool rec;
+        string dir; int frame; bool rec; bool v2;
         readonly List<float> audio = new List<float>(1 << 22);
         RenderTexture rt; Texture2D tex;
 
@@ -24,12 +24,18 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     go.AddComponent<NBTeaser>().dir = a[i + 1];
                 }
+                else if (a[i] == "-nbTeaser2")
+                {
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.v2 = true;
+                }
         }
 
         NBNightManager night; NBPlayer P; NBRobot robot;
 
         IEnumerator Start()
         {
+            if (v2) { yield return Shots(); yield break; }
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 30;
             NBThoughts.Muted = true;
@@ -101,6 +107,178 @@ namespace NightBuild
             WriteWav(Path.Combine(dir, "audio.wav"));
             Debug.Log($"NBTEASER: done frames={frame} audio={audio.Count}");
             Application.Quit();
+        }
+
+        // ---------------- v2: many short shots, logged as SHOT name first last ----------------
+
+        int shotStart; string shotName;
+        void Begin(string n) { shotName = n; shotStart = frame; }
+        void End() { Debug.Log($"NBSHOT {shotName} {shotStart} {frame}"); }
+
+        IEnumerator Shots()
+        {
+            Directory.CreateDirectory(dir);
+            Time.captureFramerate = 30;
+            NBThoughts.Muted = true; NBVoice.Muted = true;
+            yield return new WaitForSeconds(1f);
+            night = NBNightManager.Instance; P = night.player; robot = night.robot;
+            var scares = FindFirstObjectByType<NBScares>();
+            StartCoroutine(Record());
+
+            // intro cutscene: laptop boot, the slumped robot lifts its head and looks at you
+            Begin("intro");
+            typeof(NBNightManager).GetMethod("StartNight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            float w = 0f;
+            yield return null;
+            while (night.InCutscene && w < 60f) { w += Time.deltaTime; yield return null; }
+            End();
+            if (NBDirector.Instance != null) NBDirector.Instance.Lock(true);
+            robot.Scripted = true; robot.SnapTo(0);
+            yield return null;
+
+            Vector3 rp = robot.transform.position; rp.y = 0f;
+            Vector3 f = robot.transform.forward; f.y = 0f; f.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, f);
+
+            // push-in on the seated robot
+            Begin("pushin");
+            Vector3 a0 = NBRoom.Clamp(rp + f * 3.2f + side * 0.9f), a1 = NBRoom.Clamp(rp + f * 2.2f + side * 0.3f);
+            for (float t = 0f; t < 4f; t += Time.deltaTime) { Aim(Vector3.Lerp(a0, a1, Mathf.SmoothStep(0, 1, t / 4f))); if (t > 2.6f && t - Time.deltaTime <= 2.6f) night.ForceBlackout(0.3f); yield return null; }
+            End();
+
+            // extreme close-up, twitch
+            Begin("ecu_twitch");
+            Vector3 e = NBRoom.Clamp(rp + f * 0.95f + side * 0.15f);
+            NBRobotSkin.TryPlay(robot, "Idle_Twitch", 2.6f, true);
+            robot.PlayServo(0.8f);
+            yield return Hold(e, 2.8f, -0.12f);
+            End();
+
+            // owl turn while you watch
+            Begin("owl");
+            Vector3 o = NBRoom.Clamp(rp + f * 1.7f - side * 0.2f);
+            Aim(o); robot.Scripted = false;
+            yield return null;
+            bool owl = scares != null && scares.Play("owl");
+            Debug.Log("NBTEASER: owl " + owl);
+            yield return Hold(o, 5.5f);
+            robot.Scripted = true;
+            End();
+
+            // awakening cutscene
+            Begin("awaken");
+            Vector3 b = NBRoom.Clamp(rp + f * 2.1f);
+            P.Teleport(b, Yaw(b, rp), 10f);
+            var cine = FindFirstObjectByType<NBCinematics>();
+            if (cine != null) yield return cine.Awakening();
+            robot.Scripted = true;
+            End();
+
+            // the chair is empty
+            robot.SnapTo(Mathf.Min(2, robot.posePoints.Length - 1)); robot.Scripted = true;
+            Begin("empty");
+            Vector3 c0 = NBRoom.Clamp(rp + f * 2.4f);
+            Vector3 chairHead = rp + Vector3.up * 1.2f;
+            for (float t = 0f; t < 2.2f; t += Time.deltaTime) { AimAt(c0, chairHead); if (t > 1.2f && t - Time.deltaTime <= 1.2f) night.ForceBlackout(0.15f); yield return null; }
+            End();
+
+            // ... it's right behind you: whip pan from the laptop
+            robot.SnapTo(robot.posePoints.Length - 1); robot.Scripted = true;
+            yield return robot.AnimatePose(NBPose.Stand, 0.05f, false);
+            Begin("behind");
+            Vector3 desk = P.transform.position;
+            if (night.laptopScreen != null) { desk = night.laptopScreen.position - night.laptopScreen.forward * 0.75f; desk.y = 0f; desk = NBRoom.Clamp(desk); }
+            Vector3 lap = night.laptopScreen != null ? night.laptopScreen.position : desk + Vector3.forward;
+            for (float t = 0f; t < 1.6f; t += Time.deltaTime) { AimAt(desk, lap); yield return null; }
+            float y0 = Yaw(desk, lap), y1 = Yaw(desk, robot.HeadPos);
+            for (float t = 0f; t < 0.3f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 0.3f);
+                P.Teleport(desk, Mathf.LerpAngle(y0, y1, k), Mathf.Lerp(12f, PitchTo(desk, robot.HeadPos), k));
+                yield return null;
+            }
+            night.Spike(1f); robot.PlayGlitch(0.8f);
+            NBRobotSkin.TryPlay(robot, "Idle_Twitch", 2f, true);
+            yield return Hold(desk, 2f);
+            End();
+
+            // head snap, close
+            robot.SnapTo(0); robot.Scripted = true;
+            yield return robot.AnimatePose(NBPose.Stand, 0.05f, false);
+            Begin("headsnap");
+            Vector3 h = NBRoom.Clamp(rp + f * 1.3f + side * 0.2f);
+            yield return Hold(h, 0.5f);
+            NBRobotSkin.TryPlay(robot, "Head_Snap180", 2.2f, true);
+            robot.PlayServo(1f); night.Spike(0.6f);
+            yield return Hold(h, 2.2f);
+            End();
+
+            // lights out, flashlight: it crawls at you
+            Vector3 far = NBRoom.Clamp(rp + f * 0.3f);
+            robot.transform.position = far;
+            Vector3 cc = NBRoom.Clamp(rp + f * 3.6f - side * 0.3f);
+            night.CineLamp = 0f; night.PlayBuzz();
+            var fl = NBFlashlight.Instance;
+            if (fl != null && !fl.On) { fl.AddBattery(1f); typeof(NBFlashlight).GetMethod("Toggle", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(fl, null); }
+            Begin("crawl");
+            bool close = false;
+            StartCoroutine(WalkCrawl(cc, true, 1.4f, () => close = true));
+            for (float t = 0f; t < 5f && !close; t += Time.deltaTime) { Aim(cc, 0f); yield return null; }
+            End();
+            robot.StopAllCoroutines(); NBRobotSkin.TryStop(robot);
+            if (fl != null && fl.On) fl.ForceOff();
+            night.CineLamp = -1f;
+
+            // flicker: it walks at you, then the lunge
+            robot.SnapTo(Mathf.Min(1, robot.posePoints.Length - 1)); robot.Scripted = true;
+            yield return robot.AnimatePose(NBPose.Stand, 0.05f, false);
+            Vector3 d = NBRoom.Clamp(rp + f * 3.2f - side * 0.3f);
+            robot.transform.position = NBRoom.Clamp(rp + f * 0.2f);
+            Begin("stalk");
+            close = false;
+            StartCoroutine(WalkCrawl(d, false, 1.1f, () => close = true));
+            float nf = 0.5f;
+            for (float t = 0f; t < 6f && !close; t += Time.deltaTime)
+            {
+                Aim(d);
+                if (t > nf) { night.ForceBlackout(Random.Range(0.06f, 0.18f)); nf += Random.Range(0.4f, 0.9f); }
+                yield return null;
+            }
+            End();
+            Begin("lunge");
+            robot.Scripted = false;
+            robot.StartAttack();
+            yield return new WaitForSeconds(1.6f);
+            End();
+
+            rec = false;
+            yield return null;
+            WriteWav(Path.Combine(dir, "audio.wav"));
+            Debug.Log($"NBTEASER: done frames={frame} audio={audio.Count}");
+            Application.Quit();
+        }
+
+        IEnumerator WalkCrawl(Vector3 cam, bool crawl, float speed, System.Action onClose)
+        {
+            yield return NBRobotAnims.Instance.WalkTo(cam, speed, crawl, () => { var r = robot.transform.position; r.y = 0; return Vector3.Distance(r, cam) < (crawl ? 1.0f : 1.25f); });
+            onClose();
+        }
+
+        void AimAt(Vector3 feet, Vector3 point) { P.Teleport(feet, Yaw(feet, point), PitchTo(feet, point)); }
+
+        static float PitchTo(Vector3 feet, Vector3 point)
+        {
+            Vector3 dlt = point - (feet + Vector3.up * 1.62f);
+            return -Mathf.Atan2(dlt.y, new Vector2(dlt.x, dlt.z).magnitude) * Mathf.Rad2Deg;
+        }
+
+        IEnumerator Hold(Vector3 at, float s, float drop) { for (float t = 0f; t < s; t += Time.deltaTime) { Aim(at, drop); yield return null; } }
+
+        void Aim(Vector3 feet, float drop)
+        {
+            // lower the camera by 'drop' metres for low, close shots
+            Vector3 head = robot.HeadPos + Vector3.up * drop;
+            P.Teleport(feet, Yaw(feet, head), PitchTo(feet, head));
         }
 
         IEnumerator Walk(Vector3 cam, System.Action onClose)
