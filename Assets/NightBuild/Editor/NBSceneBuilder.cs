@@ -1,0 +1,606 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace NightBuild.EditorTools
+{
+    /// Builds the whole Night Build scene (garage workshop, lamp, laptop, robot, pose path, post FX).
+    /// Menu: Night Build > Build Scene. Batch: -executeMethod NightBuild.EditorTools.NBSceneBuilder.BuildFromCommandLine
+    public static class NBSceneBuilder
+    {
+        const string Root = "Assets/NightBuild";
+        const string ScenePath = Root + "/Scenes/NightBuild.unity";
+        const string MatDir = Root + "/Materials";
+        const string SettingsDir = Root + "/Settings";
+        const string MeshDir = Root + "/Meshes";
+
+        // room bounds (metres): x -2.5..2.5, z -3..3, height 2.7
+        const float RoomW = 5f, RoomD = 6f, RoomH = 2.7f;
+
+        static readonly Vector3 PlayerStart = new Vector3(0.5f, 0f, 1.75f);
+        static readonly Vector3 ChairPos = new Vector3(-1.9f, 0f, -2.3f);
+
+        static Dictionary<string, Material> mats;
+        static int matCounter;
+
+        [MenuItem("Night Build/Build Scene")]
+        public static void BuildMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Build();
+        }
+
+        public static void BuildFromCommandLine()
+        {
+            int code = 0;
+            try { Build(); }
+            catch (System.Exception e) { Debug.LogException(e); code = 1; }
+            EditorApplication.Exit(code);
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = Path.GetDirectoryName(path).Replace('\\', '/');
+            string name = Path.GetFileName(path);
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, name);
+        }
+
+        static Shader Lit()
+        {
+            var s = Shader.Find("Universal Render Pipeline/Lit");
+            return s != null ? s : NBMat.LitShader();
+        }
+
+        static Material SaveMat(Material m, string name)
+        {
+            string path = MatDir + "/" + name + ".mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) AssetDatabase.DeleteAsset(path);
+            m.name = name;
+            AssetDatabase.CreateAsset(m, path);
+            return m;
+        }
+
+        static Material Mat(string name, Color c, float metallic = 0f, float smooth = 0.3f)
+        {
+            if (mats.TryGetValue(name, out var existing)) return existing;
+            var m = new Material(Lit());
+            NBMat.SetColor(m, c);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            m = SaveMat(m, "NB_" + name);
+            mats[name] = m;
+            return m;
+        }
+
+        static Material EmissiveMat(string name, Color baseC, Color emis)
+        {
+            if (mats.TryGetValue(name, out var existing)) return existing;
+            var m = new Material(Lit());
+            NBMat.SetColor(m, baseC);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.6f);
+            NBMat.SetEmission(m, emis);
+            m = SaveMat(m, "NB_" + name);
+            mats[name] = m;
+            return m;
+        }
+
+        static GameObject Group(string name, Transform parent = null)
+        {
+            var g = new GameObject(name);
+            if (parent != null) g.transform.SetParent(parent, false);
+            return g;
+        }
+
+        static GameObject Prim(PrimitiveType t, string name, Transform parent, Vector3 localPos, Vector3 scale, Material m,
+            Vector3 euler = default, bool collider = true, bool isStatic = true)
+        {
+            var g = GameObject.CreatePrimitive(t);
+            g.name = name;
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = localPos;
+            g.transform.localEulerAngles = euler;
+            g.transform.localScale = scale;
+            g.GetComponent<Renderer>().sharedMaterial = m;
+            if (!collider) Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.isStatic = isStatic;
+            return g;
+        }
+
+        static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Material m, bool collider = true, bool isStatic = true, Vector3 euler = default)
+            => Prim(PrimitiveType.Cube, name, parent, pos, size, m, euler, collider, isStatic);
+
+        /// Cylinder between two points (local space of parent), radius in metres.
+        static GameObject Rod(string name, Transform parent, Vector3 a, Vector3 b, float radius, Material m, bool collider = false, bool isStatic = true)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            g.name = name;
+            g.transform.SetParent(parent, false);
+            Vector3 d = b - a;
+            g.transform.localPosition = (a + b) * 0.5f;
+            g.transform.localRotation = Quaternion.FromToRotation(Vector3.up, d.normalized);
+            g.transform.localScale = new Vector3(radius * 2f, d.magnitude * 0.5f, radius * 2f);
+            g.GetComponent<Renderer>().sharedMaterial = m;
+            if (!collider) Object.DestroyImmediate(g.GetComponent<Collider>());
+            g.isStatic = isStatic;
+            return g;
+        }
+
+        static Light MakeLight(string name, Transform parent, LightType type, Vector3 pos, Color c, float intensity, float range, LightShadows shadows)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            var l = g.AddComponent<Light>();
+            l.type = type;
+            l.color = c;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = shadows;
+            if (shadows != LightShadows.None) { l.shadowStrength = 1f; l.shadowBias = 0.02f; l.shadowNormalBias = 0.3f; }
+            l.lightmapBakeType = LightmapBakeType.Realtime;
+            return l;
+        }
+
+        static float YawTo(Vector3 from, Vector3 to)
+        {
+            Vector3 d = to - from; d.y = 0;
+            return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+        }
+
+        static Mesh ConeMesh(float length, float radius, int segs)
+        {
+            var mesh = new Mesh { name = "NB_BeamCone" };
+            var v = new List<Vector3> { Vector3.zero };
+            var uv = new List<Vector2> { new Vector2(0.5f, 1f) };
+            for (int i = 0; i <= segs; i++)
+            {
+                float a = i / (float)segs * Mathf.PI * 2f;
+                v.Add(new Vector3(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius, length));
+                uv.Add(new Vector2(i / (float)segs, 0f));
+            }
+            var tris = new List<int>();
+            for (int i = 1; i <= segs; i++) { tris.Add(0); tris.Add(i); tris.Add(i + 1); }
+            mesh.SetVertices(v);
+            mesh.SetUVs(0, uv);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // ------------------------------------------------------------------ build
+
+        public static void Build()
+        {
+            mats = new Dictionary<string, Material>();
+            matCounter = 0;
+            EnsureFolder(Root + "/Scenes");
+            EnsureFolder(MatDir);
+            EnsureFolder(SettingsDir);
+            EnsureFolder(MeshDir);
+
+            if (GraphicsSettings.defaultRenderPipeline == null)
+                Debug.LogWarning("NB: no URP asset assigned in Graphics settings. The scene expects URP.");
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // ---------- render settings ----------
+            RenderSettings.skybox = null;
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.012f, 0.012f, 0.016f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Exponential;
+            RenderSettings.fogDensity = 0.06f;
+            RenderSettings.fogColor = new Color(0.01f, 0.01f, 0.015f);
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+            RenderSettings.reflectionIntensity = 0.3f;
+
+            string lsPath = SettingsDir + "/NB_Lighting.lighting";
+            if (AssetDatabase.LoadAssetAtPath<LightingSettings>(lsPath) != null) AssetDatabase.DeleteAsset(lsPath);
+            var ls = new LightingSettings { name = "NB_Lighting", bakedGI = false, realtimeGI = false, autoGenerate = false };
+            AssetDatabase.CreateAsset(ls, lsPath);
+            Lightmapping.lightingSettings = ls;
+
+            // ---------- materials ----------
+            var concrete = Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
+            var wall = Mat("WallPaint", new Color(0.46f, 0.45f, 0.41f), 0f, 0.08f);
+            var wallLow = Mat("WallGrime", new Color(0.28f, 0.27f, 0.24f), 0f, 0.1f);
+            var ceiling = Mat("Ceiling", new Color(0.25f, 0.25f, 0.24f), 0f, 0.05f);
+            var doorMetal = Mat("DoorMetal", new Color(0.3f, 0.32f, 0.33f), 0.75f, 0.35f);
+            var darkMetal = Mat("DarkMetal", new Color(0.08f, 0.08f, 0.09f), 0.8f, 0.45f);
+            var wood = Mat("Wood", new Color(0.3f, 0.19f, 0.1f), 0f, 0.35f);
+            var woodDark = Mat("WoodDark", new Color(0.17f, 0.1f, 0.06f), 0f, 0.3f);
+            var cardboard = Mat("Cardboard", new Color(0.45f, 0.33f, 0.2f), 0f, 0.1f);
+            var blackPlastic = Mat("BlackPlastic", new Color(0.03f, 0.03f, 0.03f), 0f, 0.55f);
+            var laptopGrey = Mat("LaptopGrey", new Color(0.22f, 0.22f, 0.23f), 0.6f, 0.5f);
+            var cable = Mat("Cable", new Color(0.02f, 0.02f, 0.02f), 0f, 0.4f);
+            var orangeCable = Mat("CableOrange", new Color(0.9f, 0.4f, 0.05f), 0f, 0.4f);
+            var lampMetal = Mat("LampMetal", new Color(0.12f, 0.12f, 0.12f), 0.85f, 0.6f);
+            var paintRed = Mat("CanRed", new Color(0.45f, 0.06f, 0.05f), 0.5f, 0.4f);
+            var paintBlue = Mat("CanBlue", new Color(0.08f, 0.15f, 0.35f), 0.5f, 0.4f);
+            var paintGrey = Mat("CanGrey", new Color(0.5f, 0.5f, 0.5f), 0.7f, 0.5f);
+            var pcbGreen = Mat("PCB", new Color(0.05f, 0.3f, 0.12f), 0.2f, 0.5f);
+            var screenMat = EmissiveMat("LaptopScreen", new Color(0.02f, 0.05f, 0.03f), new Color(0.25f, 0.9f, 0.45f) * 2.2f);
+            var bulbMat = EmissiveMat("LampBulb", new Color(1f, 0.9f, 0.75f), new Color(1f, 0.78f, 0.5f) * 6f);
+            var tubeMat = EmissiveMat("FluoTube", new Color(0.8f, 0.85f, 0.85f), new Color(0.75f, 0.85f, 0.9f) * 1.2f);
+            var crackMat = EmissiveMat("DoorCrack", new Color(0.1f, 0.12f, 0.2f), new Color(0.35f, 0.45f, 0.8f) * 1.5f);
+            var beamMat = SaveMat(NBMat.Beam(new Color(1f, 0.8f, 0.55f, 0.06f)), "NB_LampBeam");
+
+            // ---------- room ----------
+            var room = Group("Room");
+            var rt = room.transform;
+            Box("Floor", rt, new Vector3(0, -0.05f, 0), new Vector3(RoomW, 0.1f, RoomD), concrete);
+            Box("Ceiling", rt, new Vector3(0, RoomH + 0.05f, 0), new Vector3(RoomW, 0.1f, RoomD), ceiling);
+            Box("Wall_North", rt, new Vector3(0, RoomH / 2, RoomD / 2 + 0.1f), new Vector3(RoomW + 0.4f, RoomH, 0.2f), wall);
+            Box("Wall_South", rt, new Vector3(0, RoomH / 2, -RoomD / 2 - 0.1f), new Vector3(RoomW + 0.4f, RoomH, 0.2f), wall);
+            Box("Wall_West", rt, new Vector3(-RoomW / 2 - 0.1f, RoomH / 2, 0), new Vector3(0.2f, RoomH, RoomD), wall);
+            Box("Wall_East", rt, new Vector3(RoomW / 2 + 0.1f, RoomH / 2, 0), new Vector3(0.2f, RoomH, RoomD), wall);
+            // grimy lower band + skirting
+            Box("Grime_N", rt, new Vector3(0, 0.3f, RoomD / 2 - 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
+            Box("Grime_S", rt, new Vector3(0, 0.3f, -RoomD / 2 + 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
+            Box("Grime_W", rt, new Vector3(-RoomW / 2 + 0.005f, 0.3f, 0), new Vector3(0.01f, 0.6f, RoomD), wallLow, false);
+            Box("Grime_E", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, 0), new Vector3(0.01f, 0.6f, RoomD), wallLow, false);
+            // cinderblock mortar lines (thin dark strips)
+            var mortar = Mat("Mortar", new Color(0.3f, 0.29f, 0.27f), 0f, 0.05f);
+            for (float y = 0.8f; y < RoomH; y += 0.2f)
+            {
+                Box("Mortar_E_" + y.ToString("0.0"), rt, new Vector3(RoomW / 2 - 0.004f, y, 0), new Vector3(0.008f, 0.012f, RoomD), mortar, false);
+                Box("Mortar_W_" + y.ToString("0.0"), rt, new Vector3(-RoomW / 2 + 0.004f, y, 0), new Vector3(0.008f, 0.012f, RoomD), mortar, false);
+            }
+            // ceiling beams and a pipe
+            for (int i = 0; i < 4; i++)
+                Box("CeilingBeam" + i, rt, new Vector3(0, RoomH - 0.08f, -2.2f + i * 1.5f), new Vector3(RoomW, 0.16f, 0.12f), woodDark, false);
+            Rod("Pipe_E", rt, new Vector3(RoomW / 2 - 0.08f, 0.05f, -2.6f), new Vector3(RoomW / 2 - 0.08f, RoomH, -2.6f), 0.035f, darkMetal);
+            Rod("Pipe_Ceiling", rt, new Vector3(RoomW / 2 - 0.08f, RoomH - 0.25f, -2.6f), new Vector3(-RoomW / 2 + 0.1f, RoomH - 0.25f, -2.6f), 0.03f, darkMetal);
+
+            // garage door on the south wall
+            var door = Group("GarageDoor", rt).transform;
+            for (int i = 0; i < 5; i++)
+            {
+                float y = 0.25f + i * 0.46f;
+                Box("Panel" + i, door, new Vector3(0, y, -RoomD / 2 + 0.06f), new Vector3(3.2f, 0.44f, 0.04f), doorMetal);
+                Box("Rib" + i, door, new Vector3(0, y + 0.2f, -RoomD / 2 + 0.09f), new Vector3(3.2f, 0.03f, 0.03f), darkMetal, false);
+            }
+            Box("DoorFrameL", door, new Vector3(-1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
+            Box("DoorFrameR", door, new Vector3(1.66f, 1.15f, -RoomD / 2 + 0.08f), new Vector3(0.1f, 2.4f, 0.12f), darkMetal);
+            Box("DoorFrameTop", door, new Vector3(0, 2.38f, -RoomD / 2 + 0.08f), new Vector3(3.42f, 0.1f, 0.12f), darkMetal);
+            Box("DoorCrack", door, new Vector3(0, 0.012f, -RoomD / 2 + 0.035f), new Vector3(3.1f, 0.012f, 0.01f), crackMat, false);
+            Box("DoorHandle", door, new Vector3(0, 0.55f, -RoomD / 2 + 0.11f), new Vector3(0.3f, 0.04f, 0.05f), darkMetal, false);
+
+            // ---------- desk (north wall) ----------
+            var desk = Group("Desk").transform;
+            desk.position = new Vector3(0.6f, 0, 2.6f);
+            Box("Top", desk, new Vector3(0, 0.735f, 0), new Vector3(1.7f, 0.05f, 0.75f), wood);
+            foreach (var p in new[] { new Vector3(-0.8f, 0, -0.32f), new Vector3(0.8f, 0, -0.32f), new Vector3(-0.8f, 0, 0.32f), new Vector3(0.8f, 0, 0.32f) })
+                Box("Leg", desk, p + new Vector3(0, 0.355f, 0), new Vector3(0.06f, 0.71f, 0.06f), woodDark);
+            Box("Shelf", desk, new Vector3(0, 0.15f, 0.05f), new Vector3(1.6f, 0.03f, 0.6f), woodDark);
+            // clutter on desk
+            Box("PCB_A", desk, new Vector3(-0.55f, 0.765f, 0.05f), new Vector3(0.15f, 0.01f, 0.1f), pcbGreen, false, false, new Vector3(0, 20, 0));
+            Box("PCB_B", desk, new Vector3(-0.35f, 0.765f, -0.15f), new Vector3(0.1f, 0.01f, 0.08f), pcbGreen, false, false, new Vector3(0, -12, 0));
+            Prim(PrimitiveType.Cylinder, "Mug", desk, new Vector3(0.35f, 0.81f, -0.15f), new Vector3(0.08f, 0.05f, 0.08f), paintGrey, default, false, false);
+            Box("Notebook", desk, new Vector3(-0.15f, 0.765f, 0.15f), new Vector3(0.21f, 0.015f, 0.29f), paintRed, false, false, new Vector3(0, 8, 0));
+            Rod("Screwdriver", desk, new Vector3(-0.7f, 0.77f, -0.2f), new Vector3(-0.5f, 0.77f, -0.25f), 0.008f, orangeCable);
+            Box("SolderStation", desk, new Vector3(-0.68f, 0.79f, 0.22f), new Vector3(0.14f, 0.07f, 0.12f), blackPlastic, false, false);
+
+            // ---------- laptop ----------
+            var laptop = Group("Laptop").transform;
+            laptop.position = new Vector3(0.5f, 0.76f, 2.62f);
+            Box("Base", laptop, new Vector3(0, 0.01f, 0), new Vector3(0.36f, 0.02f, 0.25f), laptopGrey, false, false);
+            Box("Keyboard", laptop, new Vector3(0, 0.0205f, -0.02f), new Vector3(0.3f, 0.002f, 0.12f), blackPlastic, false, false);
+            var hinge = Group("Hinge", laptop).transform;
+            hinge.localPosition = new Vector3(0, 0.02f, 0.12f);
+            hinge.localEulerAngles = new Vector3(-12f, 0, 0);
+            Box("Lid", hinge, new Vector3(0, 0.125f, 0.006f), new Vector3(0.36f, 0.25f, 0.012f), laptopGrey, false, false);
+            var screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            screen.name = "LaptopScreen";
+            screen.transform.SetParent(hinge, false);
+            screen.transform.localPosition = new Vector3(0, 0.128f, -0.0005f);
+            screen.transform.localScale = new Vector3(0.33f, 0.21f, 1f);
+            Object.DestroyImmediate(screen.GetComponent<Collider>());
+            var screenRenderer = screen.GetComponent<Renderer>();
+            screenRenderer.sharedMaterial = screenMat;
+            var screenCentre = Group("ScreenCentre", hinge).transform;
+            screenCentre.localPosition = new Vector3(0, 0.128f, -0.01f);
+            var laptopLight = MakeLight("LaptopLight", laptop, LightType.Point, new Vector3(0, 0.15f, -0.2f), new Color(0.35f, 1f, 0.55f), 0.6f, 2.2f, LightShadows.None);
+            Rod("PowerCable", laptop, new Vector3(0.18f, 0.01f, 0.05f), new Vector3(0.6f, 0.0f, 0.3f), 0.004f, cable);
+
+            // ---------- desk lamp ----------
+            var lamp = Group("DeskLamp").transform;
+            lamp.position = new Vector3(1.15f, 0.76f, 2.75f);
+            Prim(PrimitiveType.Cylinder, "Base", lamp, new Vector3(0, 0.012f, 0), new Vector3(0.16f, 0.012f, 0.16f), lampMetal, default, false, false);
+            Vector3 elbowP = new Vector3(-0.05f, 0.42f, 0.05f);
+            Vector3 headP = new Vector3(-0.15f, 0.55f, -0.2f);
+            Rod("ArmLower", lamp, new Vector3(0, 0.02f, 0), elbowP, 0.008f, lampMetal, false, false);
+            Rod("ArmUpper", lamp, elbowP, headP, 0.008f, lampMetal, false, false);
+            Prim(PrimitiveType.Sphere, "Joint", lamp, elbowP, Vector3.one * 0.03f, lampMetal, default, false, false);
+            // head pivot points from the head toward the desk front / room
+            var lampHead = Group("LampHead", lamp).transform;
+            lampHead.localPosition = headP;
+            Vector3 headWorld = lamp.TransformPoint(headP);
+            Vector3 aim = new Vector3(0.35f, 0.25f, 1.3f);
+            lampHead.rotation = Quaternion.LookRotation((aim - headWorld).normalized, Vector3.up);
+            Prim(PrimitiveType.Cylinder, "Shade", lampHead, new Vector3(0, 0, 0.03f), new Vector3(0.13f, 0.06f, 0.13f), lampMetal, new Vector3(90, 0, 0), false, false);
+            Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
+            var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, 0.07f), Vector3.one * 0.05f, bulbMat, default, false, false);
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, 0.09f), new Color(1f, 0.78f, 0.5f), 6f, 9f, LightShadows.Soft);
+            spot.spotAngle = 100f;
+            spot.innerSpotAngle = 45f;
+            spot.transform.localRotation = Quaternion.identity;
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, 0.12f), new Color(1f, 0.75f, 0.45f), 1.5f, 7f, LightShadows.None);
+            var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
+            var cone = ConeMesh(1.1f, 0.75f, 32);
+            AssetDatabase.CreateAsset(cone, beamMeshPath);
+            var beam = new GameObject("LampBeam");
+            beam.transform.SetParent(lampHead, false);
+            beam.transform.localPosition = new Vector3(0, 0, 0.08f);
+            beam.AddComponent<MeshFilter>().sharedMesh = cone;
+            var beamR = beam.AddComponent<MeshRenderer>();
+            beamR.sharedMaterial = beamMat;
+            beamR.shadowCastingMode = ShadowCastingMode.Off;
+            beamR.receiveShadows = false;
+            Rod("LampCable", lamp, new Vector3(0, 0.01f, 0.05f), new Vector3(0.3f, -0.76f, 0.2f), 0.004f, cable);
+
+            // ---------- robot chair (SW corner) ----------
+            float chairYaw = YawTo(ChairPos, PlayerStart);
+            var chair = Group("RobotChair").transform;
+            chair.position = ChairPos;
+            chair.rotation = Quaternion.Euler(0, chairYaw, 0);
+            Box("Seat", chair, new Vector3(0, 0.45f, 0), new Vector3(0.46f, 0.04f, 0.46f), wood);
+            foreach (var p in new[] { new Vector3(-0.2f, 0, -0.2f), new Vector3(0.2f, 0, -0.2f), new Vector3(-0.2f, 0, 0.2f), new Vector3(0.2f, 0, 0.2f) })
+                Box("Leg", chair, p + new Vector3(0, 0.215f, 0), new Vector3(0.035f, 0.43f, 0.035f), woodDark);
+            Box("BackL", chair, new Vector3(-0.2f, 0.72f, -0.21f), new Vector3(0.035f, 0.52f, 0.035f), woodDark);
+            Box("BackR", chair, new Vector3(0.2f, 0.72f, -0.21f), new Vector3(0.035f, 0.52f, 0.035f), woodDark);
+            Box("BackRail1", chair, new Vector3(0, 0.9f, -0.21f), new Vector3(0.44f, 0.08f, 0.025f), wood);
+            Box("BackRail2", chair, new Vector3(0, 0.68f, -0.21f), new Vector3(0.44f, 0.05f, 0.025f), wood);
+
+            // ---------- shelves (west wall) ----------
+            var shelves = Group("Shelves").transform;
+            shelves.position = new Vector3(-2.22f, 0, 0.7f);
+            shelves.rotation = Quaternion.Euler(0, 90, 0); // facing +X (into room)
+            foreach (var x in new[] { -0.8f, 0.8f })
+                foreach (var z in new[] { -0.2f, 0.2f })
+                    Box("Post", shelves, new Vector3(x, 1f, z), new Vector3(0.04f, 2f, 0.04f), darkMetal);
+            var rnd = new System.Random(5);
+            for (int s = 0; s < 4; s++)
+            {
+                float y = 0.15f + s * 0.55f;
+                Box("Board" + s, shelves, new Vector3(0, y, 0), new Vector3(1.66f, 0.03f, 0.44f), woodDark);
+                float x = -0.72f;
+                while (x < 0.7f)
+                {
+                    int kind = rnd.Next(4);
+                    float w;
+                    if (kind == 0)
+                    {
+                        w = 0.18f + (float)rnd.NextDouble() * 0.2f; float h = 0.14f + (float)rnd.NextDouble() * 0.25f;
+                        Box("Box", shelves, new Vector3(x + w / 2, y + 0.015f + h / 2, (float)(rnd.NextDouble() - 0.5) * 0.08f), new Vector3(w, h, 0.3f), cardboard, true, true, new Vector3(0, (float)(rnd.NextDouble() - 0.5) * 10f, 0));
+                    }
+                    else if (kind == 1)
+                    {
+                        w = 0.16f; var m = rnd.Next(3) == 0 ? paintRed : (rnd.Next(2) == 0 ? paintBlue : paintGrey);
+                        Prim(PrimitiveType.Cylinder, "PaintCan", shelves, new Vector3(x + 0.08f, y + 0.015f + 0.09f, 0), new Vector3(0.16f, 0.09f, 0.16f), m);
+                    }
+                    else if (kind == 2)
+                    {
+                        w = 0.12f;
+                        Box("Board", shelves, new Vector3(x + 0.06f, y + 0.1f, -0.05f), new Vector3(0.1f, 0.18f, 0.012f), pcbGreen, false, true, new Vector3(0, 0, (float)(rnd.NextDouble() - 0.5) * 20f));
+                    }
+                    else w = 0.1f + (float)rnd.NextDouble() * 0.15f; // gap
+                    x += w + 0.03f;
+                }
+            }
+            // spare robot parts on the floor next to the shelves
+            Prim(PrimitiveType.Sphere, "SpareHead", rt, new Vector3(-2.1f, 0.12f, -0.6f), new Vector3(0.22f, 0.24f, 0.22f), Mat("RobotSkinSpare", new Color(0.8f, 0.78f, 0.73f), 0f, 0.6f), new Vector3(0, 0, 70));
+            Rod("SpareArm", rt, new Vector3(-1.9f, 0.02f, -1.0f), new Vector3(-1.6f, 0.02f, -0.75f), 0.016f, darkMetal);
+
+            // workbench / boxes near east wall
+            Box("Crate1", rt, new Vector3(2.1f, 0.25f, -1.2f), new Vector3(0.5f, 0.5f, 0.5f), cardboard, true, true, new Vector3(0, 12, 0));
+            Box("Crate2", rt, new Vector3(2.15f, 0.65f, -1.15f), new Vector3(0.4f, 0.3f, 0.4f), cardboard, true, true, new Vector3(0, -8, 0));
+            Box("Crate3", rt, new Vector3(2.0f, 0.2f, -0.55f), new Vector3(0.45f, 0.4f, 0.55f), cardboard, true, true, new Vector3(0, 30, 0));
+            Box("Toolbox", rt, new Vector3(1.9f, 0.12f, 0.4f), new Vector3(0.55f, 0.24f, 0.25f), paintRed);
+
+            // floor cables
+            Rod("FloorCable1", rt, new Vector3(0.9f, 0.01f, 2.9f), new Vector3(0.2f, 0.01f, 0.5f), 0.008f, cable);
+            Rod("FloorCable2", rt, new Vector3(0.2f, 0.01f, 0.5f), new Vector3(-1.2f, 0.01f, -1.6f), 0.008f, cable);
+            Rod("FloorCable3", rt, new Vector3(-1.2f, 0.01f, -1.6f), new Vector3(-1.85f, 0.01f, -2.1f), 0.008f, orangeCable);
+            Rod("FloorCable4", rt, new Vector3(1.6f, 0.01f, 2.9f), new Vector3(1.8f, 0.01f, 0.9f), 0.01f, orangeCable);
+            Rod("FloorCable5", rt, new Vector3(-0.4f, 0.01f, 2.9f), new Vector3(-1.4f, 0.01f, 1.2f), 0.007f, cable);
+
+            // ---------- sticky notes ----------
+            var notes = Group("StickyNotes").transform;
+            AddStickyWall(notes, "Notes_BehindDesk", new Vector3(0.4f, 0.95f, RoomD / 2 - 0.005f), Vector3.back, 2.6f, 1.5f, 230, 11);
+            AddStickyWall(notes, "Notes_ByChair", new Vector3(-RoomW / 2 + 0.005f, 0.85f, -1.75f), Vector3.right, 1.3f, 1.3f, 120, 23);
+            AddStickyWall(notes, "Notes_EastWall", new Vector3(RoomW / 2 - 0.005f, 1.0f, 1.9f), Vector3.left, 1.4f, 1.2f, 90, 37);
+
+            // ---------- other lights ----------
+            var lights = Group("Lights").transform;
+            var tube = Group("FluoTube", lights).transform;
+            tube.position = new Vector3(-1.6f, RoomH - 0.12f, 0.7f);
+            Box("TubeHousing", tube, new Vector3(0, 0.03f, 0), new Vector3(0.12f, 0.04f, 1.25f), darkMetal, false, false);
+            Prim(PrimitiveType.Cylinder, "Tube", tube, Vector3.zero, new Vector3(0.035f, 0.6f, 0.035f), tubeMat, new Vector3(90, 0, 0), false, false);
+            var tubeLight = MakeLight("TubeLight", tube, LightType.Point, new Vector3(0, -0.1f, 0), new Color(0.75f, 0.85f, 0.95f), 0.3f, 3.2f, LightShadows.None);
+            var crackLight = MakeLight("DoorCrackLight", lights, LightType.Point, new Vector3(-1.0f, 0.12f, -RoomD / 2 + 0.25f), new Color(0.35f, 0.45f, 0.85f), 0.55f, 3.5f, LightShadows.None);
+
+            // ---------- post processing ----------
+            var baseProfile = MakeProfile(SettingsDir + "/NB_Base.asset", p =>
+            {
+                var t = p.Add<Tonemapping>(false); t.mode.Override(TonemappingMode.ACES);
+                var ca = p.Add<ColorAdjustments>(false);
+                ca.postExposure.Override(0.3f); ca.contrast.Override(15f); ca.saturation.Override(-25f);
+                ca.colorFilter.Override(new Color(0.92f, 0.96f, 1f));
+                var v = p.Add<Vignette>(false); v.intensity.Override(0.42f); v.smoothness.Override(0.45f);
+                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium1); fg.intensity.Override(0.35f); fg.response.Override(0.8f);
+                var b = p.Add<Bloom>(false); b.threshold.Override(1f); b.intensity.Override(0.6f); b.scatter.Override(0.7f);
+                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.12f);
+                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.06f, 0f));
+            });
+            var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
+            {
+                var v = p.Add<Vignette>(false); v.intensity.Override(0.6f); v.color.Override(new Color(0.25f, 0f, 0f)); v.smoothness.Override(0.6f);
+                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(1f);
+                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Large02); fg.intensity.Override(1f);
+                var ld = p.Add<LensDistortion>(false); ld.intensity.Override(-0.25f);
+                var ca = p.Add<ColorAdjustments>(false); ca.saturation.Override(-60f);
+            });
+            var post = Group("PostFX").transform;
+            var baseVol = Group("Volume_Base", post).AddComponent<Volume>();
+            baseVol.isGlobal = true; baseVol.priority = 0; baseVol.weight = 1f; baseVol.sharedProfile = baseProfile;
+            var fearVol = Group("Volume_Fear", post).AddComponent<Volume>();
+            fearVol.isGlobal = true; fearVol.priority = 1; fearVol.weight = 0f; fearVol.sharedProfile = fearProfile;
+
+            // ---------- player ----------
+            var playerGo = new GameObject("Player");
+            playerGo.layer = 2;
+            playerGo.transform.position = PlayerStart;
+            playerGo.transform.rotation = Quaternion.Euler(0, 0, 0); // facing +Z: the desk and laptop
+            var cc = playerGo.AddComponent<CharacterController>();
+            cc.height = 1.8f; cc.radius = 0.3f; cc.center = new Vector3(0, 0.9f, 0); cc.stepOffset = 0.25f;
+            var camGo = new GameObject("PlayerCamera");
+            camGo.tag = "MainCamera";
+            camGo.layer = 2;
+            camGo.transform.SetParent(playerGo.transform, false);
+            camGo.transform.localPosition = new Vector3(0, 1.62f, 0);
+            camGo.transform.localRotation = Quaternion.Euler(12f, 0, 0);
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 68f;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 50f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = Color.black;
+            camGo.AddComponent<AudioListener>();
+            var camAudio = camGo.AddComponent<AudioSource>();
+            camAudio.spatialBlend = 0f; camAudio.playOnAwake = false;
+            var camData = cam.GetUniversalAdditionalCameraData();
+            camData.renderPostProcessing = true;
+            camData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+            camData.antialiasingQuality = AntialiasingQuality.High;
+            var player = playerGo.AddComponent<NBPlayer>();
+            player.cam = cam;
+
+            // ---------- robot + pose path ----------
+            var path = Group("RobotPath").transform;
+            Vector3 deskLook = PlayerStart + Vector3.up * 1.6f;
+            var points = new List<NBPosePoint>();
+            // 0: in the chair (hips over the back half of the seat)
+            Vector3 chairFwd = Quaternion.Euler(0, chairYaw, 0) * Vector3.forward;
+            points.Add(Pose(path, "Pose0_Chair", ChairPos - chairFwd * 0.13f, chairYaw, NBPose.Sit));
+            points.Add(Pose(path, "Pose1_BesideChair", new Vector3(-1.25f, 0, -2.45f), YawTo(new Vector3(-1.25f, 0, -2.45f), PlayerStart), NBPose.Stand));
+            points.Add(Pose(path, "Pose2_ShelfCrouch", new Vector3(-1.65f, 0, -0.35f), YawTo(new Vector3(-1.65f, 0, -0.35f), PlayerStart), NBPose.Crouch));
+            points.Add(Pose(path, "Pose3_Middle", new Vector3(-0.3f, 0, -0.3f), YawTo(new Vector3(-0.3f, 0, -0.3f), PlayerStart), NBPose.Stand));
+            points.Add(Pose(path, "Pose4_LeanByDesk", new Vector3(-0.95f, 0, 1.55f), YawTo(new Vector3(-0.95f, 0, 1.55f), PlayerStart), NBPose.Lean));
+            points.Add(Pose(path, "Pose5_BehindYou", new Vector3(0.5f, 0, 1.0f), 0f, NBPose.Reach));
+
+            var robotGo = new GameObject("UNIT-7");
+            robotGo.layer = 2;
+            var body = robotGo.AddComponent<NBRobotBody>();
+            body.Build();
+            robotGo.transform.SetPositionAndRotation(points[0].transform.position, points[0].transform.rotation);
+            body.ApplyPose(NBPose.Sit, 1f);
+            SaveRobotMaterials(robotGo);
+            var robot = robotGo.AddComponent<NBRobot>();
+            robot.posePoints = points.ToArray();
+
+            // ---------- night manager ----------
+            var nmGo = new GameObject("NightManager");
+            var nm = nmGo.AddComponent<NBNightManager>();
+            nmGo.AddComponent<NBGameUI>();
+            nm.robot = robot;
+            nm.player = player;
+            nm.laptop = laptop;
+            nm.laptopScreen = screenCentre;
+            nm.laptopScreenRenderer = screenRenderer;
+            nm.laptopLight = laptopLight;
+            nm.lampLights = new[] { spot, bulbLight };
+            nm.lampBulb = bulb.GetComponent<Renderer>();
+            nm.lampBeam = beamR;
+            nm.flickerLights = new[] { tubeLight, crackLight };
+            nm.fearVolume = fearVol;
+            nm.lampHead = lampHead;
+
+            // ---------- project settings ----------
+            PlayerSettings.productName = "Night Build";
+            PlayerSettings.companyName = "salokh";
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
+            QualitySettings.shadowDistance = 20f;
+
+            // ---------- save ----------
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("NB: scene built");
+        }
+
+        static NBPosePoint Pose(Transform parent, string name, Vector3 pos, float yaw, NBPose pose)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(parent, false);
+            g.transform.position = pos;
+            g.transform.rotation = Quaternion.Euler(0, yaw, 0);
+            var p = g.AddComponent<NBPosePoint>();
+            p.pose = pose;
+            return p;
+        }
+
+        static void AddStickyWall(Transform parent, string name, Vector3 pos, Vector3 facing, float w, float h, int count, int seed)
+        {
+            var g = new GameObject(name);
+            g.transform.SetParent(parent, false);
+            g.transform.position = pos;
+            g.transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
+            var s = g.AddComponent<NBStickyWall>();
+            s.width = w; s.height = h; s.count = count; s.seed = seed;
+            s.Build();
+            // NBStickyWall builds runtime materials; save them so the scene keeps them
+            foreach (var r in g.GetComponentsInChildren<Renderer>(true))
+            {
+                var m = r.sharedMaterial;
+                if (m != null && !AssetDatabase.Contains(m))
+                {
+                    matCounter++;
+                    SaveMat(m, "NB_Note_" + matCounter);
+                }
+            }
+        }
+
+        static void SaveRobotMaterials(GameObject robot)
+        {
+            int i = 0;
+            var saved = new HashSet<Material>();
+            foreach (var r in robot.GetComponentsInChildren<Renderer>(true))
+            {
+                var m = r.sharedMaterial;
+                if (m == null || saved.Contains(m) || AssetDatabase.Contains(m)) continue;
+                saved.Add(m);
+                SaveMat(m, "NB_Robot_" + (i++));
+            }
+        }
+
+        static VolumeProfile MakeProfile(string path, System.Action<VolumeProfile> fill)
+        {
+            if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(path) != null) AssetDatabase.DeleteAsset(path);
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(profile, path);
+            fill(profile);
+            foreach (var c in profile.components)
+            {
+                c.name = c.GetType().Name;
+                c.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy;
+                AssetDatabase.AddObjectToAsset(c, profile);
+            }
+            EditorUtility.SetDirty(profile);
+            AssetDatabase.SaveAssets();
+            return profile;
+        }
+    }
+}

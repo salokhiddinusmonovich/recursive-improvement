@@ -1,0 +1,183 @@
+using System.Text;
+using UnityEngine;
+
+namespace NightBuild
+{
+    /// All on-screen UI, drawn with IMGUI so it needs no Canvas setup:
+    /// title screen, small HUD, the laptop terminal, and the end screens.
+    public class NBGameUI : MonoBehaviour
+    {
+        NBNightManager night;
+        Font mono;
+        GUIStyle sTitle, sBody, sSmall, sTerm, sHint, sCenter;
+        Texture2D white;
+        int lastW;
+
+        void Start()
+        {
+            night = NBNightManager.Instance;
+            mono = Font.CreateDynamicFontFromOSFont(new[] { "DejaVu Sans Mono", "Ubuntu Mono", "Liberation Mono", "Consolas", "Courier New" }, 18);
+            white = Texture2D.whiteTexture;
+        }
+
+        void Styles()
+        {
+            if (sTitle != null && lastW == Screen.width) return;
+            lastW = Screen.width;
+            float k = Screen.height / 1080f;
+            sTitle = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(64 * k), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            sTitle.normal.textColor = new Color(0.85f, 0.1f, 0.08f);
+            sBody = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(24 * k), alignment = TextAnchor.UpperCenter, wordWrap = true };
+            sBody.normal.textColor = new Color(0.8f, 0.8f, 0.78f);
+            sCenter = new GUIStyle(sBody) { alignment = TextAnchor.MiddleCenter };
+            sSmall = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(20 * k) };
+            sSmall.normal.textColor = new Color(0.75f, 0.75f, 0.7f, 0.85f);
+            sTerm = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(21 * k), wordWrap = true, richText = true };
+            sTerm.normal.textColor = new Color(0.35f, 1f, 0.5f);
+            sHint = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleCenter };
+        }
+
+        void Rect(Rect r, Color c)
+        {
+            var old = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = old;
+        }
+
+        void OnGUI()
+        {
+            if (night == null) { night = NBNightManager.Instance; if (night == null) return; }
+            Styles();
+            float W = Screen.width, H = Screen.height, k = H / 1080f;
+
+            switch (night.State)
+            {
+                case NBNightManager.GameState.Intro: DrawIntro(W, H, k); return;
+                case NBNightManager.GameState.Caught: DrawEnd(W, H, k, true); return;
+                case NBNightManager.GameState.Ending: DrawEnd(W, H, k, false); return;
+            }
+
+            // HUD (top-left), kept tiny so it doesn't break the mood
+            string power = Mathf.CeilToInt(night.Power * 100f) + "%";
+            GUI.Label(new Rect(28 * k, 22 * k, 600 * k, 30 * k), night.ClockText, sSmall);
+            var pc = night.Power < 0.2f ? new Color(1f, 0.3f, 0.25f) : sSmall.normal.textColor;
+            var ps = new GUIStyle(sSmall); ps.normal.textColor = pc;
+            GUI.Label(new Rect(28 * k, 50 * k, 600 * k, 30 * k), "POWER " + power + (night.LampOn ? "   LAMP ON" : "   LAMP OFF"), ps);
+
+            // crosshair dot
+            Rect(new Rect(W / 2 - 2 * k, H / 2 - 2 * k, 4 * k, 4 * k), new Color(1, 1, 1, 0.35f));
+
+            if (night.TerminalOpen) { DrawTerminal(W, H, k); return; }
+
+            if (night.CanUseLaptop()) GUI.Label(new Rect(0, H * 0.62f, W, 30 * k), "[E] USE LAPTOP", sHint);
+            if (night.HasUnread && Mathf.Repeat(Time.time, 1.2f) < 0.8f)
+                GUI.Label(new Rect(0, H - 90 * k, W, 30 * k), "NEW MESSAGE ON THE LAPTOP", sHint);
+            if (night.Elapsed < 25f)
+                GUI.Label(new Rect(0, H - 50 * k, W, 30 * k), "[WASD] move   [SHIFT] faster   [F] lamp   [E] laptop", sHint);
+        }
+
+        void DrawIntro(float W, float H, float k)
+        {
+            Rect(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.82f));
+            GUI.Label(new Rect(0, H * 0.18f, W, 90 * k), "NIGHT BUILD", sTitle);
+            string body =
+                "It's 12 AM. You're alone in your garage with UNIT-7, the robot you've been building for two years.\n" +
+                "Tonight you're testing its new reasoning core. Survive until 6 AM.\n\n" +
+                "It only moves when you are not looking at it.\n" +
+                "The desk lamp keeps it visible, but it drains your power.\n" +
+                "Answer its messages on the laptop. Every answer changes what it becomes.\n\n" +
+                "WASD move  ·  MOUSE look  ·  F lamp  ·  E laptop  ·  1-4 terminal choices\n\n" +
+                "Headphones recommended.";
+            GUI.Label(new Rect(W * 0.15f, H * 0.33f, W * 0.7f, H * 0.5f), body, sBody);
+            if (Mathf.Repeat(Time.time, 1.4f) < 1f)
+                GUI.Label(new Rect(0, H * 0.84f, W, 40 * k), "CLICK OR PRESS ENTER TO BEGIN", sCenter);
+        }
+
+        void DrawEnd(float W, float H, float k, bool caught)
+        {
+            float t = night.EndTimer;
+            float fade = caught ? Mathf.Clamp01((t - 0.1f) * 3f) : Mathf.Clamp01(t * 0.6f);
+            Rect(new Rect(0, 0, W, H), new Color(0, 0, 0, fade));
+            if (t < (caught ? 0.8f : 1.5f)) return;
+            var title = new GUIStyle(sTitle);
+            if (!caught) title.normal.textColor = new Color(0.85f, 0.85f, 0.8f);
+            if (caught) title.contentOffset = new Vector2(Random.Range(-3f, 3f) * k, Random.Range(-2f, 2f) * k);
+            GUI.Label(new Rect(0, H * 0.25f, W, 90 * k), night.EndTitle, title);
+            GUI.Label(new Rect(W * 0.2f, H * 0.4f, W * 0.6f, H * 0.4f), night.EndText, sBody);
+            if (t > 2.5f) GUI.Label(new Rect(0, H * 0.85f, W, 40 * k), "PRESS R TO PLAY AGAIN", sCenter);
+        }
+
+        void DrawTerminal(float W, float H, float k)
+        {
+            float tw = Mathf.Min(W * 0.62f, 1200 * k), th = H * 0.72f;
+            var r = new Rect((W - tw) / 2, (H - th) / 2, tw, th);
+            Rect(r, new Color(0.01f, 0.04f, 0.02f, 0.93f));
+            Rect(new Rect(r.x, r.y, r.width, 2 * k), new Color(0.3f, 1f, 0.45f, 0.5f));
+            // scanlines
+            for (float y = r.y; y < r.yMax; y += 4 * k) Rect(new Rect(r.x, y, r.width, 1), new Color(0, 0, 0, 0.18f));
+
+            float pad = 22 * k;
+            var inner = new Rect(r.x + pad, r.y + pad, r.width - pad * 2, r.height - pad * 2);
+            float lineH = sTerm.lineHeight + 2;
+
+            // options block at the bottom
+            var opts = new StringBuilder();
+            if (night.BusyTime > 0f)
+            {
+                int dots = (int)(Time.time * 3f) % 4;
+                opts.Append("<color=#ffd166>").Append(night.BusyLabel).Append(new string('.', dots)).Append("</color>\n");
+            }
+            else
+            {
+                if (night.Pending != null)
+                {
+                    opts.Append("<color=#ffffff>[1]</color> ").Append(night.Pending.answerA).Append('\n');
+                    opts.Append("<color=#ffffff>[2]</color> ").Append(night.Pending.answerB).Append('\n');
+                }
+                opts.Append("<color=#ffffff>[3]</color> run diagnostics  <color=#2f8f4f>(calms it, -" + Mathf.RoundToInt(night.diagnosticCost * 100) + "% power)</color>\n");
+                opts.Append("<color=#ffffff>[4]</color> reset motors  <color=#2f8f4f>(sends it back to its chair, -" + Mathf.RoundToInt(night.resetMotorCost * 100) + "% power)</color>\n");
+            }
+            opts.Append("<color=#2f8f4f>[E] close laptop   ·   it can move while you're in here</color>");
+            string optText = opts.ToString();
+            float optH = sTerm.CalcHeight(new GUIContent(optText), inner.width);
+
+            // log, newest at bottom
+            float logH = inner.height - optH - 18 * k;
+            var sb = new StringBuilder();
+            float used = 0f;
+            for (int i = night.Log.Count - 1; i >= 0; i--)
+            {
+                string line = Format(night.Log[i]);
+                float h = sTerm.CalcHeight(new GUIContent(line), inner.width);
+                if (used + h > logH) break;
+                used += h;
+                sb.Insert(0, line + "\n");
+            }
+            bool cursor = Mathf.Repeat(Time.time, 1f) < 0.5f;
+            GUI.Label(new Rect(inner.x, inner.y + (logH - used), inner.width, used + lineH), sb.ToString() + (cursor ? "█" : ""), sTerm);
+            Rect(new Rect(inner.x, inner.yMax - optH - 9 * k, inner.width, 1), new Color(0.3f, 1f, 0.45f, 0.3f));
+            GUI.Label(new Rect(inner.x, inner.yMax - optH, inner.width, optH), optText, sTerm);
+        }
+
+        string Format(string line)
+        {
+            if (line.StartsWith("UNIT-7:"))
+            {
+                string body = line.Substring(7);
+                // the higher its awareness, the more its text glitches
+                if (night.Awareness > 0.55f && Random.value < 0.02f) body = Glitch(body);
+                return "<color=#ff5a4e>UNIT-7:</color>" + Escape(body);
+            }
+            if (line.StartsWith("SYS:")) return "<color=#2f8f4f>" + Escape(line) + "</color>";
+            if (line.StartsWith(">")) return "<color=#e0ffe6>" + Escape(line) + "</color>";
+            return Escape(line);
+        }
+
+        static string Escape(string s) { return s.Replace("<", "‹"); }
+
+        static string Glitch(string s)
+        {
+            var c = s.ToCharArray();
+            for (int i = 0; i < c.Length; i++) if (Random.value < 0.15f) c[i] = "#@%&$!?*"[Random.Range(0, 8)];
+            return new string(c);
+        }
+    }
+}

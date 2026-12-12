@@ -1,0 +1,145 @@
+using UnityEngine;
+
+namespace NightBuild
+{
+    /// All sounds are generated in code, so the game needs no audio files.
+    /// Drop your own clips into NBNightManager / NBRobot fields to replace them.
+    public static class NBAudio
+    {
+        const int Rate = 44100;
+        static System.Random rng = new System.Random(7);
+        static float Noise() { return (float)(rng.NextDouble() * 2.0 - 1.0); }
+
+        static AudioClip Make(string name, float seconds, System.Func<float, int, float> f, bool normalize = true)
+        {
+            int n = Mathf.Max(1, (int)(seconds * Rate));
+            var data = new float[n];
+            float peak = 0.0001f;
+            for (int i = 0; i < n; i++)
+            {
+                data[i] = f(i / (float)Rate, i);
+                peak = Mathf.Max(peak, Mathf.Abs(data[i]));
+            }
+            if (normalize) for (int i = 0; i < n; i++) data[i] = data[i] / peak * 0.9f;
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
+        public static AudioClip Beep()
+        {
+            return Make("nb_beep", 0.34f, (t, i) =>
+            {
+                float env = (t < 0.12f) ? 1f : (t > 0.2f && t < 0.32f ? 1f : 0f);
+                return Mathf.Sin(2 * Mathf.PI * 880f * t) * env * 0.5f;
+            });
+        }
+
+        public static AudioClip KeyClick()
+        {
+            return Make("nb_click", 0.035f, (t, i) => Noise() * Mathf.Exp(-t * 180f));
+        }
+
+        public static AudioClip Servo()
+        {
+            // whiny servo motors + metal knocks
+            float phase = 0f;
+            return Make("nb_servo", 1.4f, (t, i) =>
+            {
+                float f = 260f + 520f * Mathf.PingPong(t * 1.7f, 1f) + 40f * Mathf.Sin(t * 37f);
+                phase += f / Rate;
+                float whine = (Mathf.Repeat(phase, 1f) * 2f - 1f) * 0.25f + Mathf.Sin(2 * Mathf.PI * phase * 2f) * 0.15f;
+                float env = Mathf.Clamp01(t * 8f) * Mathf.Clamp01((1.4f - t) * 4f);
+                float knock = 0f;
+                float[] hits = { 0.05f, 0.42f, 0.9f, 1.22f };
+                foreach (var h in hits) if (t > h) knock += Noise() * Mathf.Exp(-(t - h) * 60f) * 0.9f + Mathf.Sin(2 * Mathf.PI * 140f * (t - h)) * Mathf.Exp(-(t - h) * 25f) * 0.6f;
+                return whine * env + knock;
+            });
+        }
+
+        public static AudioClip Buzz()
+        {
+            return Make("nb_buzz", 0.35f, (t, i) =>
+            {
+                float s = Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 100f * t)) * 0.5f + Noise() * 0.3f;
+                return s * Mathf.Clamp01((0.35f - t) * 10f) * (0.6f + 0.4f * Mathf.PerlinNoise(t * 60f, 0.3f));
+            });
+        }
+
+        public static AudioClip Hum()
+        {
+            // loopable electrical room hum (4 s, whole number of cycles)
+            float lp = 0f;
+            return Make("nb_hum", 4f, (t, i) =>
+            {
+                lp = lp * 0.995f + Noise() * 0.005f;
+                return Mathf.Sin(2 * Mathf.PI * 50f * t) * 0.4f + Mathf.Sin(2 * Mathf.PI * 100f * t) * 0.25f + Mathf.Sin(2 * Mathf.PI * 150f * t) * 0.08f + lp * 6f;
+            });
+        }
+
+        public static AudioClip RoomTone()
+        {
+            float b = 0f;
+            return Make("nb_room", 6f, (t, i) =>
+            {
+                b = Mathf.Clamp(b + Noise() * 0.02f, -1f, 1f) * 0.998f;
+                // fade loop seam
+                float seam = Mathf.Clamp01(t * 4f) * Mathf.Clamp01((6f - t) * 4f);
+                return b * seam;
+            });
+        }
+
+        public static AudioClip Heartbeat()
+        {
+            return Make("nb_heart", 0.85f, (t, i) =>
+            {
+                float a = t < 0.25f ? Mathf.Sin(2 * Mathf.PI * 55f * t) * Mathf.Exp(-t * 22f) : 0f;
+                float t2 = t - 0.24f;
+                float b = t2 > 0f ? Mathf.Sin(2 * Mathf.PI * 48f * t2) * Mathf.Exp(-t2 * 20f) * 0.75f : 0f;
+                return a + b;
+            });
+        }
+
+        public static AudioClip Footstep()
+        {
+            return Make("nb_step", 0.18f, (t, i) => (Noise() * 0.5f + Mathf.Sin(2 * Mathf.PI * 80f * t)) * Mathf.Exp(-t * 35f));
+        }
+
+        public static AudioClip PowerDown()
+        {
+            float phase = 0f;
+            return Make("nb_powerdown", 1.8f, (t, i) =>
+            {
+                float f = Mathf.Lerp(420f, 30f, t / 1.8f);
+                phase += f / Rate;
+                return Mathf.Sin(2 * Mathf.PI * phase) * (1f - t / 1.8f) + Noise() * 0.05f;
+            });
+        }
+
+        public static AudioClip Scream()
+        {
+            float p1 = 0f, p2 = 0f;
+            return Make("nb_scream", 1.8f, (t, i) =>
+            {
+                float f1 = Mathf.Lerp(1400f, 300f, t / 1.8f) * (1f + 0.08f * Mathf.Sin(t * 70f));
+                float f2 = f1 * 1.49f;
+                p1 += f1 / Rate; p2 += f2 / Rate;
+                float saw = (Mathf.Repeat(p1, 1f) * 2f - 1f) + (Mathf.Repeat(p2, 1f) * 2f - 1f) * 0.7f;
+                float s = saw * 0.6f + Noise() * 0.8f;
+                s = (float)System.Math.Tanh(s * 3f);
+                float env = Mathf.Clamp01(t * 40f) * Mathf.Clamp01((1.8f - t) * 2f);
+                return s * env;
+            });
+        }
+
+        public static AudioClip Glitch()
+        {
+            return Make("nb_glitch", 0.5f, (t, i) =>
+            {
+                float step = Mathf.Floor(t * 40f);
+                float f = 200f + Mathf.Repeat(step * 733f, 1500f);
+                return Mathf.Sign(Mathf.Sin(2 * Mathf.PI * f * t)) * 0.4f * (Mathf.Repeat(step, 3f) < 2f ? 1f : 0f);
+            });
+        }
+    }
+}

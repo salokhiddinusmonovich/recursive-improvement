@@ -1,0 +1,108 @@
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace NightBuild
+{
+    public enum NBKey { E, F, R, One, Two, Three, Four, Enter, Space, Shift, Tab }
+
+    /// Small input wrapper that works with the new Input System and the old Input Manager.
+    public static class NBInput
+    {
+#if ENABLE_INPUT_SYSTEM
+        static Key ToKey(NBKey k)
+        {
+            switch (k)
+            {
+                case NBKey.E: return Key.E;
+                case NBKey.F: return Key.F;
+                case NBKey.R: return Key.R;
+                case NBKey.One: return Key.Digit1;
+                case NBKey.Two: return Key.Digit2;
+                case NBKey.Three: return Key.Digit3;
+                case NBKey.Four: return Key.Digit4;
+                case NBKey.Enter: return Key.Enter;
+                case NBKey.Space: return Key.Space;
+                case NBKey.Shift: return Key.LeftShift;
+                default: return Key.Tab;
+            }
+        }
+#else
+        static KeyCode ToKeyCode(NBKey k)
+        {
+            switch (k)
+            {
+                case NBKey.E: return KeyCode.E;
+                case NBKey.F: return KeyCode.F;
+                case NBKey.R: return KeyCode.R;
+                case NBKey.One: return KeyCode.Alpha1;
+                case NBKey.Two: return KeyCode.Alpha2;
+                case NBKey.Three: return KeyCode.Alpha3;
+                case NBKey.Four: return KeyCode.Alpha4;
+                case NBKey.Enter: return KeyCode.Return;
+                case NBKey.Space: return KeyCode.Space;
+                case NBKey.Shift: return KeyCode.LeftShift;
+                default: return KeyCode.Tab;
+            }
+        }
+#endif
+
+        public static bool Pressed(NBKey k)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb == null) return false;
+            if (k == NBKey.One && kb.numpad1Key.wasPressedThisFrame) return true;
+            if (k == NBKey.Two && kb.numpad2Key.wasPressedThisFrame) return true;
+            if (k == NBKey.Three && kb.numpad3Key.wasPressedThisFrame) return true;
+            if (k == NBKey.Four && kb.numpad4Key.wasPressedThisFrame) return true;
+            return kb[ToKey(k)].wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(ToKeyCode(k));
+#endif
+        }
+
+        public static bool Held(NBKey k)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            return kb != null && kb[ToKey(k)].isPressed;
+#else
+            return Input.GetKey(ToKeyCode(k));
+#endif
+        }
+
+        public static bool ClickPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+#else
+            return Input.GetMouseButtonDown(0);
+#endif
+        }
+
+        public static Vector2 Move()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current;
+            if (kb == null) return Vector2.zero;
+            float x = (kb.dKey.isPressed || kb.rightArrowKey.isPressed ? 1 : 0) - (kb.aKey.isPressed || kb.leftArrowKey.isPressed ? 1 : 0);
+            float y = (kb.wKey.isPressed || kb.upArrowKey.isPressed ? 1 : 0) - (kb.sKey.isPressed || kb.downArrowKey.isPressed ? 1 : 0);
+            return Vector2.ClampMagnitude(new Vector2(x, y), 1f);
+#else
+            return Vector2.ClampMagnitude(new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
+#endif
+        }
+
+        /// Mouse movement this frame, in "legacy axis" units.
+        public static Vector2 Look()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Mouse.current != null ? Mouse.current.delta.ReadValue() * 0.05f : Vector2.zero;
+#else
+            return new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
+#endif
+        }
+    }
+}
