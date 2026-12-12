@@ -34,6 +34,12 @@ namespace NightBuild.EditorTools
             inst.transform.localScale = Vector3.one;
 
             var b = LocalBounds(root.transform, inst);
+            if (b.size.sqrMagnitude < 1e-8f)
+            {
+                Debug.LogWarning($"NB: {slug} has no measurable bounds, skipped");
+                Object.DestroyImmediate(root);
+                return null;
+            }
             float s = 1f;
             if (targetHeight > 0f && b.size.y > 1e-4f) s = targetHeight / b.size.y;
             else if (targetWidth > 0f) s = targetWidth / Mathf.Max(b.size.x, b.size.z, 1e-4f);
@@ -62,6 +68,21 @@ namespace NightBuild.EditorTools
                     var c = mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
                     var p = m.MultiplyPoint3x4(c);
                     if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p);
+                }
+            }
+            if (!any || b.size.sqrMagnitude < 1e-8f)
+            {
+                // some imports have no readable MeshFilter bounds yet: fall back to the renderers' world bounds
+                foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                {
+                    var wb = r.bounds;
+                    if (wb.size.sqrMagnitude < 1e-10f) continue;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var c = wb.center + Vector3.Scale(wb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1));
+                        var p = space.InverseTransformPoint(c);
+                        if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p);
+                    }
                 }
             }
             return b;

@@ -200,7 +200,7 @@ namespace NightBuild.EditorTools
             // ---------- render settings ----------
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.03f, 0.031f, 0.033f); // floor for anything the probes miss
+            RenderSettings.ambientLight = new Color(0.065f, 0.068f, 0.078f); // blue-grey floor for anything the probes miss
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Exponential;
             RenderSettings.fogDensity = 0.018f;
@@ -220,7 +220,7 @@ namespace NightBuild.EditorTools
             Lightmapping.lightingSettings = ls;
 
             // ---------- materials ----------
-            var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.8f, 0.8f, 0.78f), 0.25f)
+            var concrete = PHSurface("Concrete", "garage_floor", new Vector2(2.5f, 3f), new Color(0.8f, 0.8f, 0.78f), 0.08f)
                            ?? Mat("Concrete", new Color(0.2f, 0.2f, 0.19f), 0f, 0.18f);
             var wall = PHSurface("WallPaint", "dirty_concrete", new Vector2(3f, 1.6f), new Color(0.62f, 0.6f, 0.56f), 0.08f)
                        ?? Mat("WallPaint", new Color(0.46f, 0.45f, 0.41f), 0f, 0.08f);
@@ -402,12 +402,12 @@ namespace NightBuild.EditorTools
                 Prim(PrimitiveType.Cylinder, "ShadeBack", lampHead, new Vector3(0, 0, -0.04f), new Vector3(0.07f, 0.03f, 0.07f), lampMetal, new Vector3(90, 0, 0), false, false);
             }
             var bulb = Prim(PrimitiveType.Sphere, "Bulb", lampHead, new Vector3(0, 0, bulbOffset), Vector3.one * bulbSize, bulbMat, default, false, false);
-            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 9f, 10f, LightShadows.Soft);
-            spot.spotAngle = 115f;
+            var spot = MakeLight("LampSpot", lampHead, LightType.Spot, new Vector3(0, 0, bulbOffset + 0.02f), Warm2700K, 14f, 14f, LightShadows.Soft);
+            spot.spotAngle = 125f;
             spot.innerSpotAngle = 35f;
             spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
             spot.transform.localRotation = Quaternion.identity;
-            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), Warm2700K, 1.1f, 6f, LightShadows.None);
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), Warm2700K, 1.6f, 8f, LightShadows.None);
             var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
             if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
             var cone = ConeMesh(1.3f, 0.8f, 48);
@@ -420,6 +420,7 @@ namespace NightBuild.EditorTools
             beamR.sharedMaterial = beamMat;
             beamR.shadowCastingMode = ShadowCastingMode.Off;
             beamR.receiveShadows = false;
+            beam.SetActive(false); // the hard-edged fake cone read as a flat sheet in play; real light only
             Rod("LampCable", lamp, new Vector3(0, 0.01f, 0.05f), new Vector3(0.3f, -0.76f, 0.2f), 0.004f, cable);
 
             // ---------- robot chair (SW corner) ----------
@@ -503,6 +504,9 @@ namespace NightBuild.EditorTools
             Rod("FloorCable4", rt, new Vector3(1.6f, 0.01f, 2.9f), new Vector3(1.8f, 0.01f, 0.9f), 0.01f, orangeCable);
             Rod("FloorCable5", rt, new Vector3(-0.4f, 0.01f, 2.9f), new Vector3(-1.4f, 0.01f, 1.2f), 0.007f, cable);
 
+            // ---------- workshop clutter (Poly Haven, CC0) ----------
+            BuildClutter(rt);
+
             // ---------- sticky notes ----------
             var notes = Group("StickyNotes").transform;
             const float note = 0.076f * 0.6f;
@@ -523,9 +527,36 @@ namespace NightBuild.EditorTools
             var win = Group("MoonWindow", rt).transform;
             win.position = new Vector3(RoomW / 2 - 0.01f, 2.1f, -0.45f); // clear of the house door (z -2.46..-1.44) and the fuse box (z 0.95)
             win.rotation = Quaternion.LookRotation(Vector3.left, Vector3.up);
-            var frost = EmissiveMat("WindowFrost", new Color(0.2f, 0.23f, 0.28f), new Color(0.32f, 0.4f, 0.55f) * 0.55f);
-            var pane = Prim(PrimitiveType.Quad, "Frost", win, new Vector3(0, 0, 0.002f), new Vector3(0.7f, 0.4f, 1f), frost, new Vector3(0, 180, 0), false);
+            // outside: a dark night sky gradient with a far sodium streetlight glow
+            var nightTex = new Texture2D(64, 64, TextureFormat.RGBA32, false) { name = "NB_NightOutside", wrapMode = TextureWrapMode.Clamp };
+            for (int yy = 0; yy < 64; yy++)
+                for (int xx = 0; xx < 64; xx++)
+                {
+                    float v = yy / 63f;
+                    Color c = Color.Lerp(new Color(0.02f, 0.025f, 0.04f), new Color(0.09f, 0.12f, 0.2f), v);
+                    float d = Vector2.Distance(new Vector2(xx / 63f, v), new Vector2(0.78f, 0.28f));
+                    c += new Color(0.9f, 0.55f, 0.2f) * Mathf.Exp(-d * d * 60f) * 0.35f;
+                    nightTex.SetPixel(xx, yy, c);
+                }
+            nightTex.Apply();
+            string ntPath = MatDir + "/NB_NightOutside.asset";
+            if (AssetDatabase.LoadAssetAtPath<Texture2D>(ntPath) != null) AssetDatabase.DeleteAsset(ntPath);
+            AssetDatabase.CreateAsset(nightTex, ntPath);
+            var outside = new Material(NBMat.UnlitShader());
+            outside.SetTexture("_BaseMap", nightTex); outside.SetColor("_BaseColor", Color.white * 1.4f);
+            outside = SaveMat(outside, "NB_WindowOutside");
+            var sky = Prim(PrimitiveType.Quad, "Outside", win, new Vector3(0, 0, 0.0015f), new Vector3(0.72f, 0.42f, 1f), outside, new Vector3(0, 180, 0), false);
+            sky.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var glass = new Material(Lit());
+            glass.SetFloat("_Surface", 1f); glass.SetFloat("_Blend", 0f);
+            glass.SetColor("_BaseColor", new Color(0.55f, 0.6f, 0.62f, 0.28f)); glass.SetFloat("_Smoothness", 0.55f);
+            glass.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); glass.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); glass.SetFloat("_ZWrite", 0f);
+            glass.SetOverrideTag("RenderType", "Transparent"); glass.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); glass.renderQueue = (int)RenderQueue.Transparent;
+            glass = SaveMat(glass, "NB_WindowGlass");
+            var pane = Prim(PrimitiveType.Quad, "DirtyGlass", win, new Vector3(0, 0, 0.004f), new Vector3(0.7f, 0.4f, 1f), glass, new Vector3(0, 180, 0), false);
             pane.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Box("MullionH", win, new Vector3(0, 0, 0.015f), new Vector3(0.7f, 0.022f, 0.03f), darkMetal, false);
+            Box("Sill", win, new Vector3(0, -0.245f, 0.06f), new Vector3(0.84f, 0.03f, 0.14f), darkMetal, false);
             Box("FrameTop", win, new Vector3(0, 0.215f, 0.02f), new Vector3(0.78f, 0.035f, 0.05f), darkMetal, false);
             Box("FrameBottom", win, new Vector3(0, -0.215f, 0.03f), new Vector3(0.78f, 0.035f, 0.07f), darkMetal, false);
             Box("FrameL", win, new Vector3(-0.375f, 0, 0.02f), new Vector3(0.035f, 0.46f, 0.05f), darkMetal, false);
@@ -536,6 +567,25 @@ namespace NightBuild.EditorTools
             moon.spotAngle = 95f; moon.innerSpotAngle = 20f;
             moon.lightmapBakeType = LightmapBakeType.Mixed;
             moon.bounceIntensity = 2.5f;
+            // a faint visible shaft of moonlight through the glass
+            var shaftMat = SaveMat(NBMat.Beam(new Color(0.55f, 0.65f, 0.9f, 0.025f)), "NB_MoonShaft");
+            var shaft = new GameObject("MoonShaft");
+            shaft.transform.SetParent(moon.transform, false);
+            shaft.transform.localPosition = new Vector3(0, 0, -0.05f);
+            shaft.AddComponent<MeshFilter>().sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(MeshDir + "/NB_BeamCone.asset");
+            shaft.transform.localScale = new Vector3(0.55f, 0.35f, 2.6f);
+            var shaftR = shaft.AddComponent<MeshRenderer>();
+            shaftR.sharedMaterial = shaftMat; shaftR.shadowCastingMode = ShadowCastingMode.Off; shaftR.receiveShadows = false;
+            shaft.SetActive(false);
+
+            // a bare bulb hanging from the middle of the ceiling: dim, warm, dies with the power
+            var hang = Group("HangingBulb", lights).transform;
+            hang.position = new Vector3(-0.2f, RoomH, 0.1f);
+            Rod("Cord", hang, Vector3.zero, new Vector3(0, -0.62f, 0), 0.004f, cable, false, false);
+            Prim(PrimitiveType.Cylinder, "Socket", hang, new Vector3(0, -0.64f, 0), new Vector3(0.035f, 0.025f, 0.035f), blackPlastic, default, false, false);
+            var hbMat = EmissiveMat("HangingBulbGlass", new Color(1f, 0.85f, 0.65f), new Color(1f, 0.62f, 0.32f) * 2.2f);
+            Prim(PrimitiveType.Sphere, "Bulb", hang, new Vector3(0, -0.7f, 0), new Vector3(0.06f, 0.075f, 0.06f), hbMat, default, false, false);
+            var hangLight = MakeLight("HangingBulbLight", hang, LightType.Point, new Vector3(0, -0.76f, 0), new Color(1f, 0.68f, 0.42f), 3.2f, 7.5f, LightShadows.Soft);
             // the robot must stay readable in its chair: a dim warm bounce from the lamp's side, and a faint cool rim from behind
             Vector3 chairFwdL = Quaternion.Euler(0, chairYaw, 0) * Vector3.forward;
             var bounceLight = MakeLight("LampBounce_Chair", lights, LightType.Point, ChairPos + chairFwdL * 1.0f + Vector3.right * 0.25f + Vector3.up * 1.05f, Warm2700K, 0.25f, 2.6f, LightShadows.None);
@@ -548,7 +598,7 @@ namespace NightBuild.EditorTools
             {
                 var t = p.Add<Tonemapping>(false); t.mode.Override(TonemappingMode.ACES);
                 var ca = p.Add<ColorAdjustments>(false);
-                ca.postExposure.Override(0.8f); ca.contrast.Override(12f); ca.saturation.Override(-18f);
+                ca.postExposure.Override(1.35f); ca.contrast.Override(12f); ca.saturation.Override(-18f);
                 ca.colorFilter.Override(new Color(0.98f, 0.99f, 0.96f));
                 var v = p.Add<Vignette>(false); v.intensity.Override(0.35f); v.smoothness.Override(0.5f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium1); fg.intensity.Override(0.28f); fg.response.Override(0.8f);
@@ -620,6 +670,7 @@ namespace NightBuild.EditorTools
             robotGo.transform.SetPositionAndRotation(points[0].transform.position, points[0].transform.rotation);
             body.ApplyPose(NBPose.Sit, 1f);
             SaveRobotMaterials(robotGo);
+            if (NBUnit7.Available) { NBUnit7.SetupImport(); NBUnit7.Attach(body); }
             var robot = robotGo.AddComponent<NBRobot>();
             robot.posePoints = points.ToArray();
 
@@ -635,8 +686,8 @@ namespace NightBuild.EditorTools
             nm.laptopLight = laptopLight;
             nm.lampLights = new[] { spot, bulbLight, bounceLight };
             nm.lampBulb = bulb.GetComponent<Renderer>();
-            nm.lampBeam = beamR;
-            nm.flickerLights = new[] { tubeLight, rimLight };
+            nm.lampBeam = null;
+            nm.flickerLights = new[] { tubeLight, rimLight, hangLight };
             nm.fearVolume = fearVol;
             nm.lampHead = lampHead;
 
@@ -713,6 +764,88 @@ namespace NightBuild.EditorTools
             m = SaveMat(m, "NB_" + name);
             mats[name] = m;
             return m;
+        }
+
+        /// Dense workshop clutter: a workbench in the NW corner, tool cart NE, trash SE, odds and ends.
+        /// Keeps the robot pose points, the desk, door (east, z -1.95), fuse box (east, z 0.95) and window clear.
+        static void BuildClutter(Transform rt)
+        {
+            var clutter = Group("Clutter", rt).transform;
+            // workbench against the north wall, west of the desk
+            var bench = Collide(NBPolyHaven.Place("WoodenTable_03", clutter, new Vector3(-1.78f, 0f, 2.62f), 0f, 0f, 1.25f, "Workbench"));
+            float top = bench != null ? NBPolyHaven.LocalBounds(clutter, bench).max.y : 0f;
+            if (bench != null)
+            {
+                var bb = NBPolyHaven.LocalBounds(clutter, bench);
+                if (bb.size.z > bb.size.x) bench.transform.localRotation = Quaternion.Euler(0, 90, 0); // long side along the wall
+                bb = NBPolyHaven.LocalBounds(clutter, bench);
+                // push it back against the wall
+                bench.transform.localPosition += new Vector3(0, 0, (RoomD / 2 - 0.03f) - bb.max.z);
+                bb = NBPolyHaven.LocalBounds(clutter, bench);
+                top = bb.max.y;
+                float zc = bb.center.z, x0 = bb.min.x, x1 = bb.max.x;
+                Collide(NBPolyHaven.Place("bench_vice_01", clutter, new Vector3(x1 - 0.14f, top, bb.min.z + 0.12f), 180f, 0f, 0.26f, "Vice"));
+                NBPolyHaven.Place("Drill_01", clutter, new Vector3(x0 + 0.3f, top, zc - 0.05f), 63f, 0f, 0.26f, "Drill");
+                PlaceTool("pliers", clutter, new Vector3(x0 + 0.58f, top, zc - 0.12f), 140f, 0.2f, "Pliers");
+                PlaceTool("adjustable_wrench", clutter, new Vector3(x0 + 0.66f, top, zc + 0.05f), 20f, 0.25f, "Wrench");
+                NBPolyHaven.Place("measuring_tape_01", clutter, new Vector3(x1 - 0.42f, top, zc + 0.12f), 200f, 0f, 0.08f, "Tape");
+                NBPolyHaven.Place("handsaw_wood", clutter, new Vector3(zc > 0 ? x0 + 0.62f : x0 + 0.62f, top, bb.max.z - 0.12f), 4f, 0f, 0.55f, "Handsaw");
+                NBPolyHaven.Place("spray_paint_bottles", clutter, new Vector3(x0 + 0.12f, top, bb.max.z - 0.14f), 30f, 0f, 0.22f, "SprayCans");
+                NBPolyHaven.Place("portable_cassette_player", clutter, new Vector3(x1 - 0.42f, top, bb.max.z - 0.12f), 190f, 0f, 0.2f, "Cassette");
+                NBPolyHaven.Place("can_rusted", clutter, new Vector3(x0 + 0.86f, top, bb.max.z - 0.1f), 0f, 0.11f, 0f, "RustyCan1");
+                Collide(NBPolyHaven.Place("metal_toolbox", clutter, new Vector3(x0 + 0.42f, 0f, zc + 0.02f), 8f, 0f, 0.45f, "FloorToolbox"));
+                // dead industrial lamp hanging over the bench
+                var hl = NBPolyHaven.Place("hanging_industrial_lamp", clutter, Vector3.zero, 0f, 0.9f, 0f, "DeadHangingLamp");
+                if (hl != null) hl.transform.localPosition = new Vector3(bb.center.x, RoomH - 0.9f, zc - 0.05f);
+            }
+            Collide(NBPolyHaven.Place("metal_stool_01", clutter, new Vector3(-1.85f, 0f, 1.95f), 25f, 0.62f, 0f, "Stool"));
+
+            // tool cart in the NE corner
+            Collide(NBPolyHaven.Place("tool_cart", clutter, new Vector3(1.98f, 0f, 2.5f), -90f, 0.95f, 0f, "ToolCart"));
+            // radio on top of the tool chest
+            var chest = rt.Find("Toolbox");
+            if (chest != null)
+            {
+                var cb = NBPolyHaven.LocalBounds(rt, chest.gameObject);
+                NBPolyHaven.Place("vintage_radio_transceiver", rt, new Vector3(cb.center.x, cb.max.y, cb.center.z + 0.08f), -100f, 0f, 0.36f, "Radio");
+            }
+            // jerrycan between the crates and the side door
+            Collide(NBPolyHaven.Place("metal_jerrycan", clutter, new Vector3(2.22f, 0f, -1.28f), -95f, 0.4f, 0f, "Jerrycan"));
+            // trash corner (SE, beside the garage door)
+            Collide(NBPolyHaven.Place("metal_trash_can", clutter, new Vector3(2.18f, 0f, -2.72f), 15f, 0.62f, 0f, "TrashCan"));
+            Collide(NBPolyHaven.Place("trashbag", clutter, new Vector3(1.86f, 0f, -2.55f), 70f, 0.42f, 0f, "TrashBag"));
+            NBPolyHaven.Place("can_rusted", clutter, new Vector3(1.75f, 0f, -2.2f), 0f, 0.11f, 0f, "RustyCan2");
+            // old tyre lying flat by the shelves
+            Collide(NBPolyHaven.Place("old_tyre", clutter, new Vector3(-2.08f, 0f, -0.8f), 0f, 0f, 0.6f, "Tyre"));
+            // sectioned ladder leaning on the garage door
+            var lad = Group("LadderLean", clutter).transform;
+            lad.localPosition = new Vector3(-0.6f, 0f, -RoomD / 2 + 0.6f);
+            var ladder = NBPolyHaven.Place("ladder_sectioned_01", lad, Vector3.zero, 0f, 2.15f, 0f, "Ladder");
+            if (ladder != null)
+            {
+                var lb = NBPolyHaven.LocalBounds(lad, ladder);
+                if (lb.size.z > lb.size.x) ladder.transform.localRotation = Quaternion.Euler(0, 90, 0); // rungs along x
+                lad.localRotation = Quaternion.Euler(-14f, 0, 0); // top leans back toward the door
+                Collide(ladder);
+            }
+        }
+
+        /// Places a hand tool lying flat with its longest side = length (some scans stand upright).
+        static GameObject PlaceTool(string slug, Transform parent, Vector3 pos, float yaw, float length, string name)
+        {
+            var g = NBPolyHaven.Place(slug, parent, pos, yaw, 0f, length, name);
+            if (g == null || g.transform.childCount == 0) return g;
+            var model = g.transform.GetChild(0);
+            var b = NBPolyHaven.LocalBounds(g.transform, model.gameObject);
+            if (b.size.y > Mathf.Max(b.size.x, b.size.z))
+            {
+                model.localScale *= length / b.size.y;
+                model.localRotation = Quaternion.Euler(90f, 0f, 0f) * model.localRotation;
+                model.localPosition = Vector3.zero;
+                b = NBPolyHaven.LocalBounds(g.transform, model.gameObject);
+                model.localPosition -= new Vector3(b.center.x, b.min.y, b.center.z);
+            }
+            return g;
         }
 
         static GameObject Collide(GameObject go)

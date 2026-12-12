@@ -71,6 +71,7 @@ namespace NightBuild.EditorTools
 
             var playerCam = GameObject.Find("PlayerCamera").GetComponent<Camera>();
             var body = Object.FindFirstObjectByType<NBRobotBody>();
+            var skin = body.GetComponent<NBRobotSkin>(); if (skin != null) skin.Sync();
 
             // shot 2: the player's start view, with the real player camera
             Render(playerCam, "Screenshots/room.png");
@@ -102,6 +103,37 @@ namespace NightBuild.EditorTools
             go.transform.rotation = Quaternion.LookRotation(body.head.position - go.transform.position, Vector3.up);
             cam.fieldOfView = playerCam.fieldOfView;
             Render(cam, "Screenshots/" + ShotName() + ".png");
+            // gameplay views from the player's eye height, same camera settings as the player
+            string tag = ShotName() == "intro_view" ? "" : "_" + ShotName();
+            var views = new (Vector3 pos, float yaw, float pitch)[]
+            {
+                (playerCam.transform.position, 0f, 12f),                 // 1 spawn, facing the desk
+                (playerCam.transform.position, 180f, 6f),                // 2 spawn, turned around
+                (new Vector3(0f, 1.62f, 0f), 90f, 4f),                   // 3 middle, facing the window wall
+                (new Vector3(0.4f, 1.62f, 0.7f), -90f, 6f),              // 4 facing the shelves
+                (new Vector3(-0.2f, 1.62f, -0.4f), 125f, 6f),            // 5 facing the door / east wall
+                (new Vector3(-0.4f, 1.62f, 0.9f), -50f, 22f),            // 6 workbench corner (NW)
+                (new Vector3(0.2f, 1.62f, -0.6f), 140f, 20f),            // 7 trash corner / side door (SE)
+            };
+            cam.fieldOfView = playerCam.fieldOfView;
+            for (int i = 0; i < views.Length; i++)
+            {
+                go.transform.position = views[i].pos;
+                go.transform.rotation = Quaternion.Euler(views[i].pitch, views[i].yaw, 0);
+                Render(cam, $"Screenshots/play_{i + 1}{tag}.png");
+            }
+            // lamp off
+            foreach (var n in new[] { "LampSpot", "LampGlow", "LampBounce_Chair", "LampBeam", "Bulb" })
+            {
+                var o = GameObject.Find(n);
+                if (o == null) continue;
+                var l = o.GetComponent<Light>(); if (l != null) l.enabled = false;
+                var r = o.GetComponent<Renderer>(); if (r != null && o.transform.parent != null && o.transform.parent.name == "LampHead") r.enabled = false;
+                if (n == "LampBeam" && r != null) r.enabled = false;
+            }
+            go.transform.position = views[1].pos;
+            go.transform.rotation = Quaternion.Euler(views[1].pitch, views[1].yaw, 0);
+            Render(cam, $"Screenshots/play_lampoff{tag}.png");
             Object.DestroyImmediate(go);
             Debug.Log("NB: screenshots done");
         }

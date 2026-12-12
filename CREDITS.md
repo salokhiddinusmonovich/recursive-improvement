@@ -16,8 +16,32 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 | screwdrivers_02 | model | https://polyhaven.com/a/screwdrivers_02 |
 | retro_multimeter | model | https://polyhaven.com/a/retro_multimeter |
 | office_notepads | model | https://polyhaven.com/a/office_notepads |
+| WoodenTable_03 | model | https://polyhaven.com/a/WoodenTable_03 |
+| bench_vice_01 | model | https://polyhaven.com/a/bench_vice_01 |
+| Drill_01 | model | https://polyhaven.com/a/Drill_01 |
+| handsaw_wood | model | https://polyhaven.com/a/handsaw_wood |
+| pliers | model | https://polyhaven.com/a/pliers |
+| adjustable_wrench | model | https://polyhaven.com/a/adjustable_wrench |
+| measuring_tape_01 | model | https://polyhaven.com/a/measuring_tape_01 |
+| metal_toolbox | model | https://polyhaven.com/a/metal_toolbox |
+| tool_cart | model | https://polyhaven.com/a/tool_cart |
+| metal_trash_can | model | https://polyhaven.com/a/metal_trash_can |
+| metal_stool_01 | model | https://polyhaven.com/a/metal_stool_01 |
+| ladder_sectioned_01 | model | https://polyhaven.com/a/ladder_sectioned_01 |
+| old_tyre | model | https://polyhaven.com/a/old_tyre |
+| metal_jerrycan | model | https://polyhaven.com/a/metal_jerrycan |
+| spray_paint_bottles | model | https://polyhaven.com/a/spray_paint_bottles |
+| can_rusted | model | https://polyhaven.com/a/can_rusted |
+| vintage_radio_transceiver | model | https://polyhaven.com/a/vintage_radio_transceiver |
+| portable_cassette_player | model | https://polyhaven.com/a/portable_cassette_player |
+| hanging_industrial_lamp | model | https://polyhaven.com/a/hanging_industrial_lamp |
+| trashbag | model | https://polyhaven.com/a/trashbag |
 | garage_floor | texture | https://polyhaven.com/a/garage_floor |
 | dirty_concrete | texture | https://polyhaven.com/a/dirty_concrete |
+
+## UNIT-7 robot
+
+- `Assets/NightBuild/ThirdParty/UNIT7/` — sculpted, rigged and textured for this project in Blender by script (`~/Документы/UNIT7_Blender`). Original work, no third-party assets.
 
 ## Fonts
 
