@@ -39,10 +39,25 @@ namespace NightBuild.EditorTools
             Build();
         }
 
+        /// Dropped-in .mp3 voice lines (ElevenLabs) win over our .wav placeholders of the same key.
+        [MenuItem("NightBuild/Prefer MP3 Voices")]
+        public static void PreferMp3Voices()
+        {
+            string root = "Assets/NightBuild/Resources/Voice";
+            if (!System.IO.Directory.Exists(root)) return;
+            int n = 0;
+            foreach (var mp3 in System.IO.Directory.GetFiles(root, "*.mp3", System.IO.SearchOption.AllDirectories))
+            {
+                string wav = System.IO.Path.ChangeExtension(mp3, ".wav").Replace('\\', '/');
+                if (System.IO.File.Exists(wav)) { AssetDatabase.DeleteAsset(wav); n++; }
+            }
+            if (n > 0) { AssetDatabase.Refresh(); Debug.Log("NB: voice mp3 replaced " + n + " wav placeholders"); }
+        }
+
         public static void BuildFromCommandLine()
         {
             int code = 0;
-            try { Build(); }
+            try { PreferMp3Voices(); Build(); }
             catch (System.Exception e) { Debug.LogException(e); code = 1; }
             EditorApplication.Exit(code);
         }
@@ -693,7 +708,7 @@ namespace NightBuild.EditorTools
 
             // ---------- project settings ----------
             PlayerSettings.productName = "Recursive Improvement";
-            PlayerSettings.companyName = "salokh";
+            PlayerSettings.companyName = "Usmonov Saloxiddin";
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             QualitySettings.shadowDistance = 20f;
 
@@ -807,13 +822,13 @@ namespace NightBuild.EditorTools
             if (chest != null)
             {
                 var cb = NBPolyHaven.LocalBounds(rt, chest.gameObject);
-                NBPolyHaven.Place("vintage_radio_transceiver", rt, new Vector3(cb.center.x, cb.max.y, cb.center.z + 0.08f), -100f, 0f, 0.36f, "Radio");
+                NBPolyHaven.Place("vintage_radio_transceiver", rt, new Vector3(cb.center.x, cb.max.y, cb.center.z + 0.08f), -100f, 0f, 0.36f, "RadioModel");
             }
             // jerrycan between the crates and the side door
             Collide(NBPolyHaven.Place("metal_jerrycan", clutter, new Vector3(2.22f, 0f, -1.28f), -95f, 0.4f, 0f, "Jerrycan"));
             // trash corner (SE, beside the garage door)
-            Collide(NBPolyHaven.Place("metal_trash_can", clutter, new Vector3(2.18f, 0f, -2.72f), 15f, 0.62f, 0f, "TrashCan"));
-            Collide(NBPolyHaven.Place("trashbag", clutter, new Vector3(1.86f, 0f, -2.55f), 70f, 0.42f, 0f, "TrashBag"));
+            Collide(NBPolyHaven.Place("metal_trash_can", clutter, new Vector3(1.85f, 0f, -2.74f), 0f, 0.62f, 0f, "TrashCan"));
+            Collide(NBPolyHaven.Place("trashbag", clutter, new Vector3(0.3f, 0f, -2.68f), 70f, 0.42f, 0f, "TrashBag"));
             NBPolyHaven.Place("can_rusted", clutter, new Vector3(1.75f, 0f, -2.2f), 0f, 0.11f, 0f, "RustyCan2");
             // old tyre lying flat by the shelves
             Collide(NBPolyHaven.Place("old_tyre", clutter, new Vector3(-2.08f, 0f, -0.8f), 0f, 0f, 0.6f, "Tyre"));

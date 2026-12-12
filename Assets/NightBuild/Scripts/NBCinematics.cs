@@ -150,6 +150,7 @@ namespace NightBuild
             night.Spike(0.6f);
             Subtitle = "UNIT-7:  " + NBLoc.T("v_awake1");
             night.Say("v_awake1");
+            NBRobotSkin.TryPlay(robot, "StandUp_Jerky", 2.8f);
             yield return robot.AnimatePose(NBPose.Stand, 2.8f, true);
             yield return robot.TurnHeadTo(player.cam.transform.position, 0.3f);
             yield return Wait(0.8f, false);

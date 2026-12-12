@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Animations;
+using UnityEngine.Playables;
 
 namespace NightBuild
 {
@@ -16,8 +18,165 @@ namespace NightBuild
         public Quaternion[] offsets;
         public Transform hipsControl, hipsBone;
         public Vector3 hipsLocalOffset;
+        public Transform neckControl, neckBone;   // the neck also follows position (neck-stretch scares)
+        public Vector3 neckLocalOffset;
 
-        void LateUpdate() { Sync(); }
+        // ---- sculpted clips from UNIT7.fbx (StandUp_Jerky, Lunge_Scare, Head_Snap180, Idle_Twitch, Creep_LeanCorner) ----
+        public AnimationClip[] clips;
+        public GameObject model;
+        public Avatar avatar;
+        PlayableGraph graph; AnimationPlayableOutput graphOut; AnimationClipPlayable clipPlayable; Animator clipAnimator;
+
+        void EnsureGraph()
+        {
+            if (graph.IsValid()) return;
+            clipAnimator = model.GetComponent<Animator>();
+            if (clipAnimator == null) clipAnimator = model.AddComponent<Animator>();
+            if (avatar != null) clipAnimator.avatar = avatar;
+            clipAnimator.applyRootMotion = false;
+            clipAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            graph = PlayableGraph.Create("UNIT7_Clips");
+            graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+            graphOut = AnimationPlayableOutput.Create(graph, "out", clipAnimator);
+        }
+
+        /// Editor check: pose the model at time t of a clip (no blending).
+        public bool DebugSample(string name, float t)
+        {
+            if (clips == null) return false;
+            foreach (var c in clips) if (c != null && c.name.EndsWith(name)) { Sync(); SampleClip(c, t * c.length); return true; }
+            return false;
+        }
+
+        void OnDestroy() { if (graph.IsValid()) graph.Destroy(); }
+
+        void SampleClip(AnimationClip c, float t)
+        {
+            EnsureGraph();
+            if (!clipPlayable.IsValid() || clipPlayable.GetAnimationClip() != c)
+            {
+                if (clipPlayable.IsValid()) clipPlayable.Destroy();
+                clipPlayable = AnimationClipPlayable.Create(graph, c);
+                clipPlayable.SetApplyFootIK(false);
+                graphOut.SetSourcePlayable(clipPlayable);
+            }
+            clipPlayable.SetTime(t);
+            graph.Evaluate(0f);
+        }
+        AnimationClip curClip;
+        float clipT, clipLen, clipSpeed = 1f, clipWeight = 1f;
+        bool clipUpper, clipLoop, clipHipsRig;
+        float stopT = -1f;
+        float twitchTimer = 12f;
+        static readonly string[] LowerBones = { "Hips", "HipL", "HipR", "KneeL", "KneeR", "AnkleL", "AnkleR", "Root" };
+        Quaternion[] ctrlRot;
+        Vector3 ctrlHips;
+
+        public bool ClipPlaying => curClip != null;
+
+        /// Plays a sculpted clip over the control rig. duration > 0 time-stretches it; upperOnly leaves hips and legs to the rig.
+        public bool PlayClip(string name, float duration = -1f, bool upperOnly = false, float weight = 1f, bool loop = false, bool hipsFromRig = false)
+        {
+            if (clips == null || model == null) return false;
+            foreach (var c in clips)
+                if (c != null && c.name.EndsWith(name))
+                {
+                    if (loop && curClip == c && clipLoop) { stopT = -1f; return true; }
+                    curClip = c; clipT = 0f; clipLen = c.length; clipUpper = upperOnly; clipWeight = weight;
+                    clipLoop = loop; clipHipsRig = hipsFromRig; stopT = -1f;
+                    clipSpeed = duration > 0f && c.length > 0f ? c.length / duration : 1f;
+                    Debug.Log("NB anim: UNIT-7 plays " + c.name);
+                    return true;
+                }
+            return false;
+        }
+
+        public void SetSpeed(float k) { clipSpeed *= k; }
+
+        /// Fade the current clip out over 0.2 s.
+        public void StopClip() { if (curClip != null && stopT < 0f) stopT = 0.2f; }
+
+        public static void TryStop(Component on)
+        {
+            var sk = on != null ? on.GetComponentInParent<NBRobotSkin>() : null;
+            if (sk == null) sk = on != null ? on.GetComponentInChildren<NBRobotSkin>() : null;
+            if (sk != null) sk.StopClip();
+        }
+
+        public static bool TryLoop(Component on, string name, float speed = 1f)
+        {
+            var sk = on != null ? on.GetComponentInParent<NBRobotSkin>() : null;
+            if (sk == null) sk = on != null ? on.GetComponentInChildren<NBRobotSkin>() : null;
+            if (sk == null) return false;
+            bool ok = sk.PlayClip(name, -1f, false, 1f, true, true);
+            if (ok) sk.clipSpeed = speed;
+            return ok;
+        }
+
+        public static bool TryPlay(Component on, string name, float duration = -1f, bool upperOnly = false)
+        {
+            var sk = on != null ? on.GetComponentInParent<NBRobotSkin>() : null;
+            if (sk == null) sk = on != null ? on.GetComponentInChildren<NBRobotSkin>() : null;
+            return sk != null && sk.PlayClip(name, duration, upperOnly);
+        }
+
+        void LateUpdate()
+        {
+            Sync();
+            if (!Application.isPlaying) return;
+            if (curClip == null)
+            {
+                // seated and idle: an occasional nervous twitch of the upper body
+                var robot = GetComponent<NBRobot>();
+                twitchTimer -= Time.deltaTime;
+                if (twitchTimer <= 0f)
+                {
+                    twitchTimer = Random.Range(9f, 18f);
+                    if (robot != null && !robot.Attacking && !robot.Scripted && !robot.Peeking && robot.PoseIndex == 0)
+                        PlayClip("Idle_Twitch", -1f, true, 0.7f);
+                }
+                return;
+            }
+            clipT += Time.deltaTime * clipSpeed;
+            float w;
+            if (clipLoop)
+            {
+                if (clipT >= clipLen) clipT %= clipLen;
+                w = clipWeight * Mathf.Clamp01(clipT / clipSpeed / 0.2f + (clipT > 0.2f * clipSpeed ? 1f : 0f));
+            }
+            else
+            {
+                if (clipT >= clipLen) { curClip = null; return; }
+                // blend in/out over 0.15 s of real time
+                float realLeft = (clipLen - clipT) / clipSpeed, realIn = clipT / clipSpeed;
+                w = clipWeight * Mathf.Clamp01(Mathf.Min(realIn, realLeft) / 0.15f);
+            }
+            if (stopT >= 0f)
+            {
+                stopT -= Time.deltaTime;
+                if (stopT <= 0f) { curClip = null; stopT = -1f; return; }
+                w *= stopT / 0.2f;
+            }
+            if (ctrlRot == null || ctrlRot.Length != bones.Length) ctrlRot = new Quaternion[bones.Length];
+            for (int i = 0; i < bones.Length; i++) if (bones[i] != null) ctrlRot[i] = bones[i].localRotation;
+            if (hipsBone != null) ctrlHips = hipsBone.localPosition;
+            SampleClip(curClip, clipT);
+            for (int i = 0; i < bones.Length; i++)
+            {
+                var b = bones[i];
+                if (b == null) continue;
+                bool lower = System.Array.IndexOf(LowerBones, b.name) >= 0;
+                if (clipUpper && lower) { b.localRotation = ctrlRot[i]; continue; }
+                if (clipHipsRig && (b.name == "Neck" || b.name == "Head")) { b.localRotation = ctrlRot[i]; continue; } // keep the stare
+                b.localRotation = Quaternion.Slerp(ctrlRot[i], b.localRotation, w);
+            }
+            if (hipsBone != null)
+            {
+                if (clipUpper) hipsBone.localPosition = ctrlHips;
+                else if (clipHipsRig) hipsBone.localPosition = new Vector3(ctrlHips.x, Mathf.Lerp(ctrlHips.y, hipsBone.localPosition.y, w), ctrlHips.z);
+                else hipsBone.localPosition = Vector3.Lerp(ctrlHips, hipsBone.localPosition, w);
+            }
+        }
 
         public void Sync()
         {
@@ -37,6 +196,10 @@ namespace NightBuild
                 offsets[i] = Quaternion.Inverse(controls[i].rotation) * bones[i].rotation;
             hipsControl = hipsCtrl; hipsBone = hipsBn;
             if (hipsCtrl != null && hipsBn != null) hipsLocalOffset = hipsCtrl.InverseTransformPoint(hipsBn.position);
+            neckControl = neckBone = null;
+            for (int i = 0; i < controls.Length; i++)
+                if (bones[i] != null && bones[i].name == "Neck") { neckControl = controls[i]; neckBone = bones[i]; }
+            if (neckControl != null) neckLocalOffset = neckControl.InverseTransformPoint(neckBone.position);
         }
     }
 }

@@ -43,6 +43,12 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 
 - `Assets/NightBuild/ThirdParty/UNIT7/` — sculpted, rigged and textured for this project in Blender by script (`~/Документы/UNIT7_Blender`). Original work, no third-party assets.
 
+## Voices
+
+- UNIT-7 (EN/RU/UZ): Microsoft Edge neural voices (en-US-ChristopherNeural, ru-RU-DmitryNeural, uz-UZ-SardorNeural) via the free `edge-tts` tool, then our own processing (pitch down, metallic ring-mod, whispered double, small metallic room). Note: the redistribution terms of Edge TTS output are unclear; replace before any commercial release.
+- The engineer (placeholder until the ElevenLabs recordings arrive): Piper offline voices en_US-joe-medium and ru_RU-dmitri-medium (https://huggingface.co/rhasspy/piper-voices, licences per model card), Uzbek via edge-tts uz-UZ-SardorNeural, with a small room reverb.
+- Any line still missing falls back to eSpeak NG (https://github.com/espeak-ng/espeak-ng, GPL-3.0 program; the generated audio is ours).
+
 ## Fonts
 
 - DejaVu Sans Mono (`Assets/NightBuild/Resources/NBMono.ttf`), DejaVu fonts license (Bitstream Vera derived, free to redistribute). Full text in `Assets/NightBuild/Resources/NBMono-LICENSE.txt`. https://dejavu-fonts.github.io

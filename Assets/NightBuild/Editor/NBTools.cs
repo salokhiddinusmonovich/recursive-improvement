@@ -38,6 +38,26 @@ namespace NightBuild.EditorTools
             return s.result == BuildResult.Succeeded;
         }
 
+        /// Windows 64-bit player (Mono) into Build_Win, or the folder after -nbOut.
+        public static void BuildWindows()
+        {
+            var a = System.Environment.GetCommandLineArgs();
+            string dir = "Build_Win";
+            for (int i = 0; i < a.Length - 1; i++) if (a[i] == "-nbOut") dir = a[i + 1];
+            PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = dir + "/Recursive Improvement.exe",
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.None
+            };
+            var report = BuildPipeline.BuildPlayer(opts);
+            var s = report.summary;
+            Debug.Log($"NB: windows build {s.result} size={s.totalSize} errors={s.totalErrors} time={s.totalTime}");
+            EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
         /// Output folder: "Build", or the value after -nbOut on the command line.
         static string OutDir()
         {
@@ -55,6 +75,33 @@ namespace NightBuild.EditorTools
 
         [MenuItem("Night Build/Render Preview Screenshots")]
         public static void ScreenshotsMenu() => DoScreenshots();
+
+        public static void ClipCheck()
+        {
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Directory.CreateDirectory("Screenshots");
+            var body = Object.FindFirstObjectByType<NBRobotBody>();
+            var skin = body.GetComponent<NBRobotSkin>();
+            var go = new GameObject("NB_ClipCam"); var cam = go.AddComponent<Camera>();
+            cam.CopyFrom(GameObject.Find("PlayerCamera").GetComponent<Camera>()); cam.fieldOfView = 45f;
+            cam.GetUniversalAdditionalCameraData().renderPostProcessing = true;
+            Vector3 fwd = body.transform.forward; fwd.y = 0; fwd.Normalize();
+            go.transform.position = body.transform.position + fwd * 2.3f + Vector3.up * 1.1f;
+            go.transform.rotation = Quaternion.LookRotation(body.transform.position + Vector3.up * 0.8f - go.transform.position);
+            foreach (var c in skin.clips)
+            {
+                string n = c.name.Substring(c.name.LastIndexOf('|') + 1);
+                foreach (var f in new[] { 0.3f, 0.7f })
+                {
+                    var h0 = skin.bones[0] != null ? skin.bones[0].localRotation : Quaternion.identity;
+                    bool ok = skin.DebugSample(n, f);
+                    Debug.Log($"NB: clip {c.name} len={c.length:0.00} t={f} ok={ok}");
+                    Render(cam, $"Screenshots/anim_{n}_{(int)(f * 100)}.png");
+                }
+            }
+            skin.Sync();
+            EditorApplication.Exit(0);
+        }
 
         public static void Screenshots()
         {

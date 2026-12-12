@@ -115,6 +115,9 @@ namespace NightBuild
             else if (notesHeard == 1) Think("p_note1", 1, 999f, 0.8f);
         }
 
+        /// The teaser recorder keeps the engineer silent until the real voice lines are in.
+        public static bool Muted;
+
         public static AudioClip Load(string key) { return Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/" + key); }
 
         void Play(Pending p)
@@ -123,7 +126,8 @@ namespace NightBuild
             string text = NBLoc.T(p.key);
             float len = clip != null ? clip.length : 1.2f + text.Length * 0.06f;
             src.Stop();
-            if (clip != null) { src.clip = clip; src.pitch = 1f; src.Play(); }
+            if (Muted) clip = null;
+            if (clip != null) { src.clip = clip; src.pitch = 1f; src.Play(); Debug.Log("NB voice: engineer says " + p.key); }
             Subtitle = text;
             subLeft = len + 0.6f;
             playingPriority = p.priority;

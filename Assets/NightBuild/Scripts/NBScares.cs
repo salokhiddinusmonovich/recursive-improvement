@@ -102,8 +102,13 @@ namespace NightBuild
                 yield return null;
             }
             robot.Voice.pitch = 1f;
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(0.5f);
+            // snap back, hard
             robot.NeckOverride = false;
+            NBRobotSkin.TryPlay(robot, "Head_Snap180", 0.7f, true);
+            robot.PlayServo(1f);
+            night.Spike(0.55f);
+            yield return new WaitForSeconds(0.7f);
         }
 
         // 2. It copies your head movement, like a mirror.

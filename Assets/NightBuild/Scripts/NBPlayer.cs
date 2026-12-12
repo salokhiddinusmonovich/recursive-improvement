@@ -1,4 +1,6 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace NightBuild
 {
@@ -45,6 +47,54 @@ namespace NightBuild
         }
 
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); }
+
+        // ---- cinematic camera: FOV punch, lens pulses, forced looks ----
+        float baseFov = -1f, punch, punchVel, fxPulse;
+        Volume fxVol; ChromaticAberration fxCA; LensDistortion fxLD; MotionBlur fxMB; Vignette fxVig;
+        Transform forcedLook; float forcedUntil, forcedSpeed;
+
+        /// A hit of fear: the view zooms in a little and snaps back, the lens warps, colours split.
+        float lastPunch = -10f;
+        public void Punch(float k)
+        {
+            if (Time.time - lastPunch < 0.8f && k < 0.95f) return; // no strobing
+            lastPunch = Time.time;
+            punch = Mathf.Max(punch, Mathf.Clamp01(k));
+            fxPulse = Mathf.Max(fxPulse, Mathf.Clamp01(k));
+            Shake(0.35f * k);
+        }
+
+        /// Yank the view toward something for a moment, even against the mouse (scares, cutscenes).
+        public void ForceLook(Transform t, float seconds, float speed = 10f) { forcedLook = t; forcedUntil = Time.time + seconds; forcedSpeed = speed; }
+
+        void EnsureFx()
+        {
+            if (fxVol != null) return;
+            var go = new GameObject("NB_CameraFX");
+            go.transform.SetParent(transform, false);
+            fxVol = go.AddComponent<Volume>();
+            fxVol.isGlobal = true; fxVol.priority = 50f; fxVol.weight = 0f;
+            var prof = ScriptableObject.CreateInstance<VolumeProfile>();
+            fxCA = prof.Add<ChromaticAberration>(true); fxCA.intensity.Override(1f);
+            fxLD = prof.Add<LensDistortion>(true); fxLD.intensity.Override(-0.35f); fxLD.scale.Override(1.0f);
+            fxMB = prof.Add<MotionBlur>(true); fxMB.intensity.Override(0.6f); fxMB.quality.Override(MotionBlurQuality.Medium);
+            fxVig = prof.Add<Vignette>(true); fxVig.intensity.Override(0.55f); fxVig.color.Override(new Color(0.12f, 0f, 0f));
+            fxVol.sharedProfile = prof;
+        }
+
+        void UpdateFx(float dt)
+        {
+            if (cam == null) return;
+            if (baseFov < 0f) baseFov = cam.fieldOfView;
+            EnsureFx();
+            // spring back from the punch
+            punch = Mathf.SmoothDamp(punch, 0f, ref punchVel, 0.35f);
+            fxPulse = Mathf.MoveTowards(fxPulse, 0f, dt * 1.4f);
+            float fear = NBNightManager.Instance != null ? NBNightManager.Instance.Fear : 0f;
+            cam.fieldOfView = baseFov - punch * 14f - fear * 2f;
+            fxVol.weight = Mathf.Clamp01(fxPulse + fear * 0.25f);
+            fxLD.intensity.value = -0.45f * fxPulse;
+        }
 
         /// Smoothly turn the view toward something (used by the laptop).
         public void FocusOn(Transform t, float speed = 5f) { lookTarget = t; focusSpeed = speed; }
@@ -108,6 +158,15 @@ namespace NightBuild
             shake = Mathf.MoveTowards(shake, 0f, dt * 1.5f);
             Vector3 shakeOffset = Random.insideUnitSphere * shake * 0.04f;
 
+            if (forcedLook != null && Time.time < forcedUntil)
+            {
+                var d = forcedLook.position - cam.transform.position;
+                var r = Quaternion.LookRotation(d).eulerAngles;
+                yaw = Mathf.LerpAngle(yaw, r.y, dt * forcedSpeed);
+                pitch = Mathf.Lerp(pitch, Mathf.DeltaAngle(0, r.x), dt * forcedSpeed);
+                transform.rotation = Quaternion.Euler(0, yaw, 0);
+            }
+            UpdateFx(dt);
             if (cam != null)
             {
                 cam.transform.localPosition = camBase + Vector3.up * EyeOffset + bob + shakeOffset;

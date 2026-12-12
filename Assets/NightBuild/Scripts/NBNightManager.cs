@@ -331,7 +331,7 @@ namespace NightBuild
         public void PlayBeep() { sfx.PlayOneShot(beepClip, 0.6f); }
         public void PlayBuzz() { sfx.PlayOneShot(buzzClip, 0.7f); }
         public void PlayPowerDown() { sfx.PlayOneShot(powerDownClip, 0.9f); }
-        public void Spike(float amount) { Flash = Mathf.Max(Flash, amount); Fear = Mathf.Max(Fear, amount); }
+        public void Spike(float amount) { Flash = Mathf.Max(Flash, amount); Fear = Mathf.Max(Fear, amount); if (player != null && amount >= 0.5f) player.Punch(amount); }
         public void ForceCloseTerminal() { if (TerminalOpen) CloseTerminal(); }
         public void SetPower(float p) { Power = Mathf.Clamp01(p); }
         public void SetLamp(bool on) { LampOn = on && Power > 0f && !BreakerTripped && lampBrokenTime <= 0f; }

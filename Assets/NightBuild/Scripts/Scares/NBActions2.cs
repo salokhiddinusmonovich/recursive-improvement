@@ -3,6 +3,20 @@ using UnityEngine;
 
 namespace NightBuild
 {
+    /// Drops a point onto whatever surface is below it, so set pieces sit on the real props.
+    public static class NBSurface
+    {
+        public static Vector3 Snap(Vector3 p, float above = 0.6f)
+        {
+            var hits = Physics.RaycastAll(p + Vector3.up * above, Vector3.down, above + 1.5f, ~0, QueryTriggerInteraction.Ignore);
+            float best = float.NegativeInfinity;
+            foreach (var h in hits)
+                if (h.collider.GetComponentInParent<NBRobotBody>() == null && h.point.y > best) best = h.point.y;
+            if (!float.IsNegativeInfinity(best)) p.y = best;
+            return p;
+        }
+    }
+
     /// [G] throw a bolt. Where it lands makes noise: UNIT-7 turns toward it, a chasing robot goes for it,
     /// a searching robot leaves to check it, a listening robot hears it instead of you.
     public class NBThrow : MonoBehaviour
@@ -165,7 +179,7 @@ namespace NightBuild
     public class NBRadio : MonoBehaviour
     {
         public static NBRadio Instance { get; private set; }
-        public static readonly Vector3 Pos = new Vector3(1.95f, 0.245f, 0.42f);
+        public static Vector3 Pos = new Vector3(1.95f, 0.245f, 0.42f);
         public float powerDrain = 0.0007f;
         public bool On { get; private set; }
         public string Broadcast { get; private set; }
@@ -179,6 +193,8 @@ namespace NightBuild
         void Start()
         {
             night = NBNightManager.Instance;
+            var model = GameObject.Find("RadioModel"); // detailed scan placed by the scene builder
+            Pos = model != null ? model.transform.position : NBSurface.Snap(Pos);
             var root = new GameObject("Radio").transform;
             root.position = Pos;
             root.rotation = Quaternion.Euler(0, -90f, 0);
@@ -197,6 +213,13 @@ namespace NightBuild
             u.range = 1.6f;
             u.promptFunc = () => NBLoc.T(On ? "sc_radio_off" : "sc_radio_on");
             u.onUse = () => Set(!On);
+            if (model != null)
+                foreach (var n in new[] { "Case", "Grille", "Dial", "Antenna" })
+                {
+                    var t = root.Find(n);
+                    var rr = t != null ? t.GetComponent<Renderer>() : null;
+                    if (rr != null) rr.enabled = false; // keep colliders for use, show the scan instead
+                }
         }
 
         public void Set(bool on)
@@ -488,7 +511,7 @@ namespace NightBuild
     public class NBUnit6 : MonoBehaviour
     {
         public static NBUnit6 Instance { get; private set; }
-        public static readonly Vector3 Pos = new Vector3(2.1f, 0.8f, -1.1f);
+        public static Vector3 Pos = new Vector3(2.1f, 0.85f, -0.8f);
         Transform head;
         Renderer eyeL, eyeR;
         Material eyeMat;
@@ -504,6 +527,7 @@ namespace NightBuild
             var metal = NBMat.Lit(new Color(0.25f, 0.24f, 0.22f), 0.85f, 0.45f);
             var white = NBMat.Lit(new Color(0.85f, 0.83f, 0.78f), 0f, 0.8f);
             eyeMat = NBMat.Emissive(new Color(0.02f, 0.02f, 0.02f), new Color(1f, 0.1f, 0.05f), 0f);
+            Pos = NBSurface.Snap(Pos);
             head = new GameObject("UNIT-6_Head").transform;
             head.position = Pos;
             head.rotation = Quaternion.Euler(0, -120f, 12f);

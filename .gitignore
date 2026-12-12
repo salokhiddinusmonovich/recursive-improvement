@@ -4,6 +4,7 @@
 /Build/
 /Build_new/
 /Build_old/
+/Build_Win/
 /Builds/
 /Logs/
 /UserSettings/
@@ -20,3 +21,4 @@
 # downloaded Piper voice models (tools/free_voices.py)
 /tools/piper_models/
 __pycache__/
+/.venv_tts/

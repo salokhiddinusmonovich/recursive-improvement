@@ -42,11 +42,11 @@ namespace NightBuild
             IEnumerator e = null;
             switch (id)
             {
-                case "neckstretch": e = NeckStretch(); break;
-                case "spasm": e = Spasm(); break;
+                case "neckstretch": e = Sculpted ? ClipAnim("Creep_LeanCorner", 1.3f, true) : NeckStretch(); break;
+                case "spasm": e = Sculpted ? ClipAnim("Idle_Twitch", 2.2f, true) : Spasm(); break;
                 case "point": e = Point(); break;
                 case "wave": e = Wave(); break;
-                case "headflip": e = HeadFlip(); break;
+                case "headflip": e = Sculpted ? ClipAnim("Head_Snap180", 1f, true) : HeadFlip(); break;
                 case "hands": e = LookAtHands(); break;
                 case "rock": e = Rock(); break;
                 case "knock": e = KnockHead(); break;
@@ -56,6 +56,19 @@ namespace NightBuild
             if (e == null) return false;
             StartCoroutine(Wrap(e));
             return true;
+        }
+
+        /// The sculpted model has real clips: use them instead of the primitive-rig tricks that tear it apart.
+        bool Sculpted { get { var sk = robot != null ? robot.GetComponent<NBRobotSkin>() : null; return sk != null && sk.clips != null && sk.clips.Length > 0; } }
+
+        IEnumerator ClipAnim(string clip, float speed, bool upper)
+        {
+            var sk = robot.GetComponent<NBRobotSkin>();
+            if (sk == null || !sk.PlayClip(clip, -1f, upper)) yield break;
+            sk.SetSpeed(speed);
+            robot.PlayServo(0.8f);
+            if (night != null) night.Spike(0.35f);
+            while (sk.ClipPlaying) yield return null;
         }
 
         IEnumerator Wrap(IEnumerator e)
@@ -328,9 +341,10 @@ namespace NightBuild
             if (!Bind()) yield break;
             float phase = 0f, step = 0f, stepTimer = 0f;
             target.y = 0f;
+            NBRobotSkin.TryLoop(robot, crawl ? "Crawl_Spider" : "Walk_Stalk", Mathf.Clamp(speed * 1.4f, 0.6f, 2f));
             while (true)
             {
-                if (abort != null && abort()) yield break;
+                if (abort != null && abort()) { NBRobotSkin.TryStop(robot); yield break; }
                 Vector3 pos = robot.transform.position; pos.y = 0f;
                 Vector3 d = target - pos;
                 if (d.magnitude < 0.08f) break;
@@ -353,6 +367,7 @@ namespace NightBuild
                 }
                 yield return null;
             }
+            NBRobotSkin.TryStop(robot);
         }
     }
 }

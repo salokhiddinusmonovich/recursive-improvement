@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace NightBuild.EditorTools
             if (imp.animationType != ModelImporterAnimationType.Generic) { imp.animationType = ModelImporterAnimationType.Generic; dirty = true; }
             if (imp.materialImportMode != ModelImporterMaterialImportMode.ImportStandard) { imp.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; dirty = true; }
             if (imp.materialLocation != ModelImporterMaterialLocation.External) { imp.materialLocation = ModelImporterMaterialLocation.External; dirty = true; }
+            if (!imp.importAnimation) { imp.importAnimation = true; dirty = true; }
             if (dirty) imp.SaveAndReimport();
             foreach (var p in new[] { "Metal_Normal" })
             {
@@ -142,6 +144,10 @@ namespace NightBuild.EditorTools
             var skin = body.gameObject.AddComponent<NBRobotSkin>();
             boneByName.TryGetValue("Hips", out var hipsBone);
             skin.Bind(ctrl, bn, body.hips, hipsBone);
+            skin.model = inst;
+            skin.avatar = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<Avatar>().FirstOrDefault();
+            skin.clips = AssetDatabase.LoadAllAssetsAtPath(FbxPath).OfType<AnimationClip>().Where(c => !c.name.StartsWith("__preview__")).ToArray();
+            Debug.Log("NB: UNIT7 clips: " + string.Join(", ", skin.clips.Select(c => c.name)));
             Debug.Log($"NB: UNIT7 attached, {ctrl.Count} bones mapped");
 
             // restore the pose and hide the primitive look
@@ -149,6 +155,27 @@ namespace NightBuild.EditorTools
             body.hips.localPosition = savedHips;
             foreach (var r in body.GetComponentsInChildren<Renderer>(true))
                 if (!r.transform.IsChildOf(inst.transform)) r.enabled = false;
+            // the loose cables are weighted to single bones and swing out of the body in poses: hide them
+            const string invPath = "Assets/NightBuild/Materials/NB_Invisible.mat";
+            var inv = AssetDatabase.LoadAssetAtPath<Material>(invPath);
+            if (inv == null)
+            {
+                inv = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "NB_Invisible" };
+                inv.SetFloat("_AlphaClip", 1f); inv.SetFloat("_Cutoff", 1f); inv.EnableKeyword("_ALPHATEST_ON");
+                inv.SetColor("_BaseColor", new Color(0, 0, 0, 0));
+                AssetDatabase.CreateAsset(inv, invPath);
+            }
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+            {
+                var ms = r.sharedMaterials; bool any = false, all = true;
+                for (int i = 0; i < ms.Length; i++)
+                {
+                    bool cable = ms[i] != null && ms[i].name.StartsWith("M_Cable");
+                    if (cable) { ms[i] = inv; any = true; } else all = false;
+                }
+                Debug.Log($"NB: UNIT7 renderer {r.name}: {ms.Length} mats, cables hidden={any}");
+                if (any && all) r.enabled = false; else if (any) r.sharedMaterials = ms;
+            }
             foreach (var r in inst.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 r.updateWhenOffscreen = true;

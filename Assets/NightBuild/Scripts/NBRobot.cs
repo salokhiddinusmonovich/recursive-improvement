@@ -77,7 +77,7 @@ namespace NightBuild
 
         Camera Cam => Camera.main;
 
-        Vector3 HeadPos => body.head != null ? body.head.position + Vector3.up * 0.13f : transform.position + Vector3.up * 1.6f;
+        public Vector3 HeadPos => body.head != null ? body.head.position + Vector3.up * 0.13f : transform.position + Vector3.up * 1.6f;
 
         public bool IsSeenByPlayer()
         {
@@ -134,6 +134,7 @@ namespace NightBuild
             body.ApplyPose(pose, 1f);
             body.neck.localRotation = Quaternion.identity;
             body.head.localRotation = Quaternion.Euler(-5, 0, Random.Range(-35f, 35f));
+            NBRobotSkin.TryPlay(this, "Creep_LeanCorner", -1f, true);
         }
 
         public void EndPeek()
@@ -321,6 +322,8 @@ namespace NightBuild
             Attacking = true;
             attackTime = 0f;
             body.ApplyPose(NBPose.Reach, 1f);
+            NBRobotSkin.TryPlay(this, "Lunge_Scare", -1f, true);
+            var pl = NBPlayer.Instance; if (pl != null) { pl.Punch(1f); pl.ForceLook(body.head, 1.2f, 18f); }
             if (night != null) night.OnAttackStarted();
             var src = Cam != null ? Cam.GetComponent<AudioSource>() : null;
             if (src != null) src.PlayOneShot(screamClip, 1f);

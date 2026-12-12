@@ -90,6 +90,7 @@ namespace NightBuild
                 if (stun > 0f)
                 {
                     stun -= dt;
+                    NBRobotSkin.TryStop(robot);
                     // frozen and twitching
                     if (Random.value < 0.08f) anims.StareAtPlayer(crawl, 3f);
                     yield return null;
@@ -107,6 +108,7 @@ namespace NightBuild
                     robot.transform.position = NBRoom.Clamp(me + dir * speed * sdt);
                     phase += sdt * speed * 5.5f;
                     anims.Gait(phase, crawl);
+                    NBRobotSkin.TryLoop(robot, crawl ? "Crawl_Spider" : "Walk_Stalk", Mathf.Clamp(speed, 0.8f, 2.2f));
                     anims.StareAtPlayer(crawl, 0.6f);
                     footDist += speed * sdt;
                     if (footDist > (crawl ? 0.32f : 0.5f))
@@ -121,6 +123,7 @@ namespace NightBuild
             }
 
             Active = false;
+            NBRobotSkin.TryStop(robot);
             Distance = 99f;
             st.DroneTarget = 0f;
 

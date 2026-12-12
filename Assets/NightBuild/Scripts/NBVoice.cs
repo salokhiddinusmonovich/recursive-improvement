@@ -6,6 +6,7 @@ namespace NightBuild
     /// with filters that make it sound mechanical and wrong. Silent if a clip is missing.
     public class NBVoice : MonoBehaviour
     {
+        public void StopAll() { if (src != null) src.Stop(); }
         AudioSource src;
 
         void Awake()
@@ -34,7 +35,8 @@ namespace NightBuild
         public bool Speak(string key, float awareness)
         {
             var clip = Load(key);
-            if (clip == null) return false;
+            if (clip == null) { Debug.Log("NB voice: no clip for " + NBLoc.Code + "/" + key); return false; }
+            Debug.Log("NB voice: UNIT-7 says " + NBLoc.Code + "/" + key + " (" + clip.length.ToString("0.0") + "s)");
             src.Stop();
             src.pitch = Mathf.Lerp(0.95f, 0.8f, awareness);   // gets deeper as it wakes up
             src.clip = clip;

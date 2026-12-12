@@ -13,8 +13,8 @@ namespace NightBuild
         public static NBDirector Instance { get; private set; }
 
         [Tooltip("Base intensity per in-game hour (12 AM .. 5 AM).")]
-        public float[] hourIntensity = { 0.15f, 0.3f, 0.45f, 0.62f, 0.8f, 1f };
-        public float maxGap = 48f, minGap = 12f;
+        public float[] hourIntensity = { 0.22f, 0.36f, 0.5f, 0.65f, 0.82f, 1f };
+        public float maxGap = 38f, minGap = 12f;
 
         public float Intensity { get; private set; }
         public float Tension { get; private set; }
@@ -36,7 +36,7 @@ namespace NightBuild
         readonly List<SetPiece> pieces = new List<SetPiece>();
         readonly Dictionary<string, int> counts = new Dictionary<string, int>();
         int locks, lastHour = -1;
-        float nextFill = 35f, calm, introHintT;
+        float nextFill = 22f, calm, introHintT;
         bool introHinted;
 
         void Awake() { Instance = this; }
@@ -82,7 +82,11 @@ namespace NightBuild
             Add("webcam", 4, 0.8f, 2, 220f, () => x.Play("webcam"));
 
             // set pieces: hour, fraction of the hour, id
+            // chapter 1 opens hard: something wrong within the first minute, then every 30-60 s
+            Piece(0, 0.3f, "owl", () => S("owl"));
             Piece(0, 0.55f, "typing", () => x.Play("typing"));
+            Piece(0, 0.85f, "headsnap", () => Seen() && a.Play("headflip"));
+            Piece(1, 0.7f, "blinkmove", () => S("blinkmove"));
             Piece(1, 0.45f, "listen", () => x.Play("listen"));
             Piece(2, 0.3f, "door-knock", () => Run(NBDoor.Instance != null ? NBDoor.Instance.KnockOnly() : null));
             Piece(2, 0.6f, "ghost-photos", () => { if (NBPhotoCamera.Instance != null) NBPhotoCamera.Instance.GhostArmed = true; return true; });
