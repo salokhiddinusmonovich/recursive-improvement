@@ -27,6 +27,11 @@ namespace NightBuild
         void Awake() { Instance = this; }
         void Start() { night = NBNightManager.Instance; }
 
+        public bool Stunned => Active && stun > 0f;
+        Vector3 decoyPos; float decoyLeft;
+        /// A thrown bolt: it goes for the noise for a few seconds instead of you.
+        public void Distract(Vector3 pos, float seconds) { decoyPos = pos; decoyLeft = seconds; }
+
         public void Stun(float seconds) { stun = Mathf.Max(stun, seconds); }
         public void EndChase(bool byPower) { if (Active) { endRequested = true; endByPower = byPower; } }
 
@@ -41,6 +46,7 @@ namespace NightBuild
         {
             var fuse = NBFuseBox.Instance;
             if (fuse == null || night.robot == null || night.robot.Scripted || night.robot.Attacking) yield break;
+            if (NBStraps.Instance != null) NBStraps.Instance.Break();
             fuse.Trip();
             NBStingers.Instance.Play(NBSting.Drop, 0.8f);
             yield return new WaitForSeconds(2.5f);
@@ -77,6 +83,7 @@ namespace NightBuild
                 Vector3 me = robot.transform.position; me.y = 0f;
                 Vector3 target = night.player.transform.position; target.y = 0f;
                 Distance = Vector3.Distance(me, target);
+                if (decoyLeft > 0f) { decoyLeft -= dt; target = decoyPos; target.y = 0f; if (Vector3.Distance(me, target) < 0.4f) decoyLeft = 0f; }
                 if (Distance < catchDistance && stun <= 0f) { caught = true; break; }
 
                 bool seen = robot.IsSeenByPlayer();

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace NightBuild
 {
-    public enum NBPickupKind { Battery, Film, Fuse }
+    public enum NBPickupKind { Battery, Film, Fuse, Bolts }
 
     /// Batteries (flashlight), film (camera) and spare fuses (fuse box), scattered around the garage.
     /// The director drops a new one every in-game hour, often somewhere you'd rather not walk to.
@@ -14,8 +14,8 @@ namespace NightBuild
         static readonly Vector3[] Spots =
         {
             new Vector3(-0.25f, 0.775f, 2.45f),   // desk, left corner
-            new Vector3(2.12f, 0.815f, -1.12f),  // on top of the crates
-            new Vector3(1.75f, 0.25f, 0.38f),    // toolbox
+            new Vector3(1.75f, 0.02f, -1.55f),  // floor by the crates
+            new Vector3(1.5f, 0.02f, 0.05f),     // floor by the toolbox
             new Vector3(-1.95f, 0.02f, 0.2f),    // floor by the shelves
             new Vector3(-1.5f, 0.02f, -2.55f),   // by UNIT-7's chair
             new Vector3(1.4f, 0.02f, -2.55f),    // by the garage door
@@ -70,6 +70,9 @@ namespace NightBuild
                     NBProp.Box("Pack", root, new Vector3(0, 0.012f, 0), new Vector3(0.1f, 0.024f, 0.09f), filmMat, false);
                     NBProp.Box("Stripe", root, new Vector3(0, 0.025f, 0), new Vector3(0.1f, 0.002f, 0.02f), battMat, false);
                     break;
+                case NBPickupKind.Bolts:
+                    for (int b = 0; b < 3; b++) NBProp.Cyl("Bolt", root, new Vector3(b * 0.03f - 0.03f, 0.01f, 0), new Vector3(0.02f, 0.025f, 0.02f), copper, new Vector3(0, 0, 90));
+                    break;
                 case NBPickupKind.Fuse:
                     NBProp.Cyl("Glass", root, new Vector3(0, 0.012f, 0), new Vector3(0.022f, 0.032f, 0.022f), fuseMat, new Vector3(0, 0, 90));
                     NBProp.Cyl("CapA", root, new Vector3(0.032f, 0.012f, 0), new Vector3(0.024f, 0.006f, 0.024f), copper, new Vector3(0, 0, 90));
@@ -79,7 +82,7 @@ namespace NightBuild
             var u = root.gameObject.AddComponent<NBUsable>();
             u.range = 1.8f;
             u.prompt = null;
-            u.promptFunc = () => NBLoc.T(kind == NBPickupKind.Battery ? "sc_take_battery" : kind == NBPickupKind.Film ? "sc_take_film" : "sc_take_fuse");
+            u.promptFunc = () => NBLoc.T(kind == NBPickupKind.Battery ? "sc_take_battery" : kind == NBPickupKind.Film ? "sc_take_film" : kind == NBPickupKind.Bolts ? "sc_take_bolts" : "sc_take_fuse");
             var go = root.gameObject;
             u.onUse = () => Take(kind, go);
             taken[spot] = go;
@@ -93,6 +96,7 @@ namespace NightBuild
                 case NBPickupKind.Battery: if (NBFlashlight.Instance != null) NBFlashlight.Instance.AddBattery(0.5f); break;
                 case NBPickupKind.Film: if (NBPhotoCamera.Instance != null) NBPhotoCamera.Instance.AddFilm(2); break;
                 case NBPickupKind.Fuse: if (NBFuseBox.Instance != null) NBFuseBox.Instance.AddFuse(); break;
+                case NBPickupKind.Bolts: if (NBThrow.Instance != null) NBThrow.Instance.AddBolts(3); break;
             }
             NBStingers.Instance.Ui(NBStingers.Instance.lockClick, 0.5f);
             if (NBDirector.Instance != null) NBDirector.Instance.Note("pickup-" + kind);

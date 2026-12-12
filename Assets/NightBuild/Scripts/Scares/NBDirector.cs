@@ -91,7 +91,10 @@ namespace NightBuild
             Piece(4, 0.2f, "hunt", () => Run(NBChase.Instance != null ? NBChase.Instance.Hunt(false) : null));
             Piece(4, 0.55f, "unlock", () => { x.Play("unlock"); return true; });
             Piece(4, 0.7f, "door", () => Run(NBDoor.Instance != null ? NBDoor.Instance.ComeThroughDoor() : null));
+            Piece(2, 0.8f, "phone1", () => Run(NBPhoneCall.Instance != null ? NBPhoneCall.Instance.Call(1) : null));
+            Piece(3, 0.5f, "radio", () => Run(NBRadio.Instance != null ? NBRadio.Instance.SelfBroadcast() : null));
             Piece(5, 0.15f, "fakecrash", () => x.Play("fakecrash"));
+            Piece(5, 0.8f, "phone2", () => Run(NBPhoneCall.Instance != null ? NBPhoneCall.Instance.Call(2) : null));
             Piece(5, 0.5f, "crawl-hunt", () => Run(NBChase.Instance != null ? NBChase.Instance.Hunt(true) : null));
         }
 
@@ -173,6 +176,7 @@ namespace NightBuild
             if (NBDoor.Instance != null && NBDoor.Instance.EventRunning) return true;
             if (NBChase.Instance != null && NBChase.Instance.Active) return true;
             if (NBHiding.Instance != null && NBHiding.Instance.Searching) return true;
+            if (NBPhoneCall.Instance != null && (NBPhoneCall.Instance.Ringing || NBPhoneCall.Instance.LineLeft > 0f)) return true;
             var r = night.robot;
             return r == null || r.Attacking || r.Scripted || r.Peeking;
         }
@@ -271,9 +275,9 @@ namespace NightBuild
             if (p == null || hour == 0) return;
             switch (hour)
             {
-                case 1: p.Spawn(NBPickupKind.Battery); break;
+                case 1: p.Spawn(NBPickupKind.Battery); p.Spawn(NBPickupKind.Bolts); break;
                 case 2: p.Spawn(NBPickupKind.Film); p.Spawn(NBPickupKind.Fuse); break;
-                case 3: p.Spawn(NBPickupKind.Battery); break;
+                case 3: p.Spawn(NBPickupKind.Battery); p.Spawn(NBPickupKind.Bolts); break;
                 case 4: p.Spawn(NBPickupKind.Film); p.Spawn(NBPickupKind.Battery); break;
                 case 5: p.Spawn(NBPickupKind.Battery); p.Spawn(NBPickupKind.Fuse); break;
             }

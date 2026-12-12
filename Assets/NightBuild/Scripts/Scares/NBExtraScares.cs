@@ -250,6 +250,7 @@ namespace NightBuild
             {
                 t += Time.deltaTime;
                 float loud = NBBreath.Instance != null ? NBBreath.Instance.Loudness : 0.15f;
+                if (NBThrow.RecentDecoy(0.3f)) { heard = 0f; break; } // it heard the bolt instead of you
                 if (t > 1.5f) heard += Mathf.Max(0f, loud - 0.12f) * Time.deltaTime;
                 ListenLevel = Mathf.Clamp01(heard / 0.45f);
                 yield return null;

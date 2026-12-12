@@ -21,11 +21,12 @@ namespace NightBuild
         {
             new Page { id = 0, hour = 0, pos = new Vector3(0.05f, 0.004f, 1.45f), euler = new Vector3(0, 23, 0) },
             new Page { id = 1, hour = 0, pos = new Vector3(-1.85f, 0.004f, 1.1f), euler = new Vector3(0, -40, 0) },
-            new Page { id = 2, hour = 1, pos = new Vector3(1.9f, 0.248f, 0.42f), euler = new Vector3(0, 80, 0) },
+            new Page { id = 2, hour = 1, pos = new Vector3(1.6f, 0.004f, 0.8f), euler = new Vector3(0, 80, 0) },
             new Page { id = 3, hour = 2, pos = new Vector3(2.485f, 1.45f, 0.5f), euler = new Vector3(0, -90, 90) },
             new Page { id = 4, hour = 2, pos = new Vector3(-1.45f, 0.004f, -1.6f), euler = new Vector3(0, 140, 0) },
             new Page { id = 5, hour = 3, pos = new Vector3(0.6f, 0.004f, 2.32f), euler = new Vector3(0, 10, 0) },
             new Page { id = 6, hour = 4, robot = true, pos = new Vector3(1.95f, 0.004f, -2.25f), euler = new Vector3(0, -15, 0) },
+            new Page { id = 7, hour = 5, pos = new Vector3(-1.75f, 0.004f, -1.95f), euler = new Vector3(0, 60, 0) },
         };
 
         public int Found { get; private set; }

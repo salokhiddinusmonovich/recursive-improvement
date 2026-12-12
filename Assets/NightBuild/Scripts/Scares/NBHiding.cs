@@ -129,6 +129,7 @@ namespace NightBuild
                 var br = NBBreath.Instance;
                 bool holding = br != null && br.Holding;
                 bool gasped = br != null && Time.time - br.LastGaspTime < 0.5f;
+                if (NBThrow.RecentDecoy(0.3f, 2.5f)) { if (NBDirector.Instance != null) NBDirector.Instance.Note("decoy"); break; }
                 if (gasped) { Suspicion = 1f; }
                 else Suspicion += Time.deltaTime * (holding ? 0.01f : 0.28f);
                 if (Suspicion >= 1f) { caught = true; break; }

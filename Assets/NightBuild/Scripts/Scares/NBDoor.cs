@@ -113,6 +113,7 @@ namespace NightBuild
             while (robot.IsSeenByPlayer() && wait < 12f && night.Running) { wait += Time.deltaTime; yield return null; }
             if (!night.Running) { EventRunning = false; yield break; }
             if (wait >= 12f) { night.ForceBlackout(0.4f); yield return new WaitForSeconds(0.1f); }
+            if (NBStraps.Instance != null && NBStraps.Instance.Active) { NBStraps.Instance.Break(); yield return new WaitForSeconds(1.5f); }
             robot.Scripted = true;
             robot.transform.position = NBRoom.Outside;
             Note("door-left");
@@ -125,7 +126,7 @@ namespace NightBuild
             yield return new WaitForSeconds(1.6f);
             night.Say("v_letmein");
             WantsIn = true;
-            if (!Locked) Note("door-knocking");
+            if (!Locked && !(NBBarricade.Instance != null && NBBarricade.Instance.InPlace)) Note("door-knocking");
             NBStingers.At(st.handleRattle, SoundPos, 1f, 16f);
             shake = 0.8f;
             st.Play(NBSting.Riser, 0.6f);
@@ -135,8 +136,10 @@ namespace NightBuild
             WantsIn = false;
             if (!night.Running) { if (!night.InCutscene) { robot.Scripted = false; robot.SnapTo(0); } EventRunning = false; yield break; }
 
-            if (Locked)
+            bool barricaded = NBBarricade.Instance != null && NBBarricade.Instance.InPlace;
+            if (Locked || barricaded)
             {
+                if (barricaded) { openTarget = Locked ? 0f : 0.08f; }
                 for (int i = 0; i < 3; i++)
                 {
                     NBStingers.At(st.doorBang, SoundPos, 1f, 18f, Random.Range(0.9f, 1.05f));
@@ -144,6 +147,8 @@ namespace NightBuild
                     night.player.Shake(0.25f);
                     yield return new WaitForSeconds(Random.Range(0.5f, 0.9f));
                 }
+                if (barricaded) NBBarricade.Instance.Knocked();
+                openTarget = 0f;
                 yield return new WaitForSeconds(2.5f);
                 night.Say("v_lockedout");
                 night.AddAwareness(0.04f);

@@ -92,6 +92,7 @@ namespace NightBuild
             var fuse = NBFuseBox.Instance;
             if (fuse != null) GUI.Label(new Rect(28 * k, y + 52 * k, 400 * k, 24 * k), NBLoc.T("sc_fuses", fuse.spareFuses), sSmall);
             if (notes != null) GUI.Label(new Rect(28 * k, y + 78 * k, 400 * k, 24 * k), NBLoc.T("sc_notes", notes.Found, notes.Total), sSmall);
+            if (NBThrow.Instance != null) GUI.Label(new Rect(28 * k, y - 26 * k, 400 * k, 24 * k), NBLoc.T("sc_bolts", NBThrow.Instance.bolts), sSmall);
             if (night.BreakerTripped && Mathf.Repeat(Time.time, 1f) < 0.6f)
             {
                 var red = new GUIStyle(sSmall); red.normal.textColor = new Color(1f, 0.3f, 0.25f);
@@ -105,6 +106,17 @@ namespace NightBuild
                 var os = new GUIStyle(sSmall) { wordWrap = true }; os.normal.textColor = new Color(1f, 0.85f, 0.5f, 0.9f);
                 GUI.Label(new Rect(28 * k, 80 * k, 760 * k, 30 * k), NBLoc.T("obj_label") + ":  " + th.Objective, os);
             }
+            // the voice on the phone, and the radio broadcast
+            var phc = NBPhoneCall.Instance; var rad = NBRadio.Instance;
+            string extLine = phc != null && phc.LineLeft > 0f ? NBLoc.T("sc_phone_label") + ":  " + phc.Line : rad != null && rad.BroadcastLeft > 0f ? NBLoc.T("sc_radio_label") + ":  " + rad.Broadcast : null;
+            if (extLine != null)
+            {
+                var es = new GUIStyle(sHint) { wordWrap = true, fontSize = Mathf.RoundToInt(23 * k) };
+                es.normal.textColor = new Color(1f, 0.75f, 0.45f);
+                Rect(new Rect(W * 0.15f, H * 0.78f - 4 * k, W * 0.7f, 40 * k), new Color(0, 0, 0, 0.45f));
+                GUI.Label(new Rect(W * 0.15f, H * 0.78f, W * 0.7f, 32 * k), extLine, es);
+            }
+
             // inner-voice subtitle
             if (th != null && !string.IsNullOrEmpty(th.Subtitle) && th.SubtitleAlpha > 0f)
             {

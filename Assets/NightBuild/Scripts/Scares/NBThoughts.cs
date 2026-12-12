@@ -51,6 +51,10 @@ namespace NightBuild
             ["no-film"] = R("p_nofilm", 1, 0.2f, 60f), ["hide"] = R("p_hide", 1, 0.3f, 60f), ["search-start"] = R("p_search", 3, 0.2f),
             ["search-safe"] = R("p_searchsafe", 2, 0.8f), ["chase-start"] = R("p_chase", 3, 0f), ["chase-survived"] = R("p_chasesafe", 2, 1f),
             ["listen-heard"] = R("p_heard", 2, 0.2f), ["behind-seen"] = R("p_behindseen", 2, 0.8f), ["shield"] = R("p_shield", 1, 1f, 120f),
+            ["decoy"] = R("p_decoy", 1, 1.2f, 60f), ["barricade"] = R("p_barricade", 1, 0.3f, 60f), ["estop"] = R("p_estop", 2, 0.6f),
+            ["strapped"] = R("p_strapped", 1, 0.5f), ["straps-broke"] = R("p_strapsbroke", 2, 0.5f), ["phone-ring"] = R("p_phonering", 2, 1.5f),
+            ["phone-call1"] = R("p_callafter", 2, 0.8f), ["radio-broadcast"] = R("p_radio", 2, 7.5f), ["unit6"] = R("p_unit6", 1, 0.3f, 90f),
+            ["unit6-blink"] = R("p_unit6blink", 1, 0.6f, 200f), ["pickup-Bolts"] = R("p_bolts", 1, 0.2f, 60f),
             ["pickup-Battery"] = R("p_battery", 1, 0.2f, 30f), ["pickup-Film"] = R("p_film", 1, 0.2f, 30f), ["pickup-Fuse"] = R("p_fuse", 1, 0.2f, 30f),
         };
 
@@ -111,7 +115,7 @@ namespace NightBuild
             else if (notesHeard == 1) Think("p_note1", 1, 999f, 0.8f);
         }
 
-        static AudioClip Load(string key) { return Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/" + key); }
+        public static AudioClip Load(string key) { return Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/" + key); }
 
         void Play(Pending p)
         {
@@ -240,7 +244,8 @@ namespace NightBuild
             if (hide != null && hide.Searching) k = "obj_search";
             else if (ch != null && ch.Active) k = "obj_chase";
             else if (x != null && x.Listening) k = "obj_listen";
-            else if (door != null && door.WantsIn && !door.Locked) k = "obj_door";
+            else if (NBPhoneCall.Instance != null && NBPhoneCall.Instance.Ringing) k = "obj_phone";
+            else if (door != null && door.WantsIn && !door.Locked && !(NBBarricade.Instance != null && NBBarricade.Instance.InPlace)) k = "obj_door";
             else if (night.BreakerTripped) k = "obj_breaker";
             else if (night.Power <= 0f && fuse != null && fuse.spareFuses > 0) k = "obj_nopower";
             else if (night.Power < 0.15f) k = "obj_power";

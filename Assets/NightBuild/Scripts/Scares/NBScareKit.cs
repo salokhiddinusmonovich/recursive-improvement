@@ -29,6 +29,14 @@ namespace NightBuild
             Add<NBRobotAnims>(go);
             Add<NBChase>(go);
             Add<NBExtraScares>(go);
+            Add<NBThrow>(go);
+            Add<NBBarricade>(go);
+            Add<NBRadio>(go);
+            Add<NBEStop>(go);
+            Add<NBStraps>(go);
+            Add<NBPhoneCall>(go);
+            Add<NBUnit6>(go);
+            Add<NBEpilogue>(go);
             Add<NBDirector>(go);
             Add<NBThoughts>(go);
             Add<NBActionsUI>(go);
@@ -57,7 +65,7 @@ namespace NightBuild
     }
 
     /// Extra keys for the new actions (works with both input backends).
-    public enum NBAct { Interact, Flashlight, Hide, Breath, Photo, DebugNext }
+    public enum NBAct { Interact, Flashlight, Hide, Breath, Photo, DebugNext, Throw }
 
     public static class NBInputX
     {
@@ -73,6 +81,7 @@ namespace NightBuild
                 case NBAct.Breath: return kb != null && kb.spaceKey.wasPressedThisFrame;
                 case NBAct.Photo: return m != null && m.rightButton.wasPressedThisFrame;
                 case NBAct.DebugNext: return kb != null && kb.f9Key.wasPressedThisFrame;
+                case NBAct.Throw: return kb != null && kb.gKey.wasPressedThisFrame;
             }
             return false;
 #else
@@ -84,6 +93,7 @@ namespace NightBuild
                 case NBAct.Breath: return Input.GetKeyDown(KeyCode.Space);
                 case NBAct.Photo: return Input.GetMouseButtonDown(1);
                 case NBAct.DebugNext: return Input.GetKeyDown(KeyCode.F9);
+                case NBAct.Throw: return Input.GetKeyDown(KeyCode.G);
             }
             return false;
 #endif
