@@ -1,4 +1,4 @@
-# Night Build
+# Recursive Improvement
 
 An original first-person horror game for Unity 6 (URP).
 

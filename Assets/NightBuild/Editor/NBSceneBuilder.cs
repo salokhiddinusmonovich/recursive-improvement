@@ -527,7 +527,7 @@ namespace NightBuild.EditorTools
             nm.lampHead = lampHead;
 
             // ---------- project settings ----------
-            PlayerSettings.productName = "Night Build";
+            PlayerSettings.productName = "Recursive Improvement";
             PlayerSettings.companyName = "salokh";
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             QualitySettings.shadowDistance = 20f;

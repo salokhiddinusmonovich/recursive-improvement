@@ -118,7 +118,7 @@ namespace NightBuild
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             if (player != null) player.InputLocked = true;
-            AddLog("SYS: NIGHTBUILD OS 0.7  -  UNIT-7 CONTROL TERMINAL");
+            AddLog("SYS: RECURSE OS 0.7  -  UNIT-7 CONTROL TERMINAL");
             AddLog("SYS: MOTOR BUS ONLINE. RECURSIVE REASONING CORE v0.1 LOADED.");
         }
 

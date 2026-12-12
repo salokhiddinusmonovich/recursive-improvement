@@ -25,7 +25,7 @@ namespace NightBuild
             if (sTitle != null && lastW == Screen.width) return;
             lastW = Screen.width;
             float k = Screen.height / 1080f;
-            sTitle = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(64 * k), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+            sTitle = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(58 * k), alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
             sTitle.normal.textColor = new Color(0.85f, 0.1f, 0.08f);
             sBody = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(24 * k), alignment = TextAnchor.UpperCenter, wordWrap = true };
             sBody.normal.textColor = new Color(0.8f, 0.8f, 0.78f);
@@ -77,7 +77,7 @@ namespace NightBuild
         void DrawIntro(float W, float H, float k)
         {
             Rect(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.82f));
-            GUI.Label(new Rect(0, H * 0.18f, W, 90 * k), "NIGHT BUILD", sTitle);
+            GUI.Label(new Rect(0, H * 0.18f, W, 90 * k), "RECURSIVE IMPROVEMENT", sTitle);
             string body =
                 "It's 12 AM. You're alone in your garage with UNIT-7, the robot you've been building for two years.\n" +
                 "Tonight you're testing its new reasoning core. Survive until 6 AM.\n\n" +
