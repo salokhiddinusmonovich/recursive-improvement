@@ -453,7 +453,7 @@ namespace NightBuild.EditorTools
             spot.shadowResolution = UnityEngine.Rendering.LightShadowResolution.High;
             spot.shadowBias = 0.12f; spot.shadowNormalBias = 0.8f;   // flat painted walls showed shadow-acne stripes
             spot.transform.localRotation = Quaternion.identity;
-            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), new Color(1f, 0.97f, 0.92f), 0.08f, 1.5f, LightShadows.None);
+            var bulbLight = MakeLight("LampGlow", lampHead, LightType.Point, new Vector3(0, 0, bulbOffset - 0.04f), new Color(1f, 0.97f, 0.92f), 0.18f, 1.1f, LightShadows.None);
             var beamMeshPath = MeshDir + "/NB_BeamCone.asset";
             if (AssetDatabase.LoadAssetAtPath<Mesh>(beamMeshPath) != null) AssetDatabase.DeleteAsset(beamMeshPath);
             var cone = ConeMesh(1.3f, 0.8f, 48);

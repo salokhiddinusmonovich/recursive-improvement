@@ -135,6 +135,26 @@ namespace NightBuild
                 deskSpill.type = LightType.Point; deskSpill.shadows = LightShadows.None; deskSpill.color = new Color(1f, 0.95f, 0.88f);
                 deskSpill.range = 1.1f; deskSpill.intensity = 0.55f; deskSpill.transform.position = laptop.position + new Vector3(0.35f, 0.35f, -0.1f);
             }
+            if (robot != null)
+            {
+                // the film's robot has thin dark mixed wires: tone down anything green that reads as a bright rod
+                var seen = new System.Collections.Generic.HashSet<string>();
+                foreach (var r in robot.GetComponentsInChildren<Renderer>(true))
+                {
+                    var ms = r.materials;
+                    for (int k = 0; k < ms.Length; k++)
+                    {
+                        var m = ms[k]; if (m == null) continue;
+                        string n = m.name;
+                        if (r.name.Contains("Cable") && r.enabled)
+                        {
+                            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.GetColor("_BaseColor") * 0.35f);
+                            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.25f);
+                            if (m.HasProperty("_EmissionColor")) m.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * 0.12f);
+                        }
+                    }
+                }
+            }
             NBEasterPhotos.Place();
             flickerBase = Bases(flickerLights);
             if (laptopLight != null) laptopBase = laptopLight.intensity;
