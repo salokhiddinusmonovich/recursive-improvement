@@ -18,6 +18,9 @@ namespace NightBuild
         float peekCooldown = 60f;
         Camera feedCam;
         RenderTexture feedRT;
+        /// When the scare director runs, it picks the moments; this only plays what it asks for.
+        public bool Paced { get; set; }
+        public bool Busy => busy;
 
         void Start()
         {
@@ -31,10 +34,10 @@ namespace NightBuild
         {
             if (night == null) return;
             robot = night.robot; player = night.player;
-            if (robot == null || player == null || !night.Running || robot.Attacking) return;
+            if (robot == null || player == null || !night.Running || robot.Attacking || robot.Scripted) return;
 
             TrackQuickTurn();
-            if (busy) return;
+            if (busy || Paced) return;
 
             float a = night.Awareness;
             nextEvent -= Time.deltaTime * (0.5f + a);
@@ -52,6 +55,26 @@ namespace NightBuild
             if (a > 0.55f && night.ScreenRenderer != null && !night.TerminalOpen) options.Add(CameraFeed);
             if (options.Count == 0) { nextEvent = 6f; return; }
             StartCoroutine(Run(options[Random.Range(0, options.Count)]()));
+        }
+
+        /// Plays one named event now (for the director). Returns false if it can't run.
+        public bool Play(string id)
+        {
+            if (busy || night == null || robot == null || player == null || !night.Running || robot.Attacking || robot.Scripted) return false;
+            bool seen = robot.IsSeenByPlayer();
+            IEnumerator e = null;
+            switch (id)
+            {
+                case "drum": e = Drumming(); break;
+                case "owl": if (seen) e = OwlTurn(); break;
+                case "mimic": if (seen) e = Mimic(); break;
+                case "whisper": e = Whisper(); break;
+                case "blinkmove": if (!robot.AtLastPoint) e = BlinkMove(); break;
+                case "camfeed": if (night.ScreenRenderer != null && !night.TerminalOpen) e = CameraFeed(); break;
+            }
+            if (e == null) return false;
+            StartCoroutine(Run(e));
+            return true;
         }
 
         IEnumerator Run(IEnumerator e)

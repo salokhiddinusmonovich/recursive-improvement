@@ -13,6 +13,14 @@ namespace NightBuild
         public float eyeHeight = 1.62f;
 
         public bool InputLocked { get; set; }
+        /// Look around but don't walk (hiding under the desk).
+        public bool MoveLocked { get; set; }
+        /// Added to eye height (negative = crouch / under the desk).
+        public float EyeOffset { get; set; }
+        public float Yaw => yaw;
+        public float Pitch => pitch;
+        /// Footstep loudness of the last frame, 0..1 (the robot can listen for it).
+        public float Noise { get; private set; }
         public static NBPlayer Instance { get; private set; }
 
         CharacterController cc;
@@ -42,6 +50,20 @@ namespace NightBuild
         public void FocusOn(Transform t, float speed = 5f) { lookTarget = t; focusSpeed = speed; }
         public void ClearFocus() { lookTarget = null; }
 
+        /// Teleport (CharacterController-safe) and optionally face a direction.
+        public void Teleport(Vector3 pos, float? newYaw = null, float? newPitch = null)
+        {
+            bool was = cc.enabled;
+            cc.enabled = false;
+            transform.position = pos;
+            cc.enabled = was;
+            if (newYaw.HasValue) { yaw = newYaw.Value; transform.rotation = Quaternion.Euler(0, yaw, 0); }
+            if (newPitch.HasValue) pitch = newPitch.Value;
+        }
+
+        /// Turns collisions off while hiding in tight spots.
+        public void SetCollision(bool on) { cc.enabled = on; }
+
         void Update()
         {
             float dt = Time.deltaTime;
@@ -51,7 +73,7 @@ namespace NightBuild
                 Vector2 look = NBInput.Look() * mouseSensitivity;
                 yaw += look.x;
                 pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
-                move = NBInput.Move();
+                if (!MoveLocked) move = NBInput.Move();
             }
             else if (lookTarget != null && cam != null)
             {
@@ -67,10 +89,11 @@ namespace NightBuild
             Vector3 wish = (transform.right * move.x + transform.forward * move.y) * speed;
             verticalVel = cc.isGrounded ? -1f : verticalVel - 9.81f * dt;
             wish.y = verticalVel;
-            cc.Move(wish * dt);
+            if (cc.enabled) cc.Move(wish * dt);
 
             // head bob + footsteps
-            float moving = new Vector2(cc.velocity.x, cc.velocity.z).magnitude;
+            float moving = cc.enabled ? new Vector2(cc.velocity.x, cc.velocity.z).magnitude : 0f;
+            Noise = Mathf.Clamp01(moving / sprintSpeed);
             if (moving > 0.2f)
             {
                 bobT += dt * moving * 4.2f;
@@ -87,7 +110,7 @@ namespace NightBuild
 
             if (cam != null)
             {
-                cam.transform.localPosition = camBase + bob + shakeOffset;
+                cam.transform.localPosition = camBase + Vector3.up * EyeOffset + bob + shakeOffset;
                 cam.transform.localRotation = Quaternion.Euler(pitch + Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f);
             }
         }

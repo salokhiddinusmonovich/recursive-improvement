@@ -10,5 +10,14 @@ Keep the desk lamp on (it drains power), answer its messages on the laptop, and 
 2. Copy `Assets/NightBuild` into it.
 3. Menu: **Night Build → Build Scene**, then press Play.
 
-Controls: WASD move, mouse look, Shift faster, F lamp, E laptop, 1–4 terminal choices, R restart.
+Controls: WASD move, mouse look, Shift faster, F lamp, E laptop / use, 1–4 terminal choices, R restart.
+Q flashlight, right mouse camera flash (freezes UNIT-7), C hide under the desk, hold Space to hold your breath.
+
+## Scares and actions (Assets/NightBuild/Scripts/Scares)
+Added at runtime by `NBScareBootstrap`, no scene changes needed. `NBDirector` paces everything over the 5 hours:
+set pieces each hour (laptop typing by itself, a listening test, knocking at the house door, a breaker blackout and the fuse box,
+UNIT-7 coming back through the door, hunts/chases, a fake game crash, a crawling hunt at 5 AM) plus random fill events that get
+bigger and more frequent as the night and UNIT-7's awareness go up. Player tools: flashlight with battery, camera flash,
+hiding + holding breath, fuse box with spare fuses, lockable door, 7 story notes, battery/film/fuse pickups.
+Dev keys (editor / development build): F5 hunt, F6 door, F7 behind you, F8 fake crash, F9 random event, F10 listen, F11 breaker, F12 crawl hunt.
 All sounds are generated in code; no external assets are required.

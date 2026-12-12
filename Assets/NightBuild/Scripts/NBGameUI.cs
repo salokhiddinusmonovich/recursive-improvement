@@ -110,7 +110,8 @@ namespace NightBuild
                 "It only moves when you are not looking at it.\n" +
                 "The desk lamp keeps it visible, but it drains your power.\n" +
                 "Answer its messages on the laptop. Every answer changes what it becomes.\n\n" +
-                "WASD move  ·  MOUSE look  ·  F lamp  ·  E laptop  ·  1-4 terminal choices\n\n" +
+                "WASD move  ·  MOUSE look  ·  F lamp  ·  E laptop / use  ·  1-4 terminal choices\n" +
+                "Q flashlight  ·  RIGHT MOUSE camera flash  ·  C hide at the desk  ·  hold SPACE hold your breath\n\n" +
                 "Headphones recommended.";
             GUI.Label(new Rect(W * 0.15f, H * 0.33f, W * 0.7f, H * 0.5f), body, sBody);
             if (Mathf.Repeat(Time.time, 1.4f) < 1f)
