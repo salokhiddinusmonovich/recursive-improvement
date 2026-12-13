@@ -14,11 +14,11 @@ Shader "NightBuild/WindowExterior"
         _Tan ("tan(half horizontal FOV of the renders)", Float) = 1.428
         _Horizon ("Horizon v", Float) = 0.519
         _Exposure ("Exposure", Float) = 0.72
-        _LitBoost ("Lit windows through the fog", Float) = 1.6
+        _LitBoost ("Lit windows through the fog", Float) = 1.2
         _FogCol ("Fog colour", Color) = (0.15, 0.16, 0.18, 1)
         _FogAmt ("Drifting fog amount", Range(0, 1)) = 0.45
         _FogSpeed ("Fog drift speed", Float) = 0.012
-        _Wave ("Old glass waviness", Range(0, 0.03)) = 0.006
+        _Wave ("Old glass waviness", Range(0, 0.03)) = 0
         _Seed ("Per-window seed", Float) = 0
     }
     SubShader

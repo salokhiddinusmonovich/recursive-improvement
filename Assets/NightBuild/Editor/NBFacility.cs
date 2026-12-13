@@ -393,6 +393,8 @@ namespace NightBuild.EditorTools
                     if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; d = true; }
                     if (!ti.alphaIsTransparency && prop != "_Far") { ti.alphaIsTransparency = true; d = true; }
                     if (ti.mipmapEnabled == false) { ti.mipmapEnabled = true; d = true; }
+                    if (ti.maxTextureSize < 4096) { ti.maxTextureSize = 4096; d = true; }   // 4K renders: Unity's 2048 default would blur the city again
+                    if (ti.textureCompression != TextureImporterCompression.CompressedHQ) { ti.textureCompression = TextureImporterCompression.CompressedHQ; d = true; }
                     if (d) ti.SaveAndReimport();
                 }
                 var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
@@ -400,7 +402,8 @@ namespace NightBuild.EditorTools
             }
             // gloomier: darker haze, the city's few lit windows and the tower's lights kept bright through it
             facExtMat.SetFloat("_Exposure", 0.72f); facExtMat.SetColor("_FogCol", new Color(0.15f, 0.16f, 0.18f, 1f));
-            facExtMat.SetFloat("_FogAmt", 0.4f); facExtMat.SetFloat("_LitBoost", 1.6f);
+            facExtMat.SetFloat("_FogAmt", 0.35f); facExtMat.SetFloat("_LitBoost", 1.2f);
+            facExtMat.SetFloat("_Wave", 0f);   // the old-glass ripple made the buildings look melted
             return facExtMat = SaveMat(facExtMat, "NB_WinExterior");
         }
 
@@ -420,8 +423,8 @@ namespace NightBuild.EditorTools
         static void FacGlassMats()
         {
             if (facGlassOuter != null) return;
-            facGlassOuter = FacGlass("NB_WinGlassOuter", "T_WinGlass_Grime", 0.8f, 0.7f);
-            facGlassInner = FacGlass("NB_WinGlassInner", "T_WinGlass_Grime", 0.82f, 0.4f);
+            facGlassOuter = FacGlass("NB_WinGlassOuter", "T_WinGlass_Grime", 0.8f, 0.4f);
+            facGlassInner = FacGlass("NB_WinGlassInner", "T_WinGlass_Grime", 0.82f, 0.22f);
             facGlassCracked = FacGlass("NB_WinGlassCracked", "T_WinGlass_Cracked", 0.8f, 0.85f);
         }
 

@@ -7,15 +7,15 @@ OUT = sys.argv[-1]
 os.makedirs(OUT, exist_ok=True)
 R = random.Random(1979)
 FOG = (0.06, 0.064, 0.072)     # grey-blue fog, linear
-DENS = 0.0046                   # fog density per metre (near objects clear, 400 m mostly grey)
+DENS = 0.0033                   # fog density per metre (mid blocks keep their window grids, 800 m+ mostly grey)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'
 sc.cycles.device = 'CPU'
-sc.cycles.samples = 48
-sc.cycles.use_denoising = True
-sc.render.resolution_x, sc.render.resolution_y = 2048, 1024
+sc.cycles.samples = 24   # emission-only scene: converges fast
+sc.cycles.use_denoising = False   # the denoiser smeared the window grids into mush
+sc.render.resolution_x, sc.render.resolution_y = 4096, 2048   # ~37 px per degree: crisp through a 1.5 m window
 sc.render.image_settings.file_format = 'PNG'
 sc.render.image_settings.color_mode = 'RGBA'
 sc.render.image_settings.color_depth = '16'
@@ -104,7 +104,9 @@ def block(c, x, y, w, d, floors, yaw, seed, glow, ek=1.0):
     o.scale = (w, d, h); o.location = (x, y, h / 2); o.rotation_euler = (0, 0, math.radians(yaw))
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     # simple UV: each side maps the whole facade
-    me = o.data; uvl = me.uv_layers.new()
+    me = o.data
+    while len(me.uv_layers): me.uv_layers.remove(me.uv_layers[0])   # the cube's own UVMap was the one rendered: 1/4 of the facade per side, giant windows
+    uvl = me.uv_layers.new()
     for poly in me.polygons:
         n = poly.normal
         for li in poly.loop_indices:
