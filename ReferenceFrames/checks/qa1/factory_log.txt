@@ -1,0 +1,72 @@
+NBHT intro beat=0_coldopen frame=166
+NBHT intro beat=title frame=837
+NBHT intro beat=1_power frame=1004
+NBHT intro beat=2_eye frame=2543
+NBHT intro beat=3_arm frame=3754
+NBHT intro beat=4_voice frame=4308
+NBHT intro beat=5_breaker frame=5030
+NBHT intro_frames=0-5615 minCamToRobotHead=0.47m at 0_coldopen@800
+NBHT hunt_start frame=5615
+NBHT stare moved=0.693 frame=5706
+NBHT blink moved=4.64 frame=5748
+NBHT eyes_open moved=3.977 frame=5794
+NBHT away moved=3.11 frame=5830
+NBHT back moved=3.981 dist=32.07 frame=5876
+NBHT away moved=3.12 frame=5912
+NBHT back moved=3.985 dist=24.97 frame=5958
+NBHT away moved=3.12 frame=5994
+NBHT back moved=3.989 dist=17.87 frame=6040
+NBHT away moved=3.12 frame=6076
+NBHT back moved=3.993 dist=10.76 frame=6122
+NBHT away moved=3.13 frame=6158
+NBHT back moved=2.841 dist=4.84 frame=6204
+NBHT away moved=2.48 frame=6240
+NBHT back moved=3.168 dist=10.45 frame=6286
+NBHT away moved=2.48 frame=6322
+NBHT back moved=1.094 dist=14.02 frame=6368
+NBHT away moved=1.79 frame=6404
+NBHT back moved=0.000 dist=15.77 frame=6450
+NBHT away moved=1.93 frame=6486
+NBHT back moved=0.000 dist=17.64 frame=6532
+NBHT away moved=1.89 frame=6568
+NBHT back moved=3.134 dist=17.34 frame=6614
+NBHT away moved=2.41 frame=6650
+NBHT back moved=0.476 dist=16.91 frame=6696
+NBHT away moved=0.56 frame=6732
+NBHT back moved=2.218 dist=17.27 frame=6778
+NBHT kill_started frame=6778
+NBHT dead frame=7739
+NBHT respawned frame=7823
+NBHT still photos
+NBHT still corridor
+NBHT still cctv
+NBHT still office
+NBHT still hall
+NBHT still servers
+NBHT still stairs
+NBHT still tunnel
+NBHT brain rnd2=0 died=False t=40.0 deaths=1 lockerChecks=5 finds=0 adapts=0 blinks/min=0 Investigate=17s Search=39s Peek=8s Chase=2s Retreat=12s Patrol=23s Ambush=3s hide[HideLocker_2]=1
+NBHT brain rnd2=1 died=True t=15.2 deaths=1 lockerChecks=6 finds=1 adapts=1 blinks/min=0 Investigate=28s Search=39s Peek=10s Chase=2s Retreat=12s Patrol=23s Ambush=3s hide[HideLocker_2]=2
+NBHT brain rnd2=2 died=False t=40.0 deaths=2 lockerChecks=6 finds=1 adapts=1 blinks/min=0 Investigate=28s Search=39s Peek=10s Chase=2s Retreat=33s Patrol=40s Ambush=3s hide[HideLocker_2]=2
+NullReferenceException: Object reference not set to an instance of an object
+  at NightBuild.NBFuseGuide.Update () [0x000ba] in <ad66a6a051784898b270092f33f94612>:0 
+NBHT fuse FusePickup_1 taken=True
+NullReferenceException: Object reference not set to an instance of an object
+  at NightBuild.NBFuseGuide.Update () [0x000ba] in <ad66a6a051784898b270092f33f94612>:0 
+NBHT fuse FusePickup_2 taken=True
+NullReferenceException: Object reference not set to an instance of an object
+  at NightBuild.NBFuseGuide.Update () [0x000ba] in <ad66a6a051784898b270092f33f94612>:0 
+NBHT fuse FusePickup_3 taken=True
+NBHT inst fuses_in=3 gate=False
+NBHT keys at (36.40, 0.00, 5.00) bot (35.40, 0.05, 5.00) d=1.00
+NBHT inst keys=True
+NBHT inst done=True cinematic_frames=11445-12049
+NBFINALE street loaded RobotsEnabled=False
+NBHT end state=Playing escaped=True frame=12289
+NBHT street stage=street
+NBHT street phase=Walk z=-18.5 t=4.5 finale=street
+NBHT street phase=BusStop z=198.1 t=73.8 finale=street
+NB ending: arrive
+NB ending: kneel
+NB ending: doors_open
+NBHT street end done=False attacked=False stage=street t=200.0

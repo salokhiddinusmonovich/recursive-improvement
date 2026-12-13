@@ -1,0 +1,25 @@
+NBFINALE street loaded RobotsEnabled=False
+NBHT street stage=street
+NBHT street phase=Walk z=-18.5 t=66.7 finale=street
+NBHT street phase=BusStop z=198.1 t=136.1 finale=street
+NB ending: arrive
+NBHT ending stage=arrive t=143.6
+NB ending: kneel
+NBHT ending stage=kneel t=161.8
+NB ending: doors_open
+NBHT ending stage=doors_open t=163.0
+NB ending: board_step
+NBHT ending stage=board_step t=178.0
+NB ending: seated
+NBHT ending stage=seated t=182.1
+NB ending: cabin screen at (2.62, 2.38, 221.88)
+NB ending: ride
+NBHT ending stage=ride t=192.3
+NB ending: screen
+NBHT ending stage=screen t=204.7
+NB ending: black
+NBHT ending stage=black t=208.0
+NBHT street phase=End z=348.4 t=208.0 finale=street
+NB ending: cctv
+NBHT ending stage=cctv t=209.6
+NBHT street end done=False attacked=False stage=street t=360.0
