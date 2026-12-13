@@ -80,3 +80,10 @@ For screamers: duck the bed group by 6-10 dB (or cut to nb_amb_room_silence) for
 | nb_os_bus_door | 2 | 30 | |
 
 2D stereo one-shots: nb_os_train_far, nb_os_wind_gust_01/02, nb_os_power_out, nb_os_power_on (spatialBlend 0).
+
+## Street extras (Pripyat mood), tools/audio/gen_extra.py
+| File | Use | Duration | Ch | Loop | Source |
+|---|---|---|---|---|---|
+| nb_src_geiger.ogg | Geiger counter crackle, sparse with bursts; 3D, min 0.5 max 6 m (or 2D on the player's own counter) | 20 s | mono | yes | synthesized, original, CC0 by project |
+| nb_os_siren_far.ogg | distant civil-defence siren swell with facade echoes, play 2D or 3D far away, rare (every few minutes) | 24.8 s | stereo | no | synthesized, original, CC0 by project |
+| nb_os_loudspeaker_far.ogg | distant echoing loudspeaker announcement (chime + unintelligible voice), 2D | 14 s | stereo | no | synthesized, original, CC0 by project |
