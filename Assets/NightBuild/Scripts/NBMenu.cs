@@ -86,7 +86,7 @@ namespace NightBuild
             if (night.State == NBNightManager.GameState.Playing && NBInput.Pressed(NBKey.Escape))
             {
                 if (Paused) Resume();
-                else if (!night.TerminalOpen) Pause();
+                else if (!night.TerminalOpen && night.TerminalClosedFrame != Time.frameCount && !(NBLaptopTerm.Instance != null && NBLaptopTerm.Instance.Typing)) Pause();
             }
         }
 

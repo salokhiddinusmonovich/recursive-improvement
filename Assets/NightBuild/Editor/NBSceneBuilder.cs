@@ -1148,7 +1148,8 @@ namespace NightBuild.EditorTools
         static void SnapOntoTable(Transform desk, GameObject table)
         {
             var tb = WorldBounds(table);
-            int checkedN = 0, fixedN = 0;
+            int checkedN = 0, fixedN = 0, stacked = 0;
+            var flats = new List<Bounds>();   // flat things already placed (mat, papers, notes): later items stack on them, never coplanar
             foreach (Transform t in desk)
             {
                 if (t.gameObject == table || t.GetComponentInChildren<Renderer>() == null || table.transform.IsChildOf(t)) continue;
@@ -1158,11 +1159,21 @@ namespace NightBuild.EditorTools
                 if (b.min.x < tb.min.x + m) move.x = tb.min.x + m - b.min.x; else if (b.max.x > tb.max.x - m) move.x = tb.max.x - m - b.max.x;
                 if (b.min.z < tb.min.z + m) move.z = tb.min.z + m - b.min.z; else if (b.max.z > tb.max.z - m) move.z = tb.max.z - m - b.max.z;
                 move.y = tb.max.y - b.min.y;
+                // resting height: on top of every flat item already placed under this footprint (+0.8 mm), not on the bare table
+                {
+                    var fb = b; fb.center += new Vector3(move.x, 0f, move.z);
+                    float rest = tb.max.y;
+                    foreach (var f in flats)
+                        if (fb.min.x < f.max.x && fb.max.x > f.min.x && fb.min.z < f.max.z && fb.max.z > f.min.z) rest = Mathf.Max(rest, f.max.y + 0.0008f);
+                    if (rest > tb.max.y) stacked++;
+                    move.y = rest - b.min.y;
+                    if (b.size.y < 0.012f) { fb.center += Vector3.up * move.y; flats.Add(fb); }
+                }
                 checkedN++;
                 if (move.sqrMagnitude > 0.003f * 0.003f) { fixedN++; Debug.Log($"NBSNAP {t.name} moved {move.x:0.000} {move.y:0.000} {move.z:0.000}"); }
                 t.position += move;
             }
-            Debug.Log($"NBSNAPSUM {desk.name}: checked {checkedN}, fixed {fixedN}");
+            Debug.Log($"NBSNAPSUM {desk.name}: checked {checkedN}, fixed {fixedN}, stacked {stacked}");
         }
 
         /// Props lying loose in the scene on some table: put each one's bottom on the table top and keep it inside the edges.
@@ -1326,7 +1337,7 @@ namespace NightBuild.EditorTools
                 NBGen.Place("GenProps", "CableCoil_B", rt, tp + new Vector3(-0.1f, ty, 0.05f), 40f, 0f, 0.3f, "FTCoil");
                 var paper = Mat("Paper", new Color(0.82f, 0.81f, 0.77f), 0f, 0.1f);
                 for (int i = 0; i < 3; i++)
-                    Box("FTPaper" + i, rt, tp + new Vector3((float)rnd2.NextDouble() * 0.4f - 0.2f, ty + 0.001f + i * 0.0005f, (float)rnd2.NextDouble() * 1.2f - 0.6f), new Vector3(0.21f, 0.001f, 0.297f), paper, false, false, new Vector3(0, (float)rnd2.NextDouble() * 360f, 0));
+                    Box("FTPaper" + i, rt, tp + new Vector3((float)rnd2.NextDouble() * 0.4f - 0.2f, ty + 0.001f + i * 0.0012f, (float)rnd2.NextDouble() * 1.2f - 0.6f), new Vector3(0.21f, 0.001f, 0.297f), paper, false, false, new Vector3(0, (float)rnd2.NextDouble() * 360f, 0));
                 // a few loose sheets on the floor
                 for (int i = 0; i < 5; i++)
                     Box("FloorPaper" + i, rt, new Vector3((float)rnd2.NextDouble() * 3.6f - 1.8f, 0.002f, (float)rnd2.NextDouble() * 3.5f - 2.4f), new Vector3(0.21f, 0.001f, 0.297f), paper, false, false, new Vector3(0, (float)rnd2.NextDouble() * 360f, 0));

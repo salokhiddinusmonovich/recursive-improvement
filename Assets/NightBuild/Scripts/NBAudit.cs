@@ -153,6 +153,7 @@ namespace NightBuild
                     if (rb.size.magnitude > 30f) continue;                         // whole-room shells
                     n++; if (n < 30) log.Append($"  DOORBLOCK {Path(j0)} by {Path(r.transform)}\n");
                 }
+            }
             log.Append($"  doors checked: {doors}\n");
             return n;
         }

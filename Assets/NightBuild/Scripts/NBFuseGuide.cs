@@ -148,6 +148,9 @@ namespace NightBuild
             foreach (var f in fuses) Dot(px, W, H, P(f.position), 9, new Color32(200, 20, 16, 255));
             if (breaker != null) Dot(px, W, H, P(breaker.position), 8, new Color32(30, 60, 190, 255));
             Dot(px, W, H, P(start), 7, new Color32(230, 180, 0, 255));
+            // the guard's keys (archive): a green dot, so the plan answers "where are the keys?" before anyone asks
+            var kr = NBInstGame.Instance != null ? NBInstGame.Instance.KeyRingT : null;
+            if (kr != null) Dot(px, W, H, P(kr.position), 8, new Color32(40, 170, 60, 255));
             var tex = new Texture2D(W, H, TextureFormat.RGBA32, true); tex.SetPixels32(px); tex.Apply(true); tex.filterMode = FilterMode.Trilinear; tex.anisoLevel = 4;
 
             // hang it: on the wall straight ahead of the start (or to the side), at eye height

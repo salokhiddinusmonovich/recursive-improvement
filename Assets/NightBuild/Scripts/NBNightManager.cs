@@ -49,6 +49,21 @@ namespace NightBuild
         public float LampDim { get; set; } = 1f;   // cutscenes: dim the desk lamp when the camera is right next to it
         public EndingKind Ending { get; private set; }
         public bool TerminalOpen { get; private set; }
+        /// The frame Esc closed the laptop, so the same press doesn't also open the pause menu.
+        public int TerminalClosedFrame { get; private set; } = -1;
+        GUIStyle termHint;
+        void OnGUI()
+        {
+            bool term = TerminalOpen || (NBLaptopTerm.Instance != null && NBLaptopTerm.Instance.Typing);
+            if (!term || NBMenu.Paused) return;
+            if (termHint == null) { termHint = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(Screen.height * 0.022f), richText = true }; var f = Resources.Load<Font>("NBMono"); if (f != null) termHint.font = f; }
+            string txt = TerminalOpen && !(NBLaptopTerm.Instance != null && NBLaptopTerm.Instance.Typing)
+                ? "[ESC] / [E] — chiqish     [1] [2] [3] [4] — tanlash"
+                : "[TAB] — to'ldirish     [ENTER] — yuborish     buyruq ekranda yozilgan";
+            var r = new Rect(0, Screen.height * 0.93f, Screen.width, Screen.height * 0.05f);
+            GUI.color = new Color(0, 0, 0, 0.55f); GUI.DrawTexture(new Rect(Screen.width * 0.2f, r.y, Screen.width * 0.6f, r.height), Texture2D.whiteTexture);
+            GUI.color = new Color(0.85f, 0.95f, 0.85f, 0.95f); GUI.Label(r, txt, termHint); GUI.color = Color.white;
+        }
         public bool LampOn { get; private set; } = true;
         public float Power { get; private set; } = 1f;
         public float Awareness { get; private set; }
@@ -410,7 +425,9 @@ namespace NightBuild
 
             // input
             if (NBInput.Pressed(NBKey.F) && !TerminalOpen && CanUseLamp()) ToggleLamp();
-            if (NBInput.Pressed(NBKey.E) || (TerminalOpen && NBInput.Pressed(NBKey.Tab)))
+            // leaving the laptop: E, Tab, Esc or the right mouse button all work, and the bottom hint says so
+            if (TerminalOpen && (NBInput.Pressed(NBKey.Escape) || Input.GetMouseButtonDown(1))) { CloseTerminal(); TerminalClosedFrame = Time.frameCount; }
+            else if (NBInput.Pressed(NBKey.E) || (TerminalOpen && NBInput.Pressed(NBKey.Tab)))
             {
                 if (TerminalOpen) CloseTerminal();
                 else if (CanUseLaptop()) OpenTerminal();

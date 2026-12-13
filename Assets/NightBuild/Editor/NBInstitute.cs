@@ -165,8 +165,9 @@ namespace NightBuild.EditorTools
                     float sd = (instPosterN % 2 == 0) ? 1f : -1f;
                     Vector3 nrm = alongX ? new Vector3(0, 0, sd) : new Vector3(sd, 0, 0);
                     float mid = (a + b) * 0.5f;
-                    Vector3 at = (alongX ? new Vector3(mid, y0 + 1.55f, c) : new Vector3(c, y0 + 1.55f, mid)) + nrm * 0.105f;
-                    InstLabel(p, name + "_Poster" + i, at, nrm, InstPosters[instPosterN % InstPosters.Length].Replace("\\n", "\n"), 0.0135f, new Vector2(0.5f, 0.68f), instPoster, new Color(0.45f, 0.06f, 0.04f));
+                    Vector3 at = (alongX ? new Vector3(mid, y0 + 1.55f, c) : new Vector3(c, y0 + 1.55f, mid)) + nrm * 0.104f;
+                    // a printed, worn poster: one baked texture (Tools/signs/make_signs.py), 4 mm off the wall, slight tilt
+                    InstSign(p, name + "_Poster" + i, at, nrm, "NB_Sign_" + InstPosters[instPosterN % InstPosters.Length], new Vector2(0.42f, 0.578f), ((instPosterN * 37) % 5 - 2) * 0.8f);
                 }
                 if (h > band) InstSeg(name + "_hi" + i, p, alongX, c, a, b, y0 + band, y0 + h, hi);
             }
@@ -176,7 +177,8 @@ namespace NightBuild.EditorTools
         static void InstWall(string name, Transform p, bool alongX, float c, float a0, float a1, float y0, float h, Material lo, Material hi, params InstGap[] gaps)
         {
             var list = new List<InstGap>(gaps); list.Sort((u, v) => u.a.CompareTo(v.a));
-            float s = a0 - 0.1f; int k = 0;
+            // ends reach 2 mm short of the crossing wall's face: at 0.1 the end cap lay exactly in that face and flickered
+            float s = a0 - 0.098f; int k = 0;
             foreach (var g in list)
             {
                 InstSolid(name + "_" + k, p, alongX, c, s, g.a, y0, h, lo, hi);
@@ -188,7 +190,7 @@ namespace NightBuild.EditorTools
                 if (g.leaf != 0) InstLeaf(name + "_Door" + k, p, alongX, c, g, y0);
                 s = g.b; k++;
             }
-            InstSolid(name + "_" + k, p, alongX, c, s, a1 + 0.1f, y0, h, lo, hi);
+            InstSolid(name + "_" + k, p, alongX, c, s, a1 + 0.098f, y0, h, lo, hi);
         }
         static void InstWX(string n, Transform p, float z, float x0, float x1, float y0, float h, Material lo, Material hi, params InstGap[] g) => InstWall(n, p, true, z, x0, x1, y0, h, lo, hi, g);
         static void InstWZ(string n, Transform p, float x, float z0, float z1, float y0, float h, Material lo, Material hi, params InstGap[] g) => InstWall(n, p, false, x, z0, z1, y0, h, lo, hi, g);
@@ -216,9 +218,29 @@ namespace NightBuild.EditorTools
             if (instInk == null) instInk = InkMat(f, ink);
             var mr = tg.GetComponent<MeshRenderer>(); mr.sharedMaterial = ink == Color.black ? instInk : InkMat(f, ink); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        static readonly string[] InstPosters = {
-            "ТЕХНИКА\nБЕЗОПАСНОСТИ\n— ЗАКОН —", "НИИ «ЗАРЯ»\nОТДЕЛ\nКИБЕРНЕТИКИ", "НЕ КУРИТЬ", "ВЫХОД\nТОЛЬКО\nПО ПРОПУСКАМ",
-            "ПЛАН\nПЯТИЛЕТКИ\nВЫПОЛНИМ!", "ОСТОРОЖНО!\nВЫСОКОЕ\nНАПРЯЖЕНИЕ", "ПОСТОРОННИМ\nВХОД\nВОСПРЕЩЁН", "БЕРЕГИ\nЭЛЕКТРО-\nЭНЕРГИЮ" };
+        // Uzbek: Cyrillic on the Soviet-era posters, Latin on the 2040s notes; "smoke" appears once in the cycle
+        static readonly string[] InstPosters = { "tb", "dept", "night", "pass", "plan", "volt", "route", "keep", "save", "smoke" };
+        static readonly Dictionary<string, Material> signMats = new Dictionary<string, Material>();
+        static Material SignMat(string tex)
+        {
+            if (signMats.TryGetValue(tex, out var m)) return m;
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/NightBuild/Textures/Signs/" + tex + ".png");
+            if (t == null) { Debug.LogWarning("NBINST missing sign texture " + tex); return null; }
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = tex };
+            m.SetTexture("_BaseMap", t); m.SetColor("_BaseColor", new Color(0.82f, 0.8f, 0.76f)); m.SetFloat("_Smoothness", 0.08f); m.SetFloat("_Metallic", 0f);
+            m = SaveMat(m, tex); signMats[tex] = m; return m;
+        }
+        /// A sign as one textured card (the text is printed IN the texture, never a floating TextMesh), lifted off the wall.
+        static void InstSign(Transform p, string name, Vector3 pos, Vector3 normal, string tex, Vector2 size, float tilt)
+        {
+            var m = SignMat(tex); if (m == null) return;
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.name = name; q.transform.SetParent(p, false);
+            q.transform.position = pos; q.transform.rotation = Quaternion.LookRotation(-normal, Vector3.up) * Quaternion.Euler(0, 0, tilt);
+            q.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var mr = q.GetComponent<MeshRenderer>(); mr.sharedMaterial = m; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            q.isStatic = true;
+        }
         static int instPosterN;
 
         /// wooden door frame: jambs tucked into the wall ends (opening stays full width), header over the top
@@ -236,8 +258,8 @@ namespace NightBuild.EditorTools
             foreach (float sd in new[] { -1f, 1f })
             {
                 Vector3 nrm = alongX ? new Vector3(0, 0, sd) : new Vector3(sd, 0, 0);
-                Vector3 at = P(g.a - 0.32f, y0 + 1.62f) + nrm * 0.105f;
-                InstLabel(p, name + "_RoomPlate", at, nrm, no, 0.011f, new Vector2(0.2f, 0.11f), instPlate, Color.black);
+                Vector3 at = P(g.a - 0.32f, y0 + 1.62f) + nrm * 0.104f;
+                InstSign(p, name + "_RoomPlate", at, nrm, "NB_Plate_" + no.Replace("-", "_"), new Vector2(0.2f, 0.11f), 0f);
             }
         }
 

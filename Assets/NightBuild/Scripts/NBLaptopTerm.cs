@@ -102,7 +102,10 @@ namespace NightBuild
             Show(true);
             expect = want; input = ""; done = false; typing = true; wrong = 0;
             // never leave the player guessing: the command for this step is on screen from the start
-            Print("yozing: " + want + "   (Tab — to'ldirish, Enter — bajarish)", "#8a9a8a");
+            // a new step starts on a clean screen: the previous step's output never lingers
+            if (lines.Count > 3) lines.RemoveRange(3, lines.Count - 3);
+            Print(">>> KEYINGI QADAM — yozing: " + want, "#e8ffb0");
+            Print("    (Tab — to'ldirish, Enter — bajarish)", "#6f8a6f");
             if (auto)
             {
                 yield return new WaitForSeconds(0.8f);
@@ -154,7 +157,14 @@ namespace NightBuild
         {
             string cmd = input.Trim().ToLowerInvariant(); input = "";
             lines.Add("<color=#b8ffc4>&gt; " + cmd + "</color>");
-            if (cmd == "" && wrong >= 2) cmd = expect;   // the greyed hint: Enter accepts it
+            if (cmd == "") cmd = expect;   // the command is pre-typed in grey: Enter alone runs it, typing is optional   // the greyed hint: Enter accepts it
+            if (cmd == "exit" || cmd == "exit()" || cmd == "chiqish" || cmd == "quit" || cmd == "q" || cmd == "esc")
+            {
+                // this step is part of the scene: it ends by itself once the command runs, so say exactly that
+                Print("bu qadam buyruq bilan tugaydi — yozing: " + expect + "  (keyin o'zi chiqadi)", "#7fd88f");
+                if (night != null && night.TerminalOpen) night.ForceCloseTerminal();
+                return;
+            }
             if (Accepts(cmd)) { done = true; Debug.Log("NBTERM ran " + cmd + " (for " + expect + ")"); return; }
             switch (cmd)
             {
@@ -181,6 +191,7 @@ namespace NightBuild
             var e = Event.current;
             if (e.type != EventType.KeyDown) return;
             if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) { Key(); Submit(); e.Use(); return; }
+            if (e.keyCode == KeyCode.Escape) { Print("yozing: " + expect + "  [Enter] — keyin o'zi chiqadi", "#7fd88f"); e.Use(); return; }
             if (e.keyCode == KeyCode.Backspace) { if (input.Length > 0) input = input.Substring(0, input.Length - 1); Key(); e.Use(); return; }
             if (e.keyCode == KeyCode.Tab)
             {
@@ -210,7 +221,7 @@ namespace NightBuild
             var sb = new System.Text.StringBuilder();
             foreach (var l in lines) sb.Append(l).Append('\n');
             if (!string.IsNullOrEmpty(Overlay)) sb.Append(Overlay).Append('\n');
-            if (typing) { sb.Append("<color=#b8ffc4>&gt; ").Append(input).Append(Mathf.Repeat(Time.time, 1f) < 0.55f ? "█" : " ").Append("</color>"); if (wrong >= 2 && input.Length == 0) sb.Append("<color=#5f6f5f>").Append(expect).Append("  [Enter]</color>"); }
+            if (typing) { sb.Append("<color=#b8ffc4>&gt; ").Append(input).Append(Mathf.Repeat(Time.time, 1f) < 0.55f ? "█" : " ").Append("</color>"); if (input.Length == 0) sb.Append("<color=#5f6f5f>").Append(expect).Append("  [Enter]</color>"); }
             tm.text = sb.ToString().Replace("&gt;", ">");
             cam.Render();
         }
