@@ -1,0 +1,41 @@
+NBLOOK probes count=0 maxDC=0.0000 empty=True -> 8114 renderers on the ambient probe
+NBSCENE loaded NightBuild: ambientMode=Flat ambientLight=RGBA(0.055, 0.055, 0.055, 1.000) probeDC=RGBA(0.004, 0.004, 0.004, 1.000) fog=True ExponentialSquared 0.012 RGBA(0.030, 0.030, 0.032, 1.000)
+NBROBOTLOOK cables=0 leds=0
+NBLOOKDIAG hit Office_1Floor_0_0 shader=Universal Render Pipeline/Lit kw= probes=Off lmIndex=-1 static=False
+NBLOOKDIAG ambientMode=Flat ambientLight=RGBA(0.031, 0.032, 0.037, 1.000) probeDC=(0.002,0.003,0.003) lightmaps=0 lightProbes=False
+NBLOOKDIAG moon NBLookMoon enabled=True int=9 range=12 angle=44.69461 pos=(12.00, 1.87, 14.54) fwd=(0.00, -0.53, -0.85) shadows=Soft cookie=True renderMode=Auto cull=-1
+NBLOOKDIAG moon NBLookMoon enabled=True int=9 range=12 angle=44.69464 pos=(16.00, 1.87, 14.54) fwd=(0.00, -0.53, -0.85) shadows=Soft cookie=True renderMode=Auto cull=-1
+NBLOOKSTAT S_base_ws_photos_fl zone=Workshop mean=91.9 p5=24 med=80 p95=201 RmB=+12.1 amb=0.055 fog=0.012 lights=28
+NBLOOKSTAT S_base_ws_room_fl zone=Workshop mean=49.4 p5=11 med=37 p95=140 RmB=+7.3 amb=0.055 fog=0.012 lights=22
+NBLOOKSTAT S_base_ws_back_fl zone=Workshop mean=30.2 p5=11 med=24 p95=70 RmB=+1.9 amb=0.055 fog=0.012 lights=79
+NBLOOKSTAT S_base_corridor_fl zone=Default mean=46.6 p5=11 med=38 p95=124 RmB=-2.8 amb=0.036 fog=0.027 lights=87
+NBLOOKSTAT S_base_corridor_back_fl zone=Default mean=14.3 p5=10 med=11 p95=34 RmB=-0.4 amb=0.033 fog=0.030 lights=70
+NBLOOKSTAT S_base_cctv_fl zone=Default mean=21.1 p5=11 med=13 p95=58 RmB=-1.5 amb=0.033 fog=0.030 lights=59
+NBLOOKSTAT S_base_office_fl zone=Default mean=38.2 p5=11 med=34 p95=106 RmB=-5.1 amb=0.033 fog=0.030 lights=21
+NBLOOKSTAT S_base_office_side_fl zone=Default mean=36.1 p5=11 med=32 p95=87 RmB=-3.6 amb=0.033 fog=0.030 lights=12
+NBLOOKSTAT S_base_office_corr_fl zone=Default mean=23.3 p5=11 med=13 p95=67 RmB=-0.9 amb=0.033 fog=0.030 lights=51
+NBLOOKSTAT S_base_office_moon_fl zone=Default mean=49.2 p5=12 med=43 p95=116 RmB=-2.7 amb=0.033 fog=0.030 lights=89
+NBLOOKSTAT S_base_office_win_fl zone=Default mean=31.3 p5=11 med=19 p95=79 RmB=-3.6 amb=0.033 fog=0.030 lights=16
+NBLOOKSTAT S_base_oc_win_fl zone=Default mean=50.1 p5=11 med=40 p95=114 RmB=-4.8 amb=0.033 fog=0.030 lights=26
+NBLOOKSTAT S_base_hall_fl zone=Hall mean=34.9 p5=11 med=15 p95=101 RmB=-3.6 amb=0.029 fog=0.036 lights=58
+NBLOOKSTAT S_base_hall_back_fl zone=Hall mean=36.7 p5=11 med=20 p95=102 RmB=-4.0 amb=0.029 fog=0.036 lights=82
+NBLOOKSTAT S_base_servers_fl zone=Servers mean=28.6 p5=11 med=11 p95=84 RmB=-7.1 amb=0.027 fog=0.030 lights=25
+NBLOOKSTAT S_base_stairs_fl zone=Stairwell mean=34.3 p5=11 med=28 p95=78 RmB=+12.7 amb=0.029 fog=0.035 lights=26
+NBLOOKSTAT S_base_tunnel_fl zone=Basement mean=26.1 p5=11 med=11 p95=98 RmB=+5.7 amb=0.021 fog=0.034 lights=91
+NBLOOKSTAT S_base_basement_fl zone=Basement mean=38.8 p5=11 med=18 p95=137 RmB=+10.5 amb=0.021 fog=0.034 lights=73
+NBLOOKSTAT S_base_breaker_fl zone=Basement mean=20.5 p5=11 med=11 p95=76 RmB=+3.0 amb=0.021 fog=0.034 lights=31
+NBLOOKSTAT diag_0_normal mean=49.1 p5=12 med=43 p95=116 RmB=-2.7
+NBLOOKSTAT diag_1_ambient15x mean=55.8 p5=18 med=52 p95=121 RmB=-3.0
+NBLOOKSTAT diag_2_probe05_direct mean=55.8 p5=18 med=51 p95=121 RmB=-3.0
+NBLOOKSTAT diag_3_moon200 mean=69.7 p5=13 med=46 p95=205 RmB=-2.6
+NBLOOK moon Window_9/WinGlass at (32.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_8/WinGlass at (28.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_3/WinGlass at (55.00, 1.82, 10.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_1/WinGlass at (47.00, 1.82, 10.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_5/WinGlass at (16.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_4/WinGlass at (12.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_6/WinGlass at (20.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_10/WinGlass at (36.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_11/WinGlass at (40.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_7/WinGlass at (24.00, 1.82, 14.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
+NBLOOK moon Window_2/WinGlass at (51.00, 1.82, 10.66) in=(0.00, 0.00, -1.00) w=1.38 h=1.24 angle=44.7 open=True
