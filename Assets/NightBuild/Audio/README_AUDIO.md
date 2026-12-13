@@ -1,4 +1,14 @@
-# Recursive Improvement: audio pack (v1)
+# Recursive Improvement: audio pack (v2, real recordings)
+
+v2 (2026-12-13): rebuilt from REAL recordings and real instrument samples (Little Nightmares direction:
+close detailed foley, long natural reverbs, lots of silence, no limiting; true peak <= -1 dBTP everywhere).
+v1 synth generators (gen_*.py) are kept only for the siren, loudspeaker, Geiger and tinnitus. v2 scripts: tools/audio/v2_*.py.
+NEW: Player/ (184 footsteps per surface walk/run/crouch, jump, land, scuff, cloth, discrete breaths) and
+Scripts/NBFoley.cs + Editor/NBFoleySetup.cs (menu NightBuild/Audio/Assign Player Foley). NBFoley replaces
+NBAudio.Footstep() and the NBAudio.Breathing() loop in NBPlayer: see the note at the top of NBFoley.cs.
+Credits: Oculus Audio Pack 01 (CC BY 4.0), VocalSet choir (CC BY 4.0), OpenAIR IR (CC BY) must appear in game credits (ThirdParty/CREDITS.txt).
+
+## v1 notes (folders and integration still apply)
 
 133 OGG files, 48 kHz. Everything is free to ship: synthesized files are original (CC0 by project);
 Recorded/ is CC0 or CC BY 4.0 (one credit line needed, see ThirdParty/CREDITS.txt).

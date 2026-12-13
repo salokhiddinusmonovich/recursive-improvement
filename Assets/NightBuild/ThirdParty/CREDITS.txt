@@ -63,3 +63,6 @@ vintage_microscope	https://polyhaven.com/a/vintage_microscope	CC0 (Poly Haven)
 wall_clock	https://polyhaven.com/a/wall_clock	CC0 (Poly Haven)
 wooden_bookshelf_worn	https://polyhaven.com/a/wooden_bookshelf_worn	CC0 (Poly Haven)
 WoodenChair_01	https://polyhaven.com/a/WoodenChair_01	CC0 (Poly Haven)
+Audio v2 (CC BY, CREDIT REQUIRED)	Choir samples from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), https://doi.org/10.5281/zenodo.1442513, via github.com/thepok/epic-choir	CC BY 4.0, modified (Music/)
+Audio v2 (CC BY, CREDIT REQUIRED)	Impulse response "Spokane Woman's Club", OpenAIR library (openairlib.net), via github.com/andigamesandmusic/Reverb.js	CC BY, used as reverb (Ambience/nb_amb_assembly_hall)
+Audio v2 (CC0)	sgossner/VCSL, sgossner/VSCO-2-CE, freepats button-accordion-HN and old-piano-FB, euterpea-harmonium, copyist-celesta, OpenGameArt CC0 entries (zuujis-cc0 mirrors), lavenderdotpet CC0 packs, Kenney	CC0, per-file sources in Audio/*/MANIFEST_*.md
