@@ -212,7 +212,7 @@ namespace NightBuild
             Transform robotArm = null;
             var model = robot.transform.Find("UNIT7_Model") ?? FindDeep(robot.transform, "UNIT7_Model");
             if (spare != null && model != null) robotArm = FindDeep(model, "ShoulderL");
-            if (robotArm != null) robotArm.localScale = Vector3.one * 1e-4f; else spare = null;
+            if (robotArm != null && model != null) NBLooseArm.HideRobotArm(model); else spare = null;
             if (NBFlashlight.Instance != null) NBFlashlight.Instance.ForceOff();
 
             // seated at the desk, turned toward UNIT-7: the film's framing
@@ -225,7 +225,7 @@ namespace NightBuild
             player.SetCollision(false);
             player.Teleport(seat, YawTo(seat, filmView), 8f);
             player.EyeOffset = -0.36f;
-            if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Desk; eng.TabletOnDesk = true; }
+            if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Desk; eng.TabletOnDesk = false; eng.HideHands = true; }
 
             NBStorySimple.Beat = "title";
             // title card
@@ -243,6 +243,10 @@ namespace NightBuild
             night.InCutscene = false; player.InputLocked = false; player.MoveLocked = true; player.ClearFocus();
             yield return WaitUse(() => lapView, 1.6f, "act_power", 0.8f);
             BeginSimple();
+            // roll the chair in to the desk, so the hands really rest on the laptop
+            Vector3 atDesk = new Vector3(lapT.position.x + 0.02f, stand.y, lapT.position.z - 0.36f);
+            for (float t = 0; t < 0.9f; t += Time.deltaTime) { player.Teleport(Vector3.Lerp(seat, atDesk, Mathf.SmoothStep(0, 1, t / 0.9f))); Look(lapView, 2.5f); yield return null; }
+            seat = atDesk;
             // plug the cable in, lean over the keys
             Look(lapView, 2.5f);
             if (eng != null) { eng.Arms = NBEngineer.ArmPose.Reach; eng.ReachTarget = lapT.position + lapT.right * 0.2f; }
@@ -339,9 +343,7 @@ namespace NightBuild
                 yield return WaitUse(() => spare.Mid, 1.8f, "act_arm", 0.8f);
                 BeginSimple();
                 headFollow = true;
-                yield return FitArm(spare, robotArm, player.transform.position, body, false);
-                spare.Hide(); robotArm.localScale = Vector3.one;
-                if (eng != null) { eng.Arms = NBEngineer.ArmPose.Auto; eng.CarryGrip = 1f; }
+                yield return ArmCuts(spare, robotArm);
                 player.Zoom = 0f;
             }
             else BeginSimple();
@@ -566,6 +568,82 @@ namespace NightBuild
             robot.Body.neck.localRotation = Quaternion.identity;
             Vector3 want = c + f * dist - Vector3.up * drop;
             robot.transform.position += new Vector3(0, want.y - EyePos.y, 0) + Vector3.ProjectOnPlane(want - EyePos, Vector3.up);
+        }
+
+        /// Put the camera's eye at `eye`, looking at `at` (feet stay on the floor; EyeOffset makes up the height).
+        void CamAt(Vector3 eye, Vector3 at)
+        {
+            player.ClearFocus();
+            Vector3 feet = new Vector3(eye.x, player.transform.position.y, eye.z);
+            player.EyeOffset = eye.y - (feet.y + 1.62f);
+            Vector3 d = at - eye;
+            player.Teleport(feet, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+        }
+
+        IEnumerator FadeTo(float a, float seconds)
+        {
+            if (Card == null) { Card = " "; CardAlpha = 0f; }
+            float a0 = CardAlpha;
+            for (float t = 0; t < seconds; t += Time.deltaTime) { CardAlpha = Mathf.Lerp(a0, a, t / seconds); yield return null; }
+            CardAlpha = a;
+            if (a <= 0f) Card = null;
+        }
+
+        /// The arm goes on like in the film: no hands on screen, a few cuts with the sound of the work.
+        IEnumerator ArmCuts(NBLooseArm spare, Transform robotArm)
+        {
+            var st = NBStingers.Instance;
+            player.SetCollision(false);
+            Vector3 sh = robotArm.position;
+            Vector3 toCam = Vector3.ProjectOnPlane(player.transform.position - sh, Vector3.up).normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, toCam).normalized;
+            // he lifts it off the bench: the weight, a clank
+            player.Shake(0.12f);
+            if (st != null) st.Ui(st.clank, 0.5f);
+            yield return FadeTo(1f, 0.35f);
+            spare.Hide();
+            yield return new WaitForSeconds(0.4f);
+            // cut 1: the arm held up to the empty shoulder, not seated yet
+            spare.Shoulder.SetPositionAndRotation(sh + toCam * 0.05f - Vector3.up * 0.035f, Quaternion.AngleAxis(12f, side) * robotArm.rotation);
+            spare.Show();
+            CamAt(sh + toCam * 0.62f + side * 0.28f + Vector3.up * 0.05f, sh - Vector3.up * 0.08f);
+            robot.PlayServo(0.25f);
+            yield return FadeTo(0f, 0.3f);
+            for (float t = 0; t < 1.4f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 1.4f);
+                spare.Shoulder.SetPositionAndRotation(sh + toCam * Mathf.Lerp(0.05f, 0.012f, k) - Vector3.up * Mathf.Lerp(0.035f, 0.005f, k), Quaternion.Slerp(Quaternion.AngleAxis(12f, side) * robotArm.rotation, robotArm.rotation, k));
+                yield return null;
+            }
+            Click(sh, 0.8f, 0.75f);
+            yield return FadeTo(1f, 0.2f);
+            // cut 2: closer, from the other side; the bolt goes in, ratchet clicks
+            spare.Shoulder.SetPositionAndRotation(sh, robotArm.rotation);
+            CamAt(sh + toCam * 0.42f - side * 0.22f + Vector3.up * 0.12f, sh);
+            yield return FadeTo(0f, 0.2f);
+            for (int i = 0; i < 7; i++)
+            {
+                for (int c = 0; c < 3; c++) { Click(sh, 0.45f + Random.Range(-0.05f, 0.05f), 1.85f + Random.Range(-0.12f, 0.12f)); yield return new WaitForSeconds(0.06f); }
+                player.Shake(0.03f);
+                yield return new WaitForSeconds(Random.Range(0.18f, 0.28f));
+            }
+            yield return FadeTo(1f, 0.2f);
+            // cut 3: the wire connector at its chest
+            Vector3 socket = robot.Body.torso != null ? robot.Body.torso.position + Vector3.up * 0.12f + toCam * 0.08f : sh - Vector3.up * 0.15f;
+            CamAt(socket + toCam * 0.5f + side * 0.1f + Vector3.up * 0.18f, socket);
+            yield return FadeTo(0f, 0.2f);
+            yield return new WaitForSeconds(0.5f);
+            Click(socket, 0.8f, 1.1f); robot.PlayGlitch(0.12f);
+            yield return new WaitForSeconds(0.6f);
+            yield return FadeTo(1f, 0.25f);
+            // it's on: the robot's own arm
+            spare.Hide(); NBLooseArm.ShowRobotArm();
+            CamAt(sh + toCam * 1.15f + side * 0.15f + Vector3.up * 0.25f, robot.Body.head.position - Vector3.up * 0.25f);
+            player.EyeOffset = 0f;
+            CamAt(new Vector3(sh.x, player.transform.position.y + 1.62f, sh.z) + toCam * 1.15f + side * 0.15f, robot.Body.head.position - Vector3.up * 0.25f);
+            yield return FadeTo(0f, 0.4f);
+            player.SetCollision(true);
+            yield return new WaitForSeconds(0.6f);
         }
 
         void PlaceRobot(Vector3 feet, Vector3 face)

@@ -481,7 +481,7 @@ namespace NightBuild
             arm.Shoulder.SetPositionAndRotation(sh, robotArm.rotation);
             Click(sh, 0.9f, 0.7f); robot.PlayServo(0.25f);
             // it's on: swap the loose copy for the robot's own arm
-            arm.Hide(); robotArm.localScale = Vector3.one;
+            arm.Hide(); robotArm.localScale = Vector3.one; NBLooseArm.ShowRobotArm();
             yield return Wait(0.4f);
 
             // hex key: left hand steadies the upper arm, right hand turns in small arcs, ratchet clicks

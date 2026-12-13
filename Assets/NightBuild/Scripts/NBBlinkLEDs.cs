@@ -20,7 +20,7 @@ namespace NightBuild
                     string n = m.name.ToLowerInvariant();
                     if (!n.Contains("led") || !m.HasProperty("_EmissionColor")) continue;
                     seen.Add(m);
-                    leds.Add((m, m.GetColor("_EmissionColor"), n.Contains("green") ? 0 : n.Contains("blue") ? 1 : 2));
+                    leds.Add((m, m.GetColor("_EmissionColor") * 0.35f, n.Contains("green") ? 0 : n.Contains("blue") ? 1 : 2));
                 }
             }
         }

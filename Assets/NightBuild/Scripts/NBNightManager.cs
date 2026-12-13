@@ -84,7 +84,7 @@ namespace NightBuild
         /// 1 = normal room tone, 0 = dead air (NBTension.DeadAir).
         public float DuckTarget { get; set; } = 1f;
         float duck = 1f;
-        Light bounce, deskSpill;
+        Light bounce, deskSpill, wallBounce;
         readonly System.Collections.Generic.List<Light> roomFills = new System.Collections.Generic.List<Light>();
         readonly System.Collections.Generic.List<float> roomFillBase = new System.Collections.Generic.List<float>();
         void Unduck() { DuckTarget = 1f; }
@@ -119,7 +119,7 @@ namespace NightBuild
                 bounce.transform.position = lampHead.position + Vector3.down * 0.55f;
             }
             // a soft room fill so the far half of the room (shelves, bench, door) never falls to black
-            foreach (var (pos, inten, range) in new[] { (new Vector3(-0.6f, 2.0f, -0.6f), 0.38f, 6.5f), (new Vector3(1.3f, 1.6f, -1.8f), 0.25f, 3.5f), (new Vector3(0.7f, 0.8f, 1.2f), 0.3f, 2.6f) })
+            foreach (var (pos, inten, range) in new[] { (new Vector3(-0.6f, 2.0f, -0.6f), 0.07f, 6.5f), (new Vector3(1.3f, 1.6f, -1.8f), 0.06f, 3.5f), (new Vector3(0.7f, 0.8f, 1.2f), 0.14f, 2.6f) })
             {
                 var f = new GameObject("RoomFill").AddComponent<Light>();
                 f.type = LightType.Point; f.shadows = LightShadows.None; f.color = new Color(0.86f, 0.88f, 0.92f);
@@ -131,9 +131,9 @@ namespace NightBuild
                 // the floor in the dark half: a faint downlight so the cable coils read like the film (walls stay dark)
                 var fl = new GameObject("FloorFill").AddComponent<Light>();
                 fl.type = LightType.Spot; fl.shadows = LightShadows.None; fl.color = new Color(0.9f, 0.9f, 0.92f);
-                fl.spotAngle = 110f; fl.innerSpotAngle = 40f; fl.range = 3.2f; fl.intensity = 2.2f;
+                fl.spotAngle = 110f; fl.innerSpotAngle = 40f; fl.range = 3.2f; fl.intensity = 0.9f;
                 fl.transform.position = new Vector3(0.9f, 2.4f, 1.3f); fl.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
-                roomFills.Add(fl); roomFillBase.Add(fl.intensity);
+                fl.enabled = false;   // its hard-edged pool on the floor looked wrong; the lamp's soft spill is enough
             }
             if (laptop != null)
             {
@@ -161,6 +161,40 @@ namespace NightBuild
                         }
                     }
                 }
+            }
+            // dull the chrome: polished metal on props sparkled and blew out under the one hard lamp
+            var robotRoot = robot != null ? robot.transform : null;
+            var doneMats = new System.Collections.Generic.HashSet<Material>();
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (robotRoot != null && r.transform.IsChildOf(robotRoot)) continue;
+                bool onDesk = false; for (var p = r.transform; p != null; p = p.parent) if (p.name == "Desk") { onDesk = true; break; }
+                if (onDesk && r.name.IndexOf("Table", System.StringComparison.OrdinalIgnoreCase) >= 0 || onDesk && r.transform.parent != null && r.transform.parent.name.StartsWith("WoodenTable"))
+                    foreach (var m in r.sharedMaterials) if (m != null && m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.25f);   // matte worn wood, no smeared hot spots
+                foreach (var m in r.sharedMaterials)
+                {
+                    if (m == null || !doneMats.Add(m)) continue;
+                    // matte everything (the film has no glossy surfaces); screens and glass keep their shine
+                    string mn = m.name.ToLowerInvariant();
+                    if (m.HasProperty("_Smoothness") && !mn.Contains("screen") && !mn.Contains("glass") && !mn.Contains("eye"))
+                        m.SetFloat("_Smoothness", Mathf.Min(m.GetFloat("_Smoothness"), mn.Contains("floor") || mn.Contains("concrete") ? 0.15f : 0.3f));
+                    if (m.HasProperty("_SpecularHighlights") && !mn.Contains("screen")) { }
+                }
+            }
+            {
+                // the lamp's light bouncing off the white note wall: a soft, wide fill that fades with distance,
+                // so the back of the room is dim but readable (the film), never flat grey and never crushed
+                var wb = new GameObject("WallBounce").AddComponent<Light>();
+                wb.type = LightType.Point; wb.shadows = LightShadows.None; wb.color = new Color(1f, 0.97f, 0.92f);
+                wb.range = 8f; wb.intensity = 1.6f; wb.transform.position = new Vector3(0.0f, 1.7f, 1.3f);
+                wallBounce = wb;
+            }
+            if (player != null && player.cam != null)
+            {
+                // a faint fill near the face so the gloved hands read as hands, not black blobs
+                var hf = new GameObject("HandFill").AddComponent<Light>();
+                hf.type = LightType.Point; hf.shadows = LightShadows.None; hf.color = new Color(1f, 0.95f, 0.88f); hf.intensity = 0.18f; hf.range = 0.9f;
+                hf.transform.SetParent(player.cam.transform, false); hf.transform.localPosition = new Vector3(0f, 0.1f, 0.05f);
             }
             NBEasterPhotos.Place();
             flickerBase = Bases(flickerLights);
@@ -648,6 +682,7 @@ namespace NightBuild
                 bounce.color = Color.Lerp(new Color(0.82f, 0.85f, 0.9f), new Color(1f, 0.97f, 0.93f), lit);
             }
             for (int i = 0; i < roomFills.Count; i++) roomFills[i].intensity = roomFillBase[i] * Mathf.Lerp(0.75f, 1f, Mathf.Clamp01(lampF));
+            if (wallBounce != null) wallBounce.intensity = 1.6f * Mathf.Clamp01(lampF);
             for (int i = 0; i < flickerBase.Length; i++) if (flickerLights[i] != null) flickerLights[i].intensity = flickerBase[i] * flickerLevel;
             if (bulbMat != null && bulbMat.HasProperty("_EmissionColor")) bulbMat.SetColor("_EmissionColor", bulbEmission * Mathf.Max(0.02f, lampF));
             if (lampBeam != null) lampBeam.enabled = lampF > 0.1f;
@@ -657,7 +692,7 @@ namespace NightBuild
             if (laptopLight != null) laptopLight.intensity = laptopBase * screen;
             if (screenMat != null)
             {
-                var c = Color.white * 0.75f * screen * (0.97f + 0.03f * Mathf.Sin(Time.time * 60f));
+                var c = Color.white * 0.5f * screen * (0.97f + 0.03f * Mathf.Sin(Time.time * 60f));
                 if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", c);
             }
 
@@ -676,7 +711,7 @@ namespace NightBuild
             float fw = State == GameState.Caught ? 1f : Mathf.Clamp01(Flash + target * 0.12f);
             if (fearVolume != null) fearVolume.weight = Mathf.Lerp(fearVolume.weight, fw, dt * 3f);
             // lamp off: a faint cool fill so the room and his silhouette still read
-            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, AmbientOverride.HasValue ? AmbientOverride.Value : LampOn ? new Color(0.11f, 0.11f, 0.11f) : new Color(0.1f, 0.103f, 0.11f), dt * 2f);
+            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, AmbientOverride.HasValue ? AmbientOverride.Value : LampOn ? new Color(0.055f, 0.055f, 0.055f) : new Color(0.035f, 0.036f, 0.04f), dt * 2f);
             duck = Mathf.MoveTowards(duck, DuckTarget, dt * (DuckTarget < duck ? 6f : 0.8f));   // drops fast, creeps back
             if (hum != null && State != GameState.Caught) hum.volume = (LampOn ? 0.028f + Awareness * 0.03f : 0.008f) * duck;
             if (room != null && State != GameState.Caught) room.volume = 0.035f * duck;

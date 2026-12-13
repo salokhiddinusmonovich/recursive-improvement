@@ -103,8 +103,7 @@ namespace NightBuild
         {
             var cine = night.cine;
             float bar = H * 0.11f;
-            Rect(new Rect(0, 0, W, bar), Color.black);
-            Rect(new Rect(0, H - bar, W, bar), Color.black);
+            if (!NBStorySimple.On) { Rect(new Rect(0, 0, W, bar), Color.black); Rect(new Rect(0, H - bar, W, bar), Color.black); }
             if (cine != null && cine.Card != null)
             {
                 Rect(new Rect(0, 0, W, H), new Color(0f, 0f, 0f, cine.Card == " " ? cine.CardAlpha : 1f));

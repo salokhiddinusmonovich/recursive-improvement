@@ -28,6 +28,8 @@ namespace NightBuild
         public bool Tapping { get; set; }
         /// The diagnostic tablet: held in both hands in ArmPose.Tablet, otherwise lying on the desk once it has been used.
         public bool TabletOnDesk { get; set; }
+        /// The simple story keeps the hands out of view (only the flashlight hand shows); the IK code stays for later.
+        public bool HideHands { get; set; }
         Transform tablet; Vector3 tabletC;
         /// ArmPose.Carry: world-space hand targets set by a cutscene each frame (holding the robot's arm, turning a hex key...).
         public Vector3 CarryL, CarryR;
@@ -325,6 +327,7 @@ namespace NightBuild
 
             // arms
             ArmPose pose = Arms;
+            if (HideHands && pose != ArmPose.Flashlight && !(pose == ArmPose.Auto && NBFlashlight.Instance != null && NBFlashlight.Instance.On)) pose = ArmPose.Rest;
             bool torchOn = NBFlashlight.Instance != null && NBFlashlight.Instance.On;
             if (pose == ArmPose.Auto)
             {
@@ -346,6 +349,7 @@ namespace NightBuild
                 {
                     typeT += dt;
                     Vector3 key = night != null && night.laptop != null ? night.laptop.position + Vector3.up * 0.055f : eye + vf * 0.45f - vu * 0.4f;   // wrists just above the keycaps
+                    if (Vector3.Distance(eye, key) > 0.66f) { dL = restL; dR = restR; break; }   // out of reach: hands stay down, never hang in the air
                     key = eye + (key - eye).normalized * Mathf.Min(Vector3.Distance(eye, key), Mathf.Lerp(0.42f, 0.62f, Sit));
                     if (night != null && night.laptop != null) key.y = Mathf.Max(key.y, night.laptop.position.y + 0.05f);   // never inside the laptop
                     Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
@@ -384,6 +388,7 @@ namespace NightBuild
                     Vector3 kr = Vector3.Cross(Vector3.up, (key - eye).normalized).normalized;
                     Vector3 kf = Vector3.Cross(kr, Vector3.up);
                     Vector3 edge = key - kf * 0.12f + Vector3.up * 0.04f;   // wrists resting on the palm rest
+                    if (Vector3.Distance(eye, edge) > 0.6f) { dL = restL; dR = restR; break; }   // too far from the desk: hands in the lap, out of view
                     edge = eye + (edge - eye).normalized * Mathf.Min(Vector3.Distance(eye, edge), Mathf.Lerp(0.5f, 0.55f, Sit));
                     if (night != null && night.laptop != null) edge.y = Mathf.Max(edge.y, night.laptop.position.y + 0.035f);
                     dL = edge - kr * 0.14f; dR = edge + kr * 0.14f;

@@ -217,6 +217,37 @@ namespace NightBuild
                 for (int k = 0; k < 10; k++) { AimAt(new Vector3(-0.6f, 0, 0.2f), new Vector3(2.5f, 1.1f, -1.95f)); yield return null; }
                 Grab(Path.Combine(dir, "door_view.jpg"));
                 P.EyeOffset = 0f;
+                var views = new (string n, Vector3 f, Vector3 at)[] {
+                    ("v_desk", new Vector3(-1.2f, 0, 1.3f), rh + new Vector3(0, -0.2f, 0)),
+                    ("v_robot", new Vector3(0.2f, 0, 1.05f), rh),
+                    ("v_door", new Vector3(-0.4f, 0, 0.6f), new Vector3(2.5f, 1.1f, -1.95f)),
+                    ("v_bench", new Vector3(0.6f, 0, 0.3f), new Vector3(-2.2f, 1.0f, 2.4f)),
+                    ("v_fuse", new Vector3(0.4f, 0, 0.2f), new Vector3(2.44f, 1.45f, 0.95f)),
+                    ("v_back", new Vector3(0f, 0, 1.6f), new Vector3(0f, 1.1f, -3f)),
+                    ("v_deskclose", new Vector3(-0.8f, 0, 1.85f), new Vector3(-0.75f, 0.76f, 2.5f)),
+                    ("v_floor", new Vector3(-0.3f, 0, 1.5f), new Vector3(0.1f, 0f, 2.3f)),
+                    ("v_west", new Vector3(0.5f, 0, 0.5f), new Vector3(-2.5f, 1.0f, 0.3f)),
+                    ("v_east", new Vector3(-0.8f, 0, 0.5f), new Vector3(2.5f, 1.0f, 0.8f)),
+                    ("v_south", new Vector3(0f, 0, 1.0f), new Vector3(0f, 0.9f, -3f)) };
+                foreach (var v in views) { for (int k = 0; k < 10; k++) { AimAt(v.f, v.at); yield return null; } Grab(Path.Combine(dir, v.n + ".jpg")); }
+                // the desk dressing: seated, and from both sides at table height (nothing may float or clip)
+                P.EyeOffset = -0.4f;
+                var dv = new (string n, Vector3 f, Vector3 at)[] {
+                    ("desk_seated", new Vector3(-0.75f, 0, 1.95f), new Vector3(-0.7f, 0.76f, 2.6f)),
+                    ("desk_side_L", new Vector3(-1.75f, 0, 2.3f), new Vector3(-0.6f, 0.78f, 2.6f)),
+                    ("desk_side_R", new Vector3(0.45f, 0, 2.2f), new Vector3(-0.8f, 0.78f, 2.6f)) };
+                foreach (var v in dv) { for (int k = 0; k < 10; k++) { AimAt(v.f, v.at); yield return null; } Grab(Path.Combine(dir, v.n + ".jpg")); }
+                P.EyeOffset = 0f;
+                // 10 s pan across the west shelves, the desk and the east wall, for the shimmer check
+                var pd = Path.Combine(dir, "pan"); Directory.CreateDirectory(pd);
+                for (int k = 0; k < 10; k++) { AimAt(new Vector3(0.3f, 0, 0.4f), new Vector3(-2.5f, 1.1f, -0.6f)); yield return null; }
+                for (int i = 0; i < 300; i++)
+                {
+                    float a2 = Mathf.Lerp(-115f, 95f, Mathf.SmoothStep(0, 1, i / 299f)) * Mathf.Deg2Rad;   // west -> north (desk) -> east
+                    AimAt(new Vector3(0.3f, 0, 0.4f), new Vector3(0.3f + Mathf.Sin(a2) * 3f, 1.1f, 0.4f + Mathf.Cos(a2) * 3f));
+                    yield return null;
+                    Grab(Path.Combine(pd, $"f{i:0000}.jpg"));
+                }
             }
             { var f0 = P.transform.position; P.Teleport(f0, P.transform.eulerAngles.y, 70f); for (int k = 0; k < 10; k++) yield return null; Grab(Path.Combine(dir, "look_down.jpg")); }
             // the seated robot close up from four sides (bug pass: clipping, stretched wires, missing arm/legs)

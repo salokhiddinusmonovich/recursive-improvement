@@ -23,6 +23,7 @@ namespace NightBuild.EditorTools
             if (imp.materialImportMode != ModelImporterMaterialImportMode.ImportStandard) { imp.materialImportMode = ModelImporterMaterialImportMode.ImportStandard; dirty = true; }
             if (imp.materialLocation != ModelImporterMaterialLocation.External) { imp.materialLocation = ModelImporterMaterialLocation.External; dirty = true; }
             if (!imp.importAnimation) { imp.importAnimation = true; dirty = true; }
+            if (!imp.isReadable) { imp.isReadable = true; dirty = true; }   // NBLooseArm splits the arm triangles out at runtime
             if (dirty) imp.SaveAndReimport();
             foreach (var p in new[] { "Metal_Normal", "Atlas_Normal" })
             {
