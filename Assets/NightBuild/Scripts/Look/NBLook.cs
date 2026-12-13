@@ -48,7 +48,7 @@ namespace NightBuild
             public LightRule[] lights;
             public float bounce = 0.0f, bounceRange = 1.1f;   // fake first bounce: OFF, its point lights read as glowing blobs ("сияние"); ambient carries the fill
             public Color bounceTint = new Color(0.9f, 0.9f, 0.88f);
-            public float moon = 9f, moonRange = 12f, moonBounce = 0.0f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
+            public float moon = 45f, moonRange = 12f, moonBounce = 0.0f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
             public Color moonColor = new Color(0.62f, 0.71f, 0.9f);
             public bool moonShadows = true, moonCookie = true, moonInside = true;   // inside: spot just inside the pane (the outside spot measured no light at all)
             public Color glassBase = new Color(0.035f, 0.04f, 0.05f), glassGlow = new Color(0.05f, 0.06f, 0.075f);
@@ -56,7 +56,7 @@ namespace NightBuild
             public bool volumetric = true; public int hazeSteps = 40; public float hazeDistance = 30f;
             public bool smaa = true;
             // global trims for quick sweeps (-nbLookCfg json with only these keys)
-            public float exposureAdd = 0f, ambientMul = 1f, fogMul = 1f, liftAdd = 0f, satAdd = 0f, hazeMul = 1f, lightMul = 1f;
+            public float exposureAdd = 0f, ambientMul = 0.6f, fogMul = 1f, liftAdd = 0f, satAdd = 0f, hazeMul = 1f, lightMul = 1f;
             public string label = "default";
         }
 
@@ -129,7 +129,8 @@ namespace NightBuild
                 new LightRule { match = "HighBayLight", haze = 0.5f },
                 new LightRule { match = "KeysLamp", mul = 0.4f },   // the keys cue lit a drawer hot white from nowhere
                 new LightRule { match = "CCTVGlow", mul = 0.35f },   // was a white halo on the wall above the monitors
-                new LightRule { match = "LampSpot", mul = 0.7f, haze = 0.25f, bounce = 0f },   // the note wall blew out white (glare): capped                  // workshop lamp: its bounce is LampBounce_Chair
+                new LightRule { match = "LampGlow", mul = 0.35f },   // point light hugging the note wall: the blown white patch
+                new LightRule { match = "LampSpot", mul = 0.6f, haze = 0.25f, bounce = 0f },   // the note wall blew out white (glare): capped                  // workshop lamp: its bounce is LampBounce_Chair
                 new LightRule { match = "ShelfBulb", haze = 0.3f },
             };
             return c;
@@ -285,7 +286,7 @@ namespace NightBuild
             a.temperature += z.temperature * w; a.tint += z.tint * w; a.lift += z.lift * w; a.gain += z.gain * w;
             a.shadows += z.shadows * w; a.highlights += z.highlights * w;
             // ambient -1 = the workshop's own lamp-driven fill (NBNightManager's rule)
-            float amb = z.ambient >= 0f ? z.ambient : WorkshopAmbient();
+            float amb = z.ambient >= 0f ? z.ambient : Mathf.GammaToLinearSpace(WorkshopAmbient()) / 0.6f;   // NBNightManager's values are gamma-space colours
             a.ambient += amb * w; a.ambientTint += (z.ambient >= 0f ? z.ambientTint : Color.white) * w;
             a.fog += z.fog * w; a.fogDensity += z.fogDensity * w; a.haze += z.haze * w; a.hazeScatter += z.hazeScatter * w;
         }
@@ -317,7 +318,9 @@ namespace NightBuild
                 RenderSettings.fogColor = snap ? z.fog : Color.Lerp(RenderSettings.fogColor, z.fog, Time.deltaTime * 2f);
                 float fd = z.fogDensity * C.fogMul;
                 RenderSettings.fogDensity = snap ? fd : Mathf.Lerp(RenderSettings.fogDensity, fd, Time.deltaTime * 2f);
-                var want = z.ambientTint * (z.ambient * C.ambientMul); want.a = 1f;
+                // zone ambient is LINEAR; RenderSettings.ambientLight is a gamma-space colour (0.031 gave a probe of 0.003:
+                // the ambient was ~10x weaker than meant, which is why it never lifted the darks)
+                var want = (z.ambientTint * (z.ambient * C.ambientMul)).gamma; want.a = 1f;
                 RenderSettings.ambientMode = AmbientMode.Flat;
                 RenderSettings.ambientLight = snap ? want : Color.Lerp(RenderSettings.ambientLight, want, Time.deltaTime * 3f);
                 // URP lights from the ambient probe, not ambientLight: rebuild it, or nothing changes at runtime
@@ -414,9 +417,9 @@ namespace NightBuild
                 float half = Mathf.Max(w * 0.5f, h * 0.5f * cosT) * 1.12f;
                 l.spotAngle = 2f * Mathf.Atan(half / C.moonDist) * Mathf.Rad2Deg * (C.moonInside ? 1.35f : 1f); l.innerSpotAngle = l.spotAngle * 0.9f;
                 l.cookie = Cookie(w / (2f * half), h * cosT / (2f * half));
-                l.shadows = LightShadows.None; l.shadowStrength = 0.9f; l.shadowBias = 0.02f; l.shadowNormalBias = 0.2f;
+                l.shadows = LightShadows.None; l.shadowStrength = 0.9f;   // inside the pane the cookie draws the frame; real shadows off (frame parts next to the light blocked most of it) l.shadowBias = 0.02f; l.shadowNormalBias = 0.2f;
                 // shadows only if the wall behind the pane is really open (else the wall would block it)
-                bool open = true;   // the exterior card and the glass itself don't count as wall
+                bool open = !C.moonInside;   // the exterior card and the glass itself don't count as wall
                 if (!C.moonInside) foreach (var hh in Physics.RaycastAll(pos, dir, C.moonDist - 0.12f, ~(1 << 2), QueryTriggerInteraction.Ignore))
                     if (!hh.collider.name.StartsWith("Win")) { open = false; break; }
                 if (!open) g.name = "NBLookMoon_cookieOnly";
