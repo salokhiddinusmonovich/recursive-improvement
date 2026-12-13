@@ -21,7 +21,7 @@ namespace NightBuild.EditorTools
             public Transform bus, busDoorL, busDoorR, standPoint, robotSeat, robotMirror;
             public Transform busBody, busSeatPoint, busDoorOut, busDoorIn, busAisle, busPole; public Renderer busFace, busDisplay;
             public Vector3 busStart, busStop;
-            public Light[] busHead, busInterior; public Renderer[] busLamps;
+            public Light[] busHead, busInterior; public Renderer[] busLamps; public NBWindowReflection busReflection, busPartition;
             // epilogue
             public Camera cctv; public Volume cctvVol; public List<GameObject> windowRobots = new List<GameObject>();
         }
@@ -410,16 +410,23 @@ namespace NightBuild.EditorTools
             return go;
         }
 
+        static void Loop3D(GameObject at, AudioClip clip, float vol, float minD, float maxD)
+        {
+            var a = at.AddComponent<AudioSource>(); a.clip = clip; a.loop = true; a.playOnAwake = true; a.spatialBlend = 1f; a.volume = vol;
+            a.minDistance = minD; a.maxDistance = maxD; a.rolloffMode = AudioRolloffMode.Linear; a.dopplerLevel = 0f;
+        }
+
         // ======================= motion and life =======================
         static void BuildLife(Transform root, Transform props, Transform fx, List<NBStreetLamp> lamps, Material mMote, Material mMoteAdd, Material mLeafP)
         {
             var life = NBStreetKit.Group("Life", root).transform;
             var mCrow = NBStreetKit.MatTex("ST_Crow", null, Vector2.one, new Color(0.02f, 0.02f, 0.025f), 0.25f);
-            var caw = Pick("Ambience/nb_os_crow_caw.ogg"); var wings = Pick("Ambience/nb_os_crow_wings.ogg");      // slots (not in the pack yet)
+            AudioClip Caw(int i) => Pick($"Ambience/nb_os_crow_caw_0{i}.ogg", "Ambience/nb_os_crow_caw.ogg");
+            var wingsA = Pick("Ambience/nb_os_crows_takeoff_01.ogg", "Ambience/nb_os_crow_wings.ogg"); var wingsB = Pick("Ambience/nb_os_crows_takeoff_02.ogg", "Ambience/nb_os_crow_wings.ogg");
             // crows: on the garage roofs and on the gate sign
-            Flock(life, mCrow, new Vector3(12.4f, 2.62f, 108f), 7, new Vector3(0, 0, 1.0f), 9f, caw, wings);
-            Flock(life, mCrow, new Vector3(-1.5f, 6.25f, 0.76f), 5, new Vector3(0.75f, 0, 0), 10f, caw, wings);
-            Flock(life, mCrow, new Vector3(-13.6f, 15.15f, 40f), 6, new Vector3(0, 0, 1.6f), 14f, caw, wings);
+            Flock(life, mCrow, new Vector3(12.4f, 2.62f, 108f), 7, new Vector3(0, 0, 1.0f), 9f, Caw(1), wingsA);
+            Flock(life, mCrow, new Vector3(-1.5f, 6.25f, 0.76f), 5, new Vector3(0.75f, 0, 0), 10f, Caw(2), wingsB);
+            Flock(life, mCrow, new Vector3(-13.6f, 15.15f, 40f), 6, new Vector3(0, 0, 1.6f), 14f, Caw(4), wingsA);
             // a swing on the lawn, creaking back and forth by itself
             {
                 var fr = new NBMeshB();
@@ -436,7 +443,8 @@ namespace NightBuild.EditorTools
                 var sgo = NBStreetKit.Obj("SwingSeatMesh", pivot.transform, seat.Build("SwingSeat"), new[] { NBStreetParts.mSteelDark, NBStreetParts.mWood }, false, false, true);
                 sgo.transform.localPosition = Vector3.zero;
                 var sw = pivot.AddComponent<NBWindSway>(); sw.axis = Vector3.right; sw.amplitude = 16f; sw.period = 3.1f; sw.gust = 0.7f;
-                sw.creak = Pick("Robot/nb_robot_chair_creak_01.ogg"); sw.creakVolume = 0.35f;
+                var swingLoop = Pick("Ambience/nb_src_swing_creak.ogg");
+                if (swingLoop != null) Loop3D(pivot, swingLoop, 0.5f, 2f, 22f); else { sw.creak = Pick("Robot/nb_robot_chair_creak_01.ogg"); sw.creakVolume = 0.35f; }
             }
             // laundry on a line across the courtyard mouth, billowing
             {
@@ -468,7 +476,7 @@ namespace NightBuild.EditorTools
                 var dg = NBStreetKit.Obj("BoothDoorMesh", pv.transform, b.Build("BoothDoor"), new[] { NBStreetParts.mRustRed }, false, false, true);
                 dg.transform.localPosition = Vector3.zero;
                 var sw = pv.AddComponent<NBWindSway>(); sw.axis = Vector3.up; sw.amplitude = 11f; sw.period = 6.5f; sw.gust = 0.8f;
-                sw.creak = Pick("Recorded/nb_rec_door_creak_01.ogg"); sw.creakVolume = 0.4f;
+                sw.creak = Pick("Ambience/nb_os_porch_door_creak_01.ogg", "Recorded/nb_rec_door_creak_01.ogg"); sw.creakVolume = 0.45f;
             }
             // a loose sheet of roofing on the street garages, flapping
             {
@@ -477,19 +485,29 @@ namespace NightBuild.EditorTools
                 var go = NBStreetKit.Obj("LooseSheetMesh", pv.transform, b.Build("LooseSheet"), new[] { NBStreetParts.mCorrugated }, false, false, true);
                 go.transform.localPosition = Vector3.zero;
                 var sw = pv.AddComponent<NBWindSway>(); sw.axis = Vector3.forward; sw.amplitude = 9f; sw.period = 0.9f; sw.jitter = 10f; sw.gust = 1f;
-                sw.creak = Pick("Ambience/nb_os_sheet_metal_flap.ogg"); sw.creakVolume = 0.4f;   // slot
+                sw.creak = Pick("Ambience/nb_os_sheet_metal_gust_01.ogg", "Ambience/nb_os_sheet_metal_flap.ogg"); sw.creakVolume = 0.5f;
+                var flap = Pick("Ambience/nb_src_sheet_metal_flap.ogg");
+                if (flap != null) Loop3D(pv, flap, 0.45f, 3f, 35f);
             }
             // a stray dog crossing far in the fog, rats from under a dumpster
             {
                 var mDog = NBStreetKit.MatTex("ST_DogDark", null, Vector2.one, new Color(0.03f, 0.028f, 0.025f), 0.2f);
                 var dog = Quadruped("StrayDog", life, mDog, 0.95f);
                 var c = dog.AddComponent<NBCrosser>(); c.from = new Vector3(-14f, 0.08f, 132f); c.to = new Vector3(15f, 0.08f, 138f); c.speed = 2.4f; c.triggerZ = 84f; c.bob = 0.03f; c.bobRate = 8f;
-                c.sound = Pick("Ambience/nb_os_dog_whine.ogg");   // slot
+                c.sound = Pick("Ambience/nb_os_dog_whine_far_01.ogg", "Ambience/nb_os_dog_whine.ogg");
                 for (int i = 0; i < 2; i++)
                 {
                     var rat = Quadruped("Rat", life, mDog, 0.22f);
                     var rc = rat.AddComponent<NBCrosser>(); rc.from = new Vector3(-10.5f + i * 0.3f, 0.08f, 84.2f); rc.to = new Vector3(-7.6f, 0.08f, 86.5f + i * 0.8f); rc.speed = 2.6f; rc.triggerZ = 78f + i; rc.bob = 0.01f; rc.bobRate = 24f;
+                    rc.sound = Pick($"Ambience/nb_os_rats_scurry_0{i + 1}.ogg"); rc.soundVolume = 0.5f;
                 }
+            }
+            // a window breaks somewhere ahead in the fog as you walk (upper floor of the second block)
+            {
+                var gs = Pick("Ambience/nb_os_glass_shatter_far.ogg", "Ambience/nb_os_glass_crash_far.ogg");
+                if (gs != null) { var t = new GameObject("FarWindowBreak"); t.transform.SetParent(life, false); t.transform.position = new Vector3(-15f, 9f, 150f); var ts = t.AddComponent<NBTriggerSound>(); ts.clip = gs; ts.triggerZ = 112f; ts.volume = 0.75f; }
+                var dog2 = Pick("Ambience/nb_os_dog_whine_far_02.ogg");
+                if (dog2 != null) { var t = new GameObject("FarDogWhine"); t.transform.SetParent(life, false); t.transform.position = new Vector3(30f, 1f, 230f); var ts = t.AddComponent<NBTriggerSound>(); ts.clip = dog2; ts.triggerZ = 160f; ts.volume = 0.6f; ts.maxDistance = 140f; }
             }
             // moths around one lamp, ash motes and blowing leaves around the player
             if (lamps.Count > 3 && lamps[3].lens != null && lamps[3].lens.Length > 0)
@@ -795,26 +813,29 @@ namespace NightBuild.EditorTools
         static void BuildEpilogue(Transform root, Story s)
         {
             var g = new GameObject("CctvCam"); g.transform.SetParent(root, false);
-            g.transform.position = new Vector3(9.5f, 24f, 168f);
-            g.transform.rotation = Quaternion.LookRotation(new Vector3(-8f, -21f, 62f));
-            var cam = g.AddComponent<Camera>(); cam.fieldOfView = 78f; cam.nearClipPlane = 0.3f; cam.farClipPlane = 1700f; cam.enabled = false;
+            // a street camera on a pole across the road: the left blocks' windows at an angle, the road, the bus leaving
+            g.transform.position = new Vector3(1.5f, 8.5f, BusZ - 22f);
+            g.transform.rotation = Quaternion.LookRotation(new Vector3(-13f, 5.5f, BusZ + 8f) - g.transform.position);
+            var cam = g.AddComponent<Camera>(); cam.fieldOfView = 72f; cam.nearClipPlane = 0.3f; cam.farClipPlane = 1700f; cam.enabled = false;
             cam.clearFlags = RenderSettings.skybox != null ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor; cam.backgroundColor = FogColor;
             var cd = g.AddComponent<UniversalAdditionalCameraData>(); cd.renderPostProcessing = true;
             s.cctv = cam;
             string pp = NBStreetKit.Root + "/ST_PostCctv.asset";
             if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(pp) != null) AssetDatabase.DeleteAsset(pp);
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            var ca = prof.Add<ColorAdjustments>(true); ca.saturation.Override(-100f); ca.contrast.Override(35f); ca.postExposure.Override(0.6f);
+            var ca = prof.Add<ColorAdjustments>(true); ca.saturation.Override(-100f); ca.contrast.Override(32f); ca.postExposure.Override(2.7f);
             var ld = prof.Add<LensDistortion>(true); ld.intensity.Override(-0.42f); ld.scale.Override(0.92f);
-            var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Large02); fg.intensity.Override(0.75f);
+            var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Large02); fg.intensity.Override(0.85f); fg.response.Override(0.5f);
             var vg = prof.Add<Vignette>(true); vg.intensity.Override(0.45f);
             var chr = prof.Add<ChromaticAberration>(true); chr.intensity.Override(0.35f);
             AssetDatabase.CreateAsset(prof, pp);
+            foreach (var comp in prof.components) { comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy; AssetDatabase.AddObjectToAsset(comp, prof); }   // or they are lost in the player
+            AssetDatabase.SaveAssets();
             var vol = new GameObject("PostFX_Cctv").AddComponent<Volume>(); vol.transform.SetParent(root, false);
             vol.isGlobal = true; vol.priority = 10f; vol.weight = 0f; vol.sharedProfile = prof;
             s.cctvVol = vol;
             // a lit window with a ZARYA robot silhouette for many windows of every block (all hidden until the epilogue)
-            var litM = NBStreetKit.MatTex("ST_WinRobotLit", null, Vector2.one, new Color(0.2f, 0.18f, 0.15f), 0.3f, null, new Color(1f, 0.82f, 0.6f) * 1.8f);
+            var litM = NBStreetKit.MatTex("ST_WinRobotLit", null, Vector2.one, new Color(0.2f, 0.18f, 0.15f), 0.3f, null, new Color(1f, 0.85f, 0.65f) * 3.4f);
             var silM = NBStreetKit.Decal("ST_RobotSil", Tx("silhouette.png"), new Color(0.01f, 0.01f, 0.01f, 1f), 0.05f);
             var wb = new NBMeshB();
             wb.Quad(0, new Vector3(0.6f, 0, 0), new Vector3(-0.6f, 0, 0), new Vector3(-0.6f, 1.35f, 0), new Vector3(0.6f, 1.35f, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector3.back);
@@ -868,15 +889,19 @@ namespace NightBuild.EditorTools
             e.phone = s.phone;
             e.bus = s.bus; e.busStartPos = s.busStart; e.busStopPos = s.busStop; e.doorL = s.busDoorL; e.doorR = s.busDoorR;
             e.headLights = s.busHead; e.interior = s.busInterior; e.interiorLamps = s.busLamps;
-            e.standPoint = s.standPoint; e.robotSeat = s.robotSeat; e.robotMirror = s.robotMirror;
+            e.standPoint = s.standPoint; e.robotSeat = s.robotSeat; e.robotMirror = s.robotMirror; e.reflection = s.busReflection;
             e.busBody = s.busBody; e.seatPoint = s.busSeatPoint; e.doorOut = s.busDoorOut; e.doorIn = s.busDoorIn; e.aisle = s.busAisle; e.pole = s.busPole;
             e.face = s.busFace; e.display = s.busDisplay; e.displayNext = Tx("bus_next.png");
             e.busIdle = Pick("Ambience/nb_src_bus_idle.ogg"); e.busDoor = Pick("Ambience/nb_os_bus_door.ogg");
+            e.busArrive = Pick("Ambience/nb_os_bus2040_arrive.ogg"); e.busDepart = Pick("Ambience/nb_os_bus2040_depart.ogg"); e.busKneel = Pick("Ambience/nb_os_bus2040_kneel.ogg");
+            e.busDoorOpen = Pick("Ambience/nb_os_bus2040_door_open.ogg"); e.busDoorClose = Pick("Ambience/nb_os_bus2040_door_close.ogg");
+            e.busInterior = Pick("Ambience/nb_src_bus2040_interior.ogg"); e.busChime = Pick("Ambience/nb_os_bus2040_chime.ogg");
+            e.partition = s.busPartition;
             e.cctvCam = s.cctv; e.cctvVolume = s.cctvVol; e.windowRobots = s.windowRobots.ToArray();
             game.endingSeq = e;
             var audio = Object.FindFirstObjectByType<NBStreetAudio>();
             if (audio != null) { audio.geiger = Pick("Ambience/nb_src_geiger.ogg"); audio.geigerSpots = System.Array.FindAll(s.geigerSpots, t => t != null); }
-            string[] slots = { "Ambience/nb_os_crow_caw.ogg", "Ambience/nb_os_crow_wings.ogg", "Ambience/nb_os_dog_whine.ogg", "Ambience/nb_os_sheet_metal_flap.ogg", "Ambience/nb_os_glass_crash_far.ogg" };
+            string[] slots = { "Ambience/nb_os_crow_caw_01.ogg", "Ambience/nb_os_crows_takeoff_01.ogg", "Ambience/nb_os_dog_whine_far_01.ogg", "Ambience/nb_src_sheet_metal_flap.ogg", "Ambience/nb_os_glass_shatter_far.ogg", "Ambience/nb_os_bus2040_arrive.ogg" };
             foreach (var sl in slots) if (Pick(sl) == null) Debug.Log("NB street audio slot empty (clip missing): " + sl);
             Debug.Log($"NB street story: spawn={s.spawn.position} bus stop={s.busStop} window robots={s.windowRobots.Count}");
         }

@@ -44,7 +44,10 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 - Abandoned vehicles (sedan_rust, hatch_wheelless, sedan_burned, van_rust, truck_cabover, bus_dead): modelled procedurally in headless Blender for this project, no third-party models. Textures combined from Poly Haven CC0 sets rust_coarse_01 (Dimitrios Savva, Rico Cilliers), rusty_metal_02, green_metal_rust, burned_ground_01 (Rob Tuytel), weathered_planks (Dario Barresi, Dimitrios Savva). See Assets/NightBuild/ThirdParty/Street/Vehicles/SOURCES.md.
 - Driverless bus, 2040 cars, van, drone, scooters, TV tower / skyline silhouettes, crows, dog, factory doors: generated in code (NBStreetStory.cs).
 - Posters, signs, newspapers, notices, mosaic, mural, screen textures: generated in code (Tools/street/gen_textures.py), original text and designs.
-- ZARYA-UY home robots and the 2040 driverless bus (rounded body, LED face bar, livery, cracked glass): generated in code (NBStreetZarya.cs, NBStreetBus.cs), original designs. Bus chime and door hiss are synthesised at runtime (NBStreetEnding.cs).
+- ZARYA-UY home robots (standing and seated) and the 2040 driverless bus (shell, livery, interior, wheels): modelled procedurally in headless Blender for this project, original designs, textures baked from procedural node graphs (Tools/street/blender/zarya.py, bus2040.py). Lights, LED face bar, folding doors and cracked glass added in code (NBStreetBus.cs).
+- Bus 2040 announcements (Uzbek): ElevenLabs text-to-speech recordings supplied by the project owner, band-passed to sound like a PA speaker (Resources/Voice/uz/bus).
+- Crow recording by Jonathan Shaw (InspectorJ), freesound.org/people/InspectorJ/sounds/418262/, CC BY 3.0, modified (nb_os_crow_caw_03, nb_os_crows_takeoff_*).
+- "Rat Scurry" by Alex Kingsley (@alexyquest), freesound.org/people/alexyquest42/sounds/630473/, CC BY 4.0, modified (nb_os_rats_scurry_*).
 
 ## UNIT-7 robot
 
