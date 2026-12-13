@@ -60,6 +60,22 @@ namespace NightBuild
             public string label = "default";
         }
 
+        /// Performance tier (0 Low, 1 Medium, 2 High, 3 Ultra). The grade is identical at every tier; only cost changes:
+        /// window shadows (0/2/3/4 nearest), practical-light shadows (off at Low), volumetric steps (off/24/40/64), AA (FXAA/SMAA med/high/high).
+        public static int Tier { get => tier; set { tier = Mathf.Clamp(value, 0, 3); if (Instance != null) Instance.ApplyTier(); } }
+        static int tier = 2;
+        static readonly int[] TierMoonShadows = { 0, 2, 3, 4 }, TierHazeSteps = { 0, 24, 40, 64 };
+        readonly Dictionary<Light, LightShadows> baseShadows = new Dictionary<Light, LightShadows>();
+
+        void ApplyTier()
+        {
+            if (haze != null) { P(haze, "enabled", tier > 0 && C.volumetric); P(haze, "maxSteps", tier > 0 ? TierHazeSteps[tier] : 8); }
+            foreach (var kv in baseShadows)
+                if (kv.Key != null && !kv.Key.name.StartsWith("NBLookMoon")) kv.Key.shadows = tier == 0 ? LightShadows.None : kv.Value;
+            lastCam = null; shadowT = 0f;   // re-apply AA and window shadows next frame
+            Debug.Log("NBLOOK tier " + tier);
+        }
+
         public static NBLook Instance { get; private set; }
         public static bool Active => Instance != null && Instance.isActiveAndEnabled;
         public static Cfg C = Defaults();
@@ -158,6 +174,7 @@ namespace NightBuild
             Instance = this;
             BuildProfile();
             Rig(true);
+            ApplyTier();
             Debug.Log($"NBLOOK up cfg={C.label} lights={baseInt.Count} bounce={bounces.Count} moons={moons.Count} volumetric={(haze != null)}");
         }
 
@@ -293,7 +310,7 @@ namespace NightBuild
             foreach (var l in FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 if (l.type == LightType.Directional || l.name.StartsWith("NBLook")) continue;
-                if (!baseInt.ContainsKey(l)) { baseInt[l] = l.intensity; baseCol[l] = l.color; baseRange[l] = l.range; }
+                if (!baseInt.ContainsKey(l)) { baseInt[l] = l.intensity; baseCol[l] = l.color; baseRange[l] = l.range; if (l.shadows != LightShadows.None && l.name != "Flashlight") baseShadows[l] = l.shadows; }
                 var r = Rule(l.name);
                 if (r != null)   // lights without a rule are left alone (scripts animate many of them)
                 {
@@ -509,15 +526,15 @@ namespace NightBuild
             }
             // window shadows: only the 3 nearest open windows, faded by distance so nothing pops
             shadowT -= Time.deltaTime;
-            if (C.moonShadows && shadowT <= 0f && moons.Count > 0)
+            if (shadowT <= 0f && moons.Count > 0)
             {
                 shadowT = 0.25f;
                 moons.Sort((a, b) => (a.transform.position - p).sqrMagnitude.CompareTo((b.transform.position - p).sqrMagnitude));
                 for (int i = 0; i < moons.Count; i++)
                 {
-                    bool open = !moons[i].name.EndsWith("cookieOnly");
+                    bool open = C.moonShadows && !moons[i].name.EndsWith("cookieOnly");
                     float d = Vector3.Distance(moons[i].transform.position, p);
-                    bool sh = open && i < 3;
+                    bool sh = open && i < TierMoonShadows[tier];
                     moons[i].shadows = sh ? LightShadows.Soft : LightShadows.None;
                     if (sh) moons[i].shadowStrength = Mathf.Lerp(0.9f, 0.0f, Mathf.InverseLerp(10f, 16f, d));
                 }
@@ -531,7 +548,8 @@ namespace NightBuild
             lastCam = cam;
             var ad = cam.GetUniversalAdditionalCameraData();
             ad.renderPostProcessing = true;
-            if (C.smaa) { ad.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; ad.antialiasingQuality = AntialiasingQuality.High; }
+            if (tier == 0) ad.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            else if (C.smaa) { ad.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; ad.antialiasingQuality = tier == 1 ? AntialiasingQuality.Medium : AntialiasingQuality.High; }
             ad.stopNaN = true;
             ad.dithering = true;   // no banding in the dark gradients and fog
             // the corridors are ~52 m long: a 50 m far plane cut their ends off (things 'vanish' as you walk)
