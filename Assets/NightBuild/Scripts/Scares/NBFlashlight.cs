@@ -8,7 +8,7 @@ namespace NightBuild
     {
         public static NBFlashlight Instance { get; private set; }
         public float drainPerSecond = 0.011f;   // ~90 s from full
-        public float range = 9f;
+        public float range = 18f;
         public float sightDistance = 7f;
 
         public bool On { get; private set; }
@@ -23,7 +23,7 @@ namespace NightBuild
         Transform haze; ParticleSystem dust; Material hazeMat;
 
         NBNightManager night;
-        float baseIntensity = 2.6f, flickerT, shieldCooldown;
+        float baseIntensity = 7f, flickerT, shieldCooldown;
         AudioClip click;
 
         void Awake() { Instance = this; }
@@ -43,16 +43,16 @@ namespace NightBuild
             g.transform.localRotation = Quaternion.Euler(1.5f, -2f, 0);
             Beam = g.AddComponent<Light>();
             Beam.type = LightType.Spot;
-            Beam.color = new Color(1f, 0.9f, 0.74f);       // warm incandescent
+            Beam.color = new Color(1f, 0.95f, 0.86f);      // warm-neutral LED
             Beam.range = range;
-            Beam.spotAngle = 52f;
-            Beam.innerSpotAngle = 8f;
+            Beam.spotAngle = 45f;
+            Beam.innerSpotAngle = 25f;
             Beam.cookie = Cookie();
             MakeHaze(g.transform);
             if (haze != null) haze.gameObject.SetActive(false);
             Beam.intensity = 0f;
             Beam.shadows = LightShadows.Soft;          // one shadowed spot is fine on a GTX 1060
-            Beam.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Low;
+            Beam.shadowResolution = UnityEngine.Rendering.LightShadowResolution.Medium;
             Beam.enabled = false;
         }
 
@@ -103,10 +103,10 @@ namespace NightBuild
 
             var dgo = new GameObject("TorchDust"); dgo.transform.SetParent(parent, false);
             dust = dgo.AddComponent<ParticleSystem>();
-            var main = dust.main; main.loop = true; main.startLifetime = 5f; main.startSpeed = 0.02f; main.startSize = new ParticleSystem.MinMaxCurve(0.004f, 0.009f);
-            main.maxParticles = 160; main.simulationSpace = ParticleSystemSimulationSpace.World; main.startColor = new Color(1f, 0.92f, 0.8f, 0.3f);
-            var em = dust.emission; em.rateOverTime = 18f;
-            var sh = dust.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 16f; sh.radius = 0.05f; sh.length = 2.2f; sh.position = new Vector3(0, 0, 0.3f);
+            var main = dust.main; main.loop = true; main.startLifetime = 5f; main.startSpeed = 0.02f; main.startSize = new ParticleSystem.MinMaxCurve(0.002f, 0.0045f);
+            main.maxParticles = 30; main.simulationSpace = ParticleSystemSimulationSpace.World; main.startColor = new Color(1f, 0.92f, 0.8f, 0.16f);
+            var em = dust.emission; em.rateOverTime = 3.5f;
+            var sh = dust.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 12f; sh.radius = 0.05f; sh.length = 2.2f; sh.position = new Vector3(0, 0, 0.3f);
             sh.shapeType = ParticleSystemShapeType.ConeVolume;
             var noise = dust.noise; noise.enabled = true; noise.strength = 0.03f; noise.frequency = 0.4f;
             var col = dust.colorOverLifetime; col.enabled = true;
@@ -151,6 +151,12 @@ namespace NightBuild
                 flickerT -= Time.deltaTime;
                 if (flickerT <= 0f) flickerT = Random.Range(0.05f, Battery < 0.06f ? 0.6f : 1.6f);
                 f = flickerT < 0.08f ? Random.Range(0f, 0.3f) : 0.55f + 0.45f * Battery / 0.15f;
+            }
+            // the robot close by: the torch stutters
+            if (night.robot != null && On)
+            {
+                float dr = Vector3.Distance(night.robot.transform.position, night.player.transform.position);
+                if (dr < 4.5f && Random.value < Mathf.Lerp(0.02f, 0.25f, 1f - dr / 4.5f)) f *= Random.Range(0.05f, 0.5f);
             }
             if (Override >= 0f) f *= Override;
             Beam.enabled = On;

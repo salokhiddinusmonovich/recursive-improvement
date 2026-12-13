@@ -323,6 +323,7 @@ namespace NightBuild
             sfx.PlayOneShot(clickClip);
             AddLog(NBLoc.T("sys_boot1"));
             AddLog(NBLoc.T("sys_boot2"));
+            if (NBHunt.On && robot != null && player != null) { NBHunt.Begin(this); return; }
             if (NBStorySimple.On && cine != null && robot != null && player != null) { StartCoroutine(cine.SimpleStory()); return; }
             if (cine != null && robot != null && player != null) StartCoroutine(cine.Intro());
             else if (player != null) player.InputLocked = false;
@@ -330,7 +331,7 @@ namespace NightBuild
 
         void TickPlaying(float dt)
         {
-            if (NBStorySimple.On) { Elapsed += dt; return; }   // the simple story drives everything itself
+            if (NBStorySimple.On || NBHunt.On) { Elapsed += dt; return; }   // the simple story / the hunt drives everything itself
             Elapsed += dt;
             int newHour = Mathf.Min(6, Mathf.FloorToInt(Elapsed / secondsPerHour));
             if (newHour != Hour)

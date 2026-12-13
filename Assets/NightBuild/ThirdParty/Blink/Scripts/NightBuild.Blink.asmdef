@@ -1,0 +1,16 @@
+{
+    "name": "NightBuild.Blink",
+    "rootNamespace": "NightBuild",
+    "references": [ "Mediapipe.Runtime" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        { "name": "com.github.homuler.mediapipe", "expression": "0.16.0", "define": "NB_MEDIAPIPE" }
+    ],
+    "noEngineReferences": false
+}

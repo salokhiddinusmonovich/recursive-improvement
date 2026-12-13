@@ -207,23 +207,35 @@ namespace NightBuild
 
         void MakeTorch()
         {
+            // a ~20 cm matte black aluminium torch: knurled grip, wider head, recessed lens (no glare toward the camera)
             torch = new GameObject("HeldFlashlight").transform;
             torch.SetParent(hR, false);
-            var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Destroy(body.GetComponent<Collider>());
-            body.transform.SetParent(torch, false);
-            body.transform.localScale = new Vector3(0.035f, 0.075f, 0.035f) / scale;
-            body.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            var mr = body.GetComponent<MeshRenderer>();
-            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.SetColor("_BaseColor", new Color(0.08f, 0.08f, 0.09f)); m.SetFloat("_Smoothness", 0.6f); m.SetFloat("_Metallic", 0.7f);
-            mr.sharedMaterial = m;
+            var alu = new Material(Shader.Find("Universal Render Pipeline/Lit")); alu.SetColor("_BaseColor", new Color(0.035f, 0.035f, 0.038f)); alu.SetFloat("_Smoothness", 0.28f); alu.SetFloat("_Metallic", 0.55f);
+            var knurl = new Material(Shader.Find("Universal Render Pipeline/Lit")); knurl.SetColor("_BaseColor", new Color(0.02f, 0.02f, 0.022f)); knurl.SetFloat("_Smoothness", 0.12f); knurl.SetFloat("_Metallic", 0.3f);
+            void Part(string n, float dia, float len, float z, Material m)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder); g.name = n;
+                Destroy(g.GetComponent<Collider>());
+                g.transform.SetParent(torch, false);
+                g.transform.localScale = new Vector3(dia, len * 0.5f, dia) / scale;
+                g.transform.localPosition = new Vector3(0, 0, z) / scale;
+                g.transform.localRotation = Quaternion.Euler(90, 0, 0);
+                g.GetComponent<MeshRenderer>().sharedMaterial = m;
+                g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            Part("Tail", 0.03f, 0.05f, -0.07f, alu);
+            Part("Grip", 0.031f, 0.09f, -0.005f, knurl);
+            for (int i = 0; i < 6; i++) Part("Ring" + i, 0.0325f, 0.004f, -0.045f + i * 0.016f, alu);
+            Part("Neck", 0.034f, 0.025f, 0.05f, alu);
+            Part("Head", 0.044f, 0.04f, 0.08f, alu);
+            Part("Bezel", 0.047f, 0.008f, 0.1f, knurl);
             var lens = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Destroy(lens.GetComponent<Collider>());
             lens.transform.SetParent(torch, false);
-            lens.transform.localScale = new Vector3(0.042f, 0.006f, 0.042f) / scale;
-            lens.transform.localPosition = new Vector3(0, 0, 0.078f) / scale;
+            lens.transform.localScale = new Vector3(0.038f, 0.002f, 0.038f) / scale;
+            lens.transform.localPosition = new Vector3(0, 0, 0.101f) / scale;
             lens.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            var lm = new Material(Shader.Find("Universal Render Pipeline/Lit")); lm.SetColor("_BaseColor", Color.white); lm.EnableKeyword("_EMISSION"); lm.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.8f) * 2f);
+            var lm = new Material(Shader.Find("Universal Render Pipeline/Lit")); lm.SetColor("_BaseColor", new Color(0.6f, 0.6f, 0.55f)); lm.SetFloat("_Smoothness", 0.5f); lm.EnableKeyword("_EMISSION"); lm.SetColor("_EmissionColor", new Color(1f, 0.95f, 0.8f) * 0.6f);
             lens.GetComponent<MeshRenderer>().sharedMaterial = lm;
             torch.gameObject.SetActive(false);
         }
@@ -343,7 +355,7 @@ namespace NightBuild
             {
                 case ArmPose.Flashlight:
                     dL = restL;
-                    dR = eye + vr * 0.17f - vu * 0.19f + vf * 0.33f + vu * Mathf.Sin(Time.time * 1.3f) * 0.006f;
+                    dR = eye + vr * 0.2f - vu * 0.25f + vf * 0.36f + vu * Mathf.Sin(Time.time * 1.3f) * 0.006f;
                     break;
                 case ArmPose.Type:
                 {
@@ -477,11 +489,11 @@ namespace NightBuild
                 if (grip)
                 {
                     Vector3 al = Along(hR), pn = Palm(hR);
-                    torch.position = hR.position + al * 0.075f + pn * 0.035f;
+                    torch.position = hR.position + al * 0.06f + pn * 0.03f;   // the fingers close around the grip
                     Vector3 tdir = pose == ArmPose.Inspect ? (Vector3.ProjectOnPlane(vf, Vector3.up).normalized * 0.7f - vr * 0.7f + Vector3.up * 0.1f).normalized : vf;
                     torch.rotation = Quaternion.LookRotation(tdir, Vector3.up);
                     var beam = NBFlashlight.Instance != null ? NBFlashlight.Instance.Beam : null;
-                    if (beam != null) beam.transform.SetPositionAndRotation(torch.position + tdir * 0.1f, Quaternion.LookRotation(tdir, Vector3.up));
+                    if (beam != null) beam.transform.SetPositionAndRotation(torch.position + tdir * 0.11f, Quaternion.Slerp(beam.transform.rotation, Quaternion.LookRotation(tdir, Vector3.up), 1f - Mathf.Exp(-Time.deltaTime * 14f)));   // a little lag
                 }
             }
         }

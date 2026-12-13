@@ -84,6 +84,33 @@ namespace NightBuild
 #endif
         }
 
+        /// Hunt controls: Ctrl crouch, Space jump, Z/X lean, F torch.
+        public static bool CrouchHeld()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current; return kb != null && (kb.leftCtrlKey.isPressed || kb.cKey.isPressed);
+#else
+            return Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.C);
+#endif
+        }
+        public static bool JumpPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current; return kb != null && kb.spaceKey.wasPressedThisFrame;
+#else
+            return Input.GetKeyDown(KeyCode.Space);
+#endif
+        }
+        public static float LeanAxis()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current; if (kb == null) return 0f;
+            return (kb.xKey.isPressed ? 1f : 0f) - (kb.zKey.isPressed ? 1f : 0f);
+#else
+            return (Input.GetKey(KeyCode.X) ? 1f : 0f) - (Input.GetKey(KeyCode.Z) ? 1f : 0f);
+#endif
+        }
+
         public static Vector2 Move()
         {
 #if ENABLE_INPUT_SYSTEM

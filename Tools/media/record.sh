@@ -3,7 +3,7 @@
 cd /home/salokhiddin/Документы/RecursiveImprovement; R=$PWD/Recordings; U=/home/salokhiddin/Unity/Hub/Editor/6000.3.25f1/Editor/Unity
 export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia
 mode=${1:-clip}
-if [ "$mode" != "norebuild" ] && [ "$mode" != "looknb" ] && [ "$mode" != "storynb" ]; then
+if [ "$mode" != "norebuild" ] && [ "$mode" != "looknb" ] && [ "$mode" != "storynb" ] && [ "$mode" != "huntnb" ]; then
   $U -batchmode -projectPath . -executeMethod NightBuild.EditorTools.NBSceneBuilder.BuildFromCommandLine -nbNoBake -logFile $R/scene.log; grep -E "error CS|NB: scene" $R/scene.log | head -8
   grep -q "NB: scene" $R/scene.log || exit 1
   rm -rf Build_new; $U -batchmode -projectPath . -executeMethod NightBuild.EditorTools.NBTools.BuildLinux -nbOut Build_new -quit -logFile $R/build.log; grep -E "NB: build|error CS" $R/build.log | head -3
@@ -26,4 +26,8 @@ if [ "$mode" = story ] || [ "$mode" = storynb ]; then
   rm -rf $R/story $R/storylate
   timeout 3000 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbStory $R/story -logFile $R/story.log >/dev/null 2>&1; grep -E "NBSTORY|Exception" $R/story.log | head -8
   timeout 3000 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbStoryLate $R/storylate -logFile $R/storylate.log >/dev/null 2>&1; grep -E "NBSTORY|Exception" $R/storylate.log | head -8
+fi
+if [ "$mode" = hunt ] || [ "$mode" = huntnb ]; then
+  rm -rf $R/hunt
+  timeout 900 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbHunt $R/hunt -logFile $R/hunt.log >/dev/null 2>&1; grep -E "NBHT|NBHUNT|NBSTING|Exception" $R/hunt.log | head -60
 fi

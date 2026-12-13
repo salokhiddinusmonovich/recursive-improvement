@@ -31,6 +31,14 @@ namespace NightBuild
         /// Footstep loudness of the last frame, 0..1 (the robot can listen for it).
         public float Noise { get; private set; }
         public static NBPlayer Instance { get; private set; }
+        /// The hunt's action controls: stamina sprint, jump, crouch, lean, FOV kick, landing dip.
+        public static bool ActionControls;
+        public float Stamina { get; private set; } = 1f;
+        public bool Crouching { get; private set; }
+        public bool Sprinting { get; private set; }
+        public float runSpeed = 4.4f, crouchSpeed = 1.0f, actionWalk = 2.0f;
+        Vector3 planarVel; float leanNow, landDip, sprintFov, wasAirTime; bool wasGrounded = true;
+        AudioSource breath; AudioClip breathClip;
 
         CharacterController cc;
         float pitch, yaw, bobT, stepT, shake, verticalVel;
@@ -104,9 +112,23 @@ namespace NightBuild
             fxPulse = Mathf.MoveTowards(fxPulse, 0f, dt * 1.4f);
             float fear = NBNightManager.Instance != null ? NBNightManager.Instance.Fear : 0f;
             zoomNow = Mathf.MoveTowards(zoomNow, Zoom, dt * 2.5f);
-            cam.fieldOfView = Mathf.Lerp(baseFov, 40f, Mathf.SmoothStep(0f, 1f, zoomNow)) - punch * 14f - fear * 2f;
+            cam.fieldOfView = Mathf.Lerp(baseFov, 40f, Mathf.SmoothStep(0f, 1f, zoomNow)) - punch * 14f - fear * 2f + sprintFov * 6f;
             fxVol.weight = Mathf.Clamp01(fxPulse + fear * 0.25f);
             fxLD.intensity.value = -0.45f * fxPulse;
+        }
+
+        /// Heavy breathing when out of stamina (and while sprinting); quiet when crouched.
+        void UpdateBreath(float dt)
+        {
+            if (!ActionControls) { if (breath != null) breath.volume = 0f; return; }
+            if (breath == null)
+            {
+                breath = gameObject.AddComponent<AudioSource>(); breath.spatialBlend = 0f; breath.loop = true;
+                breath.clip = NBAudio.Breathing(); breath.volume = 0f; breath.Play();
+            }
+            float want = Mathf.Clamp01((1f - Stamina) * 1.3f - 0.15f) * (Crouching ? 0.6f : 1f);
+            breath.volume = Mathf.MoveTowards(breath.volume, want * 0.55f, dt * 0.6f);
+            breath.pitch = Mathf.Lerp(0.95f, 1.25f, 1f - Stamina);
         }
 
         /// Smoothly turn the view toward something (used by the laptop).
@@ -156,20 +178,61 @@ namespace NightBuild
 
             transform.rotation = Quaternion.Euler(0, yaw, 0);
 
-            float speed = NBInput.Held(NBKey.Shift) ? sprintSpeed : walkSpeed;
-            Vector3 wish = (transform.right * move.x + transform.forward * move.y) * speed;
-            verticalVel = cc.isGrounded ? -1f : verticalVel - 9.81f * dt;
+            Vector3 wish;
+            if (ActionControls && !InputLocked && !MoveLocked)
+            {
+                // crouch (Ctrl/C), sprint on stamina (Shift), jump (Space), smooth acceleration
+                Crouching = NBInput.CrouchHeld();
+                bool wantRun = NBInput.Held(NBKey.Shift) && move.y > 0.1f && !Crouching;
+                Sprinting = wantRun && Stamina > 0.02f && (Sprinting || Stamina > 0.15f);
+                Stamina = Mathf.Clamp01(Stamina + (Sprinting ? -dt / 6.5f : dt / (move.sqrMagnitude > 0.01f ? 7f : 4.5f)));
+                float sp = Crouching ? crouchSpeed : Sprinting ? runSpeed : actionWalk;
+                Vector3 target = (transform.right * move.x + transform.forward * move.y) * sp;
+                float acc = target.sqrMagnitude > planarVel.sqrMagnitude ? 10f : 14f;
+                planarVel = Vector3.MoveTowards(planarVel, target, acc * dt * Mathf.Max(1f, sp));
+                if (cc.enabled && cc.isGrounded && NBInput.JumpPressed() && !Crouching) { verticalVel = 4.2f; landDip = -0.03f; }
+                EyeOffset = Mathf.MoveTowards(EyeOffset, Crouching ? -0.62f : 0f, dt * 3.2f);
+                cc.height = Crouching ? 1.1f : 1.8f; cc.center = new Vector3(0, cc.height / 2f, 0);
+                leanNow = Mathf.MoveTowards(leanNow, NBInput.LeanAxis(), dt * 4f);
+                sprintFov = Mathf.MoveTowards(sprintFov, Sprinting && planarVel.magnitude > 3f ? 1f : 0f, dt * 3f);
+                wish = planarVel;
+            }
+            else
+            {
+                Sprinting = false; leanNow = Mathf.MoveTowards(leanNow, 0f, dt * 4f); sprintFov = Mathf.MoveTowards(sprintFov, 0f, dt * 3f);
+                float speed = NBInput.Held(NBKey.Shift) ? sprintSpeed : walkSpeed;
+                wish = (transform.right * move.x + transform.forward * move.y) * speed;
+                planarVel = wish;
+            }
+            bool grounded = cc.enabled && cc.isGrounded;
+            if (grounded && verticalVel < 0f) verticalVel = -1f; else verticalVel -= 9.81f * dt;
+            if (!grounded) wasAirTime += dt;
+            if (grounded && !wasGrounded && wasAirTime > 0.18f)
+            {
+                landDip = -Mathf.Clamp(wasAirTime * 0.25f, 0.04f, 0.12f);   // landing: the camera dips and settles
+                if (feet != null && stepClip != null) { feet.pitch = 0.7f; feet.PlayOneShot(stepClip, 1f); }
+            }
+            if (grounded) wasAirTime = 0f;
+            wasGrounded = grounded;
             wish.y = verticalVel;
             if (cc.enabled) cc.Move(wish * dt);
+            landDip = Mathf.MoveTowards(landDip, 0f, dt * 0.35f);
+            UpdateBreath(dt);
 
             // head bob + footsteps
             float moving = cc.enabled ? new Vector2(cc.velocity.x, cc.velocity.z).magnitude : 0f;
-            Noise = Mathf.Clamp01(moving / sprintSpeed);
+            Noise = ActionControls ? Mathf.Clamp01(moving / runSpeed) * (Crouching ? 0.25f : 1f) : Mathf.Clamp01(moving / sprintSpeed);
             if (moving > 0.2f)
             {
-                bobT += dt * moving * 4.2f;
+                bobT += dt * (ActionControls ? Mathf.Lerp(4.5f, 2.9f, moving / runSpeed) * moving : moving * 4.2f);
                 stepT += dt * moving;
-                if (stepT > 0.75f) { stepT = 0f; feet.pitch = Random.Range(0.85f, 1.1f); feet.PlayOneShot(stepClip); }
+                if (stepT > (ActionControls ? Mathf.Lerp(0.62f, 1.15f, moving / runSpeed) : 0.75f))
+                {
+                    stepT = 0f;
+                    bool metal = Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 1f) && hit.collider.name.IndexOf("Metal", System.StringComparison.OrdinalIgnoreCase) >= 0;
+                    feet.pitch = Random.Range(0.85f, 1.1f) * (metal ? 1.35f : 1f);
+                    feet.PlayOneShot(stepClip, Crouching ? 0.35f : Sprinting ? 1.2f : 0.8f);
+                }
             }
             else bobT = Mathf.Lerp(bobT, Mathf.Round(bobT / Mathf.PI) * Mathf.PI, dt * 4f);
 
@@ -179,7 +242,8 @@ namespace NightBuild
             if (!eyeInit) { eyeSpring.Reset(EyeOffset); eyeInit = true; }
             eyeSpring.Set(1.6f, 0.55f, -0.1f);
             float eyeNow = eyeSpring.Step(EyeOffset, dt);
-            Vector3 bob = new Vector3(Mathf.Cos(bobT * 0.5f) * 0.025f, Mathf.Abs(Mathf.Sin(bobT)) * 0.035f + breathe, 0);
+            float bobK = ActionControls ? Mathf.Lerp(0.6f, 1.5f, Mathf.Clamp01(moving / runSpeed)) : 1f;
+            Vector3 bob = new Vector3(Mathf.Cos(bobT * 0.5f) * 0.025f * bobK, Mathf.Abs(Mathf.Sin(bobT)) * 0.035f * bobK + breathe + landDip, 0) + Vector3.right * leanNow * 0.32f + Vector3.down * Mathf.Abs(leanNow) * 0.05f;
             shake = Mathf.MoveTowards(shake, 0f, dt * 1.5f);
             Vector3 shakeOffset = Random.insideUnitSphere * shake * 0.04f;
 
@@ -199,7 +263,7 @@ namespace NightBuild
                 float fearK = NBNightManager.Instance != null ? NBNightManager.Instance.Fear : 0f;
                 float bp = Mathf.Sin(Time.time * 1.3f) * 0.35f + (Mathf.PerlinNoise(Time.time * 0.35f, 7f) - 0.5f) * (0.8f + fearK * 1.5f);
                 float by = (Mathf.PerlinNoise(Time.time * 0.3f, 3f) - 0.5f) * (0.9f + fearK * 1.5f);
-                cam.transform.localRotation = Quaternion.Euler(pitch + bp + Random.Range(-1f, 1f) * shake * 2f, by + Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f + Roll);
+                cam.transform.localRotation = Quaternion.Euler(pitch + bp + Random.Range(-1f, 1f) * shake * 2f, by + Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f + Roll - leanNow * 12f);
                 if (CineShot != null)
                     cam.transform.SetPositionAndRotation(CineShot.position + shakeOffset, CineShot.rotation * Quaternion.Euler(Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, 0));
             }

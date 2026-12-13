@@ -11,7 +11,7 @@ namespace NightBuild.EditorTools
 {
     /// Builds the whole Night Build scene (garage workshop, lamp, laptop, robot, pose path, post FX).
     /// Menu: Night Build > Build Scene. Batch: -executeMethod NightBuild.EditorTools.NBSceneBuilder.BuildFromCommandLine
-    public static class NBSceneBuilder
+    public static partial class NBSceneBuilder
     {
         const string Root = "Assets/NightBuild";
         const string ScenePath = Root + "/Scenes/NightBuild.unity";
@@ -57,7 +57,7 @@ namespace NightBuild.EditorTools
         public static void BuildFromCommandLine()
         {
             int code = 0;
-            try { PreferMp3Voices(); Build(); }
+            try { PreferMp3Voices(); try { NBMotionBake.Bake(); } catch (System.Exception e) { Debug.LogException(e); } Build(); }
             catch (System.Exception e) { Debug.LogException(e); code = 1; }
             EditorApplication.Exit(code);
         }
@@ -318,7 +318,21 @@ namespace NightBuild.EditorTools
             Box("Wall_North", rt, new Vector3(0, RoomH / 2, RoomD / 2 + 0.1f), new Vector3(RoomW + 0.4f, RoomH, 0.2f), wall);
             Box("Wall_South", rt, new Vector3(0, RoomH / 2, -RoomD / 2 - 0.1f), new Vector3(RoomW + 0.4f, RoomH, 0.2f), wall);
             Box("Wall_West", rt, new Vector3(-RoomW / 2 - 0.1f, RoomH / 2, 0), new Vector3(0.2f, RoomH, RoomD), wall);
-            Box("Wall_East", rt, new Vector3(RoomW / 2 + 0.1f, RoomH / 2, 0), new Vector3(0.2f, RoomH, RoomD), wall);
+            // east wall with the doorway (z -2.45..-1.45) out to a short dark passage
+            {
+                float dz0 = -2.45f, dz1 = -1.45f, dh = 2.2f, ex = RoomW / 2 + 0.1f;
+                Box("Wall_East", rt, new Vector3(ex, RoomH / 2, (dz1 + RoomD / 2) / 2f), new Vector3(0.2f, RoomH, RoomD / 2 - dz1), wall);
+                Box("Wall_EastS", rt, new Vector3(ex, RoomH / 2, (-RoomD / 2 + dz0) / 2f), new Vector3(0.2f, RoomH, dz0 + RoomD / 2), wall);
+                Box("Wall_EastTop", rt, new Vector3(ex, (dh + RoomH) / 2f, (dz0 + dz1) / 2f), new Vector3(0.2f, RoomH - dh, dz1 - dz0), wall);
+                var pass = Group("Passage", rt).transform;
+                var pf = Mat("PassageFloor", new Color(0.18f, 0.18f, 0.17f), 0f, 0.15f);
+                Box("PassFloor", pass, new Vector3(4.0f, -0.05f, -1.95f), new Vector3(2.6f, 0.1f, 2.2f), pf);
+                Box("PassCeil", pass, new Vector3(4.0f, 2.45f, -1.95f), new Vector3(2.6f, 0.1f, 2.2f), wall, false);
+                Box("PassWallN", pass, new Vector3(4.0f, 1.2f, -0.8f), new Vector3(2.6f, 2.5f, 0.1f), wall);
+                Box("PassWallS", pass, new Vector3(4.0f, 1.2f, -3.1f), new Vector3(2.6f, 2.5f, 0.1f), wall);
+                Box("PassEnd", pass, new Vector3(5.3f, 1.2f, -1.95f), new Vector3(0.1f, 2.5f, 2.2f), Mat("PassDoor", new Color(0.25f, 0.27f, 0.28f), 0.6f, 0.3f));
+                MakeLight("PassBulb", pass, LightType.Point, new Vector3(4.6f, 2.25f, -1.95f), new Color(1f, 0.8f, 0.55f), 0.5f, 3.5f, LightShadows.None);
+            }
             // grimy lower band + skirting
             Box("Grime_N", rt, new Vector3(0, 0.3f, RoomD / 2 - 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
             Box("Grime_S", rt, new Vector3(0, 0.3f, -RoomD / 2 + 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
@@ -971,6 +985,8 @@ namespace NightBuild.EditorTools
                 SnapLooseOnto(bench, n => n == "Vice" || n == "Drill" || n == "Pliers" || n == "Wrench" || n == "Tape" || n == "Handsaw" || n == "SprayCans" || n == "Cassette" || n == "RustyCan1", "Bench");
             }
             Declutter(rt.root);   // again at the end: the window, lights and desk props are built after the first pass
+            try { BuildInstitute(rt); Physics.SyncTransforms(); var inst = rt.Find("Institute"); if (inst != null) { FloatCheck(inst, "Institute"); FloatCheck(inst, "Institute-pass2"); } } catch (System.Exception e) { Debug.LogException(e); }
+            BakeNavMesh(rt.root);
             // ---------- save + bake indirect light into Adaptive Probe Volumes ----------
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -983,6 +999,35 @@ namespace NightBuild.EditorTools
 
         /// Static geometry and the moonlight feed baked indirect light into APV probes; every renderer
         /// (the moving robot included) is lit from the probes, so nothing needs lightmap UVs.
+        /// A navmesh for the robot's hunt (radius 0.3 so it fits through doors), saved next to the scene.
+        static void BakeNavMesh(Transform root)
+        {
+            var nso = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset")[0]);
+            var st = nso.FindProperty("m_Settings");
+            if (st != null && st.arraySize > 0)
+            {
+                var a0 = st.GetArrayElementAtIndex(0);
+                a0.FindPropertyRelative("agentRadius").floatValue = 0.3f;
+                a0.FindPropertyRelative("agentHeight").floatValue = 1.8f;
+                a0.FindPropertyRelative("agentClimb").floatValue = 0.3f;
+                nso.ApplyModifiedPropertiesWithoutUndo();
+            }
+            var go = new GameObject("NavMesh");
+            var surf = go.AddComponent<Unity.AI.Navigation.NavMeshSurface>();
+            surf.collectObjects = Unity.AI.Navigation.CollectObjects.All;
+            surf.useGeometry = UnityEngine.AI.NavMeshCollectGeometry.PhysicsColliders;
+            surf.layerMask = ~(1 << 2);
+            surf.BuildNavMesh();
+            if (surf.navMeshData != null)
+            {
+                string p = Root + "/Scenes/NightBuild_NavMesh.asset";
+                AssetDatabase.DeleteAsset(p);
+                AssetDatabase.CreateAsset(surf.navMeshData, p);
+                Debug.Log("NB: navmesh baked, bounds " + surf.navMeshData.sourceBounds);
+            }
+            else Debug.LogWarning("NB: navmesh bake produced nothing");
+        }
+
         static void BakeProbes(UnityEngine.SceneManagement.Scene scene)
         {
             if (System.Environment.GetCommandLineArgs().Contains("-nbNoBake")) { Debug.Log("NB: bake skipped"); return; }

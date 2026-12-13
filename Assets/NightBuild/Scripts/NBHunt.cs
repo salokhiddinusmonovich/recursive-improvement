@@ -1,0 +1,694 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace NightBuild
+{
+    /// The hunt: UNIT-7 gets up and comes for you. The one rule: it can't move while you look at it.
+    /// Look away (or let the lights blink) and it runs at you. If it reaches you, it eats the camera.
+    public class NBHunt : MonoBehaviour
+    {
+        /// The hunt replaces the seated story. Start the game with -nbOldStory to get the old one back.
+        public static bool On = true;
+        public static bool Auto;          // offscreen test: the run plays itself
+        public static NBHunt Instance { get; private set; }
+
+        NBNightManager night; NBPlayer player; NBRobot robot;
+        NBHunter hunter; NBInstGame game;
+        string objective, hint; float hintAlpha;
+        bool headphones; float hpAlpha; Texture2D hpIcon, black;
+        public bool Dead { get; set; }
+        public bool Escaped { get; private set; }
+        public string DeathText { get; set; }
+        GUIStyle sBig, sSmall, sObj;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Args()
+        {
+            foreach (var a in System.Environment.GetCommandLineArgs()) if (a == "-nbOldStory") On = false;
+        }
+
+        void Awake() { Instance = this; }
+
+        public static void Begin(NBNightManager n)
+        {
+            var go = new GameObject("NBHunt");
+            var h = go.AddComponent<NBHunt>();
+            h.night = n; h.player = n.player; h.robot = n.robot;
+            h.StartCoroutine(h.Run());
+        }
+
+        IEnumerator Run()
+        {
+            NBStorySimple.On = false;
+            NBPlayer.ActionControls = true;
+            night.InCutscene = true;
+            player.InputLocked = true;
+            robot.Scripted = true;
+            robot.SnapTo(0);
+            if (NBDoor.Instance != null && NBDoor.Instance.Root != null) NBDoor.Instance.Root.gameObject.SetActive(false);   // the doorway stands open
+
+            // 1. play with headphones
+            headphones = true;
+            for (float t = 0; t < 3.6f; t += Time.deltaTime) { hpAlpha = Mathf.Clamp01(t / 0.5f) * Mathf.Clamp01((3.6f - t) / 0.5f); if (!Auto && t > 1f && (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter))) break; yield return null; }
+            headphones = false;
+
+            // 2. the camera: optional, local only. Close your eyes and it moves.
+            yield return CameraSetup();
+
+            // 2. it wakes: the lamp stutters, it gets up and its head finds you
+            var body = robot.Body;
+            Vector3 rh = robot.HeadPos;
+            player.FocusOn(robot.Body.head, 3f);
+            yield return new WaitForSeconds(1.2f);
+            night.ForceBlackout(0.25f);
+            yield return new WaitForSeconds(0.6f);
+            robot.PlayServo(0.9f);
+            if (!NBRobotSkin.TryPlay(robot, "StandUp_Jerky", 2.2f)) body.ApplyPose(NBPose.Stand, 1f);
+            yield return new WaitForSeconds(2.3f);
+            NBRobotSkin.TryStop(robot);
+            body.ApplyPose(NBPose.Stand, 1f);
+            player.ClearFocus();
+
+            // 3. go
+            hunter = robot.gameObject.AddComponent<NBHunter>();
+            hunter.Init(this, night, player, robot);
+            night.InCutscene = false;
+            player.InputLocked = false;
+            game = NBInstGame.Present ? gameObject.AddComponent<NBInstGame>() : null;
+            if (game != null) game.Init(this, player);
+            objective = game != null ? game.Objective() : NBLoc.T("h_obj_door");
+            hint = NBLoc.T("h_rule"); hintAlpha = 1f;
+            StartCoroutine(Blinks());
+            StartCoroutine(ControlsHint());
+            hunter.Active = true;
+
+            // the way out (until the facility is built: the workshop door)
+            Vector3 door = NBRoom.Outside;
+            while (!Escaped)
+            {
+                if (game != null)
+                {
+                    objective = game.Objective();
+                    if (game.Done) Escaped = true;
+                }
+                else if (!Dead && !night.InCutscene)
+                {
+                    Vector3 p = player.transform.position; p.y = 0;
+                    if (Vector3.Distance(p, new Vector3(door.x, 0, door.z)) < 1.0f) Escaped = true;
+                }
+                yield return null;
+            }
+            hunter.Active = false;
+            player.InputLocked = true;
+            objective = null;
+            yield return new WaitForSeconds(0.3f);
+            DeathText = null;
+            night.EndStory(NBLoc.T("h_escaped"), NBLoc.T("tbc"));
+        }
+
+        // ---------------- webcam blink mode ----------------
+        int camStage;              // 0 off, 1 asking, 2 calibrating, 3 result
+        string camNote; float camNoteT;
+        public static bool BlinkMode => NBBlink.Enabled && NBBlink.Calibrated && NBBlink.Available;
+
+        IEnumerator CameraSetup()
+        {
+            camStage = 1;
+            int pick = 0;
+            for (float t = 0; pick == 0; t += Time.deltaTime)
+            {
+                if (Auto) { if (t > 1.2f) pick = 3; }   // offscreen test: synthetic eyes, no real camera
+                else if (NBInput.Pressed(NBKey.One)) pick = 1;
+                else if (NBInput.Pressed(NBKey.Two)) pick = 2;
+                yield return null;
+            }
+            if (pick == 2) { camStage = 0; yield break; }
+            camStage = 2;
+            bool ok = false;
+            if (pick == 3)
+            {
+                // synthetic calibration: 2.5 s of open eyes
+                NBBlink.Enabled = true;   // the flag only: no tracker, no camera
+                StartCoroutine(SyntheticEyes());
+                yield return NBBlink.Calibrate(2f, r => ok = r);
+            }
+            else
+            {
+                NBBlink.SetEnabled(true);
+                float w = 0f;
+                while (!NBBlink.Available && string.IsNullOrEmpty(NBBlink.LastError) && w < 6f) { w += Time.deltaTime; yield return null; }
+                if (NBBlink.Available) yield return NBBlink.Calibrate(2.5f, r => ok = r, 10f);
+            }
+            camStage = 3;
+            camNote = ok ? NBLoc.T("h_cam_ok") : NBLoc.T("h_cam_fail");
+            if (!ok) NBBlink.SetEnabled(false);
+            Debug.Log($"NBHUNT camera ok={ok} err={NBBlink.LastError}");
+            yield return new WaitForSeconds(2.2f);
+            camStage = 0;
+        }
+
+        /// Offscreen test eyes: open, then (when the test asks) closed for a while.
+        public static float SynthClosedUntil = -1f;
+        IEnumerator SyntheticEyes()
+        {
+            double t = 0;
+            while (true)
+            {
+                t += Time.deltaTime;
+                float ear = Time.time < SynthClosedUntil ? 0.08f : 0.30f + Random.Range(-0.01f, 0.01f);
+                NBBlink.FeedSyntheticEAR(ear, t);
+                yield return null;
+            }
+        }
+
+        /// The lights blink now and then: for that moment you can't see it, and it moves.
+        IEnumerator Blinks()
+        {
+            while (true)
+            {
+                yield return new WaitForSeconds(Random.Range(18f, 34f));
+                if (Dead || night.InCutscene) continue;
+                night.ForceBlackout(Random.Range(0.18f, 0.45f));
+            }
+        }
+
+        IEnumerator ControlsHint()
+        {
+            yield return new WaitForSeconds(5f);
+            for (float t = 0; t < 1.5f; t += Time.deltaTime) { hintAlpha = 1f - t / 1.5f; yield return null; }
+            hint = NBLoc.T("h_controls");
+            for (float t = 0; t < 9f; t += Time.deltaTime) { hintAlpha = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((9f - t) / 1.2f); yield return null; }
+            hint = null;
+        }
+
+        /// After a death: back to the start, it goes back to the far corner.
+        public IEnumerator Respawn()
+        {
+            yield return new WaitForSeconds(0.2f);
+            player.ClearFocus(); player.Roll = 0f;
+            if (game != null)
+            {
+                game.ForceUnhide();
+                player.Teleport(game.Checkpoint, null, 0f);
+                hunter.ResetTo(game.FarPoint(game.Checkpoint));
+            }
+            else
+            {
+                hunter.ResetTo(new Vector3(-2.0f, 0f, -2.4f));   // the far back corner
+                player.Teleport(new Vector3(-0.6f, 0f, 1.6f), 160f, 0f);
+            }
+            Dead = false; DeathText = null;
+            night.InCutscene = false;
+            player.InputLocked = false;
+        }
+
+        void Update()
+        {
+            if (Dead && DeathText != null && (NBInputX.Pressed(NBAct.Interact) || Auto && deadFor > 2.5f)) { DeathText = null; StartCoroutine(Respawn()); }
+            deadFor = Dead ? deadFor + Time.deltaTime : 0f;
+        }
+        float deadFor;
+
+        void OnGUI()
+        {
+            float W = Screen.width, H = Screen.height, k = H / 1080f;
+            if (sBig == null)
+            {
+                sBig = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = true };
+                sSmall = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                sObj = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.UpperLeft };
+                black = new Texture2D(1, 1); black.SetPixel(0, 0, Color.black); black.Apply();
+            }
+            sBig.fontSize = Mathf.RoundToInt(54 * k); sSmall.fontSize = Mathf.RoundToInt(24 * k); sObj.fontSize = Mathf.RoundToInt(22 * k);
+            if (camStage > 0)
+            {
+                GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, W, H), black); GUI.color = Color.white;
+                sBig.normal.textColor = new Color(0.92f, 0.9f, 0.86f); sSmall.normal.textColor = new Color(0.75f, 0.75f, 0.72f);
+                if (camStage == 1)
+                {
+                    GUI.Label(new Rect(W * 0.1f, H * 0.3f, W * 0.8f, 140 * k), NBLoc.T("h_cam_q"), sBig);
+                    GUI.Label(new Rect(W * 0.15f, H * 0.5f, W * 0.7f, 40 * k), NBLoc.T("h_cam_private"), sSmall);
+                    sSmall.normal.textColor = new Color(0.95f, 0.93f, 0.88f);
+                    GUI.Label(new Rect(W * 0.15f, H * 0.6f, W * 0.7f, 40 * k), NBLoc.T("h_cam_keys"), sSmall);
+                }
+                else if (camStage == 2)
+                {
+                    GUI.Label(new Rect(W * 0.1f, H * 0.36f, W * 0.8f, 80 * k), NBLoc.T("h_cam_cal"), sBig);
+                    // live indicator: face found (dot) and how open the eyes are (bar)
+                    GUI.color = NBBlink.FaceTracked ? new Color(0.3f, 0.9f, 0.4f) : new Color(0.9f, 0.3f, 0.2f);
+                    GUI.DrawTexture(new Rect(W / 2 - 160 * k, H * 0.52f, 14 * k, 14 * k), Texture2D.whiteTexture);
+                    GUI.color = new Color(1, 1, 1, 0.2f); GUI.DrawTexture(new Rect(W / 2 - 130 * k, H * 0.52f + 4 * k, 290 * k, 6 * k), Texture2D.whiteTexture);
+                    GUI.color = new Color(0.9f, 0.88f, 0.82f); GUI.DrawTexture(new Rect(W / 2 - 130 * k, H * 0.52f + 4 * k, 290 * k * Mathf.Clamp01(NBBlink.EyeOpen01), 6 * k), Texture2D.whiteTexture);
+                    GUI.color = Color.white;
+                }
+                else GUI.Label(new Rect(W * 0.1f, H * 0.4f, W * 0.8f, 120 * k), camNote, sBig);
+                return;
+            }
+            if (headphones)
+            {
+                GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, W, H), black);
+                GUI.color = new Color(1, 1, 1, hpAlpha);
+                if (hpIcon == null) hpIcon = HeadphoneIcon();
+                float s = 180 * k; GUI.DrawTexture(new Rect(W / 2 - s / 2, H * 0.3f, s, s), hpIcon);
+                sBig.normal.textColor = new Color(0.92f, 0.9f, 0.86f, hpAlpha);
+                GUI.Label(new Rect(0, H * 0.3f + s + 20 * k, W, 70 * k), NBLoc.T("h_headphones"), sBig);
+                sSmall.normal.textColor = new Color(0.7f, 0.7f, 0.68f, hpAlpha);
+                GUI.Label(new Rect(W * 0.2f, H * 0.3f + s + 95 * k, W * 0.6f, 40 * k), NBLoc.T("h_headphones2"), sSmall);
+                GUI.color = Color.white;
+                return;
+            }
+            if (Dead)
+            {
+                GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, W, H), black); GUI.color = Color.white;
+                if (DeathText != null)
+                {
+                    sBig.normal.textColor = new Color(0.75f, 0.08f, 0.06f);
+                    GUI.Label(new Rect(0, H * 0.38f, W, 80 * k), DeathText, sBig);
+                    sSmall.normal.textColor = new Color(0.8f, 0.8f, 0.78f);
+                    GUI.Label(new Rect(0, H * 0.52f, W, 40 * k), NBLoc.T("h_retry"), sSmall);
+                }
+                return;
+            }
+            // your eyes close: the picture goes dark with them
+            if (BlinkMode && NBBlink.EyeOpen01 < 0.95f)
+            {
+                GUI.color = new Color(0, 0, 0, Mathf.Clamp01((1f - NBBlink.EyeOpen01) * 1.1f)); GUI.DrawTexture(new Rect(0, 0, W, H), black); GUI.color = Color.white;
+            }
+            if (night == null || night.InCutscene) return;
+            float m = Mathf.Max(W, H) * 0.03f;
+            if (BlinkMode)
+            {
+                GUI.color = new Color(1, 1, 1, NBBlink.FaceTracked ? 0.5f : 0.15f);
+                GUI.DrawTexture(new Rect(W - m - 18 * k, m, 18 * k, 10 * k), Texture2D.whiteTexture);   // camera on
+                GUI.color = Color.white;
+            }
+            if (!string.IsNullOrEmpty(objective))
+            {
+                sObj.normal.textColor = new Color(0, 0, 0, 0.7f); GUI.Label(new Rect(m + 2, m + 2, W * 0.6f, 34 * k), "— " + objective, sObj);
+                sObj.normal.textColor = new Color(0.92f, 0.9f, 0.85f, 0.9f); GUI.Label(new Rect(m, m, W * 0.6f, 34 * k), "— " + objective, sObj);
+            }
+            if (game != null && !string.IsNullOrEmpty(game.Prompt))
+            {
+                sSmall.normal.textColor = new Color(0, 0, 0, 0.7f); GUI.Label(new Rect(W * 0.3f + 2, H * 0.62f + 2, W * 0.4f, 40 * k), game.Prompt, sSmall);
+                sSmall.normal.textColor = new Color(0.95f, 0.93f, 0.88f); GUI.Label(new Rect(W * 0.3f, H * 0.62f, W * 0.4f, 40 * k), game.Prompt, sSmall);
+            }
+            if (!string.IsNullOrEmpty(hint) && hintAlpha > 0.01f)
+            {
+                sSmall.normal.textColor = new Color(0, 0, 0, 0.7f * hintAlpha); GUI.Label(new Rect(W * 0.15f + 2, H * 0.78f + 2, W * 0.7f, 70 * k), hint, sSmall);
+                sSmall.normal.textColor = new Color(0.95f, 0.93f, 0.88f, hintAlpha); GUI.Label(new Rect(W * 0.15f, H * 0.78f, W * 0.7f, 70 * k), hint, sSmall);
+            }
+            // stamina: a thin bar, only when not full
+            if (player != null && player.Stamina < 0.99f)
+            {
+                float bw = 220 * k, bh = 4 * k;
+                GUI.color = new Color(1, 1, 1, 0.15f); GUI.DrawTexture(new Rect(W / 2 - bw / 2, H - 60 * k, bw, bh), Texture2D.whiteTexture);
+                GUI.color = new Color(0.9f, 0.88f, 0.82f, 0.55f); GUI.DrawTexture(new Rect(W / 2 - bw / 2, H - 60 * k, bw * player.Stamina, bh), Texture2D.whiteTexture);
+                GUI.color = Color.white;
+            }
+        }
+
+        /// A headphone icon drawn in code: the band and two cups.
+        static Texture2D HeadphoneIcon()
+        {
+            const int N = 256; var t = new Texture2D(N, N, TextureFormat.RGBA32, false);
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float u = (x + 0.5f) / N * 2f - 1f, v = (y + 0.5f) / N * 2f - 1f;
+                float a = 0f;
+                float r = Mathf.Sqrt(u * u + (v + 0.05f) * (v + 0.05f));
+                if (v > -0.1f && Mathf.Abs(r - 0.7f) < 0.06f) a = 1f;                       // band
+                foreach (float cx in new[] { -0.68f, 0.68f })
+                {
+                    float dx = (u - cx) / 0.2f, dy = (v + 0.35f) / 0.33f;
+                    if (dx * dx + dy * dy < 1f) a = 1f;                                          // cups
+                }
+                byte b = (byte)(a * 235);
+                px[y * N + x] = new Color32(235, 232, 225, b);
+            }
+            t.SetPixels32(px); t.Apply(); return t;
+        }
+    }
+
+    /// UNIT-7 on the hunt. Frozen solid while you can see it; when you can't, it closes in fast, stop-motion and loud.
+    public class NBHunter : MonoBehaviour
+    {
+        public bool Active { get; set; }
+        public bool Seen { get; private set; }
+        public bool Moving { get; private set; }
+        public string State { get; private set; } = "stalk";
+
+        NBHunt hunt; NBNightManager night; NBPlayer player; NBRobot robot; NBRobotAnims anims;
+        Vector3 lastKnown; float lastKnownT = -99f, stepTimer, stepDist, phase, creakT, pathT;
+        readonly List<Vector3> path = new List<Vector3>(); int pathI;
+        bool killing; NBMotionPlayer motion;
+        public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
+        float unseenFor, grace; bool wasClosed;
+
+        /// The moment your eyes shut it is suddenly a step or two closer.
+        void BlinkJump(Vector3 me, Vector3 you, float d)
+        {
+            if (d < 1.4f) return;
+            Vector3 to = NextWaypoint(me, you);
+            Vector3 dir = to - me; dir.y = 0; if (dir.sqrMagnitude < 1e-4f) return;
+            float jump = Mathf.Min(Random.Range(0.9f, 1.6f), d - 1.1f);
+            Vector3 np = me + dir.normalized * jump;
+            if (NavMesh.SamplePosition(np, out var hit, 0.8f, NavMesh.AllAreas)) np = hit.position;
+            robot.transform.position = np;
+            robot.transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            if (motion != null) { motion.Play("stalk"); motion.Frozen = true; }
+            if (anims != null) anims.StareAtPlayer(false, 1f);
+            NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.35f, 1.4f);
+            Debug.Log($"NBHUNT blinkjump {jump:0.00} d={d:0.0}");
+        }
+
+        public void Init(NBHunt h, NBNightManager n, NBPlayer p, NBRobot r)
+        {
+            hunt = h; night = n; player = p; robot = r; anims = NBRobotAnims.Instance;
+            motion = gameObject.AddComponent<NBMotionPlayer>(); motion.body = r.Body; motion.stepFps = 11f;
+            if (NBMotion.Load() == null) { Destroy(motion); motion = null; }
+            lastKnown = p.transform.position; lastKnownT = Time.time;
+        }
+
+        public void ResetTo(Vector3 feet)
+        {
+            grace = 2.5f;
+            killing = false; Seen = false; Moving = false; path.Clear();
+            robot.transform.position = feet;
+            robot.Body.ApplyPose(NBPose.Stand, 1f);
+            if (jaw != null) { Destroy(jaw.root.gameObject); jaw = null; }
+            if (eyeGlow != null) Destroy(eyeGlow.gameObject);
+        }
+
+        static float Flat(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Distance(a, b); }
+
+        void Update()
+        {
+            if (!Active || killing || hunt.Dead || night.InCutscene) return;
+            float dt = Time.deltaTime;
+            if (grace > 0f) { grace -= dt; return; }
+            Vector3 me = robot.transform.position, you = player.transform.position;
+            float d = Flat(me, you);
+
+            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed);
+            if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) BlinkJump(me, you, d);
+            wasClosed = NBHunt.BlinkMode && NBBlink.EyesClosed;
+            var skin = robot.GetComponentInChildren<NBRobotSkin>();
+            unseenFor = Seen ? 0f : unseenFor + dt;
+            if (!Seen && unseenFor < 0.22f) return;   // a beat of reaction before it goes
+            if (Seen)
+            {
+                // the rule: dead still and dead silent while you look
+                if (Moving) { Moving = false; if (skin != null) skin.Speed = 0f; Debug.Log($"NBHUNT freeze d={d:0.0}"); }
+                if (motion != null) motion.Frozen = true;
+                return;
+            }
+
+            // where are you? it always knows roughly; noise and line of sight make it exact
+            Vector3 head = robot.HeadPos, eye = player.cam.transform.position;
+            bool los = !Physics.Linecast(head, eye, ~(1 << 2), QueryTriggerInteraction.Ignore);
+            var g = NBInstGame.Instance;
+            bool hidden = g != null && g.Hidden;
+            if (hidden) los = false;
+            if (!hidden && (los || player.Noise * 18f > d || d < 4f)) { lastKnown = you; lastKnownT = Time.time; }
+            if (g != null)
+            {
+                // a big building: lose you for long enough and it goes back to walking its rounds
+                if (Time.time - lastKnownT > 14f || Flat(me, lastKnown) < 0.8f && !los) { lastKnown = Random.value < 0.4f && !hidden ? you : g.RandomPatrol(); lastKnownT = Time.time - 4f; }
+            }
+            else if (Time.time - lastKnownT > 10f) { lastKnown = you + Random.insideUnitSphere * 3f; lastKnownT = Time.time; }   // it drifts toward you anyway
+            State = los ? "chase" : "hunt";
+
+            float speed = State == "chase" ? (d > 5f ? runSpeed : nearSpeed) : walkSpeed * 1.6f;
+            if (!Moving) { Moving = true; Debug.Log($"NBHUNT move d={d:0.0} {State}"); }
+
+            // stop-motion: it only updates every few frames, so it jumps from pose to pose
+            stepTimer += dt;
+            if (stepTimer < 0.06f) return;
+            float sdt = stepTimer; stepTimer = 0f;
+            Vector3 to = NextWaypoint(me, lastKnown);
+            Vector3 dir = to - me; dir.y = 0f;
+            if (dir.sqrMagnitude > 1e-4f)
+            {
+                dir.Normalize();
+                robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(dir, Vector3.up), 0.5f);
+                float stepLen = Mathf.Min(speed * sdt, Mathf.Max(0f, d - 0.6f));
+                Vector3 np = me + dir * stepLen;
+                if (NavMesh.SamplePosition(np, out var hit, 0.6f, NavMesh.AllAreas)) np.y = hit.position.y; else np.y = me.y;
+                robot.transform.position = np;
+                phase += sdt * speed * 5.5f;
+                stepDist += stepLen;
+            }
+            if (motion != null)
+            {
+                motion.Frozen = false;
+                if (speed > 3.2f) motion.Play("run", speed / 4.5f); else motion.Play("stalk", Mathf.Clamp(speed / 0.9f, 0.8f, 2.6f));
+                if (anims != null) anims.StareAtPlayer(false, 0.7f);
+            }
+            else if (anims != null) { anims.Gait(phase, false); anims.StareAtPlayer(false, 0.7f); }
+            if (stepDist > 0.6f)
+            {
+                stepDist = 0f;
+                float near = Mathf.Clamp01(1f - d / 12f);
+                if (NBStingers.Instance != null) NBHuntAudio.Spatial(NBStingers.Instance.metalStep, robot.transform.position, Mathf.Lerp(0.55f, 1f, near), Random.Range(0.85f, 1.1f), 26f);
+                if (d < 6f) player.Shake(Mathf.Lerp(0.04f, 0.22f, 1f - d / 6f));
+            }
+            creakT -= sdt;
+            if (creakT <= 0f)
+            {
+                creakT = Random.Range(1.0f, 2.4f);
+                NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.45f, Random.Range(0.8f, 1.3f));
+            }
+            if (d < 0.95f && !hidden) StartCoroutine(Kill());
+        }
+
+        Vector3 NextWaypoint(Vector3 from, Vector3 target)
+        {
+            pathT -= Time.deltaTime + 0.06f;
+            if (pathT <= 0f || pathI >= path.Count)
+            {
+                pathT = 0.4f; path.Clear(); pathI = 0;
+                var np = new NavMeshPath();
+                if (NavMesh.CalculatePath(from, target, NavMesh.AllAreas, np) && np.corners.Length > 1)
+                    for (int i = 1; i < np.corners.Length; i++) path.Add(np.corners[i]);
+                else path.Add(NBRoom.Clamp(target));
+            }
+            while (pathI < path.Count - 1 && Flat(from, path[pathI]) < 0.25f) pathI++;
+            return path[Mathf.Min(pathI, path.Count - 1)];
+        }
+
+        // ---------------- the kill: it grabs you and eats the lens ----------------
+        class Jaw { public Transform root, hinge; public Light glow; }
+        Jaw jaw; Light eyeGlow;
+
+        Jaw BuildJaw(Vector3 headPos, Vector3 face, Vector3 right)
+        {
+            var j = new Jaw();
+            var steel = NBMat.Lit(new Color(0.42f, 0.42f, 0.44f), 0.85f, 0.45f);
+            var dark = NBMat.Lit(new Color(0.02f, 0.015f, 0.015f), 0f, 0.1f);
+            var gum = NBMat.Lit(new Color(0.12f, 0.03f, 0.03f), 0.2f, 0.4f);
+            j.root = new GameObject("KillJaw").transform;
+            Vector3 rc = robot.transform.position; rc.y = headPos.y - 0.2f;      // centred on the body: the head control sits off to one side
+            j.root.position = rc + face * 0.13f;
+            j.root.rotation = Quaternion.LookRotation(face, Vector3.up);
+            j.root.SetParent(robot.Body.head, true);
+            j.root.localScale = Vector3.one * 1.35f;
+            Transform Box(string n, Transform p, Vector3 lp, Vector3 sc, Material m)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(g.GetComponent<Collider>()); g.name = n;
+                g.transform.SetParent(p, false); g.transform.localPosition = lp; g.transform.localScale = sc;
+                g.GetComponent<Renderer>().sharedMaterial = m; return g.transform;
+            }
+            // the throat behind the mouth, the upper teeth fixed, the lower jaw on a hinge
+            Box("Throat", j.root, new Vector3(0, -0.02f, -0.05f), new Vector3(0.12f, 0.1f, 0.06f), dark);
+            Box("UpperGum", j.root, new Vector3(0, 0.012f, 0.0f), new Vector3(0.14f, 0.016f, 0.09f), gum);
+            for (int i = 0; i < 7; i++) Box("UTooth" + i, j.root, new Vector3(-0.06f + i * 0.02f, -0.006f, 0.035f), new Vector3(0.012f, 0.026f, 0.012f), steel);
+            j.hinge = new GameObject("JawHinge").transform; j.hinge.SetParent(j.root, false); j.hinge.localPosition = new Vector3(0, 0, -0.04f);
+            Box("JawPlate", j.hinge, new Vector3(0, -0.012f, 0.05f), new Vector3(0.14f, 0.02f, 0.1f), steel);
+            Box("LowerGum", j.hinge, new Vector3(0, 0.002f, 0.05f), new Vector3(0.12f, 0.012f, 0.085f), gum);
+            Box("JawSideL", j.hinge, new Vector3(-0.072f, -0.005f, 0.04f), new Vector3(0.008f, 0.04f, 0.1f), steel);
+            Box("JawSideR", j.hinge, new Vector3(0.072f, -0.005f, 0.04f), new Vector3(0.008f, 0.04f, 0.1f), steel);
+            for (int i = 0; i < 7; i++) Box("LTooth" + i, j.hinge, new Vector3(-0.06f + i * 0.02f, 0.016f, 0.085f), new Vector3(0.012f, 0.024f, 0.012f), steel);
+            Box("PistonL", j.hinge, new Vector3(-0.075f, 0.01f, 0.0f), new Vector3(0.012f, 0.05f, 0.012f), steel);
+            Box("PistonR", j.hinge, new Vector3(0.075f, 0.01f, 0.0f), new Vector3(0.012f, 0.05f, 0.012f), steel);
+            j.glow = new GameObject("MouthGlow").AddComponent<Light>();
+            j.glow.transform.SetParent(j.root, false); j.glow.transform.localPosition = new Vector3(0, -0.02f, -0.02f);
+            j.glow.type = LightType.Point; j.glow.color = new Color(1f, 0.12f, 0.06f); j.glow.range = 0.6f; j.glow.intensity = 0f;
+            return j;
+        }
+
+        IEnumerator Kill()
+        {
+            killing = true; Active = true;
+            night.InCutscene = true;
+            player.InputLocked = true;
+            player.ClearFocus();
+            var cam = player.cam;
+            float oldNear = cam.nearClipPlane; cam.nearClipPlane = 0.03f;
+            Vector3 eye = cam.transform.position;
+            Vector3 toR = robot.HeadPos - eye; toR.y = 0f;
+            bool behind = Vector3.Angle(Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up), toR) > 100f;
+            Debug.Log("NBHUNT kill " + (behind ? "behind" : "front"));
+            NBHuntAudio.Duck(0.04f, 0.08f);
+
+            // the kill mark: 0.62 m in front of your eyes, its face at eye height, facing you
+            Vector3 face = -toR.normalized;                              // from robot toward player
+            Vector3 mark = eye - face * 0.62f;
+            var skin = robot.GetComponentInChildren<NBRobotSkin>(); if (skin != null) { skin.StopClip(); skin.Speed = 1f; }
+            if (motion != null) motion.Stop();
+            robot.Body.ApplyPose(NBPose.Stand, 1f);
+            robot.transform.rotation = Quaternion.LookRotation(face, Vector3.up);
+            float headY = robot.HeadPos.y - robot.transform.position.y;
+            robot.transform.position = new Vector3(mark.x, eye.y - headY - 0.02f, mark.z) ;
+            Vector3 headAt = robot.HeadPos - Vector3.up * 0.08f;
+
+            // the camera snaps onto its face (whips round if it came from behind), a stumble back
+            float yaw0 = player.Yaw, pitch0 = player.Pitch;
+            var look = Quaternion.LookRotation(headAt - eye).eulerAngles;
+            float yaw1 = yaw0 + Mathf.DeltaAngle(yaw0, look.y), pitch1 = Mathf.DeltaAngle(0, look.x);
+            float snap = behind ? 0.22f : 0.15f;
+            Vector3 feet0 = player.transform.position;
+            Vector3 right = Vector3.Cross(Vector3.up, face);
+            jaw = BuildJaw(robot.HeadPos, face, right);
+            eyeGlow = new GameObject("EyeFlare").AddComponent<Light>();
+            eyeGlow.type = LightType.Point; eyeGlow.color = new Color(1f, 0.08f, 0.04f); eyeGlow.range = 0.35f; eyeGlow.intensity = 0f;
+            eyeGlow.transform.position = robot.HeadPos - Vector3.up * 0.08f + face * 0.16f;
+            var b = robot.Body;
+            for (float t = 0; t < 0.5f; t += Time.deltaTime)
+            {
+                float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / snap), 3f);   // ease-out
+                player.Teleport(feet0 + face * 0.12f * Mathf.SmoothStep(0, 1, t / 0.5f), Mathf.Lerp(yaw0, yaw1, k), Mathf.Lerp(pitch0, pitch1, k));
+                player.Roll = Mathf.Lerp(0f, -7f, Mathf.SmoothStep(0, 1, t / 0.4f));
+                // arms come up into the frame edges, head tilts, the eye flares red
+                float a = Mathf.SmoothStep(0, 1, t / 0.35f);
+                b.shoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -42f, a), 0, Mathf.Lerp(-3f, -34f, a));
+                b.shoulderR.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -42f, a), 0, Mathf.Lerp(3f, 34f, a));
+                b.elbowL.localRotation = Quaternion.Euler(Mathf.Lerp(0, -45f, a), 0, 0);
+                b.elbowR.localRotation = Quaternion.Euler(Mathf.Lerp(0, -45f, a), 0, 0);
+                b.head.localRotation = Quaternion.Euler(-6f * a, 0, 18f * a);
+                b.neck.localRotation = Quaternion.identity;
+                eyeGlow.intensity = a * 1.6f;
+                yield return null;
+            }
+
+            // the hit: jaw snaps open wide, the sting, it lunges into the lens
+            NBHuntAudio.PlayKill();
+            player.Punch(1f); player.Shake(0.9f); night.Spike(1f);
+            robot.PlayGlitch(0.9f);
+            Vector3 r0 = robot.transform.position;
+            for (float t = 0; t < 0.45f; t += Time.deltaTime)
+            {
+                float o = Mathf.Clamp01(t / 0.08f);
+                jaw.hinge.localRotation = Quaternion.Euler(70f * (1f - Mathf.Pow(1f - o, 3f)) + Random.Range(-3f, 3f), 0, 0);
+                jaw.glow.intensity = 2.5f * o;
+                float l = Mathf.Clamp01((t - 0.08f) / 0.3f);
+                robot.transform.position = r0 + face * (0.3f * l * l);   // stops with its mouth ~0.2 m from the lens: it fills the frame
+                b.head.localRotation = Quaternion.Euler(-6f - 14f * l, Random.Range(-4f, 4f), 18f - 10f * l);   // chin up: the open mouth comes at the lens
+                b.shoulderL.localRotation = Quaternion.Euler(-42f - 8f * l, 0, -34f + 14f * l);
+                b.shoulderR.localRotation = Quaternion.Euler(-42f - 8f * l, 0, 34f - 14f * l);
+                player.Shake(0.9f);
+                yield return null;
+            }
+            // cut to black, the death screen
+            hunt.Dead = true;
+            cam.nearClipPlane = oldNear;
+            player.Roll = 0f;
+            yield return new WaitForSeconds(0.9f);
+            NBHuntAudio.Unduck(1.5f);
+            hunt.DeathText = NBLoc.T("h_caught");
+        }
+    }
+
+    /// The big stings (made in code), 3D placement, and ducking everything else under them.
+    public static class NBHuntAudio
+    {
+        const int Rate = 44100;
+        static AudioClip kill;
+        static readonly Dictionary<AudioSource, float> ducked = new Dictionary<AudioSource, float>();
+        static AudioSource src;
+
+        public static AudioSource Spatial(AudioClip c, Vector3 pos, float vol, float pitch = 1f, float maxDist = 20f)
+        {
+            if (c == null) return null;
+            var a = new GameObject("sfx3d_" + c.name).AddComponent<AudioSource>();
+            a.transform.position = pos; a.clip = c; a.volume = vol; a.pitch = pitch;
+            a.spatialBlend = 1f; a.rolloffMode = AudioRolloffMode.Logarithmic; a.minDistance = 0.7f; a.maxDistance = maxDist;
+            a.dopplerLevel = 0f; a.spread = 25f; a.Play();
+            Object.Destroy(a.gameObject, c.length / Mathf.Max(0.1f, pitch) + 0.1f);
+            return a;
+        }
+
+        /// Everything playing drops to `level` in `seconds`: the near-silence before a hit.
+        public static void Duck(float level, float seconds)
+        {
+            foreach (var a in Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None))
+            {
+                if (a == null || a == src) continue;
+                if (!ducked.ContainsKey(a)) ducked[a] = a.volume;
+                a.volume = ducked[a] * level;
+            }
+        }
+
+        public static void Unduck(float seconds)
+        {
+            foreach (var kv in ducked) if (kv.Key != null) kv.Key.volume = kv.Value;
+            ducked.Clear();
+        }
+
+        public static void PlayKill()
+        {
+            if (kill == null) kill = MakeKill();
+            if (src == null) { var go = new GameObject("NBStingSrc"); Object.DontDestroyOnLoad(go); src = go.AddComponent<AudioSource>(); src.spatialBlend = 0f; src.priority = 0; src.ignoreListenerPause = true; }
+            src.PlayOneShot(kill, 1f);
+        }
+
+        /// Metal screech + jaw servo + crunch + low boom, then a ringing tail. Stereo, peak -1 dBFS.
+        public static AudioClip MakeKill()
+        {
+            float len = 2.2f; int n = (int)(len * Rate);
+            var L = new float[n]; var R = new float[n];
+            var rnd = new System.Random(31);
+            float N() => (float)(rnd.NextDouble() * 2 - 1);
+            float ph1 = 0, ph2 = 0, ph3 = 0, boomPh = 0, lpL = 0, lpR = 0, bpA = 0, bpB = 0;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)Rate;
+                // screech: two detuned saws sweeping down through a resonant band, heavily clipped
+                float f1 = Mathf.Lerp(3200f, 900f, Mathf.Clamp01(t / 0.9f)) * (1f + 0.03f * Mathf.Sin(t * 230f));
+                ph1 += f1 / Rate; ph2 += f1 * 1.013f / Rate;
+                float saw = (Mathf.Repeat(ph1, 1f) * 2f - 1f) + (Mathf.Repeat(ph2, 1f) * 2f - 1f);
+                float nz = N();
+                bpA += (nz - bpA) * 0.5f; bpB += (bpA - bpB) * 0.08f;
+                float scr = (float)System.Math.Tanh((saw * 0.7f + (bpA - bpB) * 1.4f) * 3f) * Mathf.Exp(-t * 2.2f) * Mathf.Clamp01(t * 300f);
+                // jaw servo: a fast buzzing whine in the first 0.25 s
+                ph3 += Mathf.Lerp(900f, 220f, Mathf.Clamp01(t / 0.25f)) / Rate;
+                float servo = t < 0.3f ? Mathf.Sign(Mathf.Sin(ph3 * 6.283f)) * 0.5f * (1f - t / 0.3f) : 0f;
+                // crunch: noise bursts
+                float crunch = 0f;
+                foreach (float h in new[] { 0.0f, 0.05f, 0.11f, 0.19f }) if (t > h) crunch += nz * Mathf.Exp(-(t - h) * 70f);
+                // boom: a sine dropping 70 -> 38 Hz
+                boomPh += Mathf.Lerp(70f, 38f, Mathf.Clamp01(t / 0.6f)) / Rate;
+                float boom = Mathf.Sin(boomPh * 6.283f) * Mathf.Exp(-t * 2.6f) * Mathf.Clamp01(t * 200f);
+                // ringing tail: inharmonic partials
+                float ring = (Mathf.Sin(t * 6.283f * 1187f) * 0.5f + Mathf.Sin(t * 6.283f * 1733f) * 0.35f + Mathf.Sin(t * 6.283f * 2611f) * 0.2f) * Mathf.Exp(-t * 2.2f) * Mathf.Clamp01((t - 0.15f) * 10f);
+                float mono = scr * 0.55f + servo * 0.35f + crunch * 0.6f + boom * 0.9f + ring * 0.18f;
+                // width: decorrelated noise/screech on each side
+                lpL += (N() - lpL) * 0.3f; lpR += (N() - lpR) * 0.3f;
+                L[i] = mono + scr * 0.1f * lpL; R[i] = mono + scr * 0.1f * lpR;
+            }
+            float peak = 1e-5f; double sum = 0;
+            for (int i = 0; i < n; i++) peak = Mathf.Max(peak, Mathf.Abs(L[i]), Mathf.Abs(R[i]));
+            float g = 0.891f / peak;   // -1 dBFS
+            var data = new float[n * 2];
+            for (int i = 0; i < n; i++) { data[i * 2] = L[i] * g; data[i * 2 + 1] = R[i] * g; sum += (double)data[i * 2] * data[i * 2]; }
+            int first = Mathf.Min(n, (int)(0.6f * Rate)); double s06 = 0;
+            for (int i = 0; i < first; i++) s06 += (double)data[i * 2] * data[i * 2];
+            Debug.Log($"NBSTING kill peak={20f * Mathf.Log10(0.891f):0.0} dBFS rms(all)={10 * System.Math.Log10(sum / n):0.0} dBFS rms(first 0.6s)={10 * System.Math.Log10(s06 / first):0.0} dBFS");
+            var c = AudioClip.Create("nb_kill", n, 2, Rate, false);
+            c.SetData(data, 0);
+            return c;
+        }
+    }
+}

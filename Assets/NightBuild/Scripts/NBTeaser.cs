@@ -51,6 +51,12 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.story = true;
                 }
+                else if (a[i] == "-nbHunt")
+                {
+                    NBHunt.Auto = true;
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.huntRun = true;
+                }
                 else if (a[i] == "-nbTeaser2")
                 {
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
@@ -67,6 +73,7 @@ namespace NightBuild
             if (look) { yield return LookAround(); yield break; }
             if (play) { yield return PlayRun(); yield break; }
             if (story) { yield return StoryRun(); yield break; }
+            if (huntRun) { yield return HuntRun(); yield break; }
             if (eng) { yield return EngShots(); yield break; }
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 30;
@@ -168,6 +175,154 @@ namespace NightBuild
             WriteWav(Path.Combine(dir, "audio.wav"));
             Debug.Log($"NBSTORY: done frames={frame} state={night.State} t={Time.time - t0:0.0}");
             Application.Quit();
+        }
+
+        public bool huntRun;
+        /// Offscreen hunt test: stare at it (it must freeze), look away (it must come), let it catch you (the kill), retry, walk out.
+        IEnumerator HuntRun()
+        {
+            Directory.CreateDirectory(dir);
+            NBLoc.Set(NBLang.UZ);
+            Time.captureFramerate = 30;
+            yield return new WaitForSeconds(1f);
+            night = NBNightManager.Instance; P = night.player; robot = night.robot;
+            StartCoroutine(Record());
+            typeof(NBNightManager).GetMethod("StartNight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            NBHunter h = null;
+            float t0 = Time.time;
+            while ((h = robot.GetComponent<NBHunter>()) == null || !h.Active) { if (Time.time - t0 > 30f) break; yield return null; }
+            Debug.Log($"NBHT hunt_start frame={frame}");
+            Vector3 spot = new Vector3(-1.3f, 0f, -1.3f);
+            float yAway = 0f;
+            System.Func<float, float, IEnumerator> stare = (sec, awayYaw) => StareOrAway(sec, spot, awayYaw);
+            // 1) stare 3 s: it must not move
+            Vector3 r0 = robot.transform.position;
+            yield return stare(3f, float.NaN);
+            Debug.Log($"NBHT stare moved={Vector3.Distance(r0, robot.transform.position):0.000} frame={frame}");
+            // 1b) stare, but close the (synthetic) eyes for 1.2 s: it must move
+            if (NBHunt.BlinkMode)
+            {
+                r0 = robot.transform.position;
+                NBHunt.SynthClosedUntil = Time.time + 1.0f;
+                yield return stare(1.4f, float.NaN);
+                Debug.Log($"NBHT blink moved={Vector3.Distance(r0, robot.transform.position):0.00} frame={frame}");
+                r0 = robot.transform.position;
+                yield return stare(1.5f, float.NaN);
+                Debug.Log($"NBHT eyes_open moved={Vector3.Distance(r0, robot.transform.position):0.000} frame={frame}");
+            }
+            else Debug.Log("NBHT blink mode off");
+            // 2) look away / look back until it gets you
+            int round = 0;
+            while (!NBHunt.Instance.Dead && round < 12)
+            {
+                r0 = robot.transform.position;
+                yield return stare(1.2f, 160f);
+                Debug.Log($"NBHT away moved={Vector3.Distance(r0, robot.transform.position):0.00} frame={frame}");
+                if (NBHunt.Instance.Dead || night.InCutscene) break;
+                r0 = robot.transform.position;
+                yield return stare(1.5f, float.NaN);
+                Debug.Log($"NBHT back moved={Vector3.Distance(r0, robot.transform.position):0.000} dist={Vector3.Distance(robot.transform.position, P.transform.position):0.00} frame={frame}");
+                round++;
+            }
+            Debug.Log($"NBHT kill_started frame={frame}");
+            while (!NBHunt.Instance.Dead) yield return null;
+            Debug.Log($"NBHT dead frame={frame}");
+            while (NBHunt.Instance.Dead) yield return null;
+            Debug.Log($"NBHT respawned frame={frame}");
+            // 3b) the institute: tour stills, fuses, breaker, gate, out
+            if (NBInstGame.Instance != null)
+            {
+                var g = NBInstGame.Instance;
+                var hunter = robot.GetComponent<NBHunter>();
+                hunter.Active = false;   // the tour is about the place, not dying
+                robot.transform.position = new Vector3(-2f, 0f, -2.4f);
+                (Vector3 at, Vector3 look, string n)[] views =
+                {
+                    (new Vector3(3.6f, 0, -1.95f), new Vector3(30f, 1.4f, -1.95f), "corridor"),
+                    (new Vector3(25.9f, 0, 3.5f), new Vector3(27.3f, 1.45f, 3.5f), "cctv"),
+                    (new Vector3(12f, 0, 12f), new Vector3(13f, 0.9f, 14f), "office"),
+                    (new Vector3(14f, 0, -7f), new Vector3(36f, 2.5f, -24f), "hall"),
+                    (new Vector3(56f, 0, -7f), new Vector3(68f, 1.5f, 3f), "servers"),
+                    (new Vector3(11.5f, 0, -22f), new Vector3(5f, -3f, -22f), "stairs"),
+                    (new Vector3(2.5f, -4f, -36f), new Vector3(2.5f, -3f, -24f), "tunnel"),
+                };
+                foreach (var v in views)
+                {
+                    P.Teleport(v.at, Yaw(v.at + Vector3.up * 1.6f, v.look), PitchTo(v.at, v.look));
+                    for (int i = 0; i < 8; i++) yield return null;
+                    Grab(Path.Combine(dir, "inst_" + v.n + ".jpg"));
+                    Debug.Log("NBHT still " + v.n);
+                }
+                foreach (var t in GameObject.Find("Institute").GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("FusePickup_"))
+                    {
+                        Vector3 at = t.position + new Vector3(0.6f, 0, 0);
+                        if (UnityEngine.AI.NavMesh.SamplePosition(at, out var nh, 2.5f, UnityEngine.AI.NavMesh.AllAreas)) at = nh.position; else at.y = 0f;
+                        P.Teleport(at, Yaw(at + Vector3.up * 1.6f, t.position), PitchTo(at, t.position));
+                        for (int i = 0; i < 20 && t.gameObject.activeSelf; i++) yield return null;
+                        Debug.Log($"NBHT fuse {t.name} taken={!t.gameObject.activeSelf}");
+                        if (t.name.EndsWith("_1")) Grab(Path.Combine(dir, "inst_fuse.jpg"));
+                    }
+                var br = GameObject.Find("InstBreaker").transform;
+                Vector3 ba = br.position + br.forward * 1.0f; ba.y = -4f;
+                P.Teleport(ba, Yaw(ba + Vector3.up * 1.6f, br.position + Vector3.up * 1.4f), 5f);
+                for (int i = 0; i < 90 && !g.GateOpen; i++) yield return null;
+                Grab(Path.Combine(dir, "inst_breaker.jpg"));
+                float tg = Time.time; while (Time.time - tg < 4f) yield return null;
+                var gate = GameObject.Find("InstExitGate").transform;
+                Vector3 ga = gate.position + new Vector3(0, 0, 4f);
+                P.Teleport(ga, 180f, 0f);
+                for (int i = 0; i < 8; i++) yield return null;
+                Grab(Path.Combine(dir, "inst_gate.jpg"));
+                Debug.Log($"NBHT inst fuses_in={g.Inserted} gate={g.GateOpen}");
+                var ex = GameObject.Find("InstExitPoint").transform.position;
+                for (int i = 0; i < 600 && !g.Done; i++)
+                {
+                    Vector3 p = Vector3.MoveTowards(P.transform.position, new Vector3(ex.x, P.transform.position.y, ex.z), Time.deltaTime * 3f);
+                    P.Teleport(p, 180f, 0f); yield return null;
+                }
+                Debug.Log($"NBHT inst done={g.Done}");
+                float t3 = Time.time;
+                while (night.State != NBNightManager.GameState.Ending && Time.time - t3 < 8f) yield return null;
+                Debug.Log($"NBHT end state={night.State} escaped={NBHunt.Instance.Escaped} frame={frame}");
+                yield return new WaitForSeconds(2f);
+                rec = false; yield return null;
+                WriteWav(Path.Combine(dir, "audio.wav"));
+                Application.Quit();
+                yield break;
+            }
+            // 3) walk out through the doorway, glancing back at it
+            Vector3[] route = { new Vector3(0.6f, 0, 0.2f), new Vector3(1.9f, 0, -1.95f), new Vector3(3.0f, 0, -1.95f), new Vector3(4.3f, 0, -1.95f) };
+            foreach (var w in route)
+            {
+                for (int i = 0; i < 400 && Vector3.Distance(new Vector3(P.transform.position.x, 0, P.transform.position.z), w) > 0.15f && night.State == NBNightManager.GameState.Playing && !NBHunt.Instance.Dead; i++)
+                {
+                    Vector3 p = Vector3.MoveTowards(P.transform.position, new Vector3(w.x, P.transform.position.y, w.z), Time.deltaTime * 2f);
+                    Vector3 lookAt = (i / 25) % 3 == 2 ? robot.HeadPos : new Vector3(w.x, 1.5f, w.z);
+                    P.Teleport(p, Yaw(p, lookAt), PitchTo(p, lookAt));
+                    yield return null;
+                }
+            }
+            float t2 = Time.time;
+            while (night.State != NBNightManager.GameState.Ending && Time.time - t2 < 8f) yield return null;
+            Debug.Log($"NBHT end state={night.State} escaped={NBHunt.Instance.Escaped} frame={frame}");
+            yield return new WaitForSeconds(2f);
+            rec = false; yield return null;
+            WriteWav(Path.Combine(dir, "audio.wav"));
+            Application.Quit();
+        }
+
+        IEnumerator StareOrAway(float sec, Vector3 spot, float awayYaw)
+        {
+            for (float t = 0; t < sec; t += Time.deltaTime)
+            {
+                if (NBHunt.Instance.Dead || night.InCutscene) yield break;
+                Vector3 head = robot.HeadPos;
+                float yaw = Yaw(spot, head), pitch = PitchTo(spot, head);
+                if (!float.IsNaN(awayYaw)) { yaw += awayYaw; pitch = 5f; }
+                P.Teleport(spot, yaw, pitch);
+                yield return null;
+            }
         }
 
         IEnumerator PlayRun()

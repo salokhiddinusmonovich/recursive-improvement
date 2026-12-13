@@ -181,5 +181,19 @@ namespace NightBuild
                 return (float)System.Math.Tanh(s * 4f) * Mathf.Clamp01((0.9f - t) * 3f);
             });
         }
+    
+        /// Loop of ragged breathing: in (noisy, rising), out (lower, longer).
+        public static AudioClip Breathing()
+        {
+            float lp = 0f, lp2 = 0f;
+            return Make("nb_breath", 1.6f, (t, i) =>
+            {
+                float n = Noise(); lp += (n - lp) * 0.25f; lp2 += (lp - lp2) * 0.02f;
+                float band = lp - lp2;
+                float inh = t < 0.55f ? Mathf.Sin(t / 0.55f * Mathf.PI) : 0f;
+                float exh = t > 0.65f && t < 1.5f ? Mathf.Sin((t - 0.65f) / 0.85f * Mathf.PI) * 0.8f : 0f;
+                return band * (inh * (1f + 0.3f * Mathf.Sin(t * 90f)) + exh);
+            });
+        }
     }
 }

@@ -32,3 +32,6 @@ Engineer body	MakeHuman (makehumancommunity.org)	CC0
 NBMono font	DejaVu Sans Mono	Bitstream Vera / DejaVu licence (free)
 PaintedPlaster017	https://ambientcg.com/a/PaintedPlaster017	CC0 (ambientCG)
 Concrete034	https://ambientcg.com/a/Concrete034	CC0 (ambientCG)
+Universal Animation Library [Standard] (UAL1_Standard.fbx, 43 clips)	https://quaternius.com/packs/universalanimationlibrary.html (download: https://quaternius.itch.io/universal-animation-library)	CC0 1.0 (Quaternius)
+Universal Animation Library 2 [Standard] (UAL2_Standard.fbx, 43 clips)	https://quaternius.com/packs/universalanimationlibrary2.html (download: https://quaternius.itch.io/universal-animation-library-2)	CC0 1.0 (Quaternius)
+MediaPipe Unity Plugin 0.16.3 (Linux + Windows natives only)	https://github.com/homuler/MediaPipeUnityPlugin	homuler	MIT (plugin); MediaPipe + face_landmarker model: Apache-2.0 (Google)	Packages/com.github.homuler.mediapipe, ThirdParty/Blink

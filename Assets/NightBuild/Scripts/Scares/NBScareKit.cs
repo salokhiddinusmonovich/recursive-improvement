@@ -77,7 +77,7 @@ namespace NightBuild
             switch (a)
             {
                 case NBAct.Interact: return kb != null && kb.eKey.wasPressedThisFrame;
-                case NBAct.Flashlight: return kb != null && kb.qKey.wasPressedThisFrame;
+                case NBAct.Flashlight: return kb != null && (kb.fKey.wasPressedThisFrame || kb.qKey.wasPressedThisFrame);
                 case NBAct.Hide: return kb != null && (kb.cKey.wasPressedThisFrame || kb.leftCtrlKey.wasPressedThisFrame);
                 case NBAct.Breath: return kb != null && kb.spaceKey.wasPressedThisFrame;
                 case NBAct.Photo: return m != null && m.rightButton.wasPressedThisFrame;
@@ -89,7 +89,7 @@ namespace NightBuild
             switch (a)
             {
                 case NBAct.Interact: return Input.GetKeyDown(KeyCode.E);
-                case NBAct.Flashlight: return Input.GetKeyDown(KeyCode.Q);
+                case NBAct.Flashlight: return Input.GetKeyDown(KeyCode.F) || Input.GetKeyDown(KeyCode.Q);
                 case NBAct.Hide: return Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl);
                 case NBAct.Breath: return Input.GetKeyDown(KeyCode.Space);
                 case NBAct.Photo: return Input.GetMouseButtonDown(1);
