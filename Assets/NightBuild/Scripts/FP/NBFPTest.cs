@@ -51,6 +51,10 @@ namespace NightBuild
             void Lamp(Vector3 pos, float range, float inten, Color c) { var l = new GameObject("FPT_Light").AddComponent<Light>(); l.transform.SetParent(stage, false); l.transform.position = pos; l.type = LightType.Point; l.range = range; l.intensity = inten; l.color = c; l.shadows = LightShadows.Soft; }
             Lamp(O + new Vector3(0.8f, 2.6f, 1.2f), 9f, 3.2f, new Color(1f, 0.97f, 0.92f));
             Lamp(O + new Vector3(-2f, 2.2f, -1.5f), 10f, 1.2f, new Color(0.8f, 0.86f, 1f));
+            // fp6: the stage read at mean luma 11-30, too dark to judge the hands. A soft key over the work area and
+            // a front fill from behind the camera (point lights only: a directional light would also light the level).
+            Lamp(O + new Vector3(0.3f, 2.4f, 0.4f), 6f, 6f, new Color(1f, 0.97f, 0.92f));
+            Lamp(O + new Vector3(0f, 1.7f, -1.6f), 5f, 3.5f, new Color(0.95f, 0.97f, 1f));
             // fp2: the intro kept pinning the player at the desk (the teleport never stuck, the stage was never seen).
             // Stop every cinematic, take the body out of cutscene mode, then teleport and hold it for a few frames.
             // fp3: the main menu's backdrop re-teleports the player to the hero corner every frame while the game is in its Intro state
@@ -69,6 +73,7 @@ namespace NightBuild
 
             yield return Seg("idle_look_ahead", 1.0f, 0f, 0f);
             // the torch hand (salokh 17:06): out of the pocket, held in view, walking/running sway, back in the pocket
+            Debug.Log($"NBFPT torch: flashlight={(NBFlashlight.Instance != null)}");
             if (NBFlashlight.Instance != null)
             {
                 NBFlashlight.Instance.ForceOff(); yield return new WaitForSeconds(0.4f);

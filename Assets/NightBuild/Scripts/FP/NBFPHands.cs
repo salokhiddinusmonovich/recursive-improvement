@@ -33,7 +33,7 @@ namespace NightBuild
             new float[] { 4f, 84f, 88f, 90f, 48f, 0f },     // Point: index out (taps on the tablet glass)
             new float[] { 48f, 52f, 56f, 62f, 10f, 1f },    // TabletHold: fingers behind, thumb on the bezel
             new float[] { 14f, 14f, 18f, 22f, 10f, 10f },   // Struggle: spread, tense (tremor added)
-            new float[] { 50f, 54f, 72f, 80f, 36f, 2f },    // LensHold: a small round part held in the finger tips
+            new float[] { 24f, 30f, 56f, 64f, 20f, 4f },    // LensHold: a small round part held in the finger tips (fp6: the old curl made a fist that hid the lens)
             new float[] { 70f, 76f, 82f, 86f, 40f, 0f },    // ToolGrip: screwdriver handle
             new float[] { 28f, 34f, 34f, 38f, 16f, 3f },    // TypeHover
         };

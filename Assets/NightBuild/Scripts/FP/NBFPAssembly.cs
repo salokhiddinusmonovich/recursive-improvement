@@ -77,7 +77,7 @@ namespace NightBuild
             SetEyes(0f);
             player.SetCollision(false);
             // a little above and back from the socket, looking down at the work (fp2: at 42 cm, eye level, the forearm filled 60 % of the frame)
-            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.5f + side * 0.09f + Vector3.up * 0.13f, socket - side * 0.04f, 1.0f));
+            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.58f + side * 0.1f + Vector3.up * 0.15f, socket - side * 0.04f, 1.0f));
             int oR = hands.Begin(R), oL = hands.Begin(L);
             var lens = MakeLensModule(d);
             lens.position = R.Grip; lens.rotation = Quaternion.LookRotation(axis, Vector3.up);
@@ -99,10 +99,10 @@ namespace NightBuild
             // the left hand steadies the mask from its side (screen left), never over the face
             Vector3 cheek = head + side * 0.095f - Vector3.up * 0.02f + axis * 0.015f;
             float rib = 0f, hover = 0f;   // 0..1 blends: lens -> ribbon press, hands backing off
-            Vector3 RGrip() => Vector3.Lerp(lensGrip(), ribbonGrip(), rib) + axis * hover * 0.12f - Vector3.up * hover * 0.32f - side * hover * 0.08f;   // job done: down and out of frame
+            Vector3 RGrip() => Vector3.Lerp(lensGrip(), ribbonGrip(), rib) + axis * hover * 0.3f - Vector3.up * hover * 0.6f - side * hover * 0.12f;   // job done: down toward the body and out of frame (fp6: it rested on the robot's chest)
             Vector3 RAlong() => Vector3.Slerp(handAlong, ribAlong, rib).normalized;
             Vector3 RPalm() => Vector3.Slerp(HandPalm(), Vector3.down, rib).normalized;
-            Vector3 LGrip() => cheek + axis * hover * 0.12f - Vector3.up * hover * 0.32f + side * hover * 0.06f;
+            Vector3 LGrip() => cheek + axis * hover * 0.3f - Vector3.up * hover * 0.6f + side * hover * 0.1f;
             Quaternion inHand = Quaternion.Inverse(Quaternion.LookRotation(handAlong, -HandPalm())) * LensRot();
             hands.Attach(lens, R, oR, Vector3.zero, inHand, pinch, 0.12f);
             Click(socket, 0.15f, 2.6f);
@@ -128,13 +128,13 @@ namespace NightBuild
                 if (t >= tAlign && t < tSpin) spin = Mathf.Lerp(25f, -5f, Mathf.SmoothStep(0, 1, (t - tAlign) / (tSpin - tAlign)));
                 if (t >= tSpin && t < tPush) { if (spin < -4.5f) Click(socket, 0.12f, 2.2f); spin = Mathf.Lerp(-5f, 0f, (t - tSpin) / 0.12f); depth = 0.04f; }
                 if (t >= tPush && t < tClick) { spin = 0f; depth = Mathf.Lerp(0.04f, 0.017f, Mathf.SmoothStep(0, 1, (t - tPush) / 0.2f)); R.Tremor = t > tPush + 0.2f ? 0.001f : 0f; }
-                if (t >= tClick && !clicked) { clicked = true; R.Tremor = 0f; depth = 0.012f; Click(socket, 0.7f, 1.9f); robot.PlayServo(0.12f); if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.4f); trR.fingers = NBFPHands.Fingers.KeyPinch; }
+                if (t >= tClick && !clicked) { clicked = true; R.Tremor = 0f; depth = 0.012f; Click(socket, 0.7f, 1.9f); robot.PlayServo(0.12f); if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.4f); }   // fingers stay in the tip pinch (KeyPinch read as a fist here)
                 if (t >= tTwist && t < tLock) { twist = Mathf.SmoothStep(0f, 20f, (t - tTwist) / (tLock - tTwist)); depth = Mathf.Lerp(0.012f, 0.006f, (t - tTwist) / (tLock - tTwist)); }
                 if (t >= tLock && !locked) { locked = true; twist = 20f; Click(socket, 0.8f, 1.6f); }
                 if (t >= tLock + 0.12f && !swapped) { swapped = true; hands.Detach(lens); SetEyes(1f); lens.gameObject.SetActive(false); lensIn = true; trR.fingers = NBFPHands.Fingers.Point; }
                 if (t >= tRib && t < tRibClick) rib = Mathf.SmoothStep(0f, 1f, (t - tRib) / (tRibClick - tRib));
                 if (t >= tRibClick && !ribbed) { ribbed = true; rib = 1f; Click(socket, 0.35f, 2.4f); }
-                if (t >= tHover) { hover = Mathf.SmoothStep(0f, 1f, (t - tHover) / 0.4f); trR.fingers = NBFPHands.Fingers.Relaxed; trL.fingers = NBFPHands.Fingers.Relaxed; }
+                if (t >= tHover) { hover = Mathf.SmoothStep(0f, 1f, (t - tHover) / 0.5f); trR.fingers = NBFPHands.Fingers.Relaxed; trL.fingers = NBFPHands.Fingers.Relaxed; }
                 if (t >= tHover + 0.05f && hover < 0.2f) NBTension.DeadAir(1f);
                 if (t >= tWake && !woke) { woke = true; StartCoroutine(Wake()); }
                 if (t >= tEnd - 0.15f && !flinched) { flinched = true; if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(-0.6f); }
@@ -182,7 +182,7 @@ namespace NightBuild
             Vector3 sockAxis = (-Vector3.ProjectOnPlane(robot.transform.right, Vector3.up).normalized);   // the arm slides in from outside the shoulder
             if (robot.Body.torso != null && Vector3.Dot(sockAxis, sh - robot.Body.torso.position) < 0f) sockAxis = -sockAxis;
             player.SetCollision(false);
-            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.55f + side * 0.08f + Vector3.up * 0.18f, sh - Vector3.up * 0.1f, 1.0f));   // close enough that both hands reach the arm
+            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.68f + side * 0.14f + Vector3.up * 0.3f, sh - Vector3.up * 0.12f, 1.0f));   // fp6: at 0.55 m the head was cut off and the forearm filled the frame; back, up and a little left, looking down at the work
 
             // the arm comes up from below the frame in both hands, already carried
             float lift = -0.35f, slide = 0.10f, tilt = 12f, sag = 0f;

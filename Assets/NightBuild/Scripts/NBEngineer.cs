@@ -531,6 +531,16 @@ namespace NightBuild
             if (armsModel != null && mhUaL != null)
             {
                 uaL.position = mhUaL.position; uaR.position = mhUaR.position;
+                // viewmodel offset during hand actions (fp6: reaching 0.5 m from shoulders beside the camera, the near
+                // forearm filled 40 % of the frame). Like FPS arms, the shoulders sit a little forward and lower, so the
+                // reach is shorter and the forearm starts further from the lens; the shoulder ends stay below the frame.
+                float vm = Mathf.Max(wSL, wSR);
+                if (vm > 0f && cam != null)
+                {
+                    Vector3 ff = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
+                    Vector3 off = (ff * 0.14f - Vector3.up * 0.04f) * vm;
+                    uaL.position += off; uaR.position += off;
+                }
             }
             Vector3 down = -transform.up, back = -transform.forward;
             IK(uaL, laL, hL, tgtL, uaL.position + down * 0.4f - transform.right * 0.3f + back * 0.12f, l1L, l2L);   // pole from the shoulder: the elbow hangs down and out, never drifts up
@@ -671,7 +681,7 @@ namespace NightBuild
                 var r = armsModel.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if (r != null) smr = $"act={r.gameObject.activeInHierarchy} en={r.enabled} vis={r.isVisible} b={cam.InverseTransformPoint(r.bounds.center):F2} ext={r.bounds.extents.magnitude:F2} mat={(r.sharedMaterial != null ? r.sharedMaterial.shader.name : "null")} layer={r.gameObject.layer} camMask={(player.cam.cullingMask >> r.gameObject.layer) & 1} scale={armsModel.lossyScale.x:F3}";
             }
-            Debug.Log($"NBENGDIAG arms={Arms} cine={Cinematic} sit={Sit:F2} hide={HideHands} hR={cam.InverseTransformPoint(hR.position):F2} hL={cam.InverseTransformPoint(hL.position):F2} uaR={cam.InverseTransformPoint(uaR.position):F2} wR={(fph != null ? fph.R.Weight : -1f):F2} body={cam.InverseTransformPoint(transform.position):F2} near={player.cam.nearClipPlane:F2} smr[{smr}]");
+            Debug.Log($"NBENGDIAG arms={Arms} torch={torchRaise:F2} cine={Cinematic} sit={Sit:F2} hide={HideHands} hR={cam.InverseTransformPoint(hR.position):F2} hL={cam.InverseTransformPoint(hL.position):F2} uaR={cam.InverseTransformPoint(uaR.position):F2} wR={(fph != null ? fph.R.Weight : -1f):F2} body={cam.InverseTransformPoint(transform.position):F2} near={player.cam.nearClipPlane:F2} smr[{smr}]");
         }
 
         float TipSign(Transform hand, Transform[][] ch, float fallback)
