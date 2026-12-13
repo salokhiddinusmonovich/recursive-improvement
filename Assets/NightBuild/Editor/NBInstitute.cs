@@ -359,6 +359,12 @@ namespace NightBuild.EditorTools
         {
             var t = InstG("HideLocker_" + (++instLockers), p, pos, yaw);
             var m = instLocker;
+            if (FacLocker(t))   // real steel locker (NBFacility.cs)
+            {
+                Group("Inside", t).transform.localPosition = new Vector3(0, 1.55f, 0);
+                Group("Front", t).transform.localPosition = new Vector3(0, 0, 0.8f);
+                return;
+            }
             Box("Back", t, new Vector3(0, 0.95f, -0.23f), new Vector3(0.6f, 1.9f, 0.04f), m);
             Box("SideL", t, new Vector3(-0.28f, 0.95f, 0), new Vector3(0.04f, 1.9f, 0.5f), m);
             Box("SideR", t, new Vector3(0.28f, 0.95f, 0), new Vector3(0.04f, 1.9f, 0.5f), m);
@@ -446,6 +452,7 @@ namespace NightBuild.EditorTools
         /// fake night window + sill + radiator on a wall whose free face is at z = zf, looking toward -z
         static void InstWindowN(Transform p, float x, float zf)
         {
+            if (FacWindowN(p, x, zf)) return;   // real window model in a cut opening (NBFacility.cs); boxes below are the fallback
             Box("WinGlass", p, new Vector3(x, 1.8f, zf - 0.01f), new Vector3(1.5f, 1.3f, 0.02f), instNightGlass, false);
             Box("WinFrameT", p, new Vector3(x, 2.47f, zf - 0.04f), new Vector3(1.62f, 0.06f, 0.06f), instWood, false);
             Box("WinFrameB", p, new Vector3(x, 1.13f, zf - 0.04f), new Vector3(1.62f, 0.06f, 0.06f), instWood, false);
@@ -480,6 +487,7 @@ namespace NightBuild.EditorTools
 
         static void InstConveyor(Transform p, string name, float x0, float x1, float z)
         {
+            if (FacConveyor(p, name, x0, x1, z)) return;   // real belt conveyor (NBFacility.cs)
             var t = Group(name, p).transform;
             float len = x1 - x0, cx = (x0 + x1) * 0.5f;
             Box("Body", t, new Vector3(cx, 0.55f, z), new Vector3(len, 0.5f, 0.9f), instDarkMetal);
@@ -495,6 +503,7 @@ namespace NightBuild.EditorTools
         /// pallet rack 4 m tall, 1 m deep along x; crates skip the spot near `avoid` (the fuse)
         static void InstRack(Transform p, string name, float x0, float x1, float zc, System.Random rnd, Vector3 avoid)
         {
+            if (FacRack(p, name, x0, x1, zc, rnd, avoid)) return;   // real pallet rack with Poly Haven boxes (NBFacility.cs)
             var t = Group(name, p).transform;
             for (float x = x0; x <= x1 + 0.01f; x += 2f)
                 for (int s = -1; s <= 1; s += 2)
@@ -517,6 +526,7 @@ namespace NightBuild.EditorTools
         /// decoy robot torso hanging on a chain from the 8 m ceiling
         static void InstTorso(Transform p, float x, float z, float yaw)
         {
+            if (FacHangingFrame(p, x, z, yaw)) return;   // half-built UNIT-7 on a hoist (NBFacility.cs)
             var t = InstG("HangingTorso", p, new Vector3(x, 0, z), yaw);
             Rod("Chain", t, new Vector3(0, 8f, 0), new Vector3(0, 2.66f, 0), 0.012f, instDarkMetal);
             Prim(PrimitiveType.Sphere, "Head", t, new Vector3(0, 2.55f, 0), Vector3.one * 0.26f, instRobot, default, false);
@@ -728,6 +738,7 @@ namespace NightBuild.EditorTools
                 Box("BenchLegs", mc, new Vector3(x, 0.21f, -2.92f), new Vector3(1.3f, 0.42f, 0.3f), instDarkMetal);
             }
             foreach (float x in new[] { 20f, 34f, 50f })
+                if (!FacFireCabinet(mc, new Vector3(x, 0.9f, -0.75f), 0f))   // real fire-hose cabinet (NBFacility.cs)
                 Box("HoseCabinet", mc, new Vector3(x, 1.3f, -0.85f), new Vector3(0.6f, 0.8f, 0.2f), instRed);
             Box("HonourBoard", mc, new Vector3(17f, 1.75f, -0.77f), new Vector3(1.8f, 1.1f, 0.04f), instRed, false);
             Box("HonourBoardFrame", mc, new Vector3(17f, 1.75f, -0.765f), new Vector3(1.9f, 1.2f, 0.03f), instWood, false);
@@ -796,8 +807,9 @@ namespace NightBuild.EditorTools
                 for (int col = 0; col < 3; col++)
                 {
                     float y = row == 0 ? 0.97f : 1.44f, z = 2.6f + col * 0.9f;
+                    if (FacCCTVMonitor(sp, new Vector3(27.43f, y - 0.2f, z), ++scr, instCCTV)) continue;   // real CRT model (NBFacility.cs)
                     Box("CCTVMonitor", sp, new Vector3(27.5f, y, z), new Vector3(0.45f, 0.4f, 0.5f), instBeige);
-                    Prim(PrimitiveType.Quad, "CCTVScreen_" + (++scr), sp, new Vector3(27.27f, y + 0.01f, z), new Vector3(0.42f, 0.32f, 1f), instCCTV, new Vector3(0, 90f, 0), false);
+                    Prim(PrimitiveType.Quad, "CCTVScreen_" + scr, sp, new Vector3(27.27f, y + 0.01f, z), new Vector3(0.42f, 0.32f, 1f), instCCTV, new Vector3(0, 90f, 0), false);
                 }
             var gd = InstDesk(sp, new Vector3(26.3f, 0, 3.5f), -90f);
             InstPapers(gd, new Vector3(-0.3f, 0.75f, 0f), 0.2f, 4, rnd);
@@ -865,6 +877,7 @@ namespace NightBuild.EditorTools
             // the robot's cable nest, NE corner x 68..72, z 1..5
             var nest = Group("CableNest", sh).transform;
             var cm = new[] { instCableBlack, instCableGrey, instCableRed, instCableBlack };
+            if (!FacServerCables(nest)) {   // real curved cables (NBFacility.cs); the rods below are the fallback
             for (int i = 0; i < 90; i++)
             {
                 var a = new Vector3(InstR(rnd, 68.2f, 71.8f), InstR(rnd, 0.02f, 0.9f), InstR(rnd, 1.2f, 4.8f));
@@ -892,6 +905,7 @@ namespace NightBuild.EditorTools
             }
             for (int i = 0; i < 6; i++)   // cables from the last full rack row over into the nest
                 Rod("FeedCable", nest, new Vector3(65f, 2.1f, -0.5f + i * 0.3f), new Vector3(InstR(rnd, 68.5f, 70.5f), 0.1f, InstR(rnd, 1.5f, 3.5f)), 0.025f, cm[i % 4]);
+            }
             Prim(PrimitiveType.Sphere, "NestGlow", nest, new Vector3(70.2f, 0.4f, 3.2f), Vector3.one * 0.25f, instNestCore, default, false);
             InstLight("NestLight", nest, new Vector3(70f, 1.4f, 3f), InstBlue, 7f, 6f, true);
             InstFuse(sh, 2, new Vector3(68.5f, 0.017f, 1.5f));
@@ -922,7 +936,15 @@ namespace NightBuild.EditorTools
             InstConveyor(ah, "ConveyorA2", 28f, 38f, -11f);
             InstConveyor(ah, "ConveyorB1", 15f, 25f, -15f);
             InstConveyor(ah, "ConveyorB2", 28f, 38f, -15f);
-            for (int i = 0; i < 8; i++)
+            if (NBGen.Has(FacDir, "BeltConveyor10"))
+            {
+                // real loads on the belts and two assembly stands in the gaps (NBFacility.cs)
+                FacBeltLoad(ah, 15f, 25f, -11f, rnd, 0); FacBeltLoad(ah, 28f, 38f, -11f, rnd, 1);
+                FacBeltLoad(ah, 15f, 25f, -15f, rnd, 2); FacBeltLoad(ah, 28f, 38f, -15f, rnd, 3);
+                FacStand(ah, new Vector3(26.5f, 0f, -11f), 90f);
+                FacStand(ah, new Vector3(40.4f, 0f, -15f), -90f);
+            }
+            else for (int i = 0; i < 8; i++)
             {
                 bool lineA = i % 2 == 0;
                 float x = i < 4 ? InstR(rnd, 16f, 24f) : InstR(rnd, 29f, 37f);
@@ -1144,6 +1166,7 @@ namespace NightBuild.EditorTools
             foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 4.5f, 11f);   // a whisper of bounce: the blacks stay black
             InstPracticals(root);
             InstDressing(root, rnd);
+            FacDebris(root, new System.Random(4711));   // corridor debris (NBFacility.cs)
 
             // ---------- CCTV cameras (empties looking where the robot walks) ----------
             var cams = Group("CCTV", root).transform;
