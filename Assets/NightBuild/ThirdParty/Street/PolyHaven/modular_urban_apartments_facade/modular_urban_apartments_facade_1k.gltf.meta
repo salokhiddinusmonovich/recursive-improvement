@@ -1,0 +1,67 @@
+fileFormatVersion: 2
+guid: b85bf7b64580e7cfe97344bf04cbfa00
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 715df9372183c47e389bb6e19fbc3b52, type: 3}
+  editorImportSettings:
+    generateSecondaryUVSet: 0
+  importSettings:
+    nodeNameMethod: 1
+    animationMethod: 2
+    generateMipMaps: 1
+    texturesReadable: 0
+    defaultMinFilterMode: 9729
+    defaultMagFilterMode: 9729
+    anisotropicFilterLevel: 1
+  instantiationSettings:
+    mask: -1
+    layer: 0
+    skinUpdateWhenOffscreen: 1
+    lightIntensityFactor: 1
+    sceneObjectCreation: 2
+  assetDependencies:
+  - type: 0
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/modular_urban_apartments_facade.bin
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/modular_urban_apartments_facade.bin
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_nor_gl_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_nor_gl_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_diff_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_diff_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_arm_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_objects_arm_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_nor_gl_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_nor_gl_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_diff_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_diff_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_arm_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_01_arm_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_nor_gl_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_nor_gl_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_diff_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_diff_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_arm_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_trim_02_arm_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_nor_gl_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_nor_gl_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_diff_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_diff_1k.jpg
+  - type: 1
+    originalUri: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_arm_1k.jpg
+    assetPath: Assets/NightBuild/ThirdParty/Street/PolyHaven/modular_urban_apartments_facade/textures/modular_urban_apartments_facade_plaster_arm_1k.jpg
+  reportItems: []
