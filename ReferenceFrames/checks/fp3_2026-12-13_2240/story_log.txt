@@ -1,0 +1,8 @@
+NB: first-person arms in use, scale 1.109
+NBBEAT 1 0_coldopen
+NBBEAT 672 title
+NBBEAT 839 1_power
+NBBEAT 2431 2_eye
+NBFPCLIP loaded 14 clips: pickup_low,fix_kneel,interact,carry_walk,chest_open,torch_idle,pickup_high,press,lever,lid,put_down,hold_box,work,tablet_hold
+NBBEAT 3642 3_arm
+NBBEAT 4302 4_voice

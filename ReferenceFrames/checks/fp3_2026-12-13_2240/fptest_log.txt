@@ -1,0 +1,36 @@
+NB: silent run (audio muted)
+NBLOOSEARM rest: lifted 0.365 m, slices with >1 cm gap 7/10, cradle blocks 2
+NBSCENE loaded NightBuild: ambientMode=Flat ambientLight=RGBA(0.065, 0.068, 0.078, 1.000) probeDC=RGBA(0.005, 0.006, 0.007, 1.000) fog=True ExponentialSquared 0.026 RGBA(0.027, 0.035, 0.047, 1.000)
+NB: first-person arms in use, scale 1.109
+NB: engineer ready, arm 0.50 m
+NB: language uz
+NBTEXTDEPTH 1 texts depth-tested
+NB anim: UNIT-7 plays Sit_Idle
+NB anim: feet AnkleL / AnkleR
+NBFPT: WARNING teleport did not stick, player at (-0.39, 0.00, 2.20)
+NBFPCLIP loaded 14 clips: pickup_low,fix_kneel,interact,carry_walk,chest_open,torch_idle,pickup_high,press,lever,lid,put_down,hold_box,work,tablet_hold
+NBFPT: stage at (-0.38, 0.25, 1.85) cc=True clips: pickup_high=True press=True work=True
+NBFPT seg idle_look_ahead frame 0 sheet 0 tile 0
+NBFPT seg torch_out frame 43 sheet 0 tile 11
+NBFPT seg torch_away frame 80 sheet 0 tile 20
+NBFPT seg walk frame 124 sheet 0 tile 31
+NBFPT seg walk_look_down frame 215 sheet 1 tile 6
+NBFPT seg stand_look_down frame 291 sheet 1 tile 25
+NBFPT seg turn_back frame 352 sheet 1 tile 40
+NBFPT seg sprint frame 382 sheet 2 tile 0
+NBFPT seg stop_settle frame 431 sheet 2 tile 12
+NBFPT seg jump_land frame 467 sheet 2 tile 21
+NBFPT seg lean frame 509 sheet 2 tile 32
+NBFPT seg shake frame 582 sheet 3 tile 2
+NBFPT seg pickup_small frame 634 sheet 3 tile 15
+NBFPT seg pickup_big frame 709 sheet 3 tile 34
+NBFPT seg pickup_shelf frame 825 sheet 4 tile 15
+NBFPT seg read_paper frame 941 sheet 4 tile 44
+NBFPT seg fuse_seat frame 1086 sheet 5 tile 32
+NBFPACTIONS fuse 0 seated (mocap hands)
+NBFPT seg key_turn frame 1198 sheet 6 tile 12
+NBSOUND missing Recorded/nb_rec_keys_jingle_01
+NBFPT seg tablet frame 1342 sheet 7 tile 0
+NBFPT seg tablet_turn frame 1500 sheet 7 tile 39
+NBFPT seg end frame 1594 sheet 8 tile 15
+NBFPT: done frames=1601 sheets=9
