@@ -292,6 +292,31 @@ namespace NightBuild
                     Application.Quit(); yield break;
                 }
             }
+            // -nbBench "name:x,y,z>lx,ly,lz;..." : real frame times per spot (2 s settle, 6 s measured), then quit
+            {
+                var a = System.Environment.GetCommandLineArgs(); int bi = System.Array.IndexOf(a, "-nbBench");
+                if (bi >= 0 && bi + 1 < a.Length)
+                {
+                    Time.captureFramerate = 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    Debug.Log($"NBBENCH gpu={SystemInfo.graphicsDeviceName} vram={SystemInfo.graphicsMemorySize} api={SystemInfo.graphicsDeviceType} res={Screen.width}x{Screen.height} tier={NBPerf.Names[NBPerf.Tier]}");
+                    foreach (var bspot in a[bi + 1].Split(';'))
+                    {
+                        var nm = bspot.Split(':'); if (nm.Length != 2) continue;
+                        var pr = nm[1].Split('>'); var p0 = pr[0].Split(','); var p1 = pr[1].Split(',');
+                        Vector3 at = new Vector3(float.Parse(p0[0], inv), float.Parse(p0[1], inv), float.Parse(p0[2], inv));
+                        Vector3 lk = new Vector3(float.Parse(p1[0], inv), float.Parse(p1[1], inv), float.Parse(p1[2], inv));
+                        P.Teleport(at, Yaw(at + Vector3.up * 1.6f, lk), PitchTo(at, lk));
+                        double bt0 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - bt0 < 2.0) yield return null;
+                        var ft = new List<float>(); double last = Time.realtimeSinceStartupAsDouble; bt0 = last;
+                        while (last - bt0 < 6.0) { yield return null; double now = Time.realtimeSinceStartupAsDouble; ft.Add((float)(now - last) * 1000f); last = now; }
+                        ft.Sort(); float sum = 0f; foreach (var x in ft) sum += x;
+                        float avg = sum / ft.Count, p99 = ft[Mathf.Min(ft.Count - 1, (int)(ft.Count * 0.99f))];
+                        Debug.Log($"NBBENCH {nm[0]} tier={NBPerf.Names[NBPerf.Tier]} scale={NBPerf.Scale:0.00} fps={1000f / avg:0.0} avgms={avg:0.0} p99ms={p99:0.0} 1%low={1000f / p99:0.0}");
+                    }
+                    Application.Quit(); yield break;
+                }
+            }
             Debug.Log($"NBHT hunt_start frame={frame}");
             Vector3 spot = new Vector3(-1.3f, 0f, -1.3f);
             float yAway = 0f;

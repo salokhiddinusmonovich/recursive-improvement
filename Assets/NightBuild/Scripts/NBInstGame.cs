@@ -475,6 +475,7 @@ namespace NightBuild
                 f.cam = camT.gameObject.AddComponent<Camera>();
                 f.cam.targetTexture = f.rt; f.cam.fieldOfView = 92f; f.cam.nearClipPlane = 0.1f; f.cam.farClipPlane = 40f; f.cam.enabled = false;
                 f.cam.cullingMask = ~0; f.cam.allowHDR = false; f.cam.allowMSAA = false;
+                { var ad = f.cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() ?? f.cam.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); ad.renderShadows = NBPerf.CctvShadows; ad.renderPostProcessing = false; }
                 // a fresh render texture holds garbage until its first render (it showed up as a WHITE screen): clear it dark, then render once
                 f.rt.Create(); var prevRT = RenderTexture.active; RenderTexture.active = f.rt; GL.Clear(true, true, new Color(0.02f, 0.03f, 0.03f)); RenderTexture.active = prevRT;
                 f.cam.Render();
@@ -539,7 +540,7 @@ namespace NightBuild
             // the active desk feed every frame; the rest round-robin at ~5 fps each
             if (AtDesk) { feeds[deskFeed].cam.Render(); feeds[deskFeed].lastRender = now; }
             feedClock += Time.deltaTime;
-            float step = 1f / (5f * feeds.Count);
+            float step = 1f / (5f * NBPerf.CctvRate * feeds.Count);   // slower round-robin on the low tiers
             int guard = 0;
             while (feedClock >= step && guard++ < feeds.Count)
             {

@@ -422,8 +422,11 @@ namespace NightBuild
                     float b0 = PlayerPrefs.GetFloat("nb_bright", 0.5f);
                     float b = SRow("Yorqinlik", b0, Mathf.RoundToInt(b0 * 100) + " %", "Juda qorong'i bo'lsa — oshiring.");
                     if (!Mathf.Approximately(b, b0)) { PlayerPrefs.SetFloat("nb_bright", b); ApplyBrightness(); }
-                    string[] q = QualitySettings.names;
-                    if (q.Length > 0 && CRow("Grafika sifati", q[QualitySettings.GetQualityLevel()], "Past — tezroq, yuqori — chiroyliroq.")) QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel() + 1) % q.Length, true);
+                    if (CRow("Grafika sifati", NBPerf.Names[NBPerf.Tier], "Juda past — kuchsiz noutbuk (o'rnatilgan grafika). Past — tezroq. Yuqori/Ultra — kuchli videokarta. O'yin birinchi ishga tushganda o'zi tanlaydi.")) NBPerf.Set((NBPerf.Tier + 1) % NBPerf.Names.Length);
+                    bool dr = TRow("Moslashuvchan aniqlik", NBPerf.DynamicRes, "Kadr tushib ketsa, tasvir biroz yumshoqroq bo'ladi, lekin o'yin qotmaydi.");
+                    if (dr != NBPerf.DynamicRes) { NBPerf.DynamicRes = dr; PlayerPrefs.SetInt("nb_dynres", dr ? 1 : 0); }
+                    bool fp = TRow("FPS hisoblagich (F3)", NBPerf.ShowFps, "Burchakda soniyasiga kadrlar soni.");
+                    if (fp != NBPerf.ShowFps) { NBPerf.ShowFps = fp; PlayerPrefs.SetInt("nb_fps", fp ? 1 : 0); }
                     bool fs = TRow("To'liq ekran", UnityEngine.Screen.fullScreen, "Oyna yoki to'liq ekran.");
                     if (fs != UnityEngine.Screen.fullScreen) UnityEngine.Screen.fullScreen = fs;
                     var res = UnityEngine.Screen.resolutions;
