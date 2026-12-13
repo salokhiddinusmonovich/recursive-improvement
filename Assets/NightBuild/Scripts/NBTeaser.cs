@@ -351,6 +351,7 @@ namespace NightBuild
                 {
                     Time.captureFramerate = 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
                     var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    NBPerf.DynamicRes = false;   // fixed scale per tier while measuring
                     Debug.Log($"NBBENCH gpu={SystemInfo.graphicsDeviceName} vram={SystemInfo.graphicsMemorySize} api={SystemInfo.graphicsDeviceType} res={Screen.width}x{Screen.height} tier={NBPerf.Names[NBPerf.Tier]}");
                     foreach (var bspot in a[bi + 1].Split(';'))
                     {
@@ -372,6 +373,27 @@ namespace NightBuild
                         int nl = 0, nsh = 0; foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled) { nl++; if (l.shadows != LightShadows.None) nsh++; }
                         Debug.Log($"NBBENCHX {nm[0]}{sbr} lights={nl} shadowLights={nsh}");
                         Debug.Log($"NBBENCH {nm[0]} tier={NBPerf.Names[NBPerf.Tier]} scale={NBPerf.Scale:0.00} fps={1000f / avg:0.0} avgms={avg:0.0} p99ms={p99:0.0} 1%low={1000f / p99:0.0}");
+                        // batchmode presents nothing, so the frame above is CPU only: force the player camera to render 1080p (x render scale)
+                        // into a texture and wait for the GPU each frame -> real CPU+GPU frame time
+                        {
+                            var cam = P.cam; float sc = NBPerf.Scale;
+                            var rtb = new RenderTexture(Mathf.RoundToInt(1920 * sc), Mathf.RoundToInt(1080 * sc), 24, RenderTextureFormat.DefaultHDR);
+                            var oldT = cam.targetTexture;
+                            var gt = new List<float>(); var rtm = new List<float>(); double l2 = Time.realtimeSinceStartupAsDouble, s2 = l2;
+                            while (l2 - s2 < 6.0)
+                            {
+                                yield return null;
+                                double rq0 = Time.realtimeSinceStartupAsDouble;
+                                cam.targetTexture = rtb; cam.Render(); cam.targetTexture = oldT;
+                                UnityEngine.Rendering.AsyncGPUReadback.Request(rtb, 0, TextureFormat.RGBA32).WaitForCompletion();
+                                double now = Time.realtimeSinceStartupAsDouble;
+                                rtm.Add((float)(now - rq0) * 1000f); gt.Add((float)(now - l2) * 1000f); l2 = now;
+                            }
+                            rtb.Release();
+                            gt.Sort(); rtm.Sort(); float gs = 0f, rs = 0f; foreach (var x in gt) gs += x; foreach (var x in rtm) rs += x;
+                            float gavg = gs / gt.Count, gp99 = gt[Mathf.Min(gt.Count - 1, (int)(gt.Count * 0.99f))];
+                            Debug.Log($"NBBENCHGPU {nm[0]} tier={NBPerf.Names[NBPerf.Tier]} scale={sc:0.00} res={rtb.width}x{rtb.height} fps={1000f / gavg:0.0} framems={gavg:0.0} renderms={rs / rtm.Count:0.0} p99ms={gp99:0.0} 1%low={1000f / gp99:0.0}");
+                        }
                     }
                     // -nbBenchBisect: switch each script type off for 1.5 s and report the ones whose absence makes frames much faster
                     if (System.Array.IndexOf(a, "-nbBenchBisect") >= 0)
