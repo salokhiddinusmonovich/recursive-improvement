@@ -1036,6 +1036,7 @@ namespace NightBuild
                 if (night != null && night.cine != null && !string.IsNullOrEmpty(night.cine.Subtitle)) sub = night.cine.Subtitle;
                 else if (NBThoughts.Instance != null && NBThoughts.Instance.SubtitleAlpha > 0.5f) sub = NBThoughts.Instance.Subtitle;
                 if (sub != lastSub) { Debug.Log($"NBSUB {frame} {sub}"); lastSub = sub; }
+                if (frame % 600 == 0) Debug.Log($"NBREC {frame} ts={Time.timeScale} t={Time.time:0.0} rt={Time.realtimeSinceStartup:0.0} paused={NBMenu.Paused}");
                 if (story && night != null && night.cine != null)
                 {
                     string h = night.cine.HudDump();

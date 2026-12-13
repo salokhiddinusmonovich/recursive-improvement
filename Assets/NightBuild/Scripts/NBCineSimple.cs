@@ -68,7 +68,9 @@ namespace NightBuild
 
         IEnumerator AutoUse(System.Func<Vector3> at, float range, string key)
         {
+            Debug.Log($"NBAUTO use {key} start ts={Time.timeScale} moveLocked={player.MoveLocked}");
             yield return new WaitForSeconds(1.0f);
+            Debug.Log($"NBAUTO use {key} waited");
             player.InputLocked = true;
             Vector3 p = at(); Vector3 me = player.transform.position;
             Vector3 flat = new Vector3(p.x, me.y, p.z);
@@ -82,6 +84,7 @@ namespace NightBuild
             prompt = NBLoc.T(key);
             yield return new WaitForSeconds(0.9f);
             prompt = null; player.ClearFocus(); player.InputLocked = false;
+            Debug.Log($"NBAUTO use {key} done");
         }
 
         // ---------------- robot helpers ----------------

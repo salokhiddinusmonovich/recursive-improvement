@@ -66,7 +66,7 @@ namespace NightBuild
             if (intro)
             {
                 var cine = FindFirstObjectByType<NBCinematics>();
-                NBStorySimple.On = true; NBStorySimple.IntroOnly = true; NBStorySimple.Auto = Auto;
+                NBStorySimple.On = true; NBStorySimple.IntroOnly = true; NBStorySimple.Auto = Auto || NBStorySimple.Auto;   // -nbStory set it already: keep it
                 night.InCutscene = false; player.InputLocked = false;
                 Debug.Log("NBHUNT intro start");
                 yield return cine.SimpleStory();
