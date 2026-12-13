@@ -90,7 +90,7 @@ namespace NightBuild
                 new Zone { name = "Default" },
                 // workshop: the film-matched look (LIGHTING_SPEC.md type A/B: lamp side ~5x the dark side, R-B +5..+9)
                 new Zone { name = "Workshop", x0 = -12, z0 = -12, x1 = 2.7f, z1 = 12, y0 = -1.5f, y1 = 6, feather = 1.2f,
-                    exposure = 0.45f, contrast = 14f, saturation = -20f, temperature = -3f, tint = 1f, lift = 0.002f, gain = -0.2f,
+                    exposure = 0.55f, contrast = 14f, saturation = -20f, temperature = -3f, tint = 1f, lift = 0.003f, gain = -0.32f,
                     shadows = new Color(1f, 1f, 1.02f, 0f), highlights = new Color(1.02f, 1f, 0.98f, 0f),
                     ambient = -1f, fog = new Color(0.03f, 0.03f, 0.032f), fogDensity = 0.012f, haze = 0.05f },
                 // assembly hall: 8 m high, moonlight shafts from high windows, the densest grey fog
@@ -129,7 +129,7 @@ namespace NightBuild
                 new LightRule { match = "HighBayLight", haze = 0.5f },
                 new LightRule { match = "KeysLamp", mul = 0.4f },   // the keys cue lit a drawer hot white from nowhere
                 new LightRule { match = "CCTVGlow", mul = 0.35f },   // was a white halo on the wall above the monitors
-                new LightRule { match = "LampSpot", haze = 0.25f, bounce = 0f },                  // workshop lamp: its bounce is LampBounce_Chair
+                new LightRule { match = "LampSpot", mul = 0.7f, haze = 0.25f, bounce = 0f },   // the note wall blew out white (glare): capped                  // workshop lamp: its bounce is LampBounce_Chair
                 new LightRule { match = "ShelfBulb", haze = 0.3f },
             };
             return c;
