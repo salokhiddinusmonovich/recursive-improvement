@@ -1,0 +1,31 @@
+NBBEAT 1 0_coldopen
+NBBEAT 672 title
+NBBEAT 839 1_power
+NBAUTO use act_plug start ts=1 moveLocked=False
+NBAUTO use act_plug waited
+NBAUTO use act_plug done
+NBAUTO use act_power start ts=1 moveLocked=False
+NBAUTO use act_power waited
+NBAUTO use act_power done
+NBAUTO use act_lens start ts=1 moveLocked=False
+NBBEAT 2395 2_eye
+NBAUTO use act_lens waited
+NBAUTO use act_lens done
+NBAUTO use act_eye start ts=1 moveLocked=False
+NBAUTO use act_eye waited
+NBAUTO use act_eye done
+NBFPCLIP loaded 13 clips: pickup_low,fix_kneel,interact,carry_walk,chest_open,pickup_high,press,lever,lid,put_down,hold_box,work,tablet_hold
+NBAUTO use act_check start ts=1 moveLocked=False
+NBAUTO use act_check waited
+NBAUTO use act_check done
+NBAUTO use act_arm start ts=1 moveLocked=False
+NBBEAT 3607 3_arm
+NBAUTO use act_arm waited
+NBAUTO use act_arm done
+NBAUTO use act_fit start ts=1 moveLocked=False
+NBAUTO use act_fit waited
+NBAUTO use act_fit done
+NBBEAT 4268 4_voice
+NBBEAT 4984 5_breaker
+NBBEAT 5574 hunt
+NBSTORY: done frames=12721 state=Playing t=424.0
