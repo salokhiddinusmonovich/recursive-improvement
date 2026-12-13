@@ -1,0 +1,56 @@
+NBAUDIT hunt_start float=49 sunk=4 zfight=0 doorblock=0 ontop=1 textmesh=1
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_3/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_3/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_3/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_3/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_5/old_military_crate
+  SUNK 3.4cm into Floor: Room/SpareHead
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_3/old_military_crate
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_3/old_military_crate
+  SUNK 1.6cm into OC_S_3_hi0: Room/Institute/CCTV/CCTVHousing_2/Body
+  FLOAT 30.4cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  SUNK 3.0cm into AH_W_Lintel0: Room/Institute/Practicals/EmergencyLamp
+  ONTOP UNIT7_SpareArm/ShoulderL/UNIT7_Body_RigidArm on Room/Clutter/Workbench/WoodenTable_03_model/WoodenTable_03_drawer02 (63cm up)
+  SUNK 13.6cm into Wall_South: UNIT7_SpareArm/ShoulderL/UNIT7_Body_RigidArm
+  TEXTMESH 'ASOSIY' FuseBox/Label

@@ -1,0 +1,18 @@
+NBLOOK cfg I_base
+NBLOOKSTAT I_base_ws_photos_fl zone=Workshop mean=91.8 p5=22 med=81 p95=204 RmB=+12.2 amb=0.055 fog=0.012 lights=39
+NBLOOKSTAT I_base_ws_room_fl zone=Workshop mean=49.7 p5=7 med=38 p95=142 RmB=+7.6 amb=0.055 fog=0.012 lights=27
+NBLOOKSTAT I_base_ws_back_fl zone=Workshop mean=34.1 p5=7 med=27 p95=86 RmB=+1.9 amb=0.055 fog=0.012 lights=130
+NBLOOKSTAT I_base_corridor_fl zone=Default mean=50.8 p5=14 med=41 p95=126 RmB=-3.3 amb=0.027 fog=0.027 lights=154
+NBLOOKSTAT I_base_corridor_back_fl zone=Default mean=14.3 p5=7 med=9 p95=37 RmB=-0.8 amb=0.021 fog=0.030 lights=105
+NBLOOKSTAT I_base_cctv_fl zone=Default mean=21.9 p5=7 med=15 p95=59 RmB=-1.6 amb=0.021 fog=0.030 lights=108
+NBLOOKSTAT I_base_office_fl zone=Default mean=39.3 p5=8 med=36 p95=98 RmB=-6.0 amb=0.021 fog=0.030 lights=39
+NBLOOKSTAT I_base_office_side_fl zone=Default mean=41.0 p5=8 med=38 p95=93 RmB=-4.8 amb=0.021 fog=0.030 lights=19
+NBLOOKSTAT I_base_office_corr_fl zone=Default mean=28.5 p5=8 med=25 p95=72 RmB=-1.8 amb=0.021 fog=0.030 lights=94
+NBLOOKSTAT I_base_office_moon_fl zone=Default mean=57.4 p5=10 med=54 p95=114 RmB=-4.1 amb=0.021 fog=0.030 lights=152
+NBLOOKSTAT I_base_hall_fl zone=Hall mean=38.4 p5=7 med=25 p95=113 RmB=-3.7 amb=0.017 fog=0.036 lights=105
+NBLOOKSTAT I_base_hall_back_fl zone=Hall mean=37.8 p5=7 med=26 p95=98 RmB=-3.8 amb=0.017 fog=0.036 lights=130
+NBLOOKSTAT I_base_servers_fl zone=Servers mean=36.7 p5=7 med=31 p95=81 RmB=-10.3 amb=0.011 fog=0.030 lights=43
+NBLOOKSTAT I_base_stairs_fl zone=Stairwell mean=35.1 p5=10 med=27 p95=80 RmB=+14.8 amb=0.017 fog=0.035 lights=49
+NBLOOKSTAT I_base_tunnel_fl zone=Basement mean=28.5 p5=8 med=15 p95=96 RmB=+9.3 amb=0.014 fog=0.034 lights=144
+NBLOOKSTAT I_base_basement_fl zone=Basement mean=47.2 p5=11 med=32 p95=140 RmB=+15.2 amb=0.014 fog=0.034 lights=134
+NBLOOKSTAT I_base_breaker_fl zone=Basement mean=37.1 p5=7 med=21 p95=132 RmB=+9.2 amb=0.014 fog=0.034 lights=56
