@@ -70,7 +70,7 @@ namespace NightBuild.EditorTools
                         if (ams != null) { m.SetTexture("_MetallicGlossMap", ams); m.EnableKeyword("_METALLICSPECGLOSSMAP"); m.SetFloat("_Smoothness", 1f); m.SetFloat("_Metallic", 1f); }
                         var an = Tex("Atlas_Normal"); if (an != null) { m.SetTexture("_BumpMap", an); m.EnableKeyword("_NORMALMAP"); }
                         var ae = Tex("Atlas_Emission");
-                        if (ae != null) { m.SetTexture("_EmissionMap", ae); m.SetColor("_EmissionColor", Color.white * 4f); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
+                        if (ae != null) { m.SetTexture("_EmissionMap", ae); m.SetColor("_EmissionColor", Color.white * 7f); m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; }
                     }
                     else if (n.Contains("cornea"))
                     {
