@@ -468,7 +468,7 @@ namespace NightBuild.EditorTools
             var q = Quaternion.LookRotation(target - pos);
             var cam = Group("CCTVCam_" + n, p).transform; cam.localPosition = pos; cam.localRotation = q;
             var h = Group("CCTVHousing_" + n, p).transform; h.localPosition = pos; h.localRotation = q;   // sibling, sits behind the camera point
-            Box("Body", h, new Vector3(0, 0, -0.17f), new Vector3(0.12f, 0.1f, 0.26f), instBeige, false);
+            Box("Body", h, new Vector3(0, 0, -0.135f), new Vector3(0.12f, 0.1f, 0.19f), instBeige, false);   // short enough not to sink into the wall behind
             Box("Lens", h, new Vector3(0, 0, -0.025f), new Vector3(0.06f, 0.06f, 0.03f), instDarkMetal, false);
         }
 
@@ -623,7 +623,7 @@ namespace NightBuild.EditorTools
             for (int i = 0; i < 8; i++)
             {
                 float x0 = 10f + 4f * i;
-                P("wooden_bookshelf_worn", new Vector3(x0 + 0.33f, 0, 13.9f), 90f, 1.85f);
+                P("wooden_bookshelf_worn", new Vector3(x0 + 0.37f, 0, 13.87f), 90f, 1.85f);   // 1 cm off both walls
                 P("wall_clock", new Vector3(x0 + 3f, 2.05f, 10.66f), 0f, 0.3f);
                 if (i % 2 == 1) P("clipboard", new Vector3(x0 + 2.0f, 0.752f, 13.4f), InstR(rnd, -30, 30), 0f, 0.3f);
                 if (i == 1 || i == 5) P("vintage_microscope", new Vector3(x0 + 1.9f, 0.752f, 13.75f), 160f, 0.38f);
@@ -633,14 +633,14 @@ namespace NightBuild.EditorTools
             // corridors: clocks, alarms, extinguishers, power boxes
             foreach (float x in new[] { 14f, 30f, 46f }) { P("wall_clock", new Vector3(x, 2.1f, -0.7f), 180f, 0.32f); P("fire_alarm", new Vector3(x + 3f, 1.4f, -0.7f), 180f, 0.15f); }
             foreach (float x in new[] { 20f, 38f, 50f }) InstExtinguisher(g, new Vector3(x, 0f, -0.86f), 180f);
-            foreach (float x in new[] { 12f, 28f, 52f }) P("power_box_01", new Vector3(x, 1.3f, -3.2f), 0f, 0.5f);
+            foreach (float x in new[] { 12f, 28f, 52f }) P("power_box_01", new Vector3(x, 1.3f, -3.15f), 0f, 0.5f);
             P("utility_box_01", new Vector3(6f, 0f, -3.0f), 0f, 1.12f);
             // security post
             P("russian_food_cans_01", new Vector3(26.0f, 0.752f, 4.1f), 30f, 0.085f);
             P("old_gas_mask", new Vector3(22.15f, 1.0f, 6.5f), 90f, 0f, 0.3f);
             P("standing_chalkboard_01", new Vector3(23f, 0f, 1.0f), 45f, 1.5f);
             // archive
-            for (int k = 0; k < 3; k++) P("wooden_bookshelf_worn", new Vector3(31.2f + k * 1.5f, 0f, 7.6f), 180f, 2.0f);
+            foreach (float bx in new[] { 31.3f, 34.9f, 36.4f }) P("wooden_bookshelf_worn", new Vector3(bx, 0f, 7.6f), 180f, 2.0f);   // the door (x 33) stays clear
             P("old_military_crate", new Vector3(36.4f, 0f, 5.0f), 80f, 0f, 1.6f);
             var keys = Group("InstKeyRing", g).transform; keys.position = new Vector3(36.4f, 0.4f, 5.0f);   // snapped onto the crate at runtime
             var ringM = Mat("InstKeySteel", new Color(0.55f, 0.52f, 0.45f), 0.55f, 0.85f);
@@ -743,7 +743,7 @@ namespace NightBuild.EditorTools
                 InstCRTMonitor(desk, new Vector3(0.1f, 0.75f, -0.02f), 0f);
                 InstPapers(desk, new Vector3(-0.35f, 0.75f, 0.05f), 0.15f, 3, rnd);
                 InstChair(o, new Vector3(x0 + 2.4f + InstR(rnd, -0.2f, 0.2f), 0, 12.85f), InstR(rnd, -25f, 25f));
-                InstCabinet(o, new Vector3(x0 + 3.55f, 0, 11.15f), -90f);
+                InstCabinet(o, new Vector3(x0 + 3.6f, 0, 14.05f), -90f);   // back corner: by the door it blocked the shortcut between offices
                 InstPapers(o, new Vector3(x0 + 1.8f, 0f, 12f), 0.9f, 4, rnd);
                 InstWindowN(o, x0 + 2f, 14.5f);
                 InstTube(o, new Vector3(x0 + 2f, TY, 12.4f), true, officeLights[i] - '0');
@@ -913,7 +913,7 @@ namespace NightBuild.EditorTools
             InstHighBay(ah, 35f, -24f, 1, true);
             InstHighBay(ah, 27f, -27f, 0, false);
             InstHighBay(ah, 27f, -7f, 0, false);
-            Box("ExitSign", ah, new Vector3(27f, 4.4f, -29.86f), new Vector3(1f, 0.3f, 0.06f), instExitGreen, false);
+            Box("ExitSign", ah, new Vector3(27f, 4.4f, -29.76f), new Vector3(1f, 0.3f, 0.06f), instExitGreen, false);
             InstLight("ExitSignGlow", ah, new Vector3(27f, 4.1f, -29.4f), new Color(0.3f, 1f, 0.45f), 0.6f, 5f);
             InstLocker(ah, new Vector3(22f, 0, -5.35f), 180f);
             InstLocker(ah, new Vector3(22.65f, 0, -5.35f), 180f);
@@ -1018,13 +1018,13 @@ namespace NightBuild.EditorTools
                 float top = -0.2f * (i + 1), xb = 10.65f - 0.35f * i, xa = xb - 0.35f;
                 Box("Step_" + i, st, new Vector3((xa + xb) * 0.5f, (top - 4f) * 0.5f, -22f), new Vector3(0.35f, top + 4f, 2.6f), instTerrazzo);
             }
-            InstWX("ST_N", st, -20.7f, 4f, 12f, -4f, 7f, D, W);
-            InstWX("ST_S", st, -23.3f, 4f, 12f, -4f, 7f, D, W);
+            InstWX("ST_N", st, -20.7f, 4f, 11.9f, -4f, 7f, D, W);
+            InstWX("ST_S", st, -23.3f, 4f, 11.9f, -4f, 7f, D, W);
             InstSeg("ST_WTop", st, false, 4f, -23.3f, -20.7f, -1f, 3f, W);   // above the basement opening
             Box("Ceil_Stairwell", st, new Vector3(8f, 3.05f, -22f), new Vector3(8f, 0.1f, 2.6f), instCeil);
             foreach (float z in new[] { -23.12f, -20.88f })
             {
-                Rod("Handrail", st, new Vector3(12f, 0.9f, z), new Vector3(10.65f, 0.9f, z), 0.025f, instMetal);
+                Rod("Handrail", st, new Vector3(11.5f, 0.9f, z), new Vector3(10.65f, 0.9f, z), 0.025f, instMetal);   // stops before the hall doorway
                 Rod("Handrail", st, new Vector3(10.65f, 0.9f, z), new Vector3(4f, -3.1f, z), 0.025f, instMetal);
             }
             InstBulb(st, new Vector3(8f, 2.75f, -22f), 1);

@@ -477,6 +477,9 @@ namespace NightBuild
                 f.cam = camT.gameObject.AddComponent<Camera>();
                 f.cam.targetTexture = f.rt; f.cam.fieldOfView = 92f; f.cam.nearClipPlane = 0.1f; f.cam.farClipPlane = 40f; f.cam.enabled = false;
                 f.cam.cullingMask = ~0; f.cam.allowHDR = false; f.cam.allowMSAA = false;
+                // a fresh render texture holds garbage until its first render (it showed up as a WHITE screen): clear it dark, then render once
+                f.rt.Create(); var prevRT = RenderTexture.active; RenderTexture.active = f.rt; GL.Clear(true, true, new Color(0.02f, 0.03f, 0.03f)); RenderTexture.active = prevRT;
+                f.cam.Render();
                 f.mat = new Material(sh); f.mat.mainTexture = f.rt; if (f.mat.HasProperty("_BaseMap")) f.mat.SetTexture("_BaseMap", f.rt);
                 if (scr != null) { scr.GetComponent<Renderer>().material = f.mat; sum += scr.position; ns++; }
                 // the housing pans with the camera; a red LED on its nose blinks

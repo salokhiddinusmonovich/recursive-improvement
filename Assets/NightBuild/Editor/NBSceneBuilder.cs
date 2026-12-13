@@ -57,7 +57,7 @@ namespace NightBuild.EditorTools
         public static void BuildFromCommandLine()
         {
             int code = 0;
-            try { PreferMp3Voices(); try { NBMotionBake.Bake(); } catch (System.Exception e) { Debug.LogException(e); } Build(); }
+            try { PreferMp3Voices(); try { NBMotionBake.Bake(); NBMotionBake.BakeMixamo(); } catch (System.Exception e) { Debug.LogException(e); } Build(); }
             catch (System.Exception e) { Debug.LogException(e); code = 1; }
             EditorApplication.Exit(code);
         }
@@ -778,7 +778,7 @@ namespace NightBuild.EditorTools
                 if (m2 != null) { NBPolyHaven.AddMeshColliders(m2); FillModelShelves(m2, sh2, cardboard, paintRed, paintBlue, paintGrey); }
                 // the rest of the room is shelving too: crammed, dark, boxes and coils that barely read
                 var extra = new (string n, Vector3 p, float r)[] {
-                    ("ShelvesSouthA", new Vector3(-1.3f, 0, -2.78f), 0f), ("ShelvesSouthB", new Vector3(1.15f, 0, -2.78f), 0f),
+                    ("ShelvesSouthA", new Vector3(-1.3f, 0, -2.75f), 0f), ("ShelvesSouthB", new Vector3(1.15f, 0, -2.75f), 0f),   // 3 cm off the wall: the audit found the frame and a crate 1.5-2.3 cm inside it
                     ("ShelvesWestB", new Vector3(-2.22f, 0, -1.55f), 90f), ("ShelvesEastB", new Vector3(2.2f, 0, -0.1f), -90f) };
                 foreach (var e in extra)
                 {
@@ -1149,6 +1149,8 @@ namespace NightBuild.EditorTools
         {
             var tb = WorldBounds(table);
             int checkedN = 0, fixedN = 0, stacked = 0;
+            Physics.SyncTransforms();
+            var tcols = table.GetComponentsInChildren<Collider>(true);   // the real surface (a worn top is not flat: its bounds sit ~1 cm above the middle)
             var flats = new List<Bounds>();   // flat things already placed (mat, papers, notes): later items stack on them, never coplanar
             foreach (Transform t in desk)
             {
@@ -1162,10 +1164,11 @@ namespace NightBuild.EditorTools
                 // resting height: on top of every flat item already placed under this footprint (+0.8 mm), not on the bare table
                 {
                     var fb = b; fb.center += new Vector3(move.x, 0f, move.z);
-                    float rest = tb.max.y;
+                    float top = TopUnder(tcols, fb, tb.max.y);
+                    float rest = top;
                     foreach (var f in flats)
                         if (fb.min.x < f.max.x && fb.max.x > f.min.x && fb.min.z < f.max.z && fb.max.z > f.min.z) rest = Mathf.Max(rest, f.max.y + 0.0008f);
-                    if (rest > tb.max.y) stacked++;
+                    if (rest > top + 0.0001f) stacked++;
                     move.y = rest - b.min.y;
                     if (b.size.y < 0.012f) { fb.center += Vector3.up * move.y; flats.Add(fb); }
                 }
@@ -1176,11 +1179,25 @@ namespace NightBuild.EditorTools
             Debug.Log($"NBSNAPSUM {desk.name}: checked {checkedN}, fixed {fixedN}, stacked {stacked}");
         }
 
+        /// Highest point of the table's colliders under a footprint (5 rays); the bounds top if nothing is hit.
+        static float TopUnder(Collider[] cols, Bounds fb, float fallback)
+        {
+            if (cols == null || cols.Length == 0) return fallback;
+            float best = float.NegativeInfinity; var sz = fb.size;
+            Vector3[] pts = { fb.center, new Vector3(fb.min.x + sz.x * 0.2f, 0, fb.min.z + sz.z * 0.2f), new Vector3(fb.max.x - sz.x * 0.2f, 0, fb.min.z + sz.z * 0.2f),
+                              new Vector3(fb.min.x + sz.x * 0.2f, 0, fb.max.z - sz.z * 0.2f), new Vector3(fb.max.x - sz.x * 0.2f, 0, fb.max.z - sz.z * 0.2f) };
+            foreach (var p in pts)
+                foreach (var c in cols)
+                    if (c.Raycast(new Ray(new Vector3(p.x, fallback + 0.3f, p.z), Vector3.down), out var h, 0.6f)) best = Mathf.Max(best, h.point.y);
+            return float.IsNegativeInfinity(best) ? fallback : best;
+        }
+
         /// Props lying loose in the scene on some table: put each one's bottom on the table top and keep it inside the edges.
         static void SnapLooseOnto(GameObject table, System.Func<string, bool> pick, string label)
         {
             if (table == null) return;
             var tb = WorldBounds(table); int checkedN = 0, fixedN = 0;
+            Physics.SyncTransforms(); var tcols = table.GetComponentsInChildren<Collider>(true);
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (!pick(t.name) || t.GetComponentInChildren<Renderer>() == null) continue;
@@ -1189,7 +1206,8 @@ namespace NightBuild.EditorTools
                 Vector3 move = Vector3.zero; float m = 0.015f;
                 if (b.min.x < tb.min.x + m) move.x = tb.min.x + m - b.min.x; else if (b.max.x > tb.max.x - m) move.x = tb.max.x - m - b.max.x;
                 if (b.min.z < tb.min.z + m) move.z = tb.min.z + m - b.min.z; else if (b.max.z > tb.max.z - m) move.z = tb.max.z - m - b.max.z;
-                move.y = tb.max.y - b.min.y;
+                var fb = b; fb.center += new Vector3(move.x, 0f, move.z);
+                move.y = TopUnder(tcols, fb, tb.max.y) - b.min.y;
                 checkedN++;
                 if (move.sqrMagnitude > 0.003f * 0.003f) { fixedN++; Debug.Log($"NBSNAP {t.name} moved {move.x:0.000} {move.y:0.000} {move.z:0.000}"); }
                 t.position += move;

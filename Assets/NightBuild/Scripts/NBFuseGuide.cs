@@ -52,7 +52,7 @@ namespace NightBuild
             BuildPlan(breaker, startPos, startFwd);
             this.breaker = breaker;
             // big painted floor numbers at the stairwell (review item 27)
-            Paint(new Vector3(11.2f, 1.7f, -22f), "1\nQAVAT", new Color(0.75f, 0.68f, 0.5f));
+            Paint(new Vector3(10.8f, 1.7f, -22f), "1\nQAVAT", new Color(0.75f, 0.68f, 0.5f));
             Paint(new Vector3(5.5f, -2.3f, -22f), "-1\nPODVAL", new Color(0.7f, 0.18f, 0.12f));
             Debug.Log($"NBFUSEGUIDE landmarks={fuses.Count} buzz={(buzzClip != null)}");
         }

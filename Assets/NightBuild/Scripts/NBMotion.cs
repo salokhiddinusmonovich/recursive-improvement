@@ -19,6 +19,7 @@ namespace NightBuild
             public Vector3[] dirs;      // frames * Segs, character space (+z forward, +y up)
             public Quaternion[] rots;   // frames * Rots
             public float[] hipY;        // hips height / standing hips height
+            public float rootSpeed;     // m/s the source walked at (0 = in place): playback speed = agent speed / rootSpeed
         }
 
         public List<Clip> clips = new List<Clip>();
@@ -26,7 +27,19 @@ namespace NightBuild
         public Clip Get(string n) { foreach (var c in clips) if (c.name == n) return c; return null; }
 
         static NBMotion cached;
-        public static NBMotion Load() { if (cached == null) cached = Resources.Load<NBMotion>("NB_Motion"); return cached; }
+        public static NBMotion Load()
+        {
+            if (cached == null)
+            {
+                var q = Resources.Load<NBMotion>("NB_Motion");
+                var mx = Resources.Load<NBMotion>("NB_MotionMx");   // Mixamo bake: built locally, never in git
+                if (q == null) return cached = mx;
+                cached = Instantiate(q);
+                if (mx != null) cached.clips.AddRange(mx.clips);
+                Debug.Log($"NBMOTION loaded {cached.clips.Count} clips (mixamo {(mx != null ? mx.clips.Count : 0)})");
+            }
+            return cached;
+        }
     }
 
     /// Plays NBMotion clips on UNIT-7's control rig with a robotic layer on top:
@@ -88,21 +101,56 @@ namespace NightBuild
 
         void LateUpdate() { }   // (keeps the component's enable box)
 
+        // ---- animatronic servo layer (ANIMATRONIC_STYLE_GUIDE 2.1): legs and hips smooth every frame (no foot slide);
+        // the torso and arms are sampled at 12 Hz and driven to each sample by an underdamped spring (~10% overshoot, settles ~80 ms)
+        public float servoWeight = 0.5f;      // Idle 0.6, Walk 0.5, Run 0.3
+        public float servoHz = 12f, springHz = 14f, springZeta = 0.6f;
+        Transform[] upper; Quaternion[] upFrom, upTo, upShown; float upTau = 1f, upStep = -1f;
+
+        float SpringStep(float tau)
+        {
+            float w = 2f * Mathf.PI * springHz, z = springZeta, wd = w * Mathf.Sqrt(1f - z * z);
+            return 1f - Mathf.Exp(-z * w * tau) * (Mathf.Cos(wd * tau) + z * w / wd * Mathf.Sin(wd * tau));
+        }
+
         void Update()
         {
             if (clip == null || body == null) return;
             Setup();
-            float len = clip.frames / clip.fps;
-            if (!Frozen)
+            if (upper == null)
             {
-                t += Time.deltaTime * speed;
-                if (t >= len) { if (loop) t %= len; else { t = len - 1e-3f; Finished = true; } }
+                upper = new[] { body.torso, body.shoulderL, body.elbowL, body.shoulderR, body.elbowR };
+                upFrom = new Quaternion[upper.Length]; upTo = new Quaternion[upper.Length]; upShown = new Quaternion[upper.Length];
+                for (int i = 0; i < upper.Length; i++) upShown[i] = upFrom[i] = upTo[i] = upper[i].localRotation;
             }
-            // stop-motion: only take a new pose a few times a second
-            float stepT = Frozen ? held : Mathf.Floor(t * stepFps) / stepFps;
-            if (Mathf.Approximately(stepT, held) && !Frozen && held >= 0f) { ApplyTwitch(); return; }
-            held = stepT;
-            Apply(stepT);
+            float len = clip.frames / clip.fps;
+            if (Frozen)
+            {
+                // seen: hold the last shown pose exactly (dead still)
+                if (held < 0f) { held = t; Apply(t); for (int i = 0; i < upper.Length; i++) upShown[i] = upper[i].localRotation; }
+                return;
+            }
+            held = -1f;
+            t += Time.deltaTime * speed;
+            if (t >= len) { if (loop) t %= len; else { t = len - 1e-3f; Finished = true; } }
+            // a new servo sample? (8%: a faulty extra hold)
+            float step = Mathf.Floor(t * servoHz) / servoHz;
+            if (!Mathf.Approximately(step, upStep) && Random.value > 0.08f)
+            {
+                upStep = step;
+                Apply(step);
+                for (int i = 0; i < upper.Length; i++) { upFrom[i] = upShown[i]; upTo[i] = upper[i].localRotation; }
+                upTau = 0f;
+            }
+            Apply(t);   // smooth pose: hips and legs keep it
+            upTau += Time.deltaTime;
+            float k = SpringStep(upTau);
+            for (int i = 0; i < upper.Length; i++)
+            {
+                var sprung = Quaternion.SlerpUnclamped(upFrom[i], upTo[i], k);
+                upper[i].localRotation = Quaternion.Slerp(upper[i].localRotation, sprung, servoWeight);
+                upShown[i] = upper[i].localRotation;
+            }
             ApplyTwitch();
         }
 

@@ -55,7 +55,7 @@ namespace NightBuild
         public static int Run(string label, Vector3 near, float radius)
         {
             var seenItems = new HashSet<Transform>();
-            int nf = 0, ns = 0, nz = 0;
+            int nf = 0, ns = 0, nz = 0, nt = 0;
             var log = new StringBuilder();
             var rends = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
             var flats = new List<(Renderer r, int axis, float plane, Bounds b)>();
@@ -96,6 +96,16 @@ namespace NightBuild
                         if (!held) { nf++; log.Append($"  FLOAT {best * 100f:0.0}cm {Path(item)}\n"); }
                     }
                 }
+                // ONTOP: furniture (taller than 0.6 m) standing on other furniture instead of the floor (a cabinet on a desk)
+                if (!hang && firstOfItem && ib.size.y > 0.6f)
+                {
+                    var o = new Vector3(ib.center.x, ib.min.y + 0.05f, ib.center.z);
+                    if (Physics.Raycast(o, Vector3.down, out var fh, 0.3f, ~0, QueryTriggerInteraction.Ignore) && !fh.transform.IsChildOf(item) && !Structural(fh.collider))
+                    {
+                        float fy0 = float.NegativeInfinity; foreach (var hh in Physics.RaycastAll(o, Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore)) if (Structural(hh.collider)) fy0 = Mathf.Max(fy0, hh.point.y);
+                        if (ib.min.y > fy0 + 0.3f) { nt++; log.Append($"  ONTOP {Path(item)} on {Path(fh.transform)} ({(ib.min.y - fy0) * 100f:0}cm up)\n"); }
+                    }
+                }
                 b = r.bounds; sz = b.size;
                 // SUNK: overlapping a wall/floor slab by > 1 cm
                 var inner = b.extents - Vector3.one * 0.01f;
@@ -124,8 +134,8 @@ namespace NightBuild
                     nz++; if (nz < 60) log.Append($"  ZFIGHT {Path(A.r.transform)} <> {Path(B.r.transform)}\n");
                 }
             int nd = Doorways(log);
-            Debug.Log($"NBAUDIT {label} float={nf} sunk={ns} zfight={nz} doorblock={nd}\n{log}");
-            return nf + ns + nz + nd;
+            Debug.Log($"NBAUDIT {label} float={nf} sunk={ns} zfight={nz} doorblock={nd} ontop={nt}\n{log}");
+            return nf + ns + nz + nd + nt;
         }
 
         /// Every framed doorway: nothing may stand in the opening below 1.2 m (a mis-placed band/prop read as a slab across the door).
@@ -151,6 +161,9 @@ namespace NightBuild
                     var rb = r.bounds; if (!rb.Intersects(box)) continue;
                     if (rb.max.y < fy + 0.2f || rb.min.y > fy + 1.2f) continue;   // floor slabs, lintels
                     if (rb.size.magnitude > 30f) continue;                         // whole-room shells
+                    // how far it reaches into the clear width (a wall or rail ending flush with the jamb only grazes it)
+                    var ov = rb; ov.SetMinMax(Vector3.Max(rb.min, box.min), Vector3.Min(rb.max, box.max));
+                    if (Mathf.Abs(along.x) * ov.size.x + Mathf.Abs(along.z) * ov.size.z < 0.05f) continue;
                     n++; if (n < 30) log.Append($"  DOORBLOCK {Path(j0)} by {Path(r.transform)}\n");
                 }
             }

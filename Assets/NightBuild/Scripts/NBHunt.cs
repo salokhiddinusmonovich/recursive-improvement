@@ -474,7 +474,7 @@ namespace NightBuild
         NBHunt hunt; NBNightManager night; NBPlayer player; NBRobot robot; NBRobotAnims anims;
         Vector3 lastKnown; float lastKnownT = -99f, stepTimer, stepDist, phase, creakT, pathT;
         readonly List<Vector3> path = new List<Vector3>(); int pathI;
-        bool killing, skinLoco; NBMotionPlayer motion;
+        bool killing, skinLoco, mocap; NBMotionPlayer motion; string prevState = ""; float roarUntil, lastRoar = -99f;
         NBRobotSkin skinCache;
         public const float MaxSpeed = 4.8f;   // player sprint 4.4: threatening, but good routing escapes it
         public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
@@ -555,8 +555,10 @@ namespace NightBuild
             if (NBMotion.Load() == null) { Destroy(motion); motion = null; }
             var sk0 = r.GetComponentInChildren<NBRobotSkin>();
             skinLoco = sk0 != null && sk0.HasClip("Chase_Run") && sk0.HasClip("Walk_Stalk");   // the v4 model's own takes first
+            mocap = motion != null && NBMotion.Load().Get("run_zombie") != null && NBMotion.Load().Get("walk_zombie") != null;
+            if (mocap) skinLoco = false;   // the Mixamo mocap (local pack) beats the sculpted takes: heavy, human weight + the servo layer on top
             if (skinLoco && motion != null) { Destroy(motion); motion = null; }
-            Debug.Log("NBHUNT locomotion " + (skinLoco ? "UNIT7 takes" : motion != null ? "Quaternius" : "procedural"));
+            Debug.Log("NBHUNT locomotion " + (skinLoco ? "UNIT7 takes" : mocap ? "Mixamo mocap" : motion != null ? "Quaternius" : "procedural"));
             lastKnown = p.transform.position; lastKnownT = Time.time;
         }
         public void EnableBrain() { if (brain == null && NBInstGame.Instance != null) { brain = gameObject.AddComponent<NBBrain>(); brain.Init(player, robot); Debug.Log("NBHUNT brain on"); } }
@@ -722,6 +724,16 @@ namespace NightBuild
                     speed = State == "chase" ? (d > 5f ? runSpeed : nearSpeed) : walkSpeed * 1.6f;
             }
             if (!Moving) { Moving = true; Debug.Log($"NBHUNT move d={d:0.0} {State}"); }
+            // chase start (style guide 5.7): a 0.75 s roar, then the run; head stays on you
+            if (State == "chase" && prevState != "chase" && mocap && Time.time - lastRoar > 20f && d > 4f)
+            {
+                lastRoar = Time.time; roarUntil = Time.time + 0.75f;
+                motion.Frozen = false; motion.Play("roar", 1.0f, false); motion.servoWeight = 0.6f;
+                if (robot != null) robot.PlayServo(1f);
+                Debug.Log("NBHUNT roar");
+            }
+            prevState = State;
+            if (Time.time < roarUntil) { if (anims != null) anims.StareAtPlayer(false, 0.9f); return; }
             // audio telegraphs: close and searching, you hear it breathe through its vents; now and then its arm drags along the wall
             telegraphT -= dt;
             if (telegraphT <= 0f)
@@ -761,7 +773,16 @@ namespace NightBuild
             else if (motion != null)
             {
                 motion.Frozen = false;
-                if (speed > 3.2f) motion.Play("run", speed / 4.5f); else motion.Play("stalk", Mathf.Clamp(speed / 0.9f, 0.8f, 2.6f));
+                if (mocap)
+                {
+                    // stride matched to the ground speed from the clip's own root speed (Animator speed = agent speed / clip speed)
+                    string cn = speed > 3.2f ? "run_zombie" : d < 6f ? "sneak" : "walk_zombie";
+                    var mc = NBMotion.Load().Get(cn) ?? NBMotion.Load().Get("walk_zombie");
+                    float rs = mc.rootSpeed > 0.3f ? mc.rootSpeed : (speed > 3.2f ? 3.6f : 1.0f);
+                    motion.Play(mc.name, Mathf.Clamp(speed / rs, 0.6f, 1.6f));
+                    motion.servoWeight = speed > 3.2f ? 0.3f : 0.5f;
+                }
+                else if (speed > 3.2f) motion.Play("run", speed / 4.5f); else motion.Play("stalk", Mathf.Clamp(speed / 0.9f, 0.8f, 2.6f));
                 if (anims != null) anims.StareAtPlayer(false, 0.7f);
             }
             else if (anims != null) { anims.Gait(phase, false); anims.StareAtPlayer(false, 0.7f); }
