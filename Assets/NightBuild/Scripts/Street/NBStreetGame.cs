@@ -33,6 +33,10 @@ namespace NightBuild
         /// switchable for later.
         public NBStreetRobot robot;
         public NBStreetRobot unit7, zarya;
+        /// Off in this version (salokh): the street is a calm walk to the bus. Every robot (the ZARYA-UY units in windows,
+        /// on benches and in the bus, the porch breach chase, the courtyard hunter, the stalk) stays in the code and the
+        /// scene but never spawns, shows or triggers, and no objective mentions it. Flip on for the later version.
+        public static bool RobotsEnabled = false;
         [Tooltip("Off (final): UNIT-7 stays locked in the factory; the city's ZARYA-UY robots are the threat. On: the old escape – the factory window shatters and UNIT-7 stalks you down the street.")]
         public bool unit7EscapesLater = false;
         public NBStreetLamp[] lamps;          // the street lights, ordered from the gate to the far end
@@ -51,7 +55,7 @@ namespace NightBuild
         public bool storyGlimpse = true;
 
         /// Shows UNIT-7 under a far lamp (legacy beat; the final order starts the stalk from behind instead).
-        public void BeginGlimpse() { if (State == Phase.Walk) StartGlimpse(); }
+        public void BeginGlimpse() { if (State == Phase.Walk && RobotsEnabled) StartGlimpse(); }
 
         public NBStreetBeats beats;
         public enum EndingMode { Bus, Windows }
@@ -82,6 +86,7 @@ namespace NightBuild
         public void BeginStalkFromBehind()
         {
             if (State != Phase.Walk && State != Phase.Glimpse) return;
+            if (!RobotsEnabled) return;
             State = Phase.Stalk;
             stalkStartZ = PZ;
             moveCooldown = 3f; unseenFor = 0f; lampClock = lampTimer;
@@ -121,7 +126,7 @@ namespace NightBuild
 
         static string T_Objective => "Bekatga bor";
         static string T_Wait => "Avtobusni kut";
-        static string T_Hint => "";
+        static string T_Hint => "[W A S D] yurish   [SHIFT] yugurish   [E] o'qish";
         static string T_End => "Davomi bor...";
         static string T_Pause => "PAUZA";
         static string T_Resume => "[Esc] davom etish";
@@ -138,6 +143,7 @@ namespace NightBuild
                 var other = robot == unit7 ? zarya : unit7;
                 if (other != null) other.gameObject.SetActive(false);
             }
+            if (!RobotsEnabled) DisableRobots();
             cam = player != null ? player.cam : Camera.main;
             NBStreetFinale.KillMark = killMark;
             NBStreetFinale.Player = player;
@@ -146,8 +152,19 @@ namespace NightBuild
             stepSrc = s.AddComponent<AudioSource>(); stepSrc.spatialBlend = 1f; stepSrc.minDistance = 2f; stepSrc.maxDistance = 60f; stepSrc.dopplerLevel = 0f;
         }
 
+        /// RobotsEnabled off: park every robot object (kept, inactive). References stay valid; nothing renders or runs.
+        void DisableRobots()
+        {
+            foreach (var r in FindObjectsByType<NBStreetRobot>(FindObjectsInactive.Include, FindObjectsSortMode.None)) { r.Hide(); r.gameObject.SetActive(false); }
+            foreach (var h in FindObjectsByType<NBZaryaHaunt>(FindObjectsInactive.Include, FindObjectsSortMode.None)) h.gameObject.SetActive(false);
+            foreach (var c in FindObjectsByType<NBStreetChaser>(FindObjectsInactive.Include, FindObjectsSortMode.None)) c.gameObject.SetActive(false);
+            foreach (var h in FindObjectsByType<NBStreetHunter>(FindObjectsInactive.Include, FindObjectsSortMode.None)) h.enabled = false;
+            Debug.Log("NB street: robots off (calm walk)");
+        }
+
         void Start()
         {
+            if (!RobotsEnabled) gameObject.AddComponent<NBStreetTension>().game = this;
             font = Resources.Load<Font>("NBMono");
             white = Texture2D.whiteTexture;
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
@@ -196,8 +213,8 @@ namespace NightBuild
             {
                 case Phase.Walk:
                     if (PZ > 4f && !musicOn && NBStreetAudio.Instance != null) { musicOn = true; NBStreetAudio.Instance.StartMusic(); }
-                    if (!storyGlimpse && PZ > glimpseZ) StartGlimpse();
-                    if (unit7EscapesLater)
+                    if (!storyGlimpse && PZ > glimpseZ && RobotsEnabled) StartGlimpse();
+                    if (unit7EscapesLater && RobotsEnabled)
                     {
                         if (storyGlimpse && PZ > 70f) BeginStalkFromBehind();      // fallback if the window crash beat never fired
                     }
@@ -349,7 +366,7 @@ namespace NightBuild
         IEnumerator BusStopRoutine()
         {
             State = Phase.BusStop;
-            robot.Hide();
+            if (robot != null) robot.Hide();
             if (ending == EndingMode.Bus && endingSeq != null) { yield return endingSeq.RunBus(this); yield break; }
             objective = T_Wait;
             phoneReached = false;
@@ -416,6 +433,43 @@ namespace NightBuild
 
         IEnumerator Attack() { return Attack(true); }
 
+        /// The robot-free ending: black, the CCTV epilogue (windows lighting up), the title, "Davomi bor...", credits.
+        public IEnumerator EndQuiet()
+        {
+            State = Phase.End;
+            fade = 1f;
+            if (player != null) { player.InputLocked = true; player.MoveLocked = true; }
+            if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.StopAll();
+            yield return new WaitForSeconds(1.6f);
+            if (endingSeq != null) { yield return endingSeq.Epilogue(this); fade = 1f; }
+            endText = T_End;
+            for (float t = 0; t < 1.5f; t += Time.deltaTime) { endA = t / 1.5f; yield return null; }
+            endA = 1f;
+            yield return new WaitForSeconds(3f);
+            for (float t = 0; t < 1.2f; t += Time.deltaTime) { endA = 1f - t / 1.2f; yield return null; }
+            endA = 0f;
+            // credits: a slow roll
+            creditsOn = true; creditsT = 0f;
+            while (creditsT < CreditsLength) { creditsT += Time.deltaTime; yield return null; }
+            creditsOn = false;
+            Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
+            NBStreetFinale.ReturnToMenu();
+        }
+
+        bool creditsOn; float creditsT;
+        const float CreditsLength = 26f;
+        static readonly string[] Credits =
+        {
+            "RECURSIVE IMPROVEMENT", "",
+            "G'oya va rejissyor", "salokh", "",
+            "Shahar: Toshkent, 2040", "",
+            "Ovozlar", "ElevenLabs (o'zbek tilida)", "",
+            "Modellar va teksturalar", "Poly Haven (CC0) · MakeHuman / MPFB (CC0)", "",
+            "Shriftlar", "URW Nimbus Sans Narrow · DejaVu Serif · URW Z003", "",
+            "Tovushlar", "CREDITS.md faylida", "",
+            "O'ynaganingiz uchun rahmat."
+        };
+
         /// The attack. placeBehind=false when the robot is already where it should be (inside the bus).
         public IEnumerator Attack(bool placeBehind)
         {
@@ -434,16 +488,16 @@ namespace NightBuild
             // fallback attack: yank the camera round, lunge, hard cut
             player.InputLocked = true;
             var look = robot.head != null ? robot.head : robot.transform;
-            player.ForceLook(look, 3f, 22f);
+            if (placeBehind) player.ForceLook(look, 3f, 22f);      // otherwise the scene already turned you to it, at eye level
             player.Shake(0.4f);
-            if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.servo, 0.9f);
-            yield return new WaitForSeconds(0.35f);
+            if (placeBehind && NBStreetAudio.Instance != null) NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.servo, 0.9f);
+            yield return new WaitForSeconds(placeBehind ? 0.35f : 0.06f);
             robot.Lunge();
             player.Shake(1.4f);
             StartCoroutine(MonoGlitch(0.5f));       // a short black-and-white tear, no colour split
             NBStreetHooks.TrySting(1f);
             if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.attack, NBStreetHooks.Loud(0.85f));
-            yield return new WaitForSeconds(0.55f);
+            yield return new WaitForSeconds(placeBehind ? 0.55f : 0.3f);
             fade = 1f;                              // hard cut
             if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.StopAll();
             AudioListener.volume *= 1f;
@@ -562,6 +616,17 @@ namespace NightBuild
             {
                 GUI.color = new Color(0.8f, 0.78f, 0.74f, endA);
                 GUI.Label(new Rect(0, h * 0.45f, w, 60 * k), endText, Style(Mathf.RoundToInt(38 * k), TextAnchor.MiddleCenter));
+            }
+            if (creditsOn)
+            {
+                float lh = 46f * k, y0 = h + 20f * k - creditsT * (h + Credits.Length * lh) / (CreditsLength - 2f);
+                for (int i = 0; i < Credits.Length; i++)
+                {
+                    float y = y0 + i * lh; if (y < -lh || y > h) continue;
+                    bool head = i == 0 || (i > 0 && Credits[i - 1] == "" && i + 1 < Credits.Length && Credits[i + 1] != "");
+                    GUI.color = head ? new Color(0.62f, 0.6f, 0.56f, 1f) : new Color(0.88f, 0.86f, 0.8f, 1f);
+                    GUI.Label(new Rect(0, y, w, lh), Credits[i], Style(Mathf.RoundToInt((i == 0 ? 40 : head ? 22 : 28) * k), TextAnchor.MiddleCenter));
+                }
             }
             if (paused)
             {

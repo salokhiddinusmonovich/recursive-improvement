@@ -60,6 +60,19 @@ namespace NightBuild
             {
                 // never a lock: the camera stays yours. The page drops the moment you look away, move, or press E/Esc.
                 float dur = pickup ? 0.55f : 0.2f;
+                if (fpMode)
+                {
+                    // the first-person hands do the reach and the unfold; the page shows once it is readable
+                    anim = fpOpened ? Mathf.MoveTowards(anim, closing < 0f ? 1f : 0f, Time.deltaTime * 6f) : 0f;
+                    if (closing < 0f)
+                    {
+                        lookAcc += NBInput.Look().magnitude;
+                        bool movedF = NBInput.Move().sqrMagnitude > 0.04f;
+                        bool escF = PressedClose(); if (escF) EscFrame = Time.frameCount;
+                        if ((Time.time - openedAt > 0.15f && (PressedE() || escF)) || (fpOpened && lookAcc > 6f) || movedF || NBStreetGame.ThreatActive) closing = Time.time;
+                    }
+                    return;
+                }
                 if (closing < 0f)
                 {
                     anim = Mathf.Clamp01((Time.time - openedAt) / dur);
@@ -94,8 +107,54 @@ namespace NightBuild
             if (focused == this && PressedE() && !NBStreetGame.ThreatActive)
             {
                 open = this; openedAt = Time.time; closing = -1f; anim = 0f; lookAcc = 0f;
-                if (rustle != null) AudioSource.PlayClipAtPoint(rustle, transform.position, 0.5f);
+                fpMode = pickup && FPAvailable();
+                if (fpMode) { fpOpened = false; StartCoroutine(FPRead(p)); }
+                else if (rustle != null) AudioSource.PlayClipAtPoint(rustle, transform.position, 0.5f);
             }
+        }
+
+        // ---- the facility's first-person read (NBFPActions.ReadPaper), found by reflection; our own page is the fallback ----
+        bool fpMode, fpOpened;
+        static System.Reflection.MethodInfo fpRead; static System.Type fpType; static bool fpLooked;
+        static bool FPAvailable()
+        {
+            if (!fpLooked)
+            {
+                fpLooked = true;
+                foreach (var asm in System.AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    fpType = asm.GetType("NightBuild.NBFPActions"); if (fpType == null) continue;
+                    foreach (var m in fpType.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                        if (m.Name == "ReadPaper" && m.GetParameters().Length == 5) { fpRead = m; break; }
+                    break;
+                }
+            }
+            if (fpType == null || fpRead == null) return false;
+            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static;
+            var fi = fpType.GetField("On", F); if (fi != null) return fi.GetValue(null) is bool b && b;
+            var pi = fpType.GetProperty("On", F); if (pi != null) return pi.GetValue(null) is bool b2 && b2;
+            return false;
+        }
+        System.Collections.IEnumerator FPRead(NBPlayer p)
+        {
+            System.Collections.IEnumerator inner = null;
+            try
+            {
+                System.Func<bool> keep = () => open == this && closing < 0f;
+                System.Action opened = () => fpOpened = true;
+                inner = fpRead.Invoke(null, new object[] { p, transform, keep, opened, rustle }) as System.Collections.IEnumerator;
+            }
+            catch (System.Exception e) { Debug.LogWarning("NB read: ReadPaper failed, own page instead: " + e.Message); }
+            if (inner != null) yield return inner;
+            if (!fpOpened && open == this && closing < 0f)
+            {
+                // it refused at once (danger / no camera): fall back to our own page
+                fpMode = false; openedAt = Time.time; anim = 0f;
+                if (rustle != null) AudioSource.PlayClipAtPoint(rustle, transform.position, 0.5f);
+                yield break;
+            }
+            fpMode = false;
+            if (open == this) { open = null; closing = -1f; anim = 0f; if (!string.IsNullOrEmpty(afterLine) && !NBStreetGame.ThreatActive) afterUntil = Time.time + 4f; }
         }
 
         /// The frame Esc closed a page (so the pause menu does not open on the same press).

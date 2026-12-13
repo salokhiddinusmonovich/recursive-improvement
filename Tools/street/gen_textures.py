@@ -930,6 +930,65 @@ def dot_display(text, name, w=512, h=96, col=(1.0, 0.6, 0.1)):
     save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), name)
 
 
+def led_screen(text, path, cols=128, rows=26, cell=8, col=(1.0, 0.62, 0.18), glitch=0, seed=0):
+    """An amber LED-matrix line for the bus cabin screen (Resources/Street): text on a coarse dot grid."""
+    m = Image.new("L", (cols, rows), 0); d = ImageDraw.Draw(m)
+    FW = "/usr/share/fonts/opentype/urw-base35/NimbusSans-Bold.otf"      # full-width bold: reads on a coarse grid
+    f = ImageFont.truetype(FW, 20)
+    while d.textlength(text, font=f) > cols - 6: f = ImageFont.truetype(FW, f.size - 1)
+    bb = d.textbbox((0, 0), text, font=f)
+    d.text(((cols - (bb[2] - bb[0])) / 2 - bb[0], (rows - (bb[3] - bb[1])) / 2 - bb[1]), text, font=f, fill=255)
+    g = (np.asarray(m, np.float32) / 255 > 0.45).astype(np.float32)
+    r = np.random.default_rng(seed)
+    if glitch:
+        for k in range(glitch):                  # torn rows slid sideways, a few dead and stuck pixels
+            y0 = int(r.integers(0, rows - 3)); hh = int(r.integers(1, 4)); dx = int(r.integers(-14, 15))
+            g[y0:y0 + hh] = np.roll(g[y0:y0 + hh], dx, axis=1)
+        g = np.clip(g + (r.random(g.shape) > 0.985) - (r.random(g.shape) > 0.9) * g * 0.6, 0, 1)
+    W, H = cols * cell, rows * cell
+    big = np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((W, H), Image.NEAREST), np.float32) / 255
+    yy, xx = np.mgrid[0:H, 0:W]
+    c = (cell - 1) / 2.0
+    dot = np.clip(1.0 - (((xx % cell) - c) ** 2 + ((yy % cell) - c) ** 2) / (c * c * 0.75), 0, 1) ** 0.6
+    a = np.zeros((H, W, 3), np.float32)
+    for i in range(3): a[..., i] = (big * 0.95 + 0.045) * dot * col[i]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(path); print("wrote", path)
+
+
+def panjara():
+    """Tashkent cast-concrete lattice (panjara): a grid of 8-point stars in square frames; holes are alpha 0 (cutout)."""
+    W = 512; C = 128
+    m = Image.new("L", (W, W), 0); d = ImageDraw.Draw(m)
+    for gy in range(0, W + 1, C):
+        d.line([(0, gy), (W, gy)], fill=255, width=16)
+        d.line([(gy, 0), (gy, W)], fill=255, width=16)
+    for cy in range(C // 2, W, C):
+        for cx in range(C // 2, W, C):
+            r = C * 0.36
+            sq1 = [(cx - r, cy - r), (cx + r, cy - r), (cx + r, cy + r), (cx - r, cy + r)]
+            sq2 = [(cx, cy - r * 1.41), (cx + r * 1.41, cy), (cx, cy + r * 1.41), (cx - r * 1.41, cy)]
+            d.polygon(sq1, outline=255, width=11); d.polygon(sq2, outline=255, width=11)
+            d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=255)
+            for (ax, ay) in ((cx - C / 2, cy - C / 2), (cx + C / 2, cy - C / 2), (cx - C / 2, cy + C / 2), (cx + C / 2, cy + C / 2)):
+                d.line([(ax, ay), (cx + (ax - cx) * 0.55, cy + (ay - cy) * 0.55)], fill=255, width=9)   # ties to the frame corners
+    al = np.asarray(m.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+    base = np.array([0.66, 0.64, 0.6])
+    n = noise(W, W, 40, 4, 401)[..., None]
+    a = base * (0.82 + 0.25 * n)
+    yy = np.mgrid[0:W, 0:W][0][..., None] / W
+    a *= 1.0 - 0.25 * yy * noise(W, W, 18, 3, 402)[..., None]          # damp and grime toward the bottom
+    a += (np.random.default_rng(403).random((W, W, 1)) - 0.5) * 0.05
+    save(rgba(np.clip(a, 0, 1), np.clip((al - 0.35) * 3, 0, 1)), "panjara.png")
+
+
+def bus_screens():
+    R = os.path.join(ROOT, "Assets/NightBuild/Resources/Street")
+    led_screen("KEYINGI BEKAT: UY", os.path.join(R, "bus_screen_next.png"))
+    led_screen("> MENI O'CHIRASANMI?", os.path.join(R, "bus_screen_q.png"))
+    led_screen("> MENI O'CHIRASANMI?", os.path.join(R, "bus_screen_glitch.png"), glitch=9, seed=5)
+
+
 def round3d():
     # the driverless bus: the next-stop display, a faded side livery, cracked-glass decal
     dot_display("> KEYINGI: UY", "bus_next.png")
@@ -990,3 +1049,5 @@ if __name__ == "__main__":
     round3c()
     round3d()
     warn_window()
+    bus_screens()
+    panjara()

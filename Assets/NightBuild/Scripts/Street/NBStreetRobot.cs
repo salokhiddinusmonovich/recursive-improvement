@@ -61,6 +61,7 @@ namespace NightBuild
 
         public void Show()
         {
+            if (!NBStreetGame.RobotsEnabled) return;        // this version: no robots on the street
             Hidden = false;
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
             if (eyeLight != null) eyeLight.enabled = true;

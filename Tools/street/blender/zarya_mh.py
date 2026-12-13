@@ -18,7 +18,7 @@ RIG = POSE == "rig"          # skinned + animated (run / shove / hammer / idle) 
 HEIGHT = 1.70
 reset()
 
-SHELL = mat("Shell", (0.6, 0.57, 0.5), rough=0.7)
+SHELL = mat("Shell", (0.5, 0.48, 0.44), rough=0.5)     # hard plastic/ceramic: a dull sheen, never skin
 JOINT = mat("Joint", (0.03, 0.03, 0.034), rough=0.42, metal=0.35)
 FACE = mat("Face", (0.01, 0.011, 0.012), rough=0.4)
 SENSOR = mat("Sensor", (0.8, 0.85, 0.9), rough=0.3, emit=(0.85, 0.92, 1.0), emit_strength=1.6)
@@ -201,8 +201,23 @@ for sx in ("l", "r"):
                 bands.append((bh(n), (bt(n) - bh(n)).normalized(), 0.0035, 0.014))
 seams = []
 z_ab = bh("spine_02").z; z_ch = bh("spine_03").z + 0.02
-for z in (z_ab, z_ch, bh("spine_01").z - 0.02):
-    seams.append((Vector((0, 0, z)), Vector((0, 0, 1)), 0.004, 0.24))
+for z in (z_ab, z_ch, bh("spine_01").z - 0.02, (z_ab + z_ch) * 0.5 + 0.035):
+    seams.append((Vector((0, 0, z)), Vector((0, 0, 1)), 0.006, 0.24))
+# lengthwise seams: sternum and the panel lines either side of it (front), the spine channel (back);
+# shoulder-cap seams where the chest plate meets the shoulder; these cut the body into plates, not skin
+vseams = []   # (centre, axis, half width, radius, predicate on the face centre)
+z_mid = (bh("pelvis").z + bh("neck_01").z) * 0.5
+front = lambda c: c.y < -0.02 and torso(c)
+backp = lambda c: c.y > 0.03 and torso(c)
+vseams.append((Vector((0, 0, z_mid)), Vector((1, 0, 0)), 0.005, 0.5, front))
+for sx in (-1, 1):
+    vseams.append((Vector((sx * 0.105, 0, z_mid)), Vector((1, 0, 0)), 0.0045, 0.5, lambda c: front(c) and c.z < z_ch - 0.01))
+    vseams.append((Vector((sx * 0.155, 0, z_mid)), Vector((1, 0, 0)), 0.0045, 0.5, lambda c: torso(c) and c.z > z_ch - 0.06))
+SPINE_HW = 0.017
+# the neck is a dark mechanical collar: one clean ring band from the shoulders up under the head
+NECK_LO, NECK_HI = bh("neck_01").z + 0.004, bh("head").z + 0.012
+neck_c = Vector((0, (bh("neck_01").y + bh("head").y) * 0.5 + 0.01, (NECK_LO + NECK_HI) * 0.5))
+bands.append((neck_c, Vector((0, 0, 1)), (NECK_HI - NECK_LO) * 0.5, 0.072))
 for sx in ("l", "r"):   # a lengthwise seam down the outer side of each upper arm and thigh: panels, not a sleeve
     pass
 
@@ -213,10 +228,16 @@ HOLE = Vector((-0.036, 0, EYE_Z - 0.05))
 def face_front(c): return c.y < head_c.y - 0.03 and c.z > bh("head").z
 def torso(c): return abs(c.x) < 0.2 and bh("pelvis").z - 0.05 < c.z < bh("neck_01").z
 def is_joint(c): return any(band(c, *b) for b in bands)
+def faceplate(c): return c.z > bh("head").z + 0.01
+FP_Y = head_c.y - 0.012          # the plane where the faceplate meets the skull
 def is_seam(c, f):
     if torso(c) and any(band(c, *b) for b in seams): return True
+    if any(band(c, ce, ax, hw, R) and pr(c) for (ce, ax, hw, R, pr) in vseams): return True
+    if faceplate(c) and abs(c.y - FP_Y) < 0.0035: return True                 # faceplate / skull seam
+    if backp(c) and abs(c.x) < SPINE_HW: return True                            # dark mechanical spine channel
     hw = sum(headw.get(v, 0.0) for v in f.verts) / len(f.verts)
-    if 0.3 < hw < 0.7 and c.z < bh("head").z + 0.03: return True          # the collar seam where the head lifts off
+    if faceplate(c) and c.y > FP_Y and abs(c.x) < 0.0032: return True        # a seam over the skull, front to back
+    if faceplate(c) and abs(c.x) > 0.062 and abs(c.z - (head_c.z - 0.012)) < 0.03 and abs(c.y - (head_c.y + 0.01)) < 0.03: return True   # ears become dark sensor pucks
     # vertical seams: sternum line and the spine line, short side seams under the arms
     return False
 bad = []
@@ -224,6 +245,25 @@ bad = []
 def near(f, centre, axis, hw, R, torso_only):
     c = f.calc_center_median(); d = c - centre; a = d.dot(axis)
     return abs(a) < hw + 0.03 and (d - axis * a).length < R and (not torso_only or torso(c))
+def vg_w(v, name):
+    i = gi.get(name)
+    return v[dl].get(i, 0.0) if i is not None else 0.0
+for (ce, ax, hw, R, pr) in vseams:
+    for sg in (-1.0, 1.0):
+        fs = [f for f in bm.faces if band(f.calc_center_median(), ce, ax, hw + 0.03, R) and pr(f.calc_center_median())]
+        if not fs: continue
+        geom = list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}) + fs
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=ce + ax * hw * sg, plane_no=ax, dist=0.0002)
+for sg in (-1.0, 1.0):
+    fs = [f for f in bm.faces if faceplate(f.calc_center_median()) and abs(f.calc_center_median().y - FP_Y) < 0.03]
+    geom = list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}) + fs
+    if fs: bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector((0, FP_Y + 0.0035 * sg, 0)), plane_no=Vector((0, 1, 0)), dist=0.0002)
+    fs = [f for f in bm.faces if faceplate(f.calc_center_median()) and f.calc_center_median().y > FP_Y and abs(f.calc_center_median().x) < 0.03]
+    geom = list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}) + fs
+    if fs: bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector((0.0032 * sg, 0, 0)), plane_no=Vector((1, 0, 0)), dist=0.0002)
+    fs = [f for f in bm.faces if backp(f.calc_center_median()) and abs(f.calc_center_median().x) < SPINE_HW + 0.03]
+    geom = list({e for f in fs for e in f.edges}) + list({v for f in fs for v in f.verts}) + fs
+    if fs: bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector((SPINE_HW * sg, 0, 0)), plane_no=Vector((1, 0, 0)), dist=0.0002)
 for lst, tor in ((bands, False), (seams, True)):
     for (centre, axis, hw, R) in lst:
         fs = [f for f in bm.faces if near(f, centre, axis, hw, R, tor)]
@@ -393,7 +433,7 @@ smart_uv(robot, 60, 0.003)
 def shell_nodes(nt):
     pos = N.position(nt)
     z = N.sep_z(nt, pos)[2]
-    base = (0.55, 0.52, 0.45)          # yellowed, never clean white
+    base = (0.5, 0.49, 0.45)           # off-white grey ceramic, yellowed; never clean white
     grime_c = (0.24, 0.21, 0.16)
     dust_c = (0.4, 0.36, 0.29)
     occ = N.ao(nt, 0.05, 16)

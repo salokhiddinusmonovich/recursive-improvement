@@ -51,6 +51,8 @@ namespace NightBuild
         public Volume cctvVolume;
         public GameObject[] windowRobots;      // lit windows with a robot silhouette, all off at start
         public float epilogueTime = 12f;
+        [Tooltip("Robots off: the epilogue windows use this plain lit-room material (no figure).")]
+        public Material windowEmpty;
         /// The ZARYA-UY unit that rides the bus (sitting); it becomes the game's robot for the reflection and the attack.
         public NBStreetRobot busRider;
 
@@ -114,8 +116,8 @@ namespace NightBuild
             game = g;
             var p = g.player;
             var audio = NBStreetAudio.Instance;
-            g.robot.Hide();
-            if (busRider != null) { g.robot = busRider; busRider.Hide(); }
+            if (g.robot != null) g.robot.Hide();
+            if (busRider != null && NBStreetGame.RobotsEnabled) { g.robot = busRider; busRider.Hide(); }
             if (chaser != null) chaser.SetVisible(false);
             NBStreetGame.Checkpoint("street_busstop");
             g.ShowObjective("Avtobusni kut", "Skameykaga o'tir: [E]", 8f);
@@ -148,7 +150,29 @@ namespace NightBuild
 
             // 4. headlights in the fog: the bus
             if (bus != null) yield return BusArrives();
-            else { yield return g.Attack(true); yield break; }
+            else if (NBStreetGame.RobotsEnabled) { yield return g.Attack(true); yield break; }
+            else { yield return g.EndQuiet(); yield break; }
+
+            // robots off: it greets you, you get up and step in when you are ready
+            if (!NBStreetGame.RobotsEnabled)
+            {
+                yield return Speak(0, "Salom. Siz kutgan avtobus keldi.", 3f);
+                g.ShowObjective("Avtobusga chiq", sitting ? "Turish: [E]" : "Eshik oldida: [E]", 10f);
+                if (sitting)
+                {
+                    while (!AutoPlay) { prompt = "[E] turish"; if (NBReadable.PressedE() && !NBReadable.AnyOpen) break; yield return null; }
+                    prompt = "";
+                    yield return Sit(p, false);
+                }
+                while (!AutoPlay)
+                {
+                    prompt = FlatDist(doorOut) < 3.6f ? "[E] avtobusga chiqish" : "";
+                    if (prompt != "" && NBReadable.PressedE() && !NBReadable.AnyOpen) break;
+                    yield return null;
+                }
+                prompt = "";
+                yield return Board(p); yield break;
+            }
 
             // 5. the doors open, it greets you — and across the street the porch door bursts: run
             if (chaser == null || porchDoor == null)
@@ -335,7 +359,7 @@ namespace NightBuild
             {
                 float k = t / 0.6f;
                 Vector3 pos = Vector3.Lerp(a, b, Mathf.SmoothStep(0f, 1f, k)); pos.y = Mathf.Lerp(a.y, b.y, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 1.6f)));
-                p.Teleport(pos, Mathf.LerpAngle(yaw0, yawOut, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - 0.3f) / 0.7f))), Mathf.Lerp(p.Pitch, 17f, k));          // eyes down to the glass, where it will hit
+                p.Teleport(pos, Mathf.LerpAngle(yaw0, yawOut, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - 0.3f) / 0.7f))), Mathf.Lerp(p.Pitch, 9f, k));           // eyes to the glass, where its head will be
                 p.EyeOffset = -Mathf.Sin(k * Mathf.PI) * 0.1f; p.Roll = Mathf.Sin(k * Mathf.PI) * -3f;
                 if (k > 0.5f && k - Time.deltaTime / 0.6f <= 0.5f) { p.ScriptStep(); p.Shake(0.15f); }
                 yield return null;
@@ -347,6 +371,10 @@ namespace NightBuild
             // it reaches the doors and pounds the glass, its broken face pressed to it in the dark
             Vector3 hamPos = doorOut.position + doorOut.forward * 0.42f;
             float tt = 0f, v = chaserSpeed; bool atDoor = false; int hits = 0; float hitT = 0f;
+            // a sodium lamp behind it, out on the street: from inside it is a backlit silhouette, the face never front-lit
+            var rimGo = new GameObject("ChaseRim"); var rim = rimGo.AddComponent<Light>();
+            rim.type = LightType.Spot; rim.spotAngle = 55f; rim.innerSpotAngle = 25f; rim.color = new Color(1f, 0.6f, 0.28f);
+            rim.intensity = 9f; rim.range = 7f; rim.shadows = LightShadows.None;
             Vector3 start = bus.position; float dist = 0f, bv = 0f; bool moving = false, risen = false;
             while (tt < 7.5f)
             {
@@ -380,9 +408,17 @@ namespace NightBuild
                 if (!risen && tt > 1.6f) { risen = true; StartCoroutine(Rise()); }
                 if (tt > 3.2f) { moving = true; bv = Mathf.Min(7f, bv + dt * 1.6f); dist += bv * dt; bus.position = start + bus.forward * dist; if (busSrc != null) busSrc.pitch = Mathf.Lerp(0.55f, 1.2f, bv / 10f); }
                 p.Teleport(b + (bus.position - start));
+                {
+                    Vector3 cp = chaser.transform.position;
+                    Vector3 away = cp - (p.cam != null ? p.cam.transform.position : bus.position); away.y = 0f; away = away.sqrMagnitude > 0.01f ? away.normalized : doorOut.forward;
+                    rimGo.transform.position = cp + away * 2.2f + Vector3.up * 2.6f + bus.forward * 0.5f;   // behind it, as seen from inside
+                    rimGo.transform.rotation = Quaternion.LookRotation((cp + Vector3.up * 1.45f) - rimGo.transform.position);
+                    rim.intensity = 9f * Mathf.Clamp01(1f - (tt - 5.5f) / 1.5f);
+                }
                 if (tt > 4.4f && Stage != "pull_away") SetStage("pull_away");
                 yield return null;
             }
+            Destroy(rimGo);
             // it stands in the road behind, in the fog, and is gone
             chaser.Play("Idle", 1f, 0.3f);
             StartCoroutine(FadeOutChaser(6f));
@@ -762,6 +798,32 @@ namespace NightBuild
                 p.Roll = bodyRoll * 1.6f; p.EyeOffset = -0.45f - Mathf.Clamp(acc, 0f, 2f) * 0.012f + Mathf.Sin(ride * 7f) * 0.004f * v / 8f;
                 if (ride > 5f && Stage != "ride" && !reflected) SetStage("ride");
                 if (!spoke && ride > (escaped ? 3.8f : 2.5f)) { spoke = true; StartCoroutine(Speak(3, "Keyingi bekat: uy.", 2.2f)); }
+                if (!NBStreetGame.RobotsEnabled)
+                {
+                    if (ride > 4f) CabinScreen(1);
+                    if (ride > 17.5f)
+                    {
+                        // the screen ahead goes wrong: the question, the cabin strip gives out, black
+                        SetStage("screen");
+                        Transform lookAt = cabinScreen != null ? cabinScreen.transform : null;
+                        if (lookAt != null) p.ForceLook(lookAt, 2.5f, 2.2f);
+                        for (float tt = 0; tt < 3.2f; tt += Time.deltaTime)
+                        {
+                            dist += v * Time.deltaTime; bus.position = start + bus.forward * dist; p.Teleport(seatPoint.position);
+                            CabinGlitch(tt);
+                            if (tt > 2.2f && interiorLevel > 0.02f) { SetInterior(0.0f); if (audio != null && audio.lampPop != null) AudioSource.PlayClipAtPoint(audio.lampPop, seatPoint.position + Vector3.up * 1.6f, 0.5f); }
+                            yield return null;
+                        }
+                        NBStreetHooks.TrySting(0.35f);
+                        SetStage("black");
+                        if (cabinLoop != null) cabinLoop.Stop();
+                        p.Roll = 0f;
+                        yield return game.EndQuiet();
+                        yield break;
+                    }
+                    yield return null;
+                    continue;
+                }
                 if (!reflected && ride > 9f)
                 {
                     reflected = true;
@@ -771,7 +833,7 @@ namespace NightBuild
                     r.transform.SetParent(busBody != null ? busBody : bus, true);
                     r.Place(robotSeat.position, robotSeat.position + robotSeat.forward);
                     r.transform.rotation = robotSeat.rotation;
-                    if (r.eyeLight != null) r.eyeLight.intensity = 0.08f;
+                    if (r.eyeLight != null) r.eyeLight.intensity = 0.012f;
                     Transform look = r.head != null ? r.head : r.transform;
                     var mirrorRef = partition != null ? partition : reflection;
                     Transform lt = null;
@@ -791,9 +853,17 @@ namespace NightBuild
                     for (float tt = 0; tt < 0.7f; tt += Time.deltaTime) { dist += v * Time.deltaTime; bus.position = start + bus.forward * dist; p.Teleport(seatPoint.position); yield return null; }
                     // you turn; the last strip over it dies as you do
                     p.InputLocked = true;
-                    p.ForceLook(r.head != null ? r.head : r.transform, 1.0f, 7f);
+                    // eye level: you twist round and sink in the seat, so its head is level with yours, not seen from above
+                    Transform hd = r.head != null ? r.head : r.transform;
+                    var eyeT = new GameObject("EyeLevelLook").transform;
+                    float camY = p.cam != null ? p.cam.transform.position.y : hd.position.y + 0.3f;
+                    float sink = Mathf.Clamp(camY - hd.position.y - 0.02f, 0f, 0.38f);
+                    float eye0 = p.EyeOffset;
+                    eyeT.position = new Vector3(hd.position.x, Mathf.Lerp(hd.position.y, camY, 0.75f), hd.position.z);   // a level look
+                    p.ForceLook(eyeT, 2.5f, 7f);
                     for (float tt = 0; tt < 0.55f; tt += Time.deltaTime)
                     {
+                        p.EyeOffset = Mathf.Lerp(eye0, eye0 - sink, Mathf.SmoothStep(0f, 1f, tt / 0.55f));
                         dist += v * Time.deltaTime; bus.position = start + bus.forward * dist; p.Teleport(seatPoint.position);
                         if (tt > 0.3f && interiorLevel > 0.05f) { interiorLevel = 0.03f; if (audio != null && audio.lampPop != null) AudioSource.PlayClipAtPoint(audio.lampPop, robotSeat.position + Vector3.up * 2.2f, 0.7f); }
                         yield return null;
@@ -802,6 +872,24 @@ namespace NightBuild
                     if (partition != null) partition.enabled = false;
                     interiorLevel = 0.0001f; ApplyInterior(); sweepHold = true; if (streetSweep != null) streetSweep.enabled = false;
                     SetStage("behind");
+                    // in the near-dark its head turns to you, and the slit comes on
+                    if (hd != null && p.cam != null)
+                    {
+                        Quaternion h0 = hd.rotation;
+                        Vector3 to = p.cam.transform.position - hd.position;
+                        // keep the bone's own offset from "forward": rotate by the delta between its facing and the camera
+                        Quaternion delta = Quaternion.FromToRotation(Vector3.ProjectOnPlane(hd.forward, Vector3.up).normalized, to.normalized);
+                        if (audio != null && audio.servo != null) AudioSource.PlayClipAtPoint(audio.servo, hd.position, 0.6f);
+                        for (float tt = 0; tt < 0.32f; tt += Time.deltaTime)
+                        {
+                            float k = Mathf.SmoothStep(0f, 1f, tt / 0.32f);
+                            hd.rotation = Quaternion.Slerp(h0, delta * h0, k);
+                            if (r.eyeLight != null) { r.eyeLight.enabled = true; r.eyeLight.intensity = Mathf.Lerp(0.004f, 0.03f, k); r.eyeLight.range = 0.25f; }
+                            dist += v * Time.deltaTime; bus.position = start + bus.forward * dist; p.Teleport(seatPoint.position);
+                            yield return null;
+                        }
+                    }
+                    Destroy(eyeT.gameObject, 3f);
                     break;
                 }
                 yield return null;
@@ -854,6 +942,66 @@ namespace NightBuild
             }
             hissClip = AudioClip.Create("bus_hiss", n, 1, sr, false); hissClip.SetData(d, 0);
             return hissClip;
+        }
+
+        // ---- the cabin's info screen (a slim ceiling-hung panel in front of the seats) ----
+        GameObject cabinScreen; Material cabinMat; int cabinState; Texture2D texNext, texQ, texGlitch;
+        void CabinScreen(int state)
+        {
+            if (state == cabinState) return;
+            if (cabinScreen == null)
+            {
+                if (seatPoint == null || display == null) return;
+                texNext = Resources.Load<Texture2D>("Street/bus_screen_next"); texQ = Resources.Load<Texture2D>("Street/bus_screen_q"); texGlitch = Resources.Load<Texture2D>("Street/bus_screen_glitch");
+                Transform frame = busBody != null ? busBody : bus;
+                cabinScreen = new GameObject("CabinScreen"); cabinScreen.transform.SetParent(frame, false);
+                // ahead of the seat, up near the ceiling, facing back toward you
+                Vector3 pos = seatPoint.position + seatPoint.forward * 1.7f + Vector3.up * 1.62f;
+                cabinScreen.transform.position = pos;
+                cabinScreen.transform.rotation = Quaternion.LookRotation(-seatPoint.forward, Vector3.up);
+                var mesh = new Mesh { name = "CabinScreen" };
+                float hw = 0.42f, hh = 0.085f, fw = 0.025f;
+                // the lit face (z = 0, facing -Z toward the seat) and a dark bezel slightly behind it
+                mesh.vertices = new[] { new Vector3(-hw, -hh, 0), new Vector3(hw, -hh, 0), new Vector3(hw, hh, 0), new Vector3(-hw, hh, 0),
+                                        new Vector3(-hw - fw, -hh - fw, 0.012f), new Vector3(hw + fw, -hh - fw, 0.012f), new Vector3(hw + fw, hh + fw, 0.012f), new Vector3(-hw - fw, hh + fw, 0.012f) };
+                mesh.uv = new[] { new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero };
+                mesh.subMeshCount = 2;
+                mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+                mesh.SetTriangles(new[] { 4, 6, 5, 4, 7, 6, 4, 5, 6, 4, 6, 7 }, 1);
+                mesh.RecalculateNormals(); mesh.RecalculateBounds();
+                cabinScreen.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = cabinScreen.AddComponent<MeshRenderer>();
+                cabinMat = new Material(display.sharedMaterial);
+                var bezel = new Material(display.sharedMaterial);
+                bezel.SetColor("_BaseColor", new Color(0.02f, 0.02f, 0.025f)); bezel.SetColor(EmId, Color.black); bezel.SetTexture("_BaseMap", null); bezel.SetTexture("_EmissionMap", null);
+                mr.sharedMaterials = new[] { cabinMat, bezel };
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                // a thin hanger rod to the ceiling, so it does not float
+                var rod = new GameObject("Hanger"); rod.transform.SetParent(cabinScreen.transform, false);
+                var rm = new Mesh(); float rw = 0.008f, top = 0.55f;
+                rm.vertices = new[] { new Vector3(-rw, hh, 0.006f), new Vector3(rw, hh, 0.006f), new Vector3(rw, hh + top, 0.006f), new Vector3(-rw, hh + top, 0.006f) };
+                rm.triangles = new[] { 0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3 }; rm.RecalculateNormals();
+                rod.AddComponent<MeshFilter>().sharedMesh = rm; rod.AddComponent<MeshRenderer>().sharedMaterial = bezel;
+            }
+            cabinState = state;
+            SetScreenTex(state == 2 ? texQ : texNext, 1f);
+        }
+        void SetScreenTex(Texture2D t, float k)
+        {
+            if (cabinMat == null || t == null) return;
+            cabinMat.SetTexture("_BaseMap", t); cabinMat.SetTexture("_EmissionMap", t);
+            cabinMat.SetColor("_BaseColor", Color.white); cabinMat.SetColor(EmId, new Color(1f, 0.62f, 0.2f) * 1.6f * k);
+            cabinMat.EnableKeyword("_EMISSION");
+        }
+        /// The screen breaks up: the destination stutters, tears sideways, and the question comes through.
+        void CabinGlitch(float t)
+        {
+            if (cabinMat == null) return;
+            float r = Random.value;
+            if (t < 1.4f) SetScreenTex(r < 0.55f ? texNext : (r < 0.85f ? texGlitch : texQ), 0.6f + Random.value * 0.6f);
+            else SetScreenTex(r < 0.88f ? texQ : texGlitch, t < 2.2f ? 1.2f + Random.value * 0.4f : Mathf.Max(0f, 1.6f - (t - 2.2f) * 1.6f));
+            cabinMat.SetTextureOffset("_BaseMap", new Vector2(Random.value < 0.3f ? Random.Range(-0.08f, 0.08f) : 0f, 0f));
+            cabinMat.SetTextureOffset("_EmissionMap", cabinMat.GetTextureOffset("_BaseMap"));
         }
 
         void SetHeadlights(float k) { if (headLights != null) foreach (var l in headLights) if (l != null) l.enabled = k > 0.01f; }
@@ -924,6 +1072,7 @@ namespace NightBuild
                 if (busDepart != null) { var a = bus.gameObject.AddComponent<AudioSource>(); a.clip = busDepart; a.spatialBlend = 0.7f; a.minDistance = 6f; a.maxDistance = 120f; a.Play(); }
             }
             if (g.robot != null) g.robot.Hide();
+            if (cabinScreen != null) cabinScreen.SetActive(false);
             cctvCam.enabled = true; cctvOn = true; SetStage("cctv");
             // burned-in overlay: part of the camera image (it gets the grain and the lens too)
             TextMesh Overlay(string n, Vector3 lp, TextAnchor anchor, float size)
@@ -951,7 +1100,16 @@ namespace NightBuild
                 // one by one, then all at once
                 float k = tt / (epilogueTime * 0.75f);
                 int want = k < 0.6f ? Mathf.FloorToInt(k / 0.6f * n * 0.25f) : n;
-                while (lit < Mathf.Min(want, n)) { if (windowRobots[lit] != null) windowRobots[lit].SetActive(true); lit++; }
+                while (lit < Mathf.Min(want, n))
+                {
+                    var wgo = windowRobots[lit];
+                    if (wgo != null)
+                    {
+                        if (!NBStreetGame.RobotsEnabled && windowEmpty != null) { var wr = wgo.GetComponent<Renderer>(); if (wr != null) wr.sharedMaterial = windowEmpty; }
+                        if (NBStreetGame.RobotsEnabled || windowEmpty != null) wgo.SetActive(true);   // never a figure in a window with robots off
+                    }
+                    lit++;
+                }
                 int chars = Mathf.Clamp(Mathf.FloorToInt((tt - epilogueTime * 0.55f) * 9f), 0, q.Length);
                 cctvText = q.Substring(0, chars);
                 ovTime.text = "14.03.2040   03:14:" + Mathf.FloorToInt(3 + tt).ToString("00");

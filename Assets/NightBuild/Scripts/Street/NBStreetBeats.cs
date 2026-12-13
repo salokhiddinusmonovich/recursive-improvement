@@ -58,6 +58,12 @@ namespace NightBuild
 
         public bool DoorsStarted { get; private set; }
 
+        void OnEnable()
+        {
+            // robots off: the lit window stays a plain lit window (no figure behind the tulle)
+            if (!NBStreetGame.RobotsEnabled && windowLit != null) { var sil = windowLit.transform.Find("Silhouette"); if (sil != null) sil.gameObject.SetActive(false); }
+        }
+
         string sub = ""; float subUntil, subA; string prompt = "";
         Font font;
         AudioSource doorSrc, hornSrc, phoneSrc, carSrc, crashSrc;
@@ -185,7 +191,7 @@ namespace NightBuild
 
             if (!crashDone && game.unit7EscapesLater && PZ > crashZ && game.State == NBStreetGame.Phase.Walk) { crashDone = true; StartCoroutine(Crash()); }
             if (!carDone && Roaming && PZ > carTriggerZ) { carDone = true; StartCoroutine(CarLights()); }
-            if (!windowDone && windowLit != null && PZ > windowFromZ && Roaming)
+            if (!windowDone && windowLit != null && PZ > windowFromZ && Roaming && NBStreetGame.RobotsEnabled)
             {
                 if (InView(windowLit.transform.position)) windowSeen += Time.deltaTime;
                 else if (windowSeen > 1.2f) { windowDone = true; windowLit.SetActive(false); if (windowDark != null) windowDark.SetActive(true); }
@@ -230,7 +236,7 @@ namespace NightBuild
             Vector3 keepPos = robot != null ? robot.transform.position : Vector3.zero;
             Quaternion keepRot = robot != null ? robot.transform.rotation : Quaternion.identity;
             bool keepHidden = robot == null || robot.Hidden;
-            if (robot != null && carRobotMark != null && game.player != null) { robot.Place(carRobotMark.position, game.player.transform.position); robot.Show(); }
+            if (NBStreetGame.RobotsEnabled && robot != null && carRobotMark != null && game.player != null) { robot.Place(carRobotMark.position, game.player.transform.position); robot.Show(); }
             float[] seq = { 1f, 0f, 1f, 0.3f, 1f };
             foreach (float k in seq) { SetCarLights(k); yield return new WaitForSeconds(0.07f + Random.value * 0.06f); }
             if (sting != null && carSrc != null && NBStreetHooks.CanSting()) { NBStreetHooks.MarkSting(); carSrc.PlayOneShot(sting, NBStreetHooks.StingVolume); }
@@ -238,7 +244,7 @@ namespace NightBuild
             for (float t = 0; t < 1.5f; t += Time.deltaTime) { SetCarLights(0.85f + Mathf.PerlinNoise(t * 20f, 1f) * 0.15f); yield return null; }
             SetCarLights(0.2f); yield return new WaitForSeconds(0.06f); SetCarLights(0f);
             yield return new WaitForSeconds(0.25f);
-            if (robot != null) { robot.transform.SetPositionAndRotation(keepPos, keepRot); if (keepHidden) robot.Hide(); }
+            if (NBStreetGame.RobotsEnabled && robot != null) { robot.transform.SetPositionAndRotation(keepPos, keepRot); if (keepHidden) robot.Hide(); }
             if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Duck(1f, 4f);
         }
 

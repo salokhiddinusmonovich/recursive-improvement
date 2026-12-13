@@ -122,6 +122,7 @@ namespace NightBuild
 
         public void SetVisible(bool on)
         {
+            if (!NBStreetGame.RobotsEnabled) on = false;
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = !on;
             if (sensor != null) sensor.enabled = on;
         }

@@ -900,6 +900,8 @@ namespace NightBuild.EditorTools
             e.partition = s.busPartition; e.doorCrack = s.busDoorCrack; e.streetSweep = s.busSweep;
             BuildChase(e, gameRoot);
             e.cctvCam = s.cctv; e.cctvVolume = s.cctvVol; e.windowRobots = s.windowRobots.ToArray();
+            // robots off: the epilogue's windows are plain warm rooms behind tulle (no figure)
+            e.windowEmpty = NBStreetKit.MatTex("ST_WinEmptyLit", Tx("curtain_tulle.png"), Vector2.one, new Color(0.22f, 0.2f, 0.17f), 0.4f, null, new Color(1f, 0.72f, 0.45f) * 1.25f, Tx("curtain_tulle.png"));
             game.endingSeq = e;
             var audio = Object.FindFirstObjectByType<NBStreetAudio>();
             if (audio != null) { audio.geiger = Pick("Ambience/nb_src_geiger.ogg"); audio.geigerSpots = System.Array.FindAll(s.geigerSpots, t => t != null); }

@@ -131,6 +131,29 @@ namespace NightBuild
             NBStreetEnding.AutoPlay = true;
             float w = 0f;
             while (g.State != NBStreetGame.Phase.Walk && w < 15f) { w += Time.unscaledDeltaTime; yield return null; }
+            // signs up close: a camera 2 m in front of a few of them, as a player would see them (lit by the scene)
+            {
+                int sn = 0;
+                foreach (var nm in new[] { "Sign_NII", "Sign_City", "Poster", "Sign_Ostorozhno", "HouseNumber", "Sign_Kiosk", "Sign_NoEntry", "Slogan" })
+                {
+                    var go = GameObject.Find(nm); if (go == null) continue;
+                    var r = go.GetComponentInChildren<Renderer>(); if (r == null) continue;
+                    Vector3 c = r.bounds.center;
+                    Vector3 nrm = go.transform.forward;
+                    float dist = nm == "Slogan" || nm == "Sign_NII" ? 9f : 2f;
+                    foreach (float sg in new[] { 1f, -1f })
+                    {
+                        Vector3 cp = c + nrm * sg * dist; cp.y = Mathf.Max(cp.y - 0.25f, c.y - 0.6f);
+                        if (Physics.Linecast(cp, c + nrm * sg * 0.15f, ~(1 << 2), QueryTriggerInteraction.Ignore)) continue;
+                        var sgo = new GameObject("SnapSign"); var sc = sgo.AddComponent<Camera>(); sc.fieldOfView = 55f; sc.nearClipPlane = 0.05f;
+                        var urp = sgo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); urp.renderPostProcessing = true;
+                        sgo.transform.position = cp; sgo.transform.LookAt(c); sc.enabled = false;
+                        yield return null;
+                        Grab(sc, tex, rt, $"s{sn++:00}_{nm}_{(sg > 0 ? "a" : "b")}"); Destroy(sgo);
+                    }
+                }
+                Debug.Log("NB snap: sign frames " + sn);
+            }
             // the courtyard hunt first: walk in past the trigger, film it stepping out and coming
             var hunter = FindFirstObjectByType<NBStreetHunter>();
             if (hunter != null && hunter.porch != null)
@@ -153,7 +176,7 @@ namespace NightBuild
             while (t < 150f)
             {
                 string st0 = NBStreetEnding.Stage;
-                bool fast = st0 == "breach" || st0 == "chase" || st0 == "made_it" || st0 == "doors_slam" || st0 == "hammer" || st0 == "reflection" || st0 == "behind";
+                bool fast = st0 == "breach" || st0 == "chase" || st0 == "made_it" || st0 == "doors_slam" || st0 == "hammer" || st0 == "reflection" || st0 == "behind" || st0 == "screen";
                 float step = fast ? 0.35f : 1.2f;
                 yield return new WaitForSecondsRealtime(step); t += step;
                 // the breach, also from 6 m off the porch (a witness view)
