@@ -59,8 +59,8 @@ namespace NightBuild.EditorTools
                 var hp = new GameObject("Head"); hp.transform.SetParent(root.transform, false); hp.transform.localPosition = new Vector3(0, sitting ? 1.15f : 1.56f, 0);
                 head = hp.transform;
             }
-            var el2 = new GameObject("Sensor"); el2.transform.SetParent(head, false); el2.transform.localPosition = new Vector3(0, 0.128f, 0.16f);
-            eye = el2.AddComponent<Light>(); eye.type = LightType.Point; eye.color = ZaryaGlow; eye.intensity = 0.35f; eye.range = 1.1f; eye.shadows = LightShadows.None;
+            var el2 = new GameObject("Sensor"); el2.transform.SetParent(head, false); el2.transform.localPosition = new Vector3(0, 0.122f, 0.13f);   // just in front of the slit
+            eye = el2.AddComponent<Light>(); eye.type = LightType.Point; eye.color = new Color(0.85f, 0.92f, 1f); eye.intensity = 0.18f; eye.range = 0.8f; eye.shadows = LightShadows.None;
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) { t.gameObject.layer = 2; t.gameObject.isStatic = false; }
             foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
             return root;

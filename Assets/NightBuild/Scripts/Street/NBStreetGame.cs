@@ -403,8 +403,8 @@ namespace NightBuild
             if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.servo, 0.9f);
             yield return new WaitForSeconds(0.35f);
             robot.Lunge();
-            player.Punch(1f);
-            player.Shake(1.2f);
+            player.Shake(1.4f);
+            StartCoroutine(MonoGlitch(0.5f));       // a short black-and-white tear, no colour split
             if (NBStreetAudio.Instance != null) { NBStreetAudio.Instance.Sting(1f); NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.attack, 1f); }
             yield return new WaitForSeconds(0.55f);
             fade = 1f;                              // hard cut
@@ -479,6 +479,31 @@ namespace NightBuild
             return s;
         }
 
+        // ---- the attack glitch: the picture drops to monochrome and tears in horizontal bands for a moment ----
+        float glitchUntil; Rect[] glitchBars = new Rect[0]; float[] glitchShade = new float[0];
+        IEnumerator MonoGlitch(float dur)
+        {
+            var go = new GameObject("NB_AttackGlitch");
+            var vol = go.AddComponent<UnityEngine.Rendering.Volume>(); vol.isGlobal = true; vol.priority = 80f;
+            var prof = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+            var ca = prof.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true); ca.saturation.Override(-100f); ca.contrast.Override(45f); ca.postExposure.Override(0.4f);
+            vol.sharedProfile = prof;
+            glitchUntil = Time.time + dur;
+            while (Time.time < glitchUntil)
+            {
+                vol.weight = Random.value < 0.75f ? 1f : 0.3f;
+                int n = Random.Range(2, 6); glitchBars = new Rect[n]; glitchShade = new float[n];
+                for (int i = 0; i < n; i++)
+                {
+                    float y = Random.value * Screen.height, hh = Random.Range(4f, Screen.height * 0.07f);
+                    glitchBars[i] = new Rect(Random.Range(-40f, 40f), y, Screen.width, hh); glitchShade[i] = Random.value < 0.6f ? 0f : 0.85f;
+                }
+                yield return new WaitForSeconds(Random.Range(0.03f, 0.07f));
+            }
+            glitchBars = new Rect[0];
+            Destroy(prof); Destroy(go);
+        }
+
         void OnGUI()
         {
             float w = Screen.width, h = Screen.height, k = h / 1080f;
@@ -493,6 +518,7 @@ namespace NightBuild
                 GUI.color = new Color(0.7f, 0.7f, 0.68f, hintA * 0.7f);
                 GUI.Label(new Rect(40 * k, 72 * k, w * 0.5f, 34 * k), hint, Style(Mathf.RoundToInt(18 * k), TextAnchor.UpperLeft));
             }
+            for (int i = 0; i < glitchBars.Length; i++) { float c = glitchShade[i]; GUI.color = new Color(c, c, c, 0.55f); GUI.DrawTexture(glitchBars[i], white); }
             if (fade > 0.001f) { GUI.color = new Color(0, 0, 0, fade); GUI.DrawTexture(new Rect(0, 0, w, h), white); }
             if (endA > 0.001f)
             {

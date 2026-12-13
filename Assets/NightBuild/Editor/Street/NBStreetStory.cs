@@ -823,7 +823,7 @@ namespace NightBuild.EditorTools
             string pp = NBStreetKit.Root + "/ST_PostCctv.asset";
             if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(pp) != null) AssetDatabase.DeleteAsset(pp);
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            var ca = prof.Add<ColorAdjustments>(true); ca.saturation.Override(-100f); ca.contrast.Override(32f); ca.postExposure.Override(2.7f);
+            var ca = prof.Add<ColorAdjustments>(true); ca.saturation.Override(-100f); ca.contrast.Override(26f); ca.postExposure.Override(2.3f);
             var ld = prof.Add<LensDistortion>(true); ld.intensity.Override(-0.42f); ld.scale.Override(0.92f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Large02); fg.intensity.Override(0.85f); fg.response.Override(0.5f);
             var vg = prof.Add<Vignette>(true); vg.intensity.Override(0.45f);
@@ -835,11 +835,11 @@ namespace NightBuild.EditorTools
             vol.isGlobal = true; vol.priority = 10f; vol.weight = 0f; vol.sharedProfile = prof;
             s.cctvVol = vol;
             // a lit window with a ZARYA robot silhouette for many windows of every block (all hidden until the epilogue)
-            var litM = NBStreetKit.MatTex("ST_WinRobotLit", null, Vector2.one, new Color(0.2f, 0.18f, 0.15f), 0.3f, null, new Color(1f, 0.85f, 0.65f) * 3.4f);
-            var silM = NBStreetKit.Decal("ST_RobotSil", Tx("silhouette.png"), new Color(0.01f, 0.01f, 0.01f, 1f), 0.05f);
+            // a dim warm-grey room with a ZARYA-UY standing at the glass, facing out (Tools/street/win_robot.py)
+            var wt = Tx("win_robot.png");
+            var litM = NBStreetKit.MatTex("ST_WinRobotLit", wt, Vector2.one, new Color(0.25f, 0.23f, 0.2f), 0.6f, null, Color.white * 0.42f, wt);
             var wb = new NBMeshB();
             wb.Quad(0, new Vector3(0.6f, 0, 0), new Vector3(-0.6f, 0, 0), new Vector3(-0.6f, 1.35f, 0), new Vector3(0.6f, 1.35f, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector3.back);
-            wb.Quad(1, new Vector3(0.3f, 0, -0.01f), new Vector3(-0.3f, 0, -0.01f), new Vector3(-0.3f, 1.25f, -0.01f), new Vector3(0.3f, 1.25f, -0.01f), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector3.back);
             var wmesh = NBStreetKit.Save(wb.Build("WindowRobot"));
             var grp = NBStreetKit.Group("WindowRobots", root).transform;
             var order = new List<GameObject>();
@@ -853,7 +853,7 @@ namespace NightBuild.EditorTools
                         float lx = (bay + 0.5f) * NBStreetParts.BayW, ly = NBStreetParts.Plinth + fl * NBStreetParts.FloorH + 0.65f;
                         var go = new GameObject("WindowRobot"); go.transform.SetParent(grp, false);
                         go.transform.position = t.TransformPoint(new Vector3(lx, ly, -0.05f)); go.transform.rotation = t.rotation;
-                        go.AddComponent<MeshFilter>().sharedMesh = wmesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { litM, silM };
+                        go.AddComponent<MeshFilter>().sharedMesh = wmesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { litM };
                         r.shadowCastingMode = ShadowCastingMode.Off;
                         order.Add(go);
                     }

@@ -194,10 +194,10 @@ namespace NightBuild.EditorTools
             var ca = prof.Add<ColorAdjustments>(true);
             ca.postExposure.Override(2.35f); ca.contrast.Override(14f); ca.saturation.Override(-32f);
             ca.colorFilter.Override(Color.white);
-            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-10f); wb.tint.Override(-6f);
-            // green-grey lift in the shadows (#1C221E-ish), never pure black
-            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.93f, 1.03f, 0.97f, 0.02f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
-            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.96f, 1.04f, 0.99f, 0f));
+            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-6f); wb.tint.Override(3f);
+            // cool blue-grey lift in the shadows, never pure black; sodium pools stay warm (no green cast)
+            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.05f, 0.015f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
+            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.96f, 0.99f, 1.05f, 0f)); smh.highlights.Override(new Vector4(1.04f, 1.0f, 0.95f, 0f));
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(0.28f); vig.smoothness.Override(0.55f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Thin2); fg.intensity.Override(0.16f); fg.response.Override(0.75f);
             var bl = prof.Add<Bloom>(true); bl.threshold.Override(3f); bl.intensity.Override(0.04f); bl.scatter.Override(0.5f);

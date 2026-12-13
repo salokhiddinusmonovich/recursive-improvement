@@ -123,7 +123,7 @@ namespace NightBuild
             NBStreetEnding.AutoPlay = true;
             float w = 0f;
             while (g.State != NBStreetGame.Phase.Walk && w < 15f) { w += Time.unscaledDeltaTime; yield return null; }
-            g.player.Teleport(g.busStop.position + Vector3.back * 1.5f, 0f, 0f);
+            g.player.Teleport(g.busStop.position + Vector3.back * 1.5f + Vector3.right * 0.9f, 0f, 0f);   // out from under the shelter roof, at the kerb
             float t = 0f, cctvAt = -1f; int n = 0;
             while (t < 150f)
             {
