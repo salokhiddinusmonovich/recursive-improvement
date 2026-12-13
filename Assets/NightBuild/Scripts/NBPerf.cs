@@ -81,16 +81,16 @@ namespace NightBuild
                 rt.mainLightShadowmapResolution = new[] { 512, 1024, 2048, 2048, 4096 }[Tier];
                 rt.additionalLightsShadowmapResolution = new[] { 512, 1024, 2048, 4096, 4096 }[Tier];
                 rt.maxAdditionalLightsCount = new[] { 2, 4, 6, 8, 8 }[Tier];
-                rt.msaaSampleCount = Tier >= 4 ? 4 : Tier >= 3 ? 2 : 1;
+                rt.msaaSampleCount = Tier >= 4 ? 2 : 1;
                 SetField(rt, "m_SoftShadowsSupported", Tier >= 2);
                 SetField(rt, "m_AdditionalLightShadowsSupported", true);   // keep the torch shadow on every tier
-                baseScale = new[] { 0.65f, 0.8f, 0.9f, 1f, 1f }[Tier];
-                rt.upscalingFilter = Tier <= 1 ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
+                baseScale = new[] { 0.6f, 0.7f, 0.77f, 0.87f, 1f }[Tier];
+                rt.upscalingFilter = Tier <= 3 ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
                 scaleCap = forcedScale > 0f ? forcedScale : baseScale;
                 Scale = scaleCap; rt.renderScale = Scale;
                 // SSAO: off on the two low tiers
                 foreach (var data in rt.rendererDataList)
-                    if (data != null) foreach (var f in data.rendererFeatures) if (f is ScreenSpaceAmbientOcclusion) f.SetActive(Tier >= 2);
+                    if (data != null) foreach (var f in data.rendererFeatures) if (f is ScreenSpaceAmbientOcclusion) f.SetActive(Tier >= 3);
                 QualitySettings.renderPipeline = rt;
             }
             QualitySettings.lodBias = new[] { 0.5f, 0.8f, 1.2f, 2f, 2.5f }[Tier];
@@ -105,7 +105,7 @@ namespace NightBuild
                 else { var pi = look.GetProperty("Tier", BindingFlags.Public | BindingFlags.Static); if (pi != null && pi.CanWrite) pi.SetValue(null, lt); }
             }
             ApplyCameras();
-            Debug.Log($"NBPERF tier {Tier} {Names[Tier]} scale {Scale:0.00} shadows {(rt != null ? rt.shadowDistance : 0)}m ssao {(Tier >= 2)}");
+            Debug.Log($"NBPERF tier {Tier} {Names[Tier]} scale {Scale:0.00} shadows {(rt != null ? rt.shadowDistance : 0)}m ssao {(Tier >= 3)}");
         }
 
         static void SetField(object o, string name, object v)
