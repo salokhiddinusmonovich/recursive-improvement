@@ -35,3 +35,6 @@ Concrete034	https://ambientcg.com/a/Concrete034	CC0 (ambientCG)
 Universal Animation Library [Standard] (UAL1_Standard.fbx, 43 clips)	https://quaternius.com/packs/universalanimationlibrary.html (download: https://quaternius.itch.io/universal-animation-library)	CC0 1.0 (Quaternius)
 Universal Animation Library 2 [Standard] (UAL2_Standard.fbx, 43 clips)	https://quaternius.com/packs/universalanimationlibrary2.html (download: https://quaternius.itch.io/universal-animation-library-2)	CC0 1.0 (Quaternius)
 MediaPipe Unity Plugin 0.16.3 (Linux + Windows natives only)	https://github.com/homuler/MediaPipeUnityPlugin	homuler	MIT (plugin); MediaPipe + face_landmarker model: Apache-2.0 (Google)	Packages/com.github.homuler.mediapipe, ThirdParty/Blink
+Audio (synthesized)	tools/audio/gen_scare.py, gen_ambience.py, gen_music.py	Original, CC0 by project
+Audio/Recorded (CC BY 4.0 part)	"Oculus Audio Pack 01" by Oculus VR, LLC, https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/	CC BY 4.0, trimmed/normalized/re-encoded. CREDIT REQUIRED in game credits.
+Audio/Recorded (CC0 part)	OpenGameArt CC0 mirrors (AntumDeluge, Black Lodge Games, Thimras), Benjamin Burnes, Julien Matthey	CC0, see Audio/Recorded/LICENSES_recorded.md
