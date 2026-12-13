@@ -64,7 +64,7 @@ namespace NightBuild
         /// window shadows (0/2/3/4 nearest), practical-light shadows (off at Low), volumetric steps (off/24/40/64), AA (FXAA/SMAA med/high/high).
         public static int Tier { get => tier; set { tier = Mathf.Clamp(value, 0, 3); if (Instance != null) Instance.ApplyTier(); } }
         static int tier = 2;
-        static readonly int[] TierMoonShadows = { 0, 2, 3, 4 }, TierHazeSteps = { 0, 24, 40, 64 };
+        static readonly int[] TierMoonShadows = { 0, 0, 2, 4 }, TierHazeSteps = { 0, 24, 40, 64 };
         readonly Dictionary<Light, LightShadows> baseShadows = new Dictionary<Light, LightShadows>();
 
         void ApplyTier()

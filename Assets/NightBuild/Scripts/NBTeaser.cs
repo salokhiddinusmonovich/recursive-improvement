@@ -404,6 +404,37 @@ namespace NightBuild
                                 double now = Time.realtimeSinceStartupAsDouble;
                                 rtm.Add((float)(now - rq0) * 1000f); gt.Add((float)(now - l2) * 1000f); l2 = now;
                             }
+                            // -nbGpuAB: what the GPU time is made of, at this spot (render-only ms, 1.5 s per variant)
+                            if (System.Array.IndexOf(a, "-nbGpuAB") >= 0)
+                            {
+                                float RenderMs(int n)
+                                {
+                                    float acc = 0f;
+                                    for (int k = 0; k < n; k++)
+                                    {
+                                        double q0 = Time.realtimeSinceStartupAsDouble;
+                                        cam.targetTexture = rtb; cam.Render(); cam.targetTexture = oldT;
+                                        UnityEngine.Rendering.AsyncGPUReadback.Request(rtb, 0, TextureFormat.RGBA32).WaitForCompletion();
+                                        acc += (float)(Time.realtimeSinceStartupAsDouble - q0) * 1000f;
+                                    }
+                                    return acc / n;
+                                }
+                                var ucd = cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+                                var ab = new System.Text.StringBuilder(); float bse = RenderMs(40); ab.Append($" base={bse:0.0}");
+                                if (ucd != null) { bool pp = ucd.renderPostProcessing; ucd.renderPostProcessing = false; ab.Append($" noPost={RenderMs(30):0.0}"); ucd.renderPostProcessing = pp;
+                                                   bool sh = ucd.renderShadows; ucd.renderShadows = false; ab.Append($" noShadows={RenderMs(30):0.0}"); ucd.renderShadows = sh; }
+                                var lts = new List<Light>(); foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled && l.type != LightType.Directional && l.name != "Flashlight") lts.Add(l);
+                                foreach (var l in lts) l.enabled = false; ab.Append($" noAddLights({lts.Count})={RenderMs(30):0.0}"); foreach (var l in lts) l.enabled = true;
+                                var vols = new List<Behaviour>(); foreach (var mb in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) { var tn = mb.GetType().Name; if (mb.enabled && (tn.Contains("Haze") || tn.Contains("Volumetric") || tn.Contains("Fog"))) vols.Add(mb); }
+                                foreach (var v in vols) v.enabled = false; ab.Append($" noHaze({vols.Count})={RenderMs(30):0.0}"); foreach (var v in vols) v.enabled = true;
+                                bool fg = RenderSettings.fog; RenderSettings.fog = false; ab.Append($" noFog={RenderMs(30):0.0}"); RenderSettings.fog = fg;
+                                var half = new RenderTexture(rtb.width / 2, rtb.height / 2, 24, RenderTextureFormat.DefaultHDR); var keep = rtb; rtb = half; ab.Append($" halfRes={RenderMs(30):0.0}"); rtb = keep; half.Release();
+                                var rnds = new List<Renderer>(); foreach (var r in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) if (r.enabled) rnds.Add(r);
+                                foreach (var r in rnds) r.enabled = false; ab.Append($" noSkinned({rnds.Count})={RenderMs(30):0.0}"); foreach (var r in rnds) r.enabled = true;
+                                var tps = new List<Renderer>(); foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (r.enabled && r.sharedMaterial != null && r.sharedMaterial.renderQueue >= 3000) tps.Add(r);
+                                foreach (var r in tps) r.enabled = false; ab.Append($" noTransparent({tps.Count})={RenderMs(30):0.0}"); foreach (var r in tps) r.enabled = true;
+                                Debug.Log($"NBGPUAB {nm[0]}{ab}");
+                            }
                             rtb.Release();
                             gt.Sort(); rtm.Sort(); float gs = 0f, rs = 0f; foreach (var x in gt) gs += x; foreach (var x in rtm) rs += x;
                             float gavg = gs / gt.Count, gp99 = gt[Mathf.Min(gt.Count - 1, (int)(gt.Count * 0.99f))];

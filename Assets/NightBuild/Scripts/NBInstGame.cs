@@ -536,9 +536,12 @@ namespace NightBuild
                 if (f.ledMat != null) f.ledMat.SetColor("_EmissionColor", (Mathf.Repeat(now + f.phase, 1f) < 0.18f ? new Color(1f, 0.05f, 0.03f) * 6f : Color.black));
             }
             bool near = secPost != null && Vector3.Distance(Flat(p), Flat(deskLook)) < 7f;
-            if (!near && !AtDesk) return;
-            // the active desk feed every frame; the rest round-robin at ~5 fps each
-            if (AtDesk) { feeds[deskFeed].cam.Render(); feeds[deskFeed].lastRender = now; }
+            var pc = player.cam.transform;
+            bool facing = Vector3.Dot(pc.forward, (deskLook - pc.position).normalized) > 0.3f;
+            WatchingCctv = AtDesk || (near && facing);
+            if (!AtDesk && !(near && facing)) return;   // the monitors are off screen: nothing to draw
+            // the active desk feed every frame (every other frame on the low tiers); the rest round-robin at ~5 fps each
+            if (AtDesk && (NBPerf.Tier >= 3 || (Time.frameCount & 1) == 0)) { feeds[deskFeed].cam.Render(); feeds[deskFeed].lastRender = now; }
             feedClock += Time.deltaTime;
             float step = 1f / (5f * NBPerf.CctvRate * feeds.Count);   // slower round-robin on the low tiers
             int guard = 0;
@@ -549,8 +552,6 @@ namespace NightBuild
                 if (AtDesk && f == feeds[deskFeed]) continue;
                 f.cam.Render(); f.lastRender = now;
             }
-            var cam = player.cam.transform;
-            WatchingCctv = AtDesk || Vector3.Dot(cam.forward, (deskLook - cam.position).normalized) > 0.3f;
         }
 
         bool NearDesk(Vector3 p)

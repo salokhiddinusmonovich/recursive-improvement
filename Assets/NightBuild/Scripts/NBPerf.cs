@@ -17,8 +17,16 @@ namespace NightBuild
         public static int Tier { get; private set; } = 2;
         public static bool ShowFps;
         public static bool DynamicRes = true;
+        // frame pacing: vsync off + a 60 fps cap by default (no coil whine / no 300 fps menus); vsync on follows the display
+        public static bool VSync;
+        public static void ApplyFrameCap()
+        {
+            foreach (var x in System.Environment.GetCommandLineArgs()) if (x.StartsWith("-nb")) return;   // capture/bench runs keep full speed
+            QualitySettings.vSyncCount = VSync ? 1 : 0;
+            Application.targetFrameRate = VSync ? -1 : 60;
+        }
         public static float Scale { get; private set; } = 1f;     // the live render scale
-        public static float CctvRate => Tier <= 0 ? 0.4f : Tier == 1 ? 0.6f : 1f;   // CCTV round-robin speed factor
+        public static float CctvRate => Tier <= 0 ? 0.4f : Tier == 1 ? 0.5f : Tier == 2 ? 0.7f : 1f;   // CCTV round-robin speed factor
         public static bool CctvShadows => Tier >= 3;
         public static NBPerf Instance;
 
@@ -34,6 +42,7 @@ namespace NightBuild
             int tier = PlayerPrefs.HasKey("nb_tier") ? PlayerPrefs.GetInt("nb_tier") : Detect(out _);
             ShowFps = PlayerPrefs.GetInt("nb_fps", 0) == 1;
             DynamicRes = PlayerPrefs.GetInt("nb_dynres", 1) == 1;
+            VSync = PlayerPrefs.GetInt("nb_vsync", 0) == 1; ApplyFrameCap();
             var a = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < a.Length - 1; i++)
             {
@@ -76,15 +85,18 @@ namespace NightBuild
             if (rt != null)
             {
                 // shadows: the flashlight (an additional light) is the one that matters; the rest scale down
-                rt.shadowDistance = new[] { 12f, 20f, 35f, 50f, 70f }[Tier];
-                rt.shadowCascadeCount = new[] { 1, 1, 2, 4, 4 }[Tier];
-                rt.mainLightShadowmapResolution = new[] { 512, 1024, 2048, 2048, 4096 }[Tier];
-                rt.additionalLightsShadowmapResolution = new[] { 512, 1024, 2048, 4096, 4096 }[Tier];
-                rt.maxAdditionalLightsCount = new[] { 2, 4, 6, 8, 8 }[Tier];
+                rt.shadowDistance = new[] { 10f, 15f, 25f, 40f, 60f }[Tier];
+                rt.shadowCascadeCount = new[] { 1, 1, 1, 2, 4 }[Tier];
+                rt.mainLightShadowmapResolution = new[] { 512, 512, 1024, 2048, 2048 }[Tier];
+                rt.additionalLightsShadowmapResolution = new[] { 512, 1024, 1024, 2048, 4096 }[Tier];
+                rt.maxAdditionalLightsCount = new[] { 2, 3, 4, 6, 8 }[Tier];
                 rt.msaaSampleCount = Tier >= 4 ? 2 : 1;
                 SetField(rt, "m_SoftShadowsSupported", Tier >= 2);
-                SetField(rt, "m_AdditionalLightShadowsSupported", true);   // keep the torch shadow on every tier
-                baseScale = new[] { 0.6f, 0.7f, 0.77f, 0.87f, 1f }[Tier];
+                SetField(rt, "m_AdditionalLightShadowsSupported", true);
+                rt.supportsCameraOpaqueTexture = false;   // nothing samples the opaque copy: a full-screen copy for nothing
+                rt.supportsHDR = Tier >= 1;               // the lowest tier grades in LDR
+                SetField(rt, "m_SoftShadowQuality", Tier >= 3 ? 3 : 1);   // keep the torch shadow on every tier
+                baseScale = new[] { 0.5f, 0.6f, 0.7f, 0.85f, 1f }[Tier];   // GPU time is fill-bound here (half res = half time)
                 rt.upscalingFilter = Tier <= 3 ? UpscalingFilterSelection.FSR : UpscalingFilterSelection.Auto;
                 scaleCap = forcedScale > 0f ? forcedScale : baseScale;
                 Scale = scaleCap; rt.renderScale = Scale;
@@ -111,14 +123,14 @@ namespace NightBuild
         static void SetField(object o, string name, object v)
         {
             var f = o.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance);
-            if (f != null) f.SetValue(o, v);
+            if (f != null) f.SetValue(o, f.FieldType.IsEnum && !(v is System.Enum) ? System.Enum.ToObject(f.FieldType, v) : v);
         }
 
         /// far clip and per-camera shadows; called on tier change and when a scene loads
         public static void ApplyCameras()
         {
             var m = Camera.main;
-            if (m != null && m.targetTexture == null) m.farClipPlane = Tier <= 0 ? 45f : Tier == 1 ? 70f : Mathf.Max(m.farClipPlane, 120f);
+            if (m != null && m.targetTexture == null) m.farClipPlane = Tier <= 0 ? 45f : Tier == 1 ? 60f : Tier == 2 ? 80f : Mathf.Max(m.farClipPlane, 120f);
         }
 
         void OnEnable() { UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnScene; }
@@ -130,7 +142,7 @@ namespace NightBuild
         static readonly System.Collections.Generic.List<Light> shadowLights = new System.Collections.Generic.List<Light>();
         static readonly System.Collections.Generic.Dictionary<Light, LightShadows> origShadow = new System.Collections.Generic.Dictionary<Light, LightShadows>();
         float shadowScan, shadowSort;
-        public static int ShadowBudget => new[] { 0, 1, 2, 4, 8 }[Tier];
+        public static int ShadowBudget => new[] { 0, 0, 1, 3, 6 }[Tier];
         void ManageShadows(float dt)
         {
             shadowScan -= dt; shadowSort -= dt;

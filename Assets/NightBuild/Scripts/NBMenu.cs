@@ -425,6 +425,8 @@ namespace NightBuild
                     if (CRow("Grafika sifati", NBPerf.Names[NBPerf.Tier], "Juda past — kuchsiz noutbuk (o'rnatilgan grafika). Past — tezroq. Yuqori/Ultra — kuchli videokarta. O'yin birinchi ishga tushganda o'zi tanlaydi.")) NBPerf.Set((NBPerf.Tier + 1) % NBPerf.Names.Length);
                     bool dr = TRow("Moslashuvchan aniqlik", NBPerf.DynamicRes, "Kadr tushib ketsa, tasvir biroz yumshoqroq bo'ladi, lekin o'yin qotmaydi.");
                     if (dr != NBPerf.DynamicRes) { NBPerf.DynamicRes = dr; PlayerPrefs.SetInt("nb_dynres", dr ? 1 : 0); }
+                    bool vs = TRow("Vertikal sinxronlash (VSync)", NBPerf.VSync, "Yoqilsa: ekran tezligiga moslashadi. O'chiq: 60 kadr chegarasi.");
+                    if (vs != NBPerf.VSync) { NBPerf.VSync = vs; PlayerPrefs.SetInt("nb_vsync", vs ? 1 : 0); NBPerf.ApplyFrameCap(); }
                     bool fp = TRow("FPS hisoblagich (F3)", NBPerf.ShowFps, "Burchakda soniyasiga kadrlar soni.");
                     if (fp != NBPerf.ShowFps) { NBPerf.ShowFps = fp; PlayerPrefs.SetInt("nb_fps", fp ? 1 : 0); }
                     bool fs = TRow("To'liq ekran", UnityEngine.Screen.fullScreen, "Oyna yoki to'liq ekran.");
