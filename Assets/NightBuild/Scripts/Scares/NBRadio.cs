@@ -23,7 +23,7 @@ namespace NightBuild
         {
             night = NBNightManager.Instance;
             var model = GameObject.Find("RadioModel"); // detailed scan placed by the scene builder
-            Pos = model != null ? model.transform.position : NBSurface.Snap(Pos);
+            Pos = model != null ? model.transform.position : NBSnap.Snap(Pos);
             var root = new GameObject("Radio").transform;
             root.position = Pos;
             root.rotation = Quaternion.Euler(0, -90f, 0);

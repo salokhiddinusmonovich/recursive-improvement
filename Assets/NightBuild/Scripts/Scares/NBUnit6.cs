@@ -24,7 +24,7 @@ namespace NightBuild
             var metal = NBMat.Lit(new Color(0.25f, 0.24f, 0.22f), 0.85f, 0.45f);
             var white = NBMat.Lit(new Color(0.85f, 0.83f, 0.78f), 0f, 0.8f);
             eyeMat = NBMat.Emissive(new Color(0.02f, 0.02f, 0.02f), new Color(1f, 0.1f, 0.05f), 0f);
-            Pos = NBSurface.Snap(Pos);
+            Pos = NBSnap.Snap(Pos);
             head = new GameObject("UNIT-6_Head").transform;
             head.position = Pos;
             head.rotation = Quaternion.Euler(0, -120f, 12f);
