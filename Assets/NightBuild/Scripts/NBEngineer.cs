@@ -504,10 +504,19 @@ namespace NightBuild
             Hand(hL, fingL, chainL, fcL, spL[0]);
             Hand(hR, fingR, chainR, fcR, spR[0]);
             UpdateTablet(pose, eye, vf, vr, vu);
+            if (fph != null && !Cinematic) fph.PostPose(this);   // props in authored hands follow the REAL hand bones
             if (torch != null)
             {
-                torch.gameObject.SetActive(grip);
-                if (grip)
+                // the right hand is busy with an authored action: the torch goes in the chest pocket for a moment,
+                // its beam riding at the chest, so the light never freezes in the air
+                bool pocketed = grip && wSR > 0.3f;
+                torch.gameObject.SetActive(grip && !pocketed);
+                if (pocketed && cam != null)
+                {
+                    var beam = NBFlashlight.Instance != null ? NBFlashlight.Instance.Beam : null;
+                    if (beam != null) beam.transform.SetPositionAndRotation(cam.position + cam.right * 0.12f - cam.up * 0.22f + cam.forward * 0.05f, Quaternion.Slerp(beam.transform.rotation, cam.rotation, 1f - Mathf.Exp(-Time.deltaTime * 10f)));
+                }
+                else if (grip)
                 {
                     Vector3 al = Along(hR), pn = Palm(hR);
                     torch.position = hR.position + al * 0.06f + pn * 0.03f;   // the fingers close around the grip

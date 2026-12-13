@@ -97,14 +97,31 @@ namespace NightBuild
             LagRot = lagRot;
             NBTablet.Pose(dt);   // props that hands follow move first
             Tick(L, dt); Tick(R, dt);
+            if (NBEngineer.Instance == null || !NBEngineer.Instance.isActiveAndEnabled) PostPose(null);
+        }
+
+        /// Props ride in the hands. Called by NBEngineer after it has posed the arm bones (so the prop sits in the
+        /// actual fingers even when a target was slightly out of reach), or by this component when there is no body.
+        public void PostPose(NBEngineer eng)
+        {
+            float dt = Time.deltaTime;
             for (int i = carried.Count - 1; i >= 0; i--)
             {
                 var a = carried[i];
                 if (a.prop == null || a.hand.owner != a.owner) { carried.RemoveAt(i); continue; }
                 a.t += dt;
                 float k = Mathf.SmoothStep(0f, 1f, a.blend <= 0f ? 1f : a.t / a.blend);
-                Quaternion want = HandRot(a.hand) * a.localRot;
-                Vector3 wantPos = a.hand.Grip + HandRot(a.hand) * a.handOffset - want * a.localGrip;
+                Vector3 g = a.hand.Grip, al = a.hand.Along, pa = a.hand.Palm;
+                if (eng != null && a.hand.Weight > 0.98f && eng.GripFrame(a.hand.side, out var rg, out var ra, out var rp))
+                {
+                    // the real hand: its position always; its orientation only while it agrees with the target
+                    // (MakeHuman's palm normal is approximate, so trust the authored frame for rotation)
+                    g = rg;
+                    if (Vector3.Angle(ra, al) < 25f) al = Vector3.Slerp(al, ra, 0.5f).normalized;
+                }
+                Quaternion hr = Quaternion.LookRotation(al, -pa);
+                Quaternion want = hr * a.localRot;
+                Vector3 wantPos = g + hr * a.handOffset - want * a.localGrip;
                 a.prop.SetPositionAndRotation(Vector3.Lerp(a.p0, wantPos, k), Quaternion.Slerp(a.r0, want, k));
             }
         }

@@ -170,7 +170,7 @@ namespace NightBuild
             Vector3 sockAxis = (-Vector3.ProjectOnPlane(robot.transform.right, Vector3.up).normalized);   // the arm slides in from outside the shoulder
             if (robot.Body.torso != null && Vector3.Dot(sockAxis, sh - robot.Body.torso.position) < 0f) sockAxis = -sockAxis;
             player.SetCollision(false);
-            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.62f + side * 0.12f + Vector3.up * 0.1f, sh - Vector3.up * 0.12f, 1.0f));
+            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.5f + side * 0.1f + Vector3.up * 0.12f, sh - Vector3.up * 0.1f, 1.0f));   // close enough that both hands reach the arm
 
             // the arm comes up from below the frame in both hands, already carried
             float lift = -0.35f, slide = 0.10f, tilt = 12f, sag = 0f;
