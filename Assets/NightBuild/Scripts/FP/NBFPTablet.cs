@@ -139,7 +139,8 @@ namespace NightBuild
             if (!Up || tab == null) return;
             if (!tab.gameObject.activeSelf) tab.gameObject.SetActive(true);
             var hands = NBFPHands.Instance; if (hands == null) return;
-            float w = 2f * Mathf.PI * 4f; dipV += (-w * w * dip - 2f * 0.6f * w * dipV) * dt; dip += dipV * dt;   // the tap dip, absorbed by the left hand
+            float w = 2f * Mathf.PI * 4f; int sn = Mathf.Clamp(Mathf.CeilToInt(dt / 0.004f), 1, 25); float sh = dt / sn;
+            for (int si = 0; si < sn; si++) { dipV += (-w * w * dip - 2f * 0.6f * w * dipV) * sh; dip += dipV * sh; }   // substeps: stable at any fps   // the tap dip, absorbed by the left hand
             tiltNow = Mathf.MoveTowards(tiltNow, Tilt, dt * 25f);
             float k = Raise, t = Time.time;
             Vector3 drift = new Vector3(Mathf.PerlinNoise(t * 0.3f, 1f) - 0.5f, Mathf.PerlinNoise(t * 0.3f, 2f) - 0.5f, 0f) * 0.008f + Vector3.up * Mathf.Sin(t * 1.4f) * 0.002f;

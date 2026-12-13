@@ -53,6 +53,8 @@ namespace NightBuild
             Lamp(O + new Vector3(-2f, 2.2f, -1.5f), 10f, 1.2f, new Color(0.8f, 0.86f, 1f));
             // fp2: the intro kept pinning the player at the desk (the teleport never stuck, the stage was never seen).
             // Stop every cinematic, take the body out of cutscene mode, then teleport and hold it for a few frames.
+            // fp3: the main menu's backdrop re-teleports the player to the hero corner every frame while the game is in its Intro state
+            if (NBMenu.Instance != null) NBMenu.Instance.enabled = false;
             foreach (var ci in FindObjectsByType<NBCinematics>(FindObjectsSortMode.None)) { ci.StopAllCoroutines(); ci.enabled = false; }
             P.CineShot = null; P.ClearFocus(); P.EyeOffset = 0f;
             var eng = NBEngineer.Instance;

@@ -72,6 +72,16 @@ namespace NightBuild
             public void Reset() { x = v = 0f; }
         }
 
+        /// Critically damped spring, solved exactly: stable at any frame rate (fp3: the explicit 5 Hz lean spring blew up to NaN at 30 fps).
+        public static void Crit(ref float x, ref float v, float target, float w, float dt)
+        {
+            if (float.IsNaN(x) || float.IsNaN(v) || float.IsInfinity(x) || float.IsInfinity(v)) { x = target; v = 0f; return; }
+            float c1 = x - target, c2 = v + w * c1, e = Mathf.Exp(-w * dt);
+            x = target + (c1 + c2 * dt) * e;
+            v = (c2 - w * (c1 + c2 * dt)) * e;
+        }
+        static bool Finite(Vector3 a) => !(float.IsNaN(a.x) || float.IsNaN(a.y) || float.IsNaN(a.z) || float.IsInfinity(a.x) || float.IsInfinity(a.y) || float.IsInfinity(a.z));
+
         static float Damp(float a, float b, float halfLife, float dt) => b + (a - b) * Mathf.Pow(2f, -dt / Mathf.Max(1e-4f, halfLife));
         static float Noise(float t, float seed) => (Mathf.PerlinNoise(t, seed) - 0.5f) * 2f;
         static float Layered(float t, float seed) => Noise(t * 0.3f, seed) * 0.5f + Noise(t * 1.2f, seed + 17f) * 0.33f + Noise(t * 3.5f, seed + 41f) * 0.17f;
@@ -87,6 +97,7 @@ namespace NightBuild
         /// Forget all motion history (teleports, hard cuts).
         public void ResetMotion()
         {
+            leanEff = leanVel = 0f; actPos = actPosV = Vector3.zero; actRot = actRotV = Vector2.zero;
             stepOffset = 0f; landY.Reset(); landP.Reset(); kickP.Reset(); weightZ.Reset(); turnRoll.Reset();
             bobW = 0f; haveLast = false; velLocal = accLocal = Vector3.zero; lookRate = Vector2.zero;
             airTime = 0f; wasGrounded = true; strafeTilt = 0f;
@@ -206,7 +217,7 @@ namespace NightBuild
                     want = Mathf.Sign(want) * Mathf.Clamp01((hit.distance - 0.05f) / maxLean);
             }
             // spring f 5 Hz, z 1 (critically damped): eases in ~0.2 s, out ~0.18 s
-            { float w = 2f * Mathf.PI * 5f; leanVel += (-w * w * (leanEff - want) - 2f * w * leanVel) * dt; leanEff += leanVel * dt; }
+            Crit(ref leanEff, ref leanVel, want, 2f * Mathf.PI * 5f, dt);
             float leanPosK = leanEff * maxLean;
             Vector3 leanPos = Vector3.right * leanPosK + Vector3.down * Mathf.Abs(leanEff) * 0.05f;
 
@@ -221,14 +232,15 @@ namespace NightBuild
                 Vector3 wantP = Vector3.ClampMagnitude(ActOffset, 0.18f);
                 Vector2 wantR = new Vector2(Mathf.Clamp(ActPitch, -14f, 14f), Mathf.Clamp(ActYaw, -10f, 10f));
                 float w = 2f * Mathf.PI * 3f;
-                actPosV += (-w * w * (actPos - wantP) - 2f * w * actPosV) * dt; actPos += actPosV * dt;
-                actRotV += (-w * w * (actRot - wantR) - 2f * w * actRotV) * dt; actRot += actRotV * dt;
+                Crit(ref actPos.x, ref actPosV.x, wantP.x, w, dt); Crit(ref actPos.y, ref actPosV.y, wantP.y, w, dt); Crit(ref actPos.z, ref actPosV.z, wantP.z, w, dt);
+                Crit(ref actRot.x, ref actRotV.x, wantR.x, w, dt); Crit(ref actRot.y, ref actRotV.y, wantR.y, w, dt);
             }
 
             // ---- compose ----
             Vector3 motionOff = (bob + new Vector3(lookLagX, brY, wz) * motion) + new Vector3(0f, ly, 0f);
             MotionOffset = motionOff;
             Vector3 pos = basePos + Vector3.up * stepOffset + motionOff + leanPos + actPos;
+            if (!Finite(pos)) { ResetMotion(); pos = basePos; }   // never leave the camera at NaN (it renders nothing but the clear colour)
             cam.localPosition = pos;
 
             Quaternion aim = Quaternion.Euler(pitch, 0f, 0f);
