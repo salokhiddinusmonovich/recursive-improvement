@@ -48,7 +48,7 @@ namespace NightBuild
                 string why = null;
                 if (mf == null || mf.sharedMesh == null) why = "no mesh";
                 else if (mf.sharedMesh.vertexCount == 0) why = "empty mesh";
-                else if (r.sharedMaterials.Length < mf.sharedMesh.subMeshCount) why = $"mats {r.sharedMaterials.Length} < submeshes {mf.sharedMesh.subMeshCount}";
+                else if (!r.isPartOfStaticBatch && r.sharedMaterials.Length < mf.sharedMesh.subMeshCount) /* batched: combined mesh */ why = $"mats {r.sharedMaterials.Length} < submeshes {mf.sharedMesh.subMeshCount}";
                 else foreach (var m in r.sharedMaterials)
                     {
                         if (m == null) { why = "null material"; break; }

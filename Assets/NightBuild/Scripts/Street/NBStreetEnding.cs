@@ -951,14 +951,23 @@ namespace NightBuild
             if (state == cabinState) return;
             if (cabinScreen == null)
             {
-                if (seatPoint == null || display == null) return;
+                if (seatPoint == null) return;
+                Renderer srcR = display;
+                if (srcR == null && bus != null) foreach (var rr in bus.GetComponentsInChildren<MeshRenderer>(true)) if (rr.sharedMaterial != null && rr.sharedMaterial.HasProperty("_BaseMap")) { srcR = rr; break; }
+                if (srcR == null) { Debug.Log("NB ending: no material for the cabin screen"); return; }
                 texNext = Resources.Load<Texture2D>("Street/bus_screen_next"); texQ = Resources.Load<Texture2D>("Street/bus_screen_q"); texGlitch = Resources.Load<Texture2D>("Street/bus_screen_glitch");
                 Transform frame = busBody != null ? busBody : bus;
                 cabinScreen = new GameObject("CabinScreen"); cabinScreen.transform.SetParent(frame, false);
                 // ahead of the seat, up near the ceiling, facing back toward you
-                Vector3 pos = seatPoint.position + seatPoint.forward * 1.7f + Vector3.up * 1.62f;
-                cabinScreen.transform.position = pos;
-                cabinScreen.transform.rotation = Quaternion.LookRotation(-seatPoint.forward, Vector3.up);
+                // placed from where your eyes are: 1.6 m ahead along your view, a little above eye level
+                var pc = game != null && game.player != null ? game.player.cam : Camera.main;
+                Vector3 eye = pc != null ? pc.transform.position : seatPoint.position + Vector3.up * 0.75f;
+                Vector3 fwd = pc != null ? pc.transform.forward : seatPoint.forward; fwd.y = 0f;
+                if (fwd.sqrMagnitude < 0.01f) fwd = seatPoint.forward;
+                fwd.Normalize();
+                cabinScreen.transform.position = eye + fwd * 1.6f + Vector3.up * 0.36f;
+                cabinScreen.transform.rotation = Quaternion.LookRotation(-fwd, Vector3.up);
+                Debug.Log($"NB ending: cabin screen at {cabinScreen.transform.position}");
                 var mesh = new Mesh { name = "CabinScreen" };
                 float hw = 0.42f, hh = 0.085f, fw = 0.025f;
                 // the lit face (z = 0, facing -Z toward the seat) and a dark bezel slightly behind it
@@ -971,8 +980,8 @@ namespace NightBuild
                 mesh.RecalculateNormals(); mesh.RecalculateBounds();
                 cabinScreen.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = cabinScreen.AddComponent<MeshRenderer>();
-                cabinMat = new Material(display.sharedMaterial);
-                var bezel = new Material(display.sharedMaterial);
+                cabinMat = new Material(srcR.sharedMaterial);
+                var bezel = new Material(srcR.sharedMaterial);
                 bezel.SetColor("_BaseColor", new Color(0.02f, 0.02f, 0.025f)); bezel.SetColor(EmId, Color.black); bezel.SetTexture("_BaseMap", null); bezel.SetTexture("_EmissionMap", null);
                 mr.sharedMaterials = new[] { cabinMat, bezel };
                 mr.shadowCastingMode = ShadowCastingMode.Off;
