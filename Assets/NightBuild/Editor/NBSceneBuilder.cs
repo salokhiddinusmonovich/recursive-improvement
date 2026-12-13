@@ -101,6 +101,31 @@ namespace NightBuild.EditorTools
         }
 
         /// A dark green cutting mat with a printed 1 cm / 5 cm grid (generated texture, no flat colour).
+        /// Old instrument paint: the base colour with grime, speckle and lighter worn patches (a generated texture).
+        static Material WornPaint(string name, Color c)
+        {
+            if (mats.TryGetValue(name, out var ex)) return ex;
+            const int N = 256; var tex = new Texture2D(N, N, TextureFormat.RGB24, true);
+            var rnd = new System.Random(name.GetHashCode() & 0xffff);
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float n = Mathf.PerlinNoise(x * 0.03f, y * 0.03f) * 0.6f + Mathf.PerlinNoise(x * 0.15f + 9f, y * 0.15f) * 0.4f;
+                float k = 0.82f + n * 0.25f + ((float)rnd.NextDouble() - 0.5f) * 0.05f;
+                Color col = c * k;
+                if (Mathf.PerlinNoise(x * 0.06f + 40f, y * 0.06f) > 0.78f) col = Color.Lerp(col, c * 1.15f, 0.3f);   // rubbed-through patches
+                if (Mathf.PerlinNoise(x * 0.02f, y * 0.02f + 70f) < 0.3f) col *= 0.85f;                                        // grime
+                col.a = 1f; tex.SetPixel(x, y, col);
+            }
+            tex.Apply();
+            string tp = "Assets/NightBuild/Materials/Gen/NB_" + name + ".png";
+            System.IO.Directory.CreateDirectory("Assets/NightBuild/Materials/Gen");
+            System.IO.File.WriteAllBytes(tp, tex.EncodeToPNG()); AssetDatabase.ImportAsset(tp);
+            var m = new Material(Lit());
+            m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(tp));
+            NBMat.SetColor(m, Color.white); m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", 0.22f);
+            m = SaveMat(m, "NB_" + name); mats[name] = m; return m;
+        }
+
         static Material CuttingMatMat()
         {
             if (mats.TryGetValue("CuttingMat", out var ex)) return ex;
@@ -349,9 +374,11 @@ namespace NightBuild.EditorTools
             }
             // the desk, dressed like the film's, left to right (ReferenceFrames/DESK_AND_LAYOUT.md); x is along the desk, +z toward the wall
             {
-                var beige = Mat("PSUBeige", new Color(0.62f, 0.58f, 0.5f), 0f, 0.3f);
+                var beige = WornPaint("PSUBeige", new Color(0.62f, 0.58f, 0.5f));
                 var panel = Mat("PanelBlack", new Color(0.04f, 0.04f, 0.045f), 0f, 0.35f);
-                var scopeGrey = Mat("ScopeGrey", new Color(0.36f, 0.37f, 0.37f), 0f, 0.3f);
+                var scopeGrey = WornPaint("ScopeGrey", new Color(0.4f, 0.41f, 0.41f));
+                var jackRed = Mat("JackRed", new Color(0.55f, 0.06f, 0.04f), 0f, 0.4f);
+                var steel = Mat("KnobSteel", new Color(0.6f, 0.6f, 0.62f), 0.8f, 0.3f);
                 var lcd = EmissiveMat("ScopeScreen", new Color(0.05f, 0.12f, 0.06f), new Color(0.15f, 0.55f, 0.25f) * 0.5f);
                 var red7 = EmissiveMat("PSUDigits", new Color(0.15f, 0.02f, 0.02f), new Color(1f, 0.12f, 0.05f) * 0.6f);
                 var paperD = Mat("Paper", new Color(0.82f, 0.81f, 0.77f), 0f, 0.1f);
@@ -362,16 +389,39 @@ namespace NightBuild.EditorTools
                 Box("Front", psu, new Vector3(0, 0.07f, -0.111f), new Vector3(0.22f, 0.12f, 0.004f), panel, false, false);
                 Box("DigitsV", psu, new Vector3(-0.05f, 0.1f, -0.114f), new Vector3(0.07f, 0.025f, 0.002f), red7, false, false);
                 Box("DigitsA", psu, new Vector3(0.05f, 0.1f, -0.114f), new Vector3(0.07f, 0.025f, 0.002f), red7, false, false);
+                // bevel trims, knobs, banana jacks, a power button, vents on the side and the top
+                Box("TrimT", psu, new Vector3(0, 0.141f, -0.105f), new Vector3(0.245f, 0.006f, 0.012f), panel, false, false);
+                Box("TrimB", psu, new Vector3(0, 0.0f, -0.105f), new Vector3(0.245f, 0.006f, 0.012f), panel, false, false);
+                for (int i = 0; i < 2; i++) Prim(PrimitiveType.Cylinder, "Knob" + i, psu, new Vector3(-0.05f + i * 0.1f, 0.05f, -0.118f), new Vector3(0.026f, 0.007f, 0.026f), panel, new Vector3(90, 0, 0), false, false);
+                for (int i = 0; i < 2; i++) Prim(PrimitiveType.Cylinder, "KnobCap" + i, psu, new Vector3(-0.05f + i * 0.1f, 0.05f, -0.125f), new Vector3(0.01f, 0.002f, 0.01f), steel, new Vector3(90, 0, 0), false, false);
+                for (int i = 0; i < 3; i++) Prim(PrimitiveType.Cylinder, "Jack" + i, psu, new Vector3(-0.08f + i * 0.08f, 0.02f, -0.116f), new Vector3(0.011f, 0.004f, 0.011f), i == 1 ? panel : jackRed, new Vector3(90, 0, 0), false, false);
+                Box("PowerBtn", psu, new Vector3(0.09f, 0.022f, -0.115f), new Vector3(0.018f, 0.012f, 0.006f), steel, false, false);
+                for (int i = 0; i < 6; i++) Box("VentS" + i, psu, new Vector3(0.1205f, 0.035f + i * 0.015f, 0.02f), new Vector3(0.002f, 0.004f, 0.12f), panel, false, false);
+                for (int i = 0; i < 7; i++) Box("VentT" + i, psu, new Vector3(-0.06f + i * 0.02f, 0.1405f, 0.04f), new Vector3(0.006f, 0.002f, 0.1f), panel, false, false);
                 // 2. old oscilloscope in front of it
                 var sc = Group("Oscilloscope", desk).transform; sc.localPosition = new Vector3(-0.58f, 0.76f, -0.08f); sc.localRotation = Quaternion.Euler(0, 14f, 0);
                 Box("Case", sc, new Vector3(0, 0.085f, 0), new Vector3(0.3f, 0.17f, 0.26f), scopeGrey, false, false);
                 Box("Bezel", sc, new Vector3(-0.04f, 0.09f, -0.131f), new Vector3(0.17f, 0.12f, 0.004f), panel, false, false);
                 Box("Screen", sc, new Vector3(-0.04f, 0.095f, -0.134f), new Vector3(0.13f, 0.09f, 0.002f), lcd, false, false);
                 for (int i = 0; i < 6; i++) Prim(PrimitiveType.Cylinder, "Knob" + i, sc, new Vector3(0.08f + (i % 2) * 0.04f, 0.04f + (i / 2) * 0.045f, -0.134f), new Vector3(0.018f, 0.006f, 0.018f), panel, new Vector3(90, 0, 0), false, false);
+                Box("FrontPanel", sc, new Vector3(0.1f, 0.085f, -0.1305f), new Vector3(0.09f, 0.15f, 0.002f), panel, false, false);
+                Box("TrimT", sc, new Vector3(0, 0.171f, -0.124f), new Vector3(0.305f, 0.008f, 0.014f), panel, false, false);
+                Box("Handle", sc, new Vector3(0, 0.185f, 0.0f), new Vector3(0.22f, 0.012f, 0.02f), panel, false, false);
+                for (int i = 0; i < 2; i++) Prim(PrimitiveType.Cylinder, "BNC" + i, sc, new Vector3(-0.09f + i * 0.06f, 0.018f, -0.134f), new Vector3(0.014f, 0.006f, 0.014f), steel, new Vector3(90, 0, 0), false, false);
+                for (int i = 0; i < 5; i++) Box("Btn" + i, sc, new Vector3(-0.11f + i * 0.035f, 0.032f, -0.133f), new Vector3(0.018f, 0.008f, 0.004f), i == 4 ? jackRed : steel, false, false);
+                for (int i = 0; i < 8; i++) Box("Vent" + i, sc, new Vector3(0.1505f, 0.04f + i * 0.014f, 0.03f), new Vector3(0.002f, 0.004f, 0.16f), panel, false, false);
                 // 3. spray cans and bottles
                 NBPolyHaven.Place("spray_paint_bottles", desk, new Vector3(-0.36f, 0.76f, 0.14f), 23f, 0.19f, 0f, "SprayCans");   // cans ~19 cm tall
                 // 4. the yellow drill lying on its side, a roll of tape by it
-                NBPolyHaven.Place("Drill_01", desk, new Vector3(-0.3f, 0.76f, -0.12f), 62f, 0f, 0.24f, "DeskDrill");   // the model already lies on its side
+                var drill = NBPolyHaven.Place("Drill_01", desk, new Vector3(-0.3f, 0.76f, -0.12f), 0f, 0f, 0.24f, "DeskDrill");
+                if (drill != null)
+                {
+                    // lay it down: tip it over its longest horizontal axis so the handle points along the desk
+                    var dbb = WorldBounds(drill);
+                    Vector3 axis = dbb.size.x >= dbb.size.z ? Vector3.right : Vector3.forward;
+                    drill.transform.rotation = Quaternion.Euler(0f, 62f, 0f) * Quaternion.AngleAxis(90f, axis) * drill.transform.rotation;
+                    Debug.Log($"NBDRILL size before {dbb.size} after {WorldBounds(drill).size}");
+                }
                 NBPolyHaven.Place("measuring_tape_01", desk, new Vector3(-0.17f, 0.76f, 0.12f), 23f, 0f, 0.07f, "DeskTape");
                 // 5. the green cutting mat in the middle, screwdrivers and parts on it
                 Box("CuttingMat", desk, new Vector3(0.05f, 0.762f, 0.0f), new Vector3(0.6f, 0.003f, 0.45f), CuttingMatMat(), false, false, new Vector3(0, -3, 0));
@@ -632,7 +682,7 @@ namespace NightBuild.EditorTools
             // Blender-built floor dressing (AssetJobs/props): coiled cables, the orange power cable to UNIT-7, paper balls, power strip
             if (NBGen.Has("GenProps", "OrangeCable"))
             {
-                NBGen.Place("GenProps", "PowerStrip", rt, new Vector3(-0.95f, 0f, 2.05f), 100f, 0f, 0f, "PowerStrip");
+                NBGen.Place("GenProps", "PowerStrip", rt, new Vector3(-0.3f, 0f, 2.9f), 4f, 0f, 0f, "PowerStrip");   // under the desk, against the wall
                 NBGen.Place("GenProps", "CableCoil_A", rt, new Vector3(-0.55f, 0f, 1.25f), 20f, 0f, 0f, "CableCoilA");
                 NBGen.Place("GenProps", "CableCoil_B", rt, new Vector3(1.3f, 0f, 0.85f), 70f, 0f, 0f, "CableCoilB");
                 NBGen.Place("GenProps", "CableCoil_C", rt, new Vector3(-1.45f, 0f, 0.15f), -30f, 0f, 0f, "CableCoilC");
@@ -805,8 +855,8 @@ namespace NightBuild.EditorTools
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.12f); fg.response.Override(0.8f);
                 var b = p.Add<Bloom>(false); b.threshold.Override(2.5f); b.intensity.Override(0.03f);   // no glow halos b.scatter.Override(0.65f);
                 var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.04f);
-                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.0015f)); lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.1f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.28f));   // film: blacks ~7, the lit wall tops out ~205, not clipped   // crushed blacks // lift blacks a touch so shapes read
-                var smh = p.Add<ShadowsMidtonesHighlights>(false); smh.shadows.Override(new Vector4(1f, 1f, 1f, 0.0005f));
+                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.002f)); lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.1f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.28f));   // film: blacks ~7, the lit wall tops out ~205, not clipped   // crushed blacks // lift blacks a touch so shapes read
+                var smh = p.Add<ShadowsMidtonesHighlights>(false); smh.shadows.Override(new Vector4(1f, 1f, 1f, 0f));
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
             {
@@ -913,6 +963,13 @@ namespace NightBuild.EditorTools
             }
             Debug.Log($"NBPLAN Room {-RoomW / 2:0.00} {-RoomD / 2:0.00} {RoomW / 2:0.00} {RoomD / 2:0.00}");
             Debug.Log($"NBPLAN Start {PlayerStart.x - 0.15f:0.00} {PlayerStart.z - 0.15f:0.00} {PlayerStart.x + 0.15f:0.00} {PlayerStart.z + 0.15f:0.00}");
+            {
+                var ftTop = GameObject.Find("FoldingTable");
+                var ftTopPart = ftTop != null ? ftTop.transform.Find("Top") : null;
+                SnapLooseOnto(ftTopPart != null ? ftTopPart.gameObject : null, n => n.StartsWith("FT") || n.StartsWith("Servo") || n.StartsWith("ArmBar") || n == "RadioModel", "FoldingTable");
+                var bench = GameObject.Find("Workbench");
+                SnapLooseOnto(bench, n => n == "Vice" || n == "Drill" || n == "Pliers" || n == "Wrench" || n == "Tape" || n == "Handsaw" || n == "SprayCans" || n == "Cassette" || n == "RustyCan1", "Bench");
+            }
             Declutter(rt.root);   // again at the end: the window, lights and desk props are built after the first pass
             // ---------- save + bake indirect light into Adaptive Probe Volumes ----------
             EditorSceneManager.MarkSceneDirty(scene);
@@ -1006,6 +1063,7 @@ namespace NightBuild.EditorTools
         static void SnapOntoTable(Transform desk, GameObject table)
         {
             var tb = WorldBounds(table);
+            int checkedN = 0, fixedN = 0;
             foreach (Transform t in desk)
             {
                 if (t.gameObject == table || t.GetComponentInChildren<Renderer>() == null || table.transform.IsChildOf(t)) continue;
@@ -1015,9 +1073,32 @@ namespace NightBuild.EditorTools
                 if (b.min.x < tb.min.x + m) move.x = tb.min.x + m - b.min.x; else if (b.max.x > tb.max.x - m) move.x = tb.max.x - m - b.max.x;
                 if (b.min.z < tb.min.z + m) move.z = tb.min.z + m - b.min.z; else if (b.max.z > tb.max.z - m) move.z = tb.max.z - m - b.max.z;
                 move.y = tb.max.y - b.min.y;
-                if (move.sqrMagnitude > 0.003f * 0.003f) Debug.Log($"NBSNAP {t.name} moved {move.x:0.000} {move.y:0.000} {move.z:0.000}");
+                checkedN++;
+                if (move.sqrMagnitude > 0.003f * 0.003f) { fixedN++; Debug.Log($"NBSNAP {t.name} moved {move.x:0.000} {move.y:0.000} {move.z:0.000}"); }
                 t.position += move;
             }
+            Debug.Log($"NBSNAPSUM {desk.name}: checked {checkedN}, fixed {fixedN}");
+        }
+
+        /// Props lying loose in the scene on some table: put each one's bottom on the table top and keep it inside the edges.
+        static void SnapLooseOnto(GameObject table, System.Func<string, bool> pick, string label)
+        {
+            if (table == null) return;
+            var tb = WorldBounds(table); int checkedN = 0, fixedN = 0;
+            foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!pick(t.name) || t.GetComponentInChildren<Renderer>() == null) continue;
+                var b = WorldBounds(t.gameObject);
+                if (b.center.x < tb.min.x || b.center.x > tb.max.x || b.center.z < tb.min.z || b.center.z > tb.max.z) continue;
+                Vector3 move = Vector3.zero; float m = 0.015f;
+                if (b.min.x < tb.min.x + m) move.x = tb.min.x + m - b.min.x; else if (b.max.x > tb.max.x - m) move.x = tb.max.x - m - b.max.x;
+                if (b.min.z < tb.min.z + m) move.z = tb.min.z + m - b.min.z; else if (b.max.z > tb.max.z - m) move.z = tb.max.z - m - b.max.z;
+                move.y = tb.max.y - b.min.y;
+                checkedN++;
+                if (move.sqrMagnitude > 0.003f * 0.003f) { fixedN++; Debug.Log($"NBSNAP {t.name} moved {move.x:0.000} {move.y:0.000} {move.z:0.000}"); }
+                t.position += move;
+            }
+            Debug.Log($"NBSNAPSUM {label}: checked {checkedN}, fixed {fixedN}");
         }
 
         static Bounds WorldBounds(GameObject g)
@@ -1029,7 +1110,7 @@ namespace NightBuild.EditorTools
 
         static void Declutter(Transform root)
         {
-            string[] off = { "Notes_EastWall", "FluoTube", "HangingBulb", "RobotRim", "RadioModel", "DeadHangingLamp", "PaperBall5", "PaperBall6",
+            string[] off = { "Notes_EastWall", "Handsaw", "FluoTube", "HangingBulb", "RobotRim", "RadioModel", "DeadHangingLamp", "PaperBall5", "PaperBall6",
                              "PCB_A", "PCB_B", "Notepads", "Notebook",
                              "PaperBall1", "PaperBall2", "PaperBall3", "PaperBall4", "PaperBallDesk", "TablePaper",
                              "FloorCable1", "FloorCable2", "FloorCable3", "FloorCable4", "FloorCable5",
@@ -1103,14 +1184,14 @@ namespace NightBuild.EditorTools
                 bb = NBPolyHaven.LocalBounds(clutter, bench);
                 top = bb.max.y;
                 float zc = bb.center.z, x0 = bb.min.x, x1 = bb.max.x;
-                Collide(NBPolyHaven.Place("bench_vice_01", clutter, new Vector3(x1 - 0.14f, top, bb.min.z + 0.12f), 180f, 0f, 0.26f, "Vice"));
-                NBPolyHaven.Place("Drill_01", clutter, new Vector3(x0 + 0.3f, top, zc - 0.05f), 63f, 0f, 0.26f, "Drill");
-                PlaceTool("pliers", clutter, new Vector3(x0 + 0.58f, top, zc - 0.12f), 140f, 0.2f, "Pliers");
-                PlaceTool("adjustable_wrench", clutter, new Vector3(x0 + 0.66f, top, zc + 0.05f), 20f, 0.25f, "Wrench");
-                NBPolyHaven.Place("measuring_tape_01", clutter, new Vector3(x1 - 0.42f, top, zc + 0.12f), 200f, 0f, 0.08f, "Tape");
-                NBPolyHaven.Place("handsaw_wood", clutter, new Vector3(zc > 0 ? x0 + 0.62f : x0 + 0.62f, top, bb.max.z - 0.12f), 4f, 0f, 0.55f, "Handsaw");
-                NBPolyHaven.Place("spray_paint_bottles", clutter, new Vector3(x0 + 0.12f, top, bb.max.z - 0.14f), 30f, 0f, 0.22f, "SprayCans");
-                NBPolyHaven.Place("portable_cassette_player", clutter, new Vector3(x1 - 0.42f, top, bb.max.z - 0.12f), 190f, 0f, 0.2f, "Cassette");
+                Collide(NBPolyHaven.Place("bench_vice_01", clutter, new Vector3(x1 - 0.12f, top, bb.min.z + 0.1f), 180f, 0f, 0.18f, "Vice"));
+                NBPolyHaven.Place("Drill_01", clutter, new Vector3(x0 + 0.22f, top, zc + 0.04f), 63f, 0f, 0.2f, "Drill");
+                PlaceTool("pliers", clutter, new Vector3(x0 + 0.5f, top, zc - 0.08f), 140f, 0.16f, "Pliers");
+                PlaceTool("adjustable_wrench", clutter, new Vector3(x0 + 0.7f, top, zc + 0.06f), 20f, 0.2f, "Wrench");
+                NBPolyHaven.Place("measuring_tape_01", clutter, new Vector3(x1 - 0.35f, top, zc - 0.05f), 200f, 0f, 0.07f, "Tape");
+                NBPolyHaven.Place("handsaw_wood", clutter, new Vector3(x0 + 0.45f, top, bb.max.z - 0.08f), 4f, 0f, 0.42f, "Handsaw");
+                NBPolyHaven.Place("spray_paint_bottles", clutter, new Vector3(x0 + 0.1f, top, bb.min.z + 0.1f), 30f, 0.17f, 0f, "SprayCans");
+                NBPolyHaven.Place("portable_cassette_player", clutter, new Vector3(x1 - 0.18f, top, bb.max.z - 0.1f), 190f, 0f, 0.15f, "Cassette");
                 NBPolyHaven.Place("can_rusted", clutter, new Vector3(x0 + 0.86f, top, bb.max.z - 0.1f), 0f, 0.11f, 0f, "RustyCan1");
                 Collide(NBPolyHaven.Place("metal_toolbox", clutter, new Vector3(x0 + 0.42f, 0f, zc + 0.02f), 8f, 0f, 0.45f, "FloorToolbox"));
                 // dead industrial lamp hanging over the bench
@@ -1287,6 +1368,7 @@ namespace NightBuild.EditorTools
                     }
                     else w = 0.04f + (float)rnd.NextDouble() * 0.06f; // small gap
                     x += w + 0.015f;
+                    if (s == 0 && rnd.Next(4) == 0) { NBPolyHaven.Place(rnd.Next(2) == 0 ? "metal_toolbox" : "metal_jerrycan", shelves, new Vector3(x + 0.15f, y, zj), 90f + (float)rnd.NextDouble() * 20f, Mathf.Min(0.28f, room), 0f, "BottomCase"); x += 0.32f; }
                 }
             }
         }
