@@ -236,7 +236,13 @@ namespace NightBuild.EditorTools
             var m = SignMat(tex); if (m == null) return;
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
             q.name = name; q.transform.SetParent(p, false);
-            q.transform.position = pos; q.transform.rotation = Quaternion.LookRotation(-normal, Vector3.up) * Quaternion.Euler(0, 0, tilt);
+            // flush on the actual wall face (no gap, no yaw off the plaster), at most a 2 deg hand-hung roll
+            Physics.SyncTransforms();
+            Vector3 n = normal; n.y = 0f; n = n.sqrMagnitude > 1e-4f ? n.normalized : Vector3.forward;
+            if (Physics.Raycast(pos + n * 0.35f, -n, out var hit, 0.8f, ~0, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.normal.y) < 0.2f)
+            { n = hit.normal; n.y = 0f; n.Normalize(); pos = hit.point + n * 0.003f; }
+            tilt = Mathf.Clamp(tilt, -2f, 2f);
+            q.transform.position = pos; q.transform.rotation = Quaternion.LookRotation(-n, Vector3.up) * Quaternion.Euler(0, 0, tilt);
             q.transform.localScale = new Vector3(size.x, size.y, 1f);
             var mr = q.GetComponent<MeshRenderer>(); mr.sharedMaterial = m; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             q.isStatic = true;
