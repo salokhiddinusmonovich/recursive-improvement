@@ -225,7 +225,19 @@ namespace NightBuild
         void FindAnkles()
         {
             if (ankleL != null || bones == null) return;
-            foreach (var b in bones) if (b != null) { if (b.name == "AnkleL") ankleL = b; else if (b.name == "AnkleR") ankleR = b; }
+            if (model == null) return;
+            Transform kL = null, kR = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == "AnkleL" || t.name == "FootL") ankleL = ankleL ?? t;
+                else if (t.name == "AnkleR" || t.name == "FootR") ankleR = ankleR ?? t;
+                else if (t.name == "KneeL") kL = t; else if (t.name == "KneeR") kR = t;
+            }
+            // no ankle bones: the deepest joint under each knee is the foot
+            Transform Deepest(Transform k) { if (k == null) return null; Transform d = k; int dd = 0; foreach (var t in k.GetComponentsInChildren<Transform>(true)) { int n = 0; for (var p = t; p != k; p = p.parent) n++; if (n > dd) { dd = n; d = t; } } return d; }
+            if (ankleL == null) ankleL = Deepest(kL);
+            if (ankleR == null) ankleR = Deepest(kR);
+            Debug.Log($"NB anim: feet {ankleL?.name} / {ankleR?.name}");
         }
 
         /// Keeps the lowest foot on the floor: the whole model slides up/down (never more than 25 cm), so no hovering, no sinking.
@@ -268,6 +280,8 @@ namespace NightBuild
         public void FreezePlanted()
         {
             if (curClip == null || !clipLoop) { clipSpeed = 0.0001f; return; }
+            // the run take flings an arm straight out: frozen it reads as "flying". Freeze in a stalking stride instead (snap, no blend while watched)
+            if (curClip.name.EndsWith("Chase_Run") && HasClip("Walk_Stalk")) { PlayClip("Walk_Stalk", -1f, false, 1f, true, true); xfade = XFade; snap = null; }
             var pt = PlantTimes(curClip);
             float best = clipT, bd = 9f;
             foreach (var t in pt) { float d = Mathf.Abs(Mathf.DeltaAngle(t / clipLen * 360f, clipT / clipLen * 360f)); if (d < bd) { bd = d; best = t; } }

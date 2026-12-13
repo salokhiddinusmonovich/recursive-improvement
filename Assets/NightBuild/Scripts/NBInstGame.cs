@@ -291,6 +291,7 @@ namespace NightBuild
 
         void TakeFuse(Transform f)
         {
+            if (!NBHunt.Auto) { var copy = Instantiate(f.gameObject, f.position, f.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             f.gameObject.SetActive(false); Fuses++;
             NBBrain.Hear(f.position, 7f, "fuse");
             Click(0.8f);
@@ -305,14 +306,8 @@ namespace NightBuild
             {
                 Inserted++;
                 var sock = breaker.Find("FuseSocket_" + Inserted);
-                if (sock != null)
-                {
-                    var m = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(m.GetComponent<Collider>());
-                    m.transform.SetParent(sock, false); m.transform.localScale = new Vector3(0.05f, 0.06f, 0.05f);
-                    m.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.8f, 0.7f, 0.4f), 0.8f, 0.5f);
-                }
-                Click(1f);
-                yield return new WaitForSeconds(0.35f);
+                if (sock != null) yield return NBRealUse.SeatFuse(player, sock, Inserted - 1);
+                else { Click(1f); yield return new WaitForSeconds(0.35f); }
             }
             Debug.Log($"NBINSTGAME breaker inserted={Inserted}");
             if (Inserted >= 3 && !GateOpen) StartCoroutine(OpenGate());
@@ -321,6 +316,7 @@ namespace NightBuild
         bool escaping;
         void TakeKeys()
         {
+            if (!NBHunt.Auto) { var copy = Instantiate(keyRing.gameObject, keyRing.position, keyRing.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             HasKeys = true; keyRing.gameObject.SetActive(false);
             NBBrain.Hear(keyRing.position, 9f, "keys");
             Click(1f);

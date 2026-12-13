@@ -266,9 +266,9 @@ namespace NightBuild.EditorTools
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.065f, 0.068f, 0.078f); // blue-grey floor for anything the probes miss
             RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Exponential;
-            RenderSettings.fogDensity = 0.018f;
-            RenderSettings.fogColor = new Color(0.03f, 0.033f, 0.036f); // dark blue-grey haze
+            RenderSettings.fogMode = FogMode.ExponentialSquared;   // POLISH_GUIDE 1.5: a clear bubble, then the world fades
+            RenderSettings.fogDensity = 0.026f;   // guide says 0.035; lighter so the corridor end is not a black hole (salokh)
+            RenderSettings.fogColor = new Color(7f / 255f, 9f / 255f, 12f / 255f);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
             RenderSettings.reflectionIntensity = 0.3f;
 
@@ -871,11 +871,20 @@ namespace NightBuild.EditorTools
                 var ca = p.Add<ColorAdjustments>(false);
                 ca.postExposure.Override(1.1f); ca.contrast.Override(12f); ca.saturation.Override(-22f);   // near-monochrome cool grey; colour survives only in small objects
                 ca.colorFilter.Override(new Color(1f, 1f, 0.99f));   // neutral, no blue
-                var v = p.Add<Vignette>(false); v.intensity.Override(0.16f); v.smoothness.Override(0.5f);
-                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.12f); fg.response.Override(0.8f);
-                var b = p.Add<Bloom>(false); b.threshold.Override(4f); b.intensity.Override(0f);   // no glow halos b.scatter.Override(0.65f);
+                // POLISH_GUIDE 2.2 "NII_Base": faint green fluorescent sickness, teal lift, warm-ish gain, low grain, small bloom on real emissives only
+                var wb = p.Add<WhiteBalance>(false); wb.temperature.Override(-6f); wb.tint.Override(3f);
+                var v = p.Add<Vignette>(false); v.intensity.Override(0.24f); v.smoothness.Override(0.45f); v.color.Override(new Color(0.02f, 0.027f, 0.04f)); v.rounded.Override(false);
+                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.15f); fg.response.Override(0.8f);
+                var b = p.Add<Bloom>(false); b.threshold.Override(1.1f); b.intensity.Override(0.2f); b.scatter.Override(0.6f);
+                var cc = p.Add<ColorCurves>(false);
+                // hue vs sat: yellow / yellow-green -35 %, green -20 %, reds and oranges untouched (accents)
+                var hk = new[] { new Keyframe(0f, 0.5f), new Keyframe(0.08f, 0.5f), new Keyframe(0.15f, 0.33f), new Keyframe(0.22f, 0.4f), new Keyframe(0.33f, 0.4f), new Keyframe(0.45f, 0.5f), new Keyframe(1f, 0.5f) };
+                cc.hueVsSat.Override(new TextureCurve(hk, 0.5f, true, new Vector2(0f, 1f)));
+                // lum vs sat: the deepest shadows go neutral, never saturated blue
+                var lk = new[] { new Keyframe(0f, 0.3f), new Keyframe(0.15f, 0.5f), new Keyframe(1f, 0.5f) };
+                cc.lumVsSat.Override(new TextureCurve(lk, 0.5f, false, new Vector2(0f, 1f)));
                 var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0f);   // off: no RGB fringing
-                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.002f)); lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.1f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.28f));   // film: blacks ~7, the lit wall tops out ~205, not clipped   // crushed blacks // lift blacks a touch so shapes read
+                var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(0.97f, 1f, 1.03f, 0.002f)); lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.1f)); lgg.gain.Override(new Vector4(1.02f, 1f, 0.98f, -0.28f));   // film: blacks ~7, the lit wall tops out ~205, not clipped   // crushed blacks // lift blacks a touch so shapes read
                 var smh = p.Add<ShadowsMidtonesHighlights>(false); smh.shadows.Override(new Vector4(1f, 1f, 1f, 0f));
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>

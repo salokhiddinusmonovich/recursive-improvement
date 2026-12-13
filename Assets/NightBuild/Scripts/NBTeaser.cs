@@ -62,6 +62,13 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.smoke = true;
                 }
+                else if (a[i] == "-nbCamTest")
+                {
+                    // real webcam, no window: 25 s of tracking, the tracker logs faces and latency, then quit
+                    NightBuild.NBBlink.SetEnabled(true);
+                    var go = new GameObject("NBCamTest"); DontDestroyOnLoad(go);
+                    go.AddComponent<NBQuitAfter>().seconds = 25f;
+                }
                 else if (a[i] == "-nbGoStreet")
                 {
                     if (NBFinale.StreetAvailable) NBFinale.Begin();   // straight out of the gate, onto the night street (preview launch)
