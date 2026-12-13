@@ -970,12 +970,12 @@ namespace NightBuild
                 Debug.Log($"NB ending: cabin screen at {cabinScreen.transform.position}");
                 var mesh = new Mesh { name = "CabinScreen" };
                 float hw = 0.42f, hh = 0.085f, fw = 0.025f;
-                // the lit face (z = 0, facing -Z toward the seat) and a dark bezel slightly behind it
+                // the lit face (z = 0, facing +Z toward the seat) and a dark bezel slightly behind it
                 mesh.vertices = new[] { new Vector3(-hw, -hh, 0), new Vector3(hw, -hh, 0), new Vector3(hw, hh, 0), new Vector3(-hw, hh, 0),
-                                        new Vector3(-hw - fw, -hh - fw, 0.012f), new Vector3(hw + fw, -hh - fw, 0.012f), new Vector3(hw + fw, hh + fw, 0.012f), new Vector3(-hw - fw, hh + fw, 0.012f) };
+                                        new Vector3(-hw - fw, -hh - fw, -0.012f), new Vector3(hw + fw, -hh - fw, -0.012f), new Vector3(hw + fw, hh + fw, -0.012f), new Vector3(-hw - fw, hh + fw, -0.012f) };
                 mesh.uv = new[] { new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero };
                 mesh.subMeshCount = 2;
-                mesh.SetTriangles(new[] { 0, 2, 1, 0, 3, 2 }, 0);
+                mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);   // faces local +Z, toward the seat
                 mesh.SetTriangles(new[] { 4, 6, 5, 4, 7, 6, 4, 5, 6, 4, 6, 7 }, 1);
                 mesh.RecalculateNormals(); mesh.RecalculateBounds();
                 cabinScreen.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -988,7 +988,7 @@ namespace NightBuild
                 // a thin hanger rod to the ceiling, so it does not float
                 var rod = new GameObject("Hanger"); rod.transform.SetParent(cabinScreen.transform, false);
                 var rm = new Mesh(); float rw = 0.008f, top = 0.55f;
-                rm.vertices = new[] { new Vector3(-rw, hh, 0.006f), new Vector3(rw, hh, 0.006f), new Vector3(rw, hh + top, 0.006f), new Vector3(-rw, hh + top, 0.006f) };
+                rm.vertices = new[] { new Vector3(-rw, hh, -0.006f), new Vector3(rw, hh, -0.006f), new Vector3(rw, hh + top, -0.006f), new Vector3(-rw, hh + top, -0.006f) };
                 rm.triangles = new[] { 0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3 }; rm.RecalculateNormals();
                 rod.AddComponent<MeshFilter>().sharedMesh = rm; rod.AddComponent<MeshRenderer>().sharedMaterial = bezel;
             }
