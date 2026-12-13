@@ -206,6 +206,7 @@ namespace NightBuild
             float w = 0f; yield return null;
             while (night.InCutscene && w < 120f) { w += Time.deltaTime; yield return null; }
             robot.Scripted = true;
+            if (NBStorySimple.On && robot.Body != null) { robot.Body.head.localRotation = Quaternion.identity; robot.Body.neck.localRotation = Quaternion.identity; }   // the stills show it awake, facing you
             for (float t = 0; t < 4f; t += Time.deltaTime) yield return null;   // let fear/grade settle like real play
             Grab(Path.Combine(dir, "seat_start.jpg"));
             {
@@ -238,7 +239,7 @@ namespace NightBuild
                     ("v_close_robot", new Vector3(rh.x - 0.55f, 0, rh.z - 1.05f), rh + new Vector3(-0.35f, -0.12f, 0f)),
                     ("v_bench_close", new Vector3(-0.8f, 0, -RoomHalfD() + 1.25f), new Vector3(-0.8f, 0.8f, -RoomHalfD() + 0.3f)),
                     ("desk_side_L", new Vector3(-1.75f, 0, 2.3f), new Vector3(-0.6f, 0.78f, 2.6f)),
-                    ("desk_side_R", new Vector3(0.45f, 0, 2.2f), new Vector3(-0.8f, 0.78f, 2.6f)) };
+                    ("desk_side_R", new Vector3(0.95f, 0, 1.75f), new Vector3(-0.8f, 0.78f, 2.6f)) };
                 foreach (var v in dv) { for (int k = 0; k < 10; k++) { AimAt(v.f, v.at); yield return null; } Grab(Path.Combine(dir, v.n + ".jpg")); }
                 P.EyeOffset = 0f;
                 // 10 s pan across the west shelves, the desk and the east wall, for the shimmer check
