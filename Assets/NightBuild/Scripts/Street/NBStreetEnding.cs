@@ -757,7 +757,7 @@ namespace NightBuild
             yield return Ride(p, start, driveDist, driveV, true);
         }
 
-        float driveDist, driveV;
+        float driveDist, driveV, rideFogWas = -1f;
         IEnumerator Drive(Vector3 start, float dist, float v)
         {
             driveDist = dist; driveV = v;
@@ -784,10 +784,14 @@ namespace NightBuild
             bool spoke = false, reflected = false;
             if (streetSweep != null) StartCoroutine(Sweeps());
             float ride = 0f;
+            // with robots off the ride is ~21 s: at 8 m/s the bus would leave the built street (z 300) for the void, so it
+            // keeps a town-bus pace and the fog closes in, hiding the empty lots beyond the walls
+            float vMax = NBStreetGame.RobotsEnabled ? 8f : 4.4f;
+            if (!NBStreetGame.RobotsEnabled) { rideFogWas = RenderSettings.fogDensity; RenderSettings.fogDensity = Mathf.Max(RenderSettings.fogDensity, 0.055f); }
             while (true)
             {
                 float dt = Time.deltaTime; ride += dt;
-                v = Mathf.Min(8f, v + dt * (ride < 3f ? 1.4f : 0.8f)); dist += v * dt;
+                v = Mathf.Min(vMax, v + dt * (ride < 3f ? 1.4f : 0.8f)); dist += v * dt;
                 bus.position = start + bus.forward * dist;
                 float acc = (v - prevV) / Mathf.Max(1e-4f, dt); prevV = v;
                 bodyPitch = Mathf.Lerp(bodyPitch, -acc * 0.7f, dt * 3f);              // nose lifts as it pulls away
@@ -1082,6 +1086,21 @@ namespace NightBuild
             }
             if (g.robot != null) g.robot.Hide();
             if (cabinScreen != null) cabinScreen.SetActive(false);
+            if (rideFogWas > 0f) { RenderSettings.fogDensity = rideFogWas; rideFogWas = -1f; }
+            if (!NBStreetGame.RobotsEnabled)
+            {
+                // the square must read at once: its lamps burn again, the camera is exposed for the dark
+                if (g.lamps != null) foreach (var lp in g.lamps) if (lp != null) { lp.mode = NBStreetLamp.Mode.Steady; lp.perfOff = false; lp.Apply(1f); }
+                if (cctvVolume != null && cctvVolume.profile != null)
+                {
+                    if (cctvVolume.profile.TryGet<UnityEngine.Rendering.Universal.ColorAdjustments>(out var ca))
+                    {
+                        ca.postExposure.overrideState = true; ca.postExposure.value = ca.postExposure.value + 1.4f;
+                        ca.contrast.overrideState = true; ca.contrast.value = Mathf.Max(ca.contrast.value, 18f);
+                    }
+                }
+                cctvCam.farClipPlane = Mathf.Max(cctvCam.farClipPlane, 160f);
+            }
             cctvCam.enabled = true; cctvOn = true; SetStage("cctv");
             // burned-in overlay: part of the camera image (it gets the grain and the lens too)
             TextMesh Overlay(string n, Vector3 lp, TextAnchor anchor, float size)
@@ -1101,6 +1120,8 @@ namespace NightBuild
             g.Fade = 0f;
             int n = windowRobots != null ? windowRobots.Length : 0;
             float tt = 0f; int lit = 0;
+            if (!NBStreetGame.RobotsEnabled && windowEmpty != null)
+                for (; lit < n / 4; lit++) { var w0 = windowRobots[lit]; if (w0 == null) continue; var r0 = w0.GetComponent<Renderer>(); if (r0 != null) r0.sharedMaterial = windowEmpty; w0.SetActive(true); }
             string q = "MENI O'CHIRASANMI?";
             while (tt < epilogueTime)
             {
@@ -1109,6 +1130,7 @@ namespace NightBuild
                 // one by one, then all at once
                 float k = tt / (epilogueTime * 0.75f);
                 int want = k < 0.6f ? Mathf.FloorToInt(k / 0.6f * n * 0.25f) : n;
+                if (!NBStreetGame.RobotsEnabled) want = n / 4 + Mathf.FloorToInt(Mathf.Clamp01(k) * (n - n / 4));
                 while (lit < Mathf.Min(want, n))
                 {
                     var wgo = windowRobots[lit];
