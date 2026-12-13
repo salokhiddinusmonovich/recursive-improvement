@@ -244,7 +244,7 @@ namespace NightBuild
                 var mp = robot.GetComponentInChildren<NBMotionPlayer>(true);
                 var sk = robot.GetComponentInChildren<NBRobotSkin>();
                 Debug.Log($"NBANIM motion={(mp != null)} skin={(sk != null)}");
-                var aspots = new[] { ("corridor", new Vector3(20f, 0f, -1.95f), Vector3.left), ("hall", new Vector3(27f, 0f, -12f), Vector3.forward) };
+                var aspots = new[] { ("corridor", new Vector3(20f, 0f, -1.95f), Vector3.left), ("hall", new Vector3(27f, 0f, -9.5f), Vector3.forward) };
                 var astates = new[] { ("idle", "idle_zombie2"), ("walk", "walk_zombie"), ("stalk", "sneak"), ("search", "search"), ("run", "run_zombie"), ("roar", "roar"), ("pounce", "pounce") };
                 foreach (var (spotN, rp, fwd) in aspots)
                 {
@@ -254,13 +254,13 @@ namespace NightBuild
                         {
                             robot.transform.SetPositionAndRotation(rp, Quaternion.LookRotation(fwd));
                             if (mp == null) break;
-                            mp.Frozen = false; mp.Play(cn, 1f, true); mp.servoWeight = st == "run" ? 0.3f : 0.5f;
+                            mp.Frozen = false; mp.Play(cn, 1f, true); mp.servoWeight = st == "run" ? 0.6f : 0.8f;
                             double w0 = Time.realtimeSinceStartupAsDouble;
                             float want = 0.15f + k * 0.35f;
                             while (Time.realtimeSinceStartupAsDouble - w0 < want) { robot.transform.position = rp; yield return null; }
                             mp.Frozen = true;   // the freeze-pose: exactly what you see when you look at it
                             for (int f = 0; f < 3; f++) yield return null;
-                            Vector3 front = rp + fwd * 3.6f + rgt * 0.8f;
+                            Vector3 front = rp + fwd * (spotN == "corridor" ? 5f : 4f) + rgt * 0.6f;
                             P.Teleport(front, Yaw(front + Vector3.up * 1.6f, rp + Vector3.up * 1.1f), PitchTo(front, rp + Vector3.up * 1.1f));
                             for (int f = 0; f < 3; f++) yield return null;
                             Grab(Path.Combine(dir, $"anim_{spotN}_{st}_{k}_front.jpg"));
@@ -269,7 +269,22 @@ namespace NightBuild
                             P.Teleport(side, Yaw(side + Vector3.up * 1.6f, rp + Vector3.up * 0.9f), PitchTo(side, rp + Vector3.up * 0.9f));
                             for (int f = 0; f < 3; f++) yield return null;
                             Grab(Path.Combine(dir, $"anim_{spotN}_{st}_{k}_side.jpg"));
-                            Debug.Log($"NBANIM {spotN} {st} {cn} k={k} t01={mp.Time01:0.00}");
+                            // foot contact + wall clearance from the real skinned mesh
+                            float minY = 99f; int inside = 0, tested = 0; float headY = 0f;
+                            foreach (var smr in robot.GetComponentsInChildren<SkinnedMeshRenderer>())
+                            {
+                                if (!smr.enabled) continue;
+                                var bm = new Mesh(); smr.BakeMesh(bm, true); var vs = bm.vertices; var tr = smr.transform;
+                                for (int vi = 0; vi < vs.Length; vi++)
+                                {
+                                    Vector3 wv = tr.TransformPoint(vs[vi]);
+                                    if (wv.y < minY) minY = wv.y; if (wv.y > headY) headY = wv.y;
+                                    if (vi % 15 == 0 && wv.y > 0.05f) { tested++; if (Physics.CheckSphere(wv, 0.01f, ~(1 << 2), QueryTriggerInteraction.Ignore)) inside++; }
+                                }
+                                Destroy(bm);
+                            }
+                            float floorY = Physics.Raycast(rp + Vector3.up * 0.5f, Vector3.down, out var fh, 2f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? fh.point.y : 0f;
+                            Debug.Log($"NBANIM {spotN} {st} {cn} k={k} t01={mp.Time01:0.00} footGap={(minY - floorY) * 100f:0.0}cm top={headY - floorY:0.00}m inWall={inside}/{tested}");
                         }
                 }
                 Application.Quit(); yield break;

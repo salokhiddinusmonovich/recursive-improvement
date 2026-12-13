@@ -705,7 +705,7 @@ namespace NightBuild
                         bool srch = State == "search" || State == "investigate";
                         string ic = srch && NBMotion.Load().Get("search") != null ? "search" : NBMotion.Load().Get("idle_zombie2") != null ? "idle_zombie2" : "idle_zombie";
                         motion.Play(ic, srch ? 0.9f : 1f);
-                        motion.servoWeight = 0.6f;
+                        motion.servoWeight = 0.85f;
                     }
                     if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotServo(robot.transform, false);
                     if (anims != null) anims.StareAtPlayer(false, 0.7f);
@@ -789,7 +789,7 @@ namespace NightBuild
                     var mc = NBMotion.Load().Get(cn) ?? NBMotion.Load().Get("walk_zombie");
                     float rs = mc.rootSpeed > 0.3f ? mc.rootSpeed : (speed > 3.2f ? 3.6f : 1.0f);
                     motion.Play(mc.name, Mathf.Clamp(speed / rs, 0.6f, 1.6f));
-                    motion.servoWeight = speed > 3.2f ? 0.3f : 0.5f;
+                    motion.servoWeight = speed > 3.2f ? 0.6f : 0.8f;
                 }
                 else if (speed > 3.2f) motion.Play("run", speed / 4.5f); else motion.Play("stalk", Mathf.Clamp(speed / 0.9f, 0.8f, 2.6f));
                 if (anims != null) anims.StareAtPlayer(false, 0.7f);

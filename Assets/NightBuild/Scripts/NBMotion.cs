@@ -65,7 +65,7 @@ namespace NightBuild
         {
             var m = NBMotion.Load(); if (m == null) return;
             var c = m.Get(name); if (c == null) { Debug.LogWarning("NBMotion: no clip " + name); return; }
-            if (clip != c) { clip = c; t = 0f; held = -1f; }
+            if (clip != c) { clip = c; t = 0f; held = -1f; Profile(name); }
             speed = spd; loop = looping; Finished = false; enabled = true;
         }
 
@@ -94,6 +94,7 @@ namespace NightBuild
             rotRestChar = new Quaternion[NBMotion.Rots];
             for (int i = 0; i < NBMotion.Rots; i++) rotRestChar[i] = inv * rotBone[i].rotation;
             standHipY = b.hips.localPosition.y;
+            shinLen = Mathf.Max(0.2f, (b.kneeL.position.y - body.transform.position.y + b.kneeR.position.y - body.transform.position.y) * 0.5f);
             foreach (var kv in saved) kv.Key.localRotation = kv.Value;
             b.hips.localPosition = savedHips;
             ready = true;
@@ -119,7 +120,7 @@ namespace NightBuild
             Setup();
             if (upper == null)
             {
-                upper = new[] { body.torso, body.shoulderL, body.elbowL, body.shoulderR, body.elbowR };
+                upper = new[] { body.torso, body.shoulderL, body.elbowL, body.shoulderR, body.elbowR, body.head };
                 upFrom = new Quaternion[upper.Length]; upTo = new Quaternion[upper.Length]; upShown = new Quaternion[upper.Length];
                 for (int i = 0; i < upper.Length; i++) upShown[i] = upFrom[i] = upTo[i] = upper[i].localRotation;
             }
@@ -127,7 +128,7 @@ namespace NightBuild
             if (Frozen)
             {
                 // seen: hold the last shown pose exactly (dead still)
-                if (held < 0f) { held = t; Apply(t); for (int i = 0; i < upper.Length; i++) upShown[i] = upper[i].localRotation; }
+                if (held < 0f) { held = t; Apply(t); Posture(); for (int i = 0; i < upper.Length; i++) upShown[i] = upper[i].localRotation; }
                 return;
             }
             held = -1f;
@@ -151,7 +152,82 @@ namespace NightBuild
                 upper[i].localRotation = Quaternion.Slerp(upper[i].localRotation, sprung, servoWeight);
                 upShown[i] = upper[i].localRotation;
             }
+            Posture();
             ApplyTwitch();
+        }
+
+        // ---- machine posture (ANIMATRONIC_STYLE_GUIDE): the mocap is a floppy human/zombie; a 2 m steel machine stands narrow,
+        // keeps its arms in, never folds in half and never rolls. Per-clip profile, applied on top of the take in world space.
+        public float armFlexMax = 90f, maxLean = 90f, minHeadY = 0f, armAbdMax = 90f, armSwing = 1f, legWidth = 1f, kneeStraight = 0f; public bool noRoll;
+        void Profile(string n)
+        {
+            maxLean = 90f; minHeadY = 0f; armAbdMax = 25f; armSwing = 1f; legWidth = 0.6f; kneeStraight = 0.25f; noRoll = true;
+            servoHz = 10f; springZeta = 0.45f; armFlexMax = 35f;
+            if (n.StartsWith("idle") || n == "roar" || n == "search") { maxLean = 15f; legWidth = 0.45f; kneeStraight = 0.6f; armSwing = 0.6f; armAbdMax = 18f; armFlexMax = 22f; }
+            else if (n == "sneak") { maxLean = 40f; minHeadY = 1.25f; armSwing = 0.7f; legWidth = 0.6f; kneeStraight = 0.2f; armFlexMax = 45f; }
+            else if (n.StartsWith("run")) { maxLean = 20f; armSwing = 0.5f; armAbdMax = 20f; legWidth = 0.7f; kneeStraight = 0f; }
+            else if (n.StartsWith("walk")) { maxLean = 15f; armSwing = 0.6f; legWidth = 0.55f; kneeStraight = 0.35f; armFlexMax = 28f; }
+            else if (n == "pounce" || n == "swipe") { maxLean = 30f; armAbdMax = 40f; legWidth = 0.7f; armFlexMax = 80f; }
+        }
+        float shinLen; public bool ground = true;
+        Vector3 SegDir(int i) => segBone[i].rotation * segRestLocalDir[i];
+        void Aim(int i, Vector3 want) { var cur = SegDir(i); if (want.sqrMagnitude > 1e-6f) segBone[i].rotation = Quaternion.FromToRotation(cur, want.normalized) * segBone[i].rotation; }
+        void Posture()
+        {
+            if (!ready || body.torso == null || body.head == null) return;
+            Transform r = body.transform; Vector3 up = r.up, fwd = r.forward, right = r.right;
+            var t = body.torso;
+            // no roll: the chest stays square to the way it faces
+            if (noRoll)
+            {
+                Vector3 vf = Vector3.ProjectOnPlane(body.head.position - t.position, fwd);
+                if (vf.sqrMagnitude > 1e-4f) t.rotation = Quaternion.AngleAxis(-Vector3.SignedAngle(up, vf, fwd), fwd) * t.rotation;
+            }
+            // forward lean cap at the chest
+            Vector3 v = Vector3.ProjectOnPlane(body.head.position - t.position, right);
+            if (v.sqrMagnitude > 1e-4f)
+            {
+                float lean = Vector3.SignedAngle(up, v, right);
+                if (lean > maxLean) t.rotation = Quaternion.AngleAxis(maxLean - lean, right) * t.rotation;
+                else if (lean < -15f) t.rotation = Quaternion.AngleAxis(-15f - lean, right) * t.rotation;
+            }
+            // head never below minHeadY: unfold the chest in 4 degree steps
+            for (int k = 0; k < 15 && minHeadY > 0f && body.head.position.y - r.position.y < minHeadY; k++)
+                t.rotation = Quaternion.AngleAxis(-4f, right) * t.rotation;
+            // arms: less swing (toward hanging), abduction clamped, elbows in
+            for (int side = 0; side < 2; side++)
+            {
+                int ua = side == 0 ? 2 : 4, fa = ua + 1; float outS = side == 0 ? -1f : 1f;
+                for (int seg = 0; seg < 2; seg++)
+                {
+                    int i = seg == 0 ? ua : fa;
+                    Vector3 d = SegDir(i);
+                    d = Vector3.Slerp(-up, d, seg == 0 ? armSwing : Mathf.Lerp(1f, armSwing, 0.5f));
+                    float x = Vector3.Dot(d, right) * outS, y = -Vector3.Dot(d, up);
+                    float abd = Mathf.Atan2(x, Mathf.Max(1e-3f, y)) * Mathf.Rad2Deg;
+                    float cap = seg == 0 ? armAbdMax : armAbdMax * 0.6f;
+                    if (abd > cap) { float lat = Mathf.Tan(cap * Mathf.Deg2Rad) * Mathf.Max(0.1f, y); d = d - right * outS * (x - lat); }
+                    float z = Vector3.Dot(d, fwd), y2 = -Vector3.Dot(d, up);
+                    float flex = Mathf.Atan2(z, Mathf.Max(1e-3f, y2)) * Mathf.Rad2Deg, fcap = seg == 0 ? armFlexMax : armFlexMax + 25f;
+                    if (flex > fcap) { float zl = Mathf.Tan(fcap * Mathf.Deg2Rad) * Mathf.Max(0.1f, y2); d = d - fwd * (z - zl); }
+                    Aim(i, d);
+                }
+            }
+            // legs: feet about hip width, knees straighter
+            for (int side = 0; side < 2; side++)
+            {
+                int th = side == 0 ? 6 : 8, sh = th + 1;
+                Vector3 d = SegDir(th); float x = Vector3.Dot(d, right);
+                Aim(th, d - right * x * (1f - legWidth));
+                if (kneeStraight > 0f) Aim(sh, Vector3.Slerp(SegDir(sh), SegDir(th), kneeStraight));
+            }
+            // planted: the lower sole sits on the floor (the posture changes above move the feet; the take's own hip height floats)
+            if (ground)
+            {
+                float yl = body.kneeL.position.y + SegDir(7).y * shinLen, yr = body.kneeR.position.y + SegDir(9).y * shinLen;
+                float gap = Mathf.Min(yl, yr) - r.position.y;
+                body.hips.position -= up * Mathf.Clamp(gap - 0.035f, -0.3f, 0.6f);   // +3.5 cm: the toe dips below the ankle estimate
+            }
         }
 
         void ApplyTwitch()
