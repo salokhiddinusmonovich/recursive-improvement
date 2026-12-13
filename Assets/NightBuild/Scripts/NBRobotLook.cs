@@ -33,7 +33,27 @@ namespace NightBuild
                         { m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", m.GetColor("_EmissionColor") * ledBoost); leds++; }
                 }
             }
-            Debug.Log($"NBROBOTLOOK cables={cables.Count} leds={leds}");
+            // the lens: a thin red emissive ring in front of each eye (the atlas emission would light the whole body)
+            int rings = 0;
+            foreach (var t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name != "EyeL" && t.name != "EyeR") continue;
+                var er = t.GetComponentInChildren<Renderer>(true);
+                Vector3 c = er != null ? er.bounds.center : t.position;
+                float ext = er != null ? Mathf.Clamp(er.bounds.extents.magnitude, 0.01f, 0.05f) : 0.025f;
+                Vector3 fwd = transform.forward;
+                var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(ring.GetComponent<Collider>());
+                ring.name = "LensRing";
+                ring.transform.position = c + fwd * ext * 0.9f;
+                ring.transform.rotation = Quaternion.FromToRotation(Vector3.up, fwd);
+                ring.transform.localScale = new Vector3(ext * 1.3f, 0.0015f, ext * 1.3f);
+                ring.transform.SetParent(t, true);   // scales in with the eye at install
+                var m = NBMat.Lit(new Color(0.25f, 0.02f, 0.02f), 0f, 0.6f);
+                NBMat.SetEmission(m, new Color(1f, 0.06f, 0.04f) * 2.5f);
+                var rr = ring.GetComponent<Renderer>(); rr.sharedMaterial = m; rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                rings++;
+            }
+            Debug.Log($"NBROBOTLOOK cables={cables.Count} leds={leds} lensRings={rings}");
         }
 
         void LateUpdate()

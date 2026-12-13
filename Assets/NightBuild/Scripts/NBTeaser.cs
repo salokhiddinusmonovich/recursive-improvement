@@ -337,8 +337,23 @@ namespace NightBuild
                         Vector3 at = new Vector3(float.Parse(p0[0], inv), float.Parse(p0[1], inv), float.Parse(p0[2], inv));
                         Vector3 lk = new Vector3(float.Parse(p1[0], inv), float.Parse(p1[1], inv), float.Parse(p1[2], inv));
                         P.Teleport(at, Yaw(at + Vector3.up * 1.6f, lk), PitchTo(at, lk));
+                        // "name@6": UNIT-7 placed 6 m ahead toward the look point, facing you, mid-stalk and frozen; otherwise it is out of the shot
+                        var hun = robot.GetComponent<NBHunter>(); if (hun != null) hun.Active = false;
+                        int atI = nm[0].IndexOf('@'); var mpl = robot.GetComponentInChildren<NBMotionPlayer>(true);
+                        if (atI > 0 && float.TryParse(nm[0].Substring(atI + 1), System.Globalization.NumberStyles.Float, inv, out float rd))
+                        {
+                            Vector3 dirF = lk - at; dirF.y = 0f; dirF.Normalize();
+                            Vector3 rp = at + dirF * rd;
+                            if (UnityEngine.AI.NavMesh.SamplePosition(rp, out var nh, 1.5f, UnityEngine.AI.NavMesh.AllAreas)) rp = nh.position;
+                            robot.transform.SetPositionAndRotation(rp, Quaternion.LookRotation(-dirF));
+                            if (mpl != null) { mpl.Frozen = false; mpl.Play("sneak", 1f, true); }
+                            double w0 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - w0 < 0.6) { robot.transform.position = rp; yield return null; }
+                            if (mpl != null) mpl.Frozen = true;
+                        }
+                        else robot.transform.position = new Vector3(0f, -100f, 0f);
                         for (int i = 0; i < 40; i++) yield return null;
-                        Grab(Path.Combine(dir, "shot_" + nm[0] + ".jpg"));
+                        Debug.Log($"NBHT shot {nm[0]} camToRobot={Vector3.Distance(P.cam.transform.position, robot.HeadPos):0.00}m");
+                        Grab(Path.Combine(dir, "shot_" + nm[0].Replace('@', '_') + ".jpg"));
                         Debug.Log("NBHT shot " + nm[0]);
                     }
                     Application.Quit(); yield break;
