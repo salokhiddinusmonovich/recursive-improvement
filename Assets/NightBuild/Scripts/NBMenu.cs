@@ -301,6 +301,8 @@ namespace NightBuild
             float b0 = PlayerPrefs.GetFloat("nb_bright", 0.5f);
             float b = Slider(x, y + row * n++, W, k, NBLoc.T("mn_bright"), b0, "bright");
             if (!Mathf.Approximately(b, b0)) { PlayerPrefs.SetFloat("nb_bright", b); ApplyBrightness(); }
+            if (Item(new Rect(x, y + row * n++, W * 0.6f, 44 * k), "KAMERA (ko'z bilan o'ynash):  " + (NBHunt.WebcamPref ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "cam"))
+                NBHunt.WebcamPref = !NBHunt.WebcamPref;
             if (Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_fullscreen") + ":  " + (UnityEngine.Screen.fullScreen ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "fs"))
                 UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen;
             var res = UnityEngine.Screen.resolutions;

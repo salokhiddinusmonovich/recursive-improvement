@@ -134,17 +134,16 @@ namespace NightBuild
         string camNote; float camNoteT;
         public static bool BlinkMode => NBBlink.Enabled && NBBlink.Calibrated && NBBlink.Available;
 
+        public static bool WebcamPref { get => PlayerPrefs.GetInt("nb_webcam", 0) == 1; set { PlayerPrefs.SetInt("nb_webcam", value ? 1 : 0); PlayerPrefs.Save(); } }
+        bool SkipPressed() => !Auto && (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter));
+
         IEnumerator CameraSetup()
         {
             camStage = 1;
             int pick = 0;
-            for (float t = 0; pick == 0; t += Time.deltaTime)
-            {
-                if (Auto) { if (t > 1.2f) pick = 3; }   // offscreen test: synthetic eyes, no real camera
-                else if (NBInput.Pressed(NBKey.One)) pick = 1;
-                else if (NBInput.Pressed(NBKey.Two)) pick = 2;
-                yield return null;
-            }
+            // the webcam is OFF unless switched on in settings (SOZLAMALAR -> KAMERA); no prompt every run
+            if (Auto) { yield return new WaitForSeconds(1.2f); pick = 3; }   // offscreen test: synthetic eyes, no real camera
+            else pick = WebcamPref ? 1 : 2;
             if (pick == 2) { camStage = 0; yield break; }
             camStage = 2;
             bool ok = false;
@@ -159,11 +158,22 @@ namespace NightBuild
             {
                 NBBlink.SetEnabled(true);
                 float w = 0f;
-                while (!NBBlink.Available && string.IsNullOrEmpty(NBBlink.LastError) && w < 6f) { w += Time.deltaTime; yield return null; }
+                camNote = "KAMERA ULANMOQDA…  (o'tkazib yuborish: PROBEL)";
+                bool skip = false;
+                while (!NBBlink.Available && string.IsNullOrEmpty(NBBlink.LastError) && w < 6f && !skip) { w += Time.deltaTime; skip = SkipPressed(); yield return null; }
+                if (!NBBlink.Available && !skip)
+                {
+                    // the usual cause on Linux/Windows: Zoom/Telegram/browser already holds the camera
+                    camNote = "KAMERA BOSHQA DASTUR BILAN BAND — uni yoping yoki kamerasiz o'ynang";
+                    Debug.Log("NBHUNT camera busy/missing: " + NBBlink.LastError);
+                    camStage = 3; NBBlink.SetEnabled(false);
+                    for (float t2 = 0; t2 < 3.5f && !SkipPressed(); t2 += Time.deltaTime) yield return null;
+                    camStage = 0; yield break;
+                }
                 // wait until the face is actually held for a second (the camera's auto-exposure needs a moment), then calibrate
                 float held = 0f; w = 0f;
-                while (NBBlink.Available && w < 15f && held < 1f) { w += Time.deltaTime; held = NBBlink.FaceTracked ? held + Time.deltaTime : 0f; camNote = held > 0f ? "KAMERA: ULANDI" : "KAMERA: YUZ TOPILMADI — kameraga qarang"; yield return null; }
-                if (NBBlink.Available) yield return NBBlink.Calibrate(2.5f, r => ok = r, 12f);
+                while (!skip && NBBlink.Available && w < 15f && held < 1f) { w += Time.deltaTime; skip = SkipPressed(); held = NBBlink.FaceTracked ? held + Time.deltaTime : 0f; camNote = (held > 0f ? "KAMERA: ULANDI" : "KAMERA: YUZ TOPILMADI — kameraga qarang") + "   (PROBEL — kamerasiz)"; yield return null; }
+                if (!skip && NBBlink.Available && held >= 1f) yield return NBBlink.Calibrate(2.5f, r => ok = r, 12f);
             }
             camStage = 3;
             camNote = ok ? NBLoc.T("h_cam_ok") : NBLoc.T("h_cam_fail");
@@ -194,9 +204,14 @@ namespace NightBuild
             {
                 yield return new WaitForSeconds(Random.Range(18f, 34f));
                 if (Dead || night.InCutscene) continue;
+                // fair: never when it's already close (that would be a free kill), always telegraphed by ~1 s of buzz/crackle first
+                if (robot != null && Vector3.Distance(robot.transform.position, player.transform.position) < 5f) continue;
+                NBSoundtrack.Play2D("Ambience/nb_os_lamp_flicker_0" + Random.Range(1, 4), 0.55f);
+                night.Flicker(1.0f);
+                yield return new WaitForSeconds(1.0f);
+                if (Dead || night.InCutscene || (robot != null && Vector3.Distance(robot.transform.position, player.transform.position) < 5f)) continue;
                 float bl = Random.Range(0.18f, 0.45f);
                 night.ForceBlackout(bl);
-                if (bl > 0.35f) NBSoundtrack.Play2D("Ambience/nb_os_lamp_flicker_0" + Random.Range(1, 4), 0.5f);
             }
         }
 
@@ -373,6 +388,7 @@ namespace NightBuild
         Vector3 lastKnown; float lastKnownT = -99f, stepTimer, stepDist, phase, creakT, pathT;
         readonly List<Vector3> path = new List<Vector3>(); int pathI;
         bool killing, skinLoco; NBMotionPlayer motion;
+        public const float MaxSpeed = 4.8f;   // player sprint 4.4: threatening, but good routing escapes it
         public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
         float unseenFor, unseenFor0, grace; bool wasClosed;
         // "it is alive": the first-presence beat, twitches while watched, a movement log for the tests
@@ -513,7 +529,7 @@ namespace NightBuild
             Vector3 me = robot.transform.position, you = player.transform.position;
             float d = Flat(me, you);
 
-            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed) && d < FreezeRange;
+            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed);   // fair rule: truly seen (line of sight) freezes it at ANY range
             huntT += dt;
             if (Seen) seenLogT += dt; else unseenLogT += dt;
             if (huntT - lastMin >= 60f)
@@ -576,7 +592,7 @@ namespace NightBuild
             {
                 brain.Think(dt, me, you, d);
                 hidden = NBInstGame.Instance != null && NBInstGame.Instance.Hidden;
-                lastKnown = brain.Target; State = brain.State.ToString().ToLowerInvariant(); speed = brain.Speed;
+                lastKnown = brain.Target; State = brain.State.ToString().ToLowerInvariant(); speed = Mathf.Min(brain.Speed, MaxSpeed);
                 if (brain.State == NBBrain.S.Peek && brain.PeekLocker != null) { PeekStep(brain.PeekLocker); return; }
                 if (brain.Hold)
                 {

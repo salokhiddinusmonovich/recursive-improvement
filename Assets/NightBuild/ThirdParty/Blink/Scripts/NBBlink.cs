@@ -161,8 +161,10 @@ namespace NightBuild
         internal static void Publish()
         {
             EyeOpen01 = Core.EyeOpen01;
-            EyesClosed = Core.Closed;
-            EyesClosedLong = Core.ClosedLong;
+            // no face = eyes OPEN: losing tracking must never count as a blink (the robot would get free moves)
+            EyesClosed = Core.Closed && Core.FaceTracked;
+            EyesClosedLong = Core.ClosedLong && Core.FaceTracked;
+            if (!Core.FaceTracked) EyeOpen01 = 1f;
             FaceTracked = Core.FaceTracked;
             Calibrated = Core.Calibrated;
             EAR = Core.LastEar;

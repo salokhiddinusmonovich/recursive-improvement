@@ -93,7 +93,7 @@ namespace NightBuild
             fxVol = go.AddComponent<Volume>();
             fxVol.isGlobal = true; fxVol.priority = 50f; fxVol.weight = 0f;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            fxCA = prof.Add<ChromaticAberration>(true); fxCA.intensity.Override(0.15f);
+            fxCA = prof.Add<ChromaticAberration>(true); fxCA.intensity.Override(0f);   // no rainbow edges anywhere
             fxLD = prof.Add<LensDistortion>(true); fxLD.intensity.Override(-0.35f); fxLD.scale.Override(1.0f);
             fxMB = prof.Add<MotionBlur>(true); fxMB.intensity.Override(0f); fxMB.active = false; // no smear on your own hands
             fxVig = prof.Add<Vignette>(true); fxVig.intensity.Override(0.55f); fxVig.color.Override(new Color(0.12f, 0f, 0f));

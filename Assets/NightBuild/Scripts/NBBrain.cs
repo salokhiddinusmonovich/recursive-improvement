@@ -113,7 +113,7 @@ namespace NightBuild
             if (CanSee(eye, you, out _)) { lastSeenPos = you; lastSeenT = Time.time; }
             // boldness: each fuse in the breaker, each kill, and time make it hungrier
             int fuses = game != null ? game.Inserted + game.Fuses : 0;
-            Boldness = 1f + 0.18f * fuses + 0.1f * Mathf.Min(Deaths, 3) + Mathf.Min(0.25f, Time.timeSinceLevelLoad / 2400f);
+            Boldness = Mathf.Max(0.75f, 1f + 0.08f * fuses - 0.1f * Mathf.Min(Deaths, 3) + Mathf.Min(0.1f, Time.timeSinceLevelLoad / 2400f));   // after a death it gets WEAKER, not stronger
             // tension: close + seen raises it; the director lets it fall after a near miss
             float want = Mathf.Clamp01(1f - d / 20f) + (seenByPlayer ? 0.2f : 0f);
             Tension = Mathf.MoveTowards(Tension, want, dt * 0.25f);

@@ -385,11 +385,13 @@ namespace NightBuild
             var wait = new WaitForSeconds(0.05f);
             while (true)
             {
+                // only 3 lamps are faulty, and they misbehave rarely: a short sag-and-catch every few seconds, never a strobe
                 for (int i = 0; i < flicker.Count; i++)
                 {
                     if (flicker[i] == null) continue;
-                    if (Random.value < 0.08f) flicker[i].intensity = Random.value < 0.5f ? 0f : flickerBase[i] * Random.Range(0.3f, 1.1f);
-                    else if (Random.value < 0.15f) flicker[i].intensity = flickerBase[i];
+                    if (i >= 3) { flicker[i].intensity = flickerBase[i]; continue; }
+                    if (Random.value < 0.006f) flicker[i].intensity = flickerBase[i] * Random.Range(0.15f, 0.5f);
+                    else if (Random.value < 0.3f) flicker[i].intensity = Mathf.MoveTowards(flicker[i].intensity, flickerBase[i], flickerBase[i] * 0.25f);
                 }
                 yield return wait;
             }

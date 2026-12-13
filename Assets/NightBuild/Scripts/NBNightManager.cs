@@ -437,6 +437,8 @@ namespace NightBuild
 
         /// True for the split second the lights cut out during a flicker.
         public bool FlickerDark => flickerLeft > 0f && flickerLevel < 0.15f;
+        /// The ~1 s warning before a blackout: lights sag and buzz, so a dark moment is never a surprise kill.
+        public void Flicker(float seconds) { flickerLeft = seconds; flickerLevel = 0.55f; sfx.PlayOneShot(buzzClip, 0.35f); }
         public void ForceBlackout(float seconds) { flickerLeft = seconds; flickerLevel = 0f; sfx.PlayOneShot(buzzClip, 0.5f); }
         public void RobotSay(string line) { AddLog("UNIT-7: " + line); Notify(); }
 
@@ -656,16 +658,17 @@ namespace NightBuild
             else
             {
                 flickerLevel = 1f;
-                float chance = (State == GameState.Playing ? 0.04f + a * 0.6f : 0.02f) * dt;
+                // rare and soft (photosensitivity + "disco" note): a short dip, never full strobing
+                float chance = (State == GameState.Playing ? 0.008f + a * 0.03f : 0.004f) * dt;
                 if (Random.value < chance)
                 {
-                    flickerLeft = Random.Range(0.05f, 0.3f);
-                    flickerLevel = Random.Range(0f, 0.45f);
+                    flickerLeft = Random.Range(0.08f, 0.25f);
+                    flickerLevel = Random.Range(0.35f, 0.7f);
                     if (State == GameState.Playing) sfx.PlayOneShot(buzzClip, 0.25f);
                 }
             }
             if (Flash > 0f) Flash = Mathf.MoveTowards(Flash, 0f, dt * 0.8f);
-            float strobe = Flash > 0f ? (Random.value < 0.5f ? 0.05f : 1.4f) : 1f;
+            float strobe = Flash > 0f ? Mathf.Lerp(0.45f, 1.1f, Mathf.PerlinNoise(Time.time * 6f, 0.3f)) : 1f;   // no per-frame strobe (photosensitivity)
             bool lampVisible = LampOn || State == GameState.Intro || (State == GameState.Ending && !choseShutdown);
             if (State == GameState.Caught) lampVisible = false;
             if (State == GameState.Ending && Ending == EndingKind.AccessDenied) lampVisible = false;
