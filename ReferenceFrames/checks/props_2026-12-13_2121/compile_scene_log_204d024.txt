@@ -1,0 +1,32 @@
+      3 Assets/NightBuild/Editor/NBSceneBuilder.cs(717,17): warning CS0162: Unreachable code detected
+      3 Assets/NightBuild/Editor/NBSceneBuilder.cs(711,17): warning CS0162: Unreachable code detected
+      3 Assets/NightBuild/Editor/NBSceneBuilder.cs(370,24): warning CS0162: Unreachable code detected
+      3 Assets/NightBuild/Editor/NBSceneBuilder.cs(369,24): warning CS0162: Unreachable code detected
+      3 Assets/NightBuild/Editor/NBSceneBuilder.cs(368,24): warning CS0162: Unreachable code detected
+      3 Assets/NightBuild/Editor/NBSceneBuilder.cs(1300,17): warning CS0162: Unreachable code detected
+      2 Assets/NightBuild/Editor/Street/NBStreetBus.cs(18,51): warning CS0219: The variable 'win1' is assigned but its value is never used
+      2 Assets/NightBuild/Editor/NBSceneBuilder.cs(367,24): warning CS0162: Unreachable code detected
+      2 Assets/NightBuild/Editor/NBSceneBuilder.cs(277,103): warning CS0618: 'LightingSettings.autoGenerate' is obsolete: 'LightingSettings.autoGenerate is obsolete.'
+      1 NB: scene built
+      1 /NBSceneBuilder.cs(367,24): warning CS0162: Unreachable code detected
+      1 NBINST unsunk=21
+      1 NBINST unsink wall_clock at (46.00, 2.10, -0.78)
+      1 NBINST unsink wall_clock at (41.00, 2.05, 10.73)
+      1 NBINST unsink wall_clock at (37.00, 2.05, 10.73)
+      1 NBINST unsink wall_clock at (33.00, 2.05, 10.73)
+      1 NBINST unsink wall_clock at (30.00, 2.10, -0.78)
+      1 NBINST unsink wall_clock at (29.00, 2.05, 10.73)
+      1 NBINST unsink wall_clock at (25.00, 2.05, 10.73)
+      1 NBINST unsink wall_clock at (21.00, 2.05, 10.73)
+      1 NBINST unsink wall_clock at (17.00, 2.05, 10.73)
+      1 NBINST unsink wall_clock at (14.00, 2.10, -0.78)
+      1 NBINST unsink wall_clock at (13.00, 2.05, 10.73)
+      1 NBINST unsink power_box_01 at (14.30, -2.80, -38.00)
+      1 NBINST unsink power_box_01 at (14.30, -2.80, -32.00)
+      1 NBINST unsink old_gas_mask at (22.25, 1.00, 6.50)
+      1 NBINST unsink fire_alarm at (49.00, 1.40, -0.77)
+      1 NBINST unsink fire_alarm at (33.00, 1.40, -0.77)
+      1 NBINST unsink fire_alarm at (17.00, 1.40, -0.77)
+      1 NBINST dressing models=69 replaced=34
+      1 NBINST built: lights=92 (shadowed 4, flicker 17) lockers=24 patrol=50 desks=9 checkpoints=4 bounds=min(-71.83, -4.10, -44.10) max(72.10, 8.10, 15.15)
+      1 NBFAC debris placed=27 rejected=19

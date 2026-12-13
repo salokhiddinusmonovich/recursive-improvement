@@ -1,0 +1,47 @@
+  DOORBLOCK Room/Institute/OfficeCorridor/OC_S_Frame2_J0 by Room/Institute/Dressing/wooden_bookshelf_worn/wooden_bookshelf_worn_model
+  doors checked: 18
+  FLOAT 17.0cm Room/Institute/AssemblyHall/Rack_1/old_military_crate
+  FLOAT 17.0cm Room/Institute/AssemblyHall/Rack_2/old_military_crate
+  FLOAT 17.0cm Room/Institute/AssemblyHall/Rack_3/old_military_crate
+  FLOAT 17.0cm Room/Institute/AssemblyHall/Rack_4/old_military_crate
+  FLOAT 17.0cm Room/Institute/AssemblyHall/Rack_6/old_military_crate
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_1/Barrel_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_1/plastic_crate_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_2/Barrel_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_3/plastic_crate_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_4/Barrel_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_4/plastic_crate_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_5/plastic_crate_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_6/Barrel_01
+  FLOAT 17.3cm Room/Institute/AssemblyHall/Rack_6/plastic_crate_01
+  FLOAT 45.5cm Room/Institute/AssemblyHall/Rack_3/plastic_crate_01
+  FLOAT 45.5cm Room/Institute/AssemblyHall/Rack_4/plastic_crate_01
+  FLOAT 45.5cm Room/Institute/AssemblyHall/Rack_5/plastic_crate_01
+  FLOAT 45.5cm Room/Institute/AssemblyHall/Rack_6/plastic_crate_01
+NBAUDIT hunt_start float=47 sunk=24 zfight=1 doorblock=1 ontop=1
+  ONTOP UNIT7_SpareArm/ShoulderL/UNIT7_Body_RigidArm on Room/Clutter/Workbench/WoodenTable_03_model/WoodenTable_03_drawer02 (63cm up)
+  SUNK 13.0cm into MC_N_1_hi2: Room/Institute/MainCorridor/FireHoseCabinet/FireCabinet_model/FireHose
+  SUNK 13.0cm into MC_N_2_hi1: Room/Institute/MainCorridor/FireHoseCabinet/FireCabinet_model/FireHose
+  SUNK 13.0cm into MC_N_3_hi1: Room/Institute/MainCorridor/FireHoseCabinet/FireCabinet_model/FireHose
+  SUNK 13.6cm into Wall_South: UNIT7_SpareArm/ShoulderL/UNIT7_Body_RigidArm
+  SUNK 1.6cm into OC_S_3_hi0: Room/Institute/CCTV/CCTVHousing_2/Body
+  SUNK 19.5cm into OC_N_8_hi1_cut1: Room/Institute/OfficeCorridor/Window_1/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OC_N_8_hi2_cut1: Room/Institute/OfficeCorridor/Window_2/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OC_N_8_hi3_cut0: Room/Institute/OfficeCorridor/Window_3/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi0_cut1: Room/Institute/OfficeWing/Office_1/Window_4/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi1_cut0: Room/Institute/OfficeWing/Office_2/Window_5/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi2_cut0: Room/Institute/OfficeWing/Office_3/Window_6/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi2_cut0: Room/Institute/OfficeWing/Office_4/Window_7/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi3_cut1: Room/Institute/OfficeWing/Office_5/Window_8/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi4_cut0: Room/Institute/OfficeWing/Office_6/Window_9/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi5_cut0: Room/Institute/OfficeWing/Office_7/Window_10/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 19.5cm into OW_N_0_hi5_cut0: Room/Institute/OfficeWing/Office_8/Window_11/SovietWindow/SovietWindow_model/WindowHardware
+  SUNK 20.0cm into MC_N_1_hi2: Room/Institute/MainCorridor/FireHoseCabinet/FireCabinet_model/FireCabinet
+  SUNK 20.0cm into MC_N_2_hi1: Room/Institute/MainCorridor/FireHoseCabinet/FireCabinet_model/FireCabinet
+  SUNK 20.0cm into MC_N_3_hi1: Room/Institute/MainCorridor/FireHoseCabinet/FireCabinet_model/FireCabinet
+  SUNK 3.0cm into AH_W_Lintel0: Room/Institute/Practicals/EmergencyLamp
+  SUNK 3.4cm into Floor: Room/SpareHead
+  SUNK 9.4cm into MC_S_0_hi2: Room/Institute/Dressing/power_box_01/power_box_01_model/power_box_01_box
+  SUNK 9.4cm into MC_S_1_hi1: Room/Institute/Dressing/power_box_01/power_box_01_model/power_box_01_box
+  SUNK 9.4cm into MC_S_2_hi2: Room/Institute/Dressing/power_box_01/power_box_01_model/power_box_01_box
+  ZFIGHT Room/Institute/Debris/office_notepads/office_notepads_model/office_notepads_yellow_pad <> Room/Institute/Debris/office_notepads/office_notepads_model/office_notepads_note_stack
