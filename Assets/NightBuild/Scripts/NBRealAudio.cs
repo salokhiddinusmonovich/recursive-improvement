@@ -37,6 +37,20 @@ namespace NightBuild
             return Pick("ix:" + name, "Audio/Interact/" + name + "_", "Audio/Interact/" + name);
         }
 
+        /// Plays an interaction take at a point (3D); false if there is no recording (caller keeps its fallback).
+        public static bool PlayIx(string name, Vector3 at, float vol = 0.9f, float maxDist = 10f)
+        {
+            var c = Interact(name); if (c == null) return false;
+            NBSoundtrack.Play3D(c, at, vol, Random.Range(0.97f, 1.03f), maxDist, 0.6f); return true;
+        }
+
+        /// First-person contact sound (Resources/Audio/FP/nb_fp_<name>_NN.ogg, zero pre-roll: fire on the contact frame).
+        public static AudioClip FP(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            return Pick("fp:" + name, "Audio/FP/" + name + "_", "Audio/FP/" + name);
+        }
+
         /// Number of recorded variants available for a method (0 = procedural fallback).
         public static int Count(string method)
         {

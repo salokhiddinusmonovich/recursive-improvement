@@ -18,7 +18,7 @@ namespace NightBuild
         public Light Beam { get; private set; }
         /// Scripted moments: >= 0 multiplies the beam (0 = dead), -1 = normal.
         public float Override { get; set; } = -1f;
-        public void PlayClick(float v = 1f) { NBStingers.Instance.Ui(click, v); }
+        public void PlayClick(float v = 1f) { NBStingers.Instance.Ui(NBRealAudio.FP("nb_fp_torch_click") ?? click, v); }   // the FP torch click, a new take each time
         public void ForceOn() { if (!On) { if (Battery < 0.3f) Battery = 0.3f; Toggle(); } }
         Transform haze; ParticleSystem dust; Material hazeMat;
 

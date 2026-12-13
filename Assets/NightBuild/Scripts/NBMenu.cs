@@ -175,7 +175,7 @@ namespace NightBuild
         bool Item(Rect r, string text, string id)
         {
             bool hot = r.Contains(Event.current.mousePosition);
-            if (hot && lastHover != id && Event.current.type == EventType.Repaint) { lastHover = id; if (tick != null) ui.PlayOneShot(tick, 0.5f); }
+            if (hot && lastHover != id && Event.current.type == EventType.Repaint) { lastHover = id; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.5f); }
             GUI.Label(r, (hot ? "›  " : "   ") + text, hot ? sItemHot : sItem);
             return Event.current.type == EventType.MouseUp && hot;
         }
@@ -238,9 +238,9 @@ namespace NightBuild
             else
             {
                 // DAVOM ETISH (autosave) and, after the prologue has been played once, a way to skip it
-                if (NBSave.HasSave && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "DAVOM ETISH", "cont")) { NBSave.Pending = NBSave.Load(); NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
-                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_play"), "play")) { NBSave.Pending = null; NBHunt.NoIntro = false; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
-                if (NBSave.PrologueDone && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "Prologni o'tkazib yuborish", "skipprologue")) { NBSave.Pending = null; NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
+                if (NBSave.HasSave && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "DAVOM ETISH", "cont")) { NBSave.Pending = NBSave.Load(); NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.8f); }
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_play"), "play")) { NBSave.Pending = null; NBHunt.NoIntro = false; playT = 0f; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.8f); }
+                if (NBSave.PrologueDone && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "Prologni o'tkazib yuborish", "skipprologue")) { NBSave.Pending = null; NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.8f); }
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_settings"), "set")) { screen = Screen_.Settings; settingsFromPause = false; }
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_credits"), "cred")) screen = Screen_.Credits;
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_quit"), "quit")) Application.Quit();
@@ -339,7 +339,7 @@ namespace NightBuild
             if (hot && (KeyNav(KeyCode.Return) || KeyNav(KeyCode.RightArrow))) { e.Use(); Tick(); return true; }
             return false;
         }
-        void Tick() { if (tick != null) ui.PlayOneShot(tick, 0.5f); }
+        void Tick() { if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.5f); }
 
         void DrawSettings(float W, float H, float k)
         {

@@ -119,7 +119,7 @@ namespace NightBuild
 
         void Key()
         {
-            var c = NBAudio.KeyClick();
+            var c = NBRealAudio.Interact("nb_ix_laptop_key") ?? NBAudio.KeyClick();
             Vector3 at = night != null && night.laptop != null ? night.laptop.position : transform.position;
             NBSoundtrack.Play3D(c, at, Random.Range(0.35f, 0.5f), Random.Range(0.92f, 1.1f), 6f, 0.4f);
         }
@@ -156,6 +156,7 @@ namespace NightBuild
         void Submit()
         {
             string cmd = input.Trim().ToLowerInvariant(); input = "";
+            { Vector3 lp = night != null && night.laptop != null ? night.laptop.position : transform.position; NBRealAudio.PlayIx("nb_ix_laptop_enter", lp, 0.6f, 6f); }
             lines.Add("<color=#b8ffc4>&gt; " + cmd + "</color>");
             if (cmd == "") cmd = expect;   // the command is pre-typed in grey: Enter alone runs it, typing is optional   // the greyed hint: Enter accepts it
             if (cmd == "exit" || cmd == "exit()" || cmd == "chiqish" || cmd == "quit" || cmd == "q" || cmd == "esc")

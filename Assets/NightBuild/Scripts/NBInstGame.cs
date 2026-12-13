@@ -295,7 +295,7 @@ namespace NightBuild
             if (Prompt == null && !escaping && exitPoint != null && Vector3.Distance(Flat(p), Flat(exitPoint.position)) < 1.8f)
             {
                 if (!GateOpen) Prompt = NBLoc.T("i_gate_nopower");
-                else if (!HasKeys) Prompt = NBLoc.T("i_gate_locked");
+                else if (!HasKeys) { Prompt = NBLoc.T("i_gate_locked"); if (NBInput.Pressed(NBKey.E)) NBRealAudio.PlayIx("nb_ix_lock_rattle_locked", exitPoint.position + Vector3.up * 1.2f, 1f); }
                 else { Prompt = NBLoc.T("i_gate_open"); if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) StartCoroutine(Escape()); }
             }
             UpdateCctv(p);
@@ -325,7 +325,7 @@ namespace NightBuild
             if (!NBHunt.Auto && !robotNear) { var copy = Instantiate(f.gameObject, f.position, f.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             f.gameObject.SetActive(false); Fuses++;
             if (Inserted + Fuses > 1) NBBrain.Hear(f.position, 7f, "fuse");   // no ambush on the first fuse
-            Click(0.8f);
+            if (!NBRealAudio.PlayIx("nb_ix_fuse_pickup", f.position)) Click(0.8f);
             Debug.Log($"NBINSTGAME fuse {f.name} carried={Fuses}");
             // a checkpoint right where you picked it up: dying never costs you the walk back
             Checkpoint = player.transform.position; NBSave.Checkpoint("fuse_" + f.name);
@@ -337,6 +337,7 @@ namespace NightBuild
             NBBrain.Hear(breaker.position, 16f, "breaker");
             // your back is to the hall while your hands are in the panel: it gets its move (and you hear it behind you)
             BusyAtPanel = true;
+            NBRealAudio.PlayIx("nb_ix_fusebox_open", breaker.position, 1f);
             var behind = player.transform.position - player.transform.forward * 6f + Vector3.up;
             NBSoundtrack.Play3D(NBSoundtrack.Pick("Robot/nb_robot_scrape_wall_", 3), behind, 0.6f, 1f, 20f, 2f);
             for (int i = 0; i < n; i++)
@@ -347,6 +348,8 @@ namespace NightBuild
                 else { Click(1f); yield return new WaitForSeconds(0.35f); }
             }
             BusyAtPanel = false;
+            NBRealAudio.PlayIx("nb_ix_fusebox_close", breaker.position, 1f);
+            if (Inserted >= 3) NBRealAudio.PlayIx("nb_ix_breaker_lever", breaker.position, 1f, 14f);
             Debug.Log($"NBINSTGAME breaker inserted={Inserted}");
             Checkpoint = player.transform.position; NBSave.Checkpoint("breaker_" + Inserted);
             if (Inserted >= 3 && !GateOpen) StartCoroutine(OpenGate());
@@ -360,7 +363,7 @@ namespace NightBuild
             if (!NBHunt.Auto && !robotNear) { var copy = Instantiate(keyRing.gameObject, keyRing.position, keyRing.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             HasKeys = true; keyRing.gameObject.SetActive(false);
             NBBrain.Hear(keyRing.position, 9f, "keys");
-            Click(1f);
+            if (!NBRealAudio.PlayIx("nb_ix_keys_pickup", keyRing.position)) Click(1f);
             Debug.Log("NBINSTGAME keys taken");
             Checkpoint = player.transform.position; NBSave.Checkpoint("keys");
         }
