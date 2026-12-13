@@ -74,6 +74,8 @@ namespace NightBuild
                 ("p09_bus_stop", new Vector3(4.6f, 1.74f, 188f), new Vector3(7.2f, 1.3f, 200f)),
                 // salokh's two screenshots: the first block's end wall from the street, the admin block through the gate
                 ("p10_bug_gable", new Vector3(-4.6f, 1.7f, 2.5f), new Vector3(-16f, 7f, 22f)),
+                ("p12_zarya_watcher", new Vector3(-20.5f, 1.7f, 82f), new Vector3(-25.5f, 1.4f, 85.5f)),
+                ("p13_zarya_creep", new Vector3(2.4f, 1.7f, 171.5f), new Vector3(3.8f, 1.2f, 176f)),
                 ("p11_bug_gate_admin", new Vector3(0.5f, 3.6f, 3.5f), new Vector3(12f, 6f, -20f)),
             };
             var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);

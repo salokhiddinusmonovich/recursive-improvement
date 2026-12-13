@@ -32,3 +32,5 @@ Engineer body	MakeHuman (makehumancommunity.org)	CC0
 NBMono font	DejaVu Sans Mono	Bitstream Vera / DejaVu licence (free)
 PaintedPlaster017	https://ambientcg.com/a/PaintedPlaster017	CC0 (ambientCG)
 Concrete034	https://ambientcg.com/a/Concrete034	CC0 (ambientCG)
+Audio v2 street (CC BY, CREDIT REQUIRED)	Crow recording by Jonathan Shaw (InspectorJ), freesound.org/people/InspectorJ/sounds/418262/, via github.com/arianne/stendhal	CC BY 3.0, modified (nb_os_crow_caw_03, nb_os_crows_takeoff_*)
+Audio v2 street (CC BY, CREDIT REQUIRED)	"Rat Scurry" by Alex Kingsley (@alexyquest), freesound.org/people/alexyquest42/sounds/630473/, via github.com/spencerlepine/z-day	CC BY 4.0, modified (nb_os_rats_scurry_*)

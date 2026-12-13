@@ -203,6 +203,8 @@ namespace NightBuild.EditorTools
             var bl = prof.Add<Bloom>(true); bl.threshold.Override(3f); bl.intensity.Override(0.04f); bl.scatter.Override(0.5f);
             var chr = prof.Add<ChromaticAberration>(true); chr.intensity.Override(0.05f);
             AssetDatabase.CreateAsset(prof, pp);
+            foreach (var comp in prof.components) { comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy; AssetDatabase.AddObjectToAsset(comp, prof); }   // or they are lost in the player
+            AssetDatabase.SaveAssets();
             var vol = new GameObject("PostFX").AddComponent<Volume>();
             vol.isGlobal = true; vol.sharedProfile = prof;
         }

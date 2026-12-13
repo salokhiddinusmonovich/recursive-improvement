@@ -29,67 +29,40 @@ namespace NightBuild.EditorTools
         static GameObject ZaryaBody(string name, Transform parent, bool sitting, out Transform head, out Light eye)
         {
             var root = new GameObject(name); root.transform.SetParent(parent, false);
-            var b = new NBMeshB();
-            float hip = sitting ? 0.47f : 0.95f;
-            const int S = 10;
-            if (!sitting)
+            head = null;
+            // the model: headless Blender (Tools/street/blender/zarya.py), 1.75 m, origin at the feet, facing +Z
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(NBStreetKit.ThirdDir + (sitting ? "/Zarya/zarya_sit.glb" : "/Zarya/zarya_stand.glb"));
+            if (src != null)
             {
-                foreach (float sx in new[] { -1f, 1f })
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(src);
+                PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                inst.name = "Model"; inst.transform.SetParent(root.transform, false);
+                inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
+                var h = inst.transform.Find("Head");
+                if (h != null)
                 {
-                    float x = 0.1f * sx;
-                    b.BoxR(0, new Vector3(x, 0.035f, 0.04f), new Vector3(0.1f, 0.07f, 0.24f), Vector3.zero);          // foot
-                    b.Tube(0, new Vector3(x, 0.07f, 0f), new Vector3(x, 0.47f, 0f), 0.045f, 0.06f, S);               // shin
-                    b.Tube(1, new Vector3(x, 0.45f, 0f), new Vector3(x, 0.53f, 0f), 0.05f, 0.05f, S, 1, 1, true);    // knee
-                    b.Tube(0, new Vector3(x, 0.52f, 0f), new Vector3(x * 1.1f, hip - 0.03f, 0f), 0.06f, 0.075f, S);  // thigh
+                    // a pivot at the neck that the game can turn; the head mesh hangs under it
+                    var hp = new GameObject("Head"); hp.transform.SetParent(root.transform, false);
+                    hp.transform.position = h.position; hp.transform.rotation = root.transform.rotation;
+                    h.SetParent(hp.transform, true); h.name = "HeadMesh";
+                    head = hp.transform;
+                    // the faceplate side must face +Z: the sensor is the brightest, most forward point of the head
+                    var hb = h.GetComponent<Renderer>().bounds;
+                    var bb = inst.GetComponentInChildren<Renderer>().bounds;
+                    foreach (var r in inst.GetComponentsInChildren<Renderer>()) bb.Encapsulate(r.bounds);
+                    Debug.Log($"NB street: ZARYA model {name} size {bb.size} head at {root.transform.InverseTransformPoint(hp.transform.position)}");
                 }
             }
-            else
+            if (head == null)
             {
-                foreach (float sx in new[] { -1f, 1f })
-                {
-                    float x = 0.1f * sx;
-                    b.Tube(0, new Vector3(x * 1.1f, hip, 0f), new Vector3(x, hip, 0.42f), 0.075f, 0.06f, S);        // thigh, forward
-                    b.Tube(1, new Vector3(x, hip, 0.38f), new Vector3(x, hip, 0.46f), 0.05f, 0.05f, S, 1, 1, true);  // knee
-                    b.Tube(0, new Vector3(x, hip - 0.02f, 0.44f), new Vector3(x, 0.07f, 0.47f), 0.06f, 0.045f, S);  // shin, down
-                    b.BoxR(0, new Vector3(x, 0.035f, 0.51f), new Vector3(0.1f, 0.07f, 0.24f), Vector3.zero);       // foot
-                }
+                Debug.LogWarning("NB street: zarya glb missing, using a stand-in");
+                var hp = new GameObject("Head"); hp.transform.SetParent(root.transform, false); hp.transform.localPosition = new Vector3(0, sitting ? 1.15f : 1.56f, 0);
+                head = hp.transform;
             }
-            // pelvis, waist, torso (waisted, wider at the chest), shoulders
-            b.Tube(0, new Vector3(-0.15f, hip, 0f), new Vector3(0.15f, hip, 0f), 0.085f, 0.085f, S, 1, 1, true);
-            b.Tube(1, new Vector3(0, hip + 0.02f, 0f), new Vector3(0, hip + 0.13f, 0f), 0.075f, 0.075f, S);
-            b.Tube(0, new Vector3(0, hip + 0.11f, 0f), new Vector3(0, hip + 0.47f, 0f), 0.12f, 0.165f, 14, 1, 1, true);
-            b.Tube(0, new Vector3(0, hip + 0.47f, 0f), new Vector3(0, hip + 0.5f, 0f), 0.165f, 0.12f, 14, 1, 1, true);
-            b.Tube(0, new Vector3(-0.235f, hip + 0.46f, 0f), new Vector3(0.235f, hip + 0.46f, 0f), 0.055f, 0.055f, S, 1, 1, true);
-            b.BoxR(1, new Vector3(0, hip + 0.33f, 0.155f), new Vector3(0.16f, 0.012f, 0.01f), Vector3.zero);   // a seam line on the chest
-            // arms: straight down when standing; forearms on the knees when sitting
-            foreach (float sx in new[] { -1f, 1f })
-            {
-                float x = 0.25f * sx;
-                Vector3 sh = new Vector3(x, hip + 0.45f, 0f);
-                Vector3 el = sitting ? new Vector3(x * 1.02f, hip + 0.17f, 0.06f) : new Vector3(x * 1.06f, hip + 0.15f, 0f);
-                Vector3 wr = sitting ? new Vector3(x * 0.72f, hip + 0.08f, 0.36f) : new Vector3(x * 1.06f, hip - 0.13f, 0.02f);
-                b.Tube(0, sh, el, 0.045f, 0.04f, S);
-                b.Tube(1, el + Vector3.down * 0.02f, el + Vector3.up * 0.03f, 0.042f, 0.042f, S, 1, 1, true);
-                b.Tube(0, el, wr, 0.04f, 0.033f, S);
-                Vector3 dir = (wr - el).normalized;
-                b.BoxR(1, wr + dir * 0.06f, new Vector3(0.05f, 0.1f, 0.03f), Quaternion.LookRotation(Vector3.forward, dir).eulerAngles);   // hand
-            }
-            b.Tube(1, new Vector3(0, hip + 0.5f, 0f), new Vector3(0, hip + 0.61f, 0f), 0.03f, 0.03f, 8);            // neck
-            var body = NBStreetKit.Obj(name + "_Body", root.transform, b.Build(name + "_Body"), ZaryaMats(), false, false, true);
-
-            // head: a wide rounded capsule, dark visor across the front, one soft sensor in the middle
-            var hp = new GameObject("Head"); hp.transform.SetParent(root.transform, false); hp.transform.localPosition = new Vector3(0, hip + 0.6f, 0f);
-            var h = new NBMeshB();
-            h.Tube(0, new Vector3(-0.12f, 0.11f, 0f), new Vector3(0.12f, 0.11f, 0f), 0.105f, 0.105f, 16, 1, 1, true);
-            h.Tube(0, new Vector3(0.12f, 0.11f, 0f), new Vector3(0.15f, 0.11f, 0f), 0.105f, 0.07f, 16, 1, 1, true);
-            h.Tube(0, new Vector3(-0.12f, 0.11f, 0f), new Vector3(-0.15f, 0.11f, 0f), 0.105f, 0.07f, 16, 1, 1, true);
-            h.Box(2, new Vector3(-0.13f, 0.075f, 0.075f), new Vector3(0.13f, 0.15f, 0.104f), 1f);                    // visor band
-            h.BoxR(3, new Vector3(0f, 0.112f, 0.106f), new Vector3(0.036f, 0.022f, 0.006f), Vector3.zero);           // the sensor
-            NBStreetKit.Obj(name + "_Head", hp.transform, h.Build(name + "_Head"), ZaryaMats(), false, false, true);
-            var el2 = new GameObject("Sensor"); el2.transform.SetParent(hp.transform, false); el2.transform.localPosition = new Vector3(0, 0.112f, 0.16f);
+            var el2 = new GameObject("Sensor"); el2.transform.SetParent(head, false); el2.transform.localPosition = new Vector3(0, 0.128f, 0.16f);
             eye = el2.AddComponent<Light>(); eye.type = LightType.Point; eye.color = ZaryaGlow; eye.intensity = 0.35f; eye.range = 1.1f; eye.shadows = LightShadows.None;
-            head = hp.transform;
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) { t.gameObject.layer = 2; t.gameObject.isStatic = false; }
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
             return root;
         }
 
