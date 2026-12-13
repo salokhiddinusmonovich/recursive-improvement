@@ -143,6 +143,15 @@ namespace NightBuild
             tiltNow = Mathf.MoveTowards(tiltNow, Tilt, dt * 25f);
             float k = Raise, t = Time.time;
             Vector3 drift = new Vector3(Mathf.PerlinNoise(t * 0.3f, 1f) - 0.5f, Mathf.PerlinNoise(t * 0.3f, 2f) - 0.5f, 0f) * 0.008f + Vector3.up * Mathf.Sin(t * 1.4f) * 0.002f;
+            // a real person holding a phone (Mixamo "Texting While Standing"): the drift of the point between the
+            // two hands over its 18 s hold, breathing, re-gripping, settling. Falls back to the noise above.
+            var hc = NBFPClip.Get("tablet_hold");
+            if (hc != null)
+            {
+                if (!holdMeanOk) { holdMean = Vector3.zero; int n = 0; for (float u = 2.4f; u < 20.4f; u += 0.25f, n++) holdMean += HoldMid(hc, u); holdMean /= Mathf.Max(1, n); holdMeanOk = true; }
+                Vector3 m = HoldMid(hc, 2.4f + Mathf.Repeat(t, 18f)) - holdMean;
+                drift = new Vector3(m.x, m.y, m.z * 0.5f) * 0.6f;
+            }
             // held: centred slightly left, 0.4 m out, the top tipped back so the screen faces the eyes; lowered: down-left, tipped away
             Vector3 held = new Vector3(-0.04f, -0.15f, 0.40f) + drift + Vector3.up * dip;
             Vector3 low = new Vector3(-0.28f, -0.55f, 0.28f);
@@ -150,6 +159,9 @@ namespace NightBuild
             Quaternion r = Quaternion.Slerp(Quaternion.Euler(35f, 25f, 20f), Quaternion.Euler(24f - tiltNow, 0f, 0f), k);
             tab.SetPositionAndRotation(hands.CamPoint(pos), hands.LagRot * r);
         }
+
+        static Vector3 holdMean; static bool holdMeanOk;
+        static Vector3 HoldMid(NBFPClip.Clip c, float u) => (NBFPClip.Sample(c, 0, u, Vector3.zero, Quaternion.identity).grip + NBFPClip.Sample(c, 1, u, Vector3.zero, Quaternion.identity).grip) * 0.5f;
 
         public static void Wake() { if (scr != null) scr.SetColor("_EmissionColor", Color.white * 0.6f); if (glow != null) glow.intensity = 0.35f; }
         /// Screen flash on a tap (the hands flash with it), and a 1 cm dip.

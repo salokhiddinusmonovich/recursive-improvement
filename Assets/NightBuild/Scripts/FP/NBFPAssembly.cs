@@ -178,7 +178,13 @@ namespace NightBuild
 
             // the arm comes up from below the frame in both hands, already carried
             float lift = -0.35f, slide = 0.10f, tilt = 12f, sag = 0f;
-            Vector3 ArmPos() => sh + sockAxis * slide + Vector3.up * (lift + sag) + toCam * 0.02f;
+            // the carried arm moves like something a person holds (Mixamo "Box Idle": the drift between the two hands)
+            var carry = NBFPClip.Pick("hold_box", "carry_walk"); Vector3 carryMean = Vector3.zero; float carryAmt = 1f;
+            Vector3 CarryMid(float u) => carry == null ? Vector3.zero : (NBFPClip.Sample(carry, 0, u, Vector3.zero, Quaternion.identity).grip + NBFPClip.Sample(carry, 1, u, Vector3.zero, Quaternion.identity).grip) * 0.5f;
+            if (carry != null) { int n = 0; for (float u = 0f; u < NBFPClip.Length(carry); u += 0.2f, n++) carryMean += CarryMid(u); carryMean /= Mathf.Max(1, n); }
+            float carryT0 = Time.time;
+            Vector3 Drift() { if (carry == null) return Vector3.zero; Vector3 m = CarryMid(Mathf.Repeat(Time.time - carryT0, NBFPClip.Length(carry))) - carryMean; return Quaternion.Euler(0, player.cam.transform.eulerAngles.y, 0) * (m * 0.5f * carryAmt); }
+            Vector3 ArmPos() => sh + sockAxis * slide + Vector3.up * (lift + sag) + toCam * 0.02f + Drift();
             Quaternion ArmRot() => Quaternion.AngleAxis(tilt, side) * seated;
             spare.Shoulder.SetPositionAndRotation(ArmPos(), ArmRot());
             spare.Show();
@@ -229,7 +235,7 @@ namespace NightBuild
             for (float t = 0; t < 0.5f; t += Time.deltaTime)
             {
                 float k = Mathf.SmoothStep(0, 1, t / 0.5f);
-                lift = Mathf.Lerp(-0.05f, -0.012f, k); slide = Mathf.Lerp(0.10f, 0.012f, k); tilt = Mathf.Lerp(12f, 5f, k);
+                lift = Mathf.Lerp(-0.05f, -0.012f, k); slide = Mathf.Lerp(0.10f, 0.012f, k); tilt = Mathf.Lerp(12f, 5f, k); carryAmt = 1f - k;
                 spare.Shoulder.SetPositionAndRotation(ArmPos(), ArmRot());
                 yield return null;
             }
