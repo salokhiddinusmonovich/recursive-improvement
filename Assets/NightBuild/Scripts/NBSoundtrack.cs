@@ -17,7 +17,16 @@ namespace NightBuild
             return c;
         }
 
-        public static AudioClip Pick(string prefix, int n) => Clip(prefix + Random.Range(1, n + 1).ToString("00"));
+        /// No immediate repeats (review item 26): never the same variation twice in a row per prefix.
+        static readonly Dictionary<string, int> lastPick = new Dictionary<string, int>();
+        public static AudioClip Pick(string prefix, int n)
+        {
+            int i = Random.Range(1, n + 1);
+            if (n > 1 && lastPick.TryGetValue(prefix, out var prev) && prev == i) i = i % n + 1;
+            lastPick[prefix] = i;
+            return Clip(prefix + i.ToString("00"));
+        }
+        public static float MusicVolume = 1f, SfxVolume = 1f;   // loaded by NBPrefs
 
         AudioSource bedA, bedB, musA, musB, servoLoop, tinnitus;
         string bedName, musName;
@@ -79,7 +88,7 @@ namespace NightBuild
             duck = Mathf.MoveTowards(duck, duckTarget, Time.deltaTime * duckSpeed);
             var night = NBNightManager.Instance;
             bool ending = night != null && night.State == NBNightManager.GameState.Ending;
-            Crossfade(ref bedA, ref bedB, ref bedName, ending ? null : "Ambience/" + ZoneAt(player.transform.position), bedVol, 2.5f);
+            Crossfade(ref bedA, ref bedB, ref bedName, ending ? null : "Ambience/" + ZoneAt(player.transform.position), bedVol * SfxVolume, 2.5f);
 
             // music by threat
             string mus = "Music/nb_mus_facility_explore";
@@ -92,7 +101,7 @@ namespace NightBuild
                 else if (d < 25f || h.Moving) mus = "Music/nb_mus_hunt";
             }
             if (NBHunt.Instance != null && NBHunt.Instance.Dead) mus = null;
-            Crossfade(ref musA, ref musB, ref musName, mus, musVol, 1.5f);
+            Crossfade(ref musA, ref musB, ref musName, mus, musVol * MusicVolume, 1.5f);
 
             // false alarms: something moves somewhere else in the building
             if (h != null && h.Active && !ending)
@@ -142,8 +151,15 @@ namespace NightBuild
         /// punch, tinnitus, then everything comes back slowly. Never the same sting twice in a row.
         public void Screamer(float lead = 1.1f)
         {
-            if (Time.time - lastSting < 25f) return;
-            lastSting = Time.time;
+            // review item 23: a full sting at most once per 3.5 min; otherwise only the freeze click (stream-safe)
+            if (!NBScreamer.CanSting() || Time.time - lastSting < 25f)
+            {
+                var r = NBNightManager.Instance != null ? NBNightManager.Instance.robot : null;
+                if (r != null) RobotFreeze(r.HeadPos);
+                Debug.Log("NBSOUND screamer skipped (cooldown) -> freeze click");
+                return;
+            }
+            lastSting = Time.time; NBScreamer.MarkSting();
             StartCoroutine(ScreamerCo(lead));
         }
 
@@ -153,7 +169,7 @@ namespace NightBuild
             var sil = Src2D("Silence", false); sil.clip = Clip("Ambience/nb_amb_room_silence"); sil.volume = 0.5f; if (sil.clip != null) sil.Play();
             yield return new WaitForSeconds(lead);
             int n; do n = Random.Range(1, 4); while (n == lastStingN); lastStingN = n;
-            var st = Src2D("Sting", false); st.priority = 0; st.volume = 1f; st.clip = Clip("Scare/nb_scare_sting_" + n.ToString("00")); if (st.clip != null) st.Play();
+            var st = Src2D("Sting", false); st.priority = 0; st.volume = 0.7f * NBScreamer.StingVolume * SfxVolume; st.clip = Clip("Scare/nb_scare_sting_" + n.ToString("00")); if (st.clip != null) st.Play();
             if (player != null) { player.Shake(0.9f); player.Punch(1f); }
             if (NBNightManager.Instance != null) NBNightManager.Instance.Spike(1f);
             Debug.Log("NBSOUND screamer sting " + n);
@@ -168,7 +184,8 @@ namespace NightBuild
         public void Kill()
         {
             duckTarget = 0f; duckSpeed = 20f;
-            var st = Src2D("KillSting", false); st.priority = 0; st.volume = 1f; st.clip = Clip("Scare/nb_scare_kill");
+            NBScreamer.MarkSting();
+            var st = Src2D("KillSting", false); st.priority = 0; st.volume = 0.75f * NBScreamer.StingVolume * SfxVolume; st.clip = Clip("Scare/nb_scare_kill");
             if (st.clip != null) st.Play(); else NBHuntAudio.PlayKill();
             Destroy(st.gameObject, 4f);
         }

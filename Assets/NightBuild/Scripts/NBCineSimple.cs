@@ -230,15 +230,17 @@ namespace NightBuild
             player.EyeOffset = -0.36f;
             if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Desk; eng.TabletOnDesk = false; eng.HideHands = true; }
 
+            // cold open (review item 2): three hours later, the corridor, it's already out. Then back to the desk.
+            if (Short) yield return ColdOpen(seat, filmView);
             NBStorySimple.Beat = "title";
             // title card
-            yield return ShowCard("title_card", 4.2f);
+            yield return ShowCard("title_card", Short ? 2.5f : 4.2f);
             skip = false;
             Card = " "; CardAlpha = 1f;
             Look(filmView, 3f);
             for (float t = 0; t < 2f; t += Time.deltaTime) { CardAlpha = 1f - t / 2f; yield return null; }
             Card = null; CardAlpha = 0f;
-            yield return new WaitForSeconds(2.5f);   // silence: the lamp buzz, the fan
+            yield return new WaitForSeconds(Short ? 1.0f : 2.5f);   // silence: the lamp buzz, the fan
 
             // ---- 1: power on ----
             NBStorySimple.Beat = "1_power";
@@ -258,7 +260,8 @@ namespace NightBuild
             StartCoroutine(Unease());
             var cable = MakeCable(BenchTop + new Vector3(0.3f, 0f, 0.05f));
             var socket = MakeSocket();
-            yield return Fetch("obj_cable", () => cable.transform.position, "act_cable", cable);
+            if (Short) cable.SetActive(false);   // short intro: the lead is already in your hand, just plug it in
+            else yield return Fetch("obj_cable", () => cable.transform.position, "act_cable", cable);
             yield return Fetch("obj_plug", () => socket.transform.position, "act_plug", null, 1.7f);
             Click(Socket, 0.9f, 0.8f); robot.PlayGlitch(0.08f);
             // plugged in: the plug in the socket, the cable running straight down the wall to the desk
@@ -309,9 +312,8 @@ namespace NightBuild
             if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
             Look(lapView, 1.5f);
             yield return Boot();
-            yield return Typed("t1a", 2.5f);
-            yield return Typed("t1b", 1.2f);
-            yield return Typed("t1c", 1.6f);
+            yield return Typed("t1a", Short ? 1.2f : 2.5f);
+            if (!Short) { yield return Typed("t1b", 1.2f); yield return Typed("t1c", 1.6f); }
             // stand up
             Vector3 up = new Vector3(-0.6f, stand.y, 1.55f);
             for (float t = 0; t < 1.1f; t += Time.deltaTime)
@@ -326,6 +328,8 @@ namespace NightBuild
             if (eng != null) eng.Arms = NBEngineer.ArmPose.Auto;
             EndSimple();
             uneaseOn = true;
+            // the first wrongness, before the first minute is out: look away, and when you look back its head is turned to you
+            if (Short) yield return WrongHead();
 
             // ---- 2: the eye ----
             NBStorySimple.Beat = "2_eye";
@@ -381,9 +385,9 @@ namespace NightBuild
             yield return Speak("p_sees", 0.3f);
             EndSimple();
             yield return Typed("t2a", 1.4f);
-            yield return Typed("t2b", 1.8f);
+            if (!Short) yield return Typed("t2b", 1.8f);
             // it watches you walk around; then the laptop wants you
-            yield return new WaitForSeconds(NBStorySimple.Auto ? 4f : 10f);
+            yield return new WaitForSeconds(Short ? 2f : NBStorySimple.Auto ? 4f : 10f);
             yield return EyeFeed(lapView);
             uneaseOn = true;
 
@@ -401,10 +405,17 @@ namespace NightBuild
                 uneaseOn = false;
                 BeginSimple();
                 headFollow = true;
-                yield return ArmCuts(spare, robotArm);
+                if (Short) yield return ArmOneCut(spare, robotArm); else yield return ArmCuts(spare, robotArm);
                 player.Zoom = 0f;
             }
             else BeginSimple();
+            if (Short)
+            {
+                EndSimple(); armOn = true;
+                yield return Typed("t3", 1.2f);
+                objective = null; uneaseOn = true;
+                goto voice;
+            }
             // it taps its new fingers on its knee
             Vector3 knee = body.kneeL != null ? body.kneeL.position : robot.transform.position + Vector3.up * 0.5f;
             Look(knee + Vector3.up * 0.1f, 1.4f);
@@ -456,7 +467,17 @@ namespace NightBuild
             uneaseOn = true;
 
             // ---- 4: the voice ----
+            voice:
             NBStorySimple.Beat = "4_voice";
+            if (Short)
+            {
+                // the voice loads by itself: the laptop starts the upload on its own, you never asked it to
+                uneaseOn = false; BeginSimple();
+                night.PlayBeep();
+                fwd = Vector3.ProjectOnPlane(robot.transform.forward, Vector3.up).normalized;
+                yield return VoiceUpload(lapT);
+                goto spoke;
+            }
             objective = NBLoc.T("obj_4");
             var spk = Prop("SpeakerModule", PrimitiveType.Cube, BenchTop + new Vector3(-0.35f, 0.04f, 0.08f), new Vector3(0.09f, 0.08f, 0.09f), new Color(0.07f, 0.07f, 0.08f), 0.3f);
             var cone = Prop("Cone", PrimitiveType.Cylinder, spk.transform.position + new Vector3(0, 0, -0.046f), new Vector3(0.06f, 0.003f, 0.06f), new Color(0.15f, 0.15f, 0.16f), 0.2f, 0.4f);
@@ -491,9 +512,10 @@ namespace NightBuild
             player.SetCollision(true);
             Look(EyePos, 4f);
             yield return VoiceUpload(lapT);
+            spoke:
             // three seconds of nothing. then his own voice comes out of it
             NBTension.DeadAir(4f);
-            yield return new WaitForSeconds(3f);
+            yield return new WaitForSeconds(Short ? 1.6f : 3f);
             var rv = night.RobotVoice;
             var me = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/p_comeon");
             if (rv != null && me != null) { rv.PlayRaw(me, 0.97f); yield return new WaitForSeconds(me.length + 0.5f); }
@@ -838,6 +860,97 @@ namespace NightBuild
         }
 
         /// ovoz.yuklash: a waveform crawls on the screen, then the voice module wakes.
+        /// Short intro by default (review: 7-9 min of chores before anything happens); -nbLongIntro brings the old one back.
+        public static bool Short = !System.Environment.CommandLine.Contains("-nbLongIntro");
+
+        /// 20 s cold open: the dark NII corridor, UNIT-7 standing at the far end under one lamp; the lights stutter and
+        /// each time they come back it is closer. Cut to black: "3 SOAT OLDIN".
+        IEnumerator ColdOpen(Vector3 seat, Vector3 filmView)
+        {
+            NBStorySimple.Beat = "0_coldopen";
+            Vector3 rp = robot.transform.position; Quaternion rr = robot.transform.rotation;
+            Vector3 eye0 = new Vector3(13.5f, 1.58f, -1.95f), eye1 = new Vector3(15.3f, 1.55f, -1.95f);
+            Vector3[] spots = { new Vector3(29f, 0f, -1.95f), new Vector3(23.5f, 0f, -1.75f), new Vector3(18.6f, 0f, -2.05f) };
+            float floorY = Physics.Raycast(spots[0] + Vector3.up, Vector3.down, out var fh, 3f, ~0, QueryTriggerInteraction.Ignore) ? fh.point.y : 0f;
+            for (int i = 0; i < spots.Length; i++) spots[i].y = floorY;
+            player.SetCollision(false);
+            Card = " "; CardAlpha = 1f;
+            PlaceRobot(spots[0], eye0); SetEyes(1f);
+            var lamp = new GameObject("ColdOpenLamp").AddComponent<Light>(); lamp.type = LightType.Spot; lamp.spotAngle = 70f; lamp.range = 5f; lamp.intensity = 3f; lamp.color = new Color(1f, 0.86f, 0.62f);
+            lamp.transform.position = spots[0] + Vector3.up * 3f; lamp.transform.rotation = Quaternion.LookRotation(Vector3.down); lamp.shadows = LightShadows.Soft;
+            float T = 15f; int stage = 0;
+            for (float t = 0; t < T; t += Time.deltaTime)
+            {
+                if (t < 1.4f) CardAlpha = 1f - t / 1.4f; else if (Card == " " && CardAlpha > 0f) { CardAlpha = 0f; Card = null; }
+                float k = t / T;
+                Vector3 e = Vector3.Lerp(eye0, eye1, k * k * (3f - 2f * k)) + new Vector3(0f, Mathf.Sin(t * 1.3f) * 0.006f, Mathf.Sin(t * 0.7f) * 0.01f);
+                CamAt(e, robot.HeadPos - Vector3.up * 0.1f);
+                if (stage == 0 && t > 6.5f) { stage = 1; night.ForceBlackout(0.55f); }
+                if (stage == 1 && t > 6.8f) { stage = 2; PlaceRobot(spots[1], e); lamp.transform.position = spots[1] + Vector3.up * 3f; robot.PlayServo(0.35f); }
+                if (stage == 2 && t > 11.5f) { stage = 3; night.ForceBlackout(0.4f); }
+                if (stage == 3 && t > 11.7f) { stage = 4; PlaceRobot(spots[2], e); lamp.transform.position = spots[2] + Vector3.up * 3f; robot.PlayGlitch(0.3f); }
+                yield return null;
+            }
+            // its head ticks toward you; then nothing
+            robot.PlayServo(0.6f);
+            yield return HeadTo(Quaternion.Euler(robot.Body.HeadPitchBase - 6f, 0f, robot.Body.HeadTiltBase + 16f), 0.12f, false);
+            yield return new WaitForSeconds(0.9f);
+            Card = " "; CardAlpha = 1f;   // hard cut to black
+            Destroy(lamp.gameObject);
+            yield return new WaitForSeconds(1.0f);
+            Card = "3 SOAT OLDIN"; 
+            for (float t = 0; t < 2.6f; t += Time.deltaTime) { CardAlpha = 1f; yield return null; }
+            Card = " ";
+            robot.transform.SetPositionAndRotation(rp, rr);
+            robot.SnapTo(0);
+            robot.Body.neck.localRotation = Quaternion.identity;
+            robot.Body.head.localRotation = Quaternion.Euler(48, 0, 10);
+            SetEyes(0f);
+            player.Teleport(seat, YawTo(seat, filmView), 8f);
+            player.EyeOffset = -0.36f; player.SnapEye();
+            Debug.Log("NBCINE coldopen done");
+        }
+
+        /// The first wrongness: you look away; when you look back, its head is turned toward you. Nobody touched it.
+        IEnumerator WrongHead()
+        {
+            Vector3 head = robot.HeadPos;
+            float w = 0f;
+            while (w < 9f && Vector3.Dot(player.cam.transform.forward, (head - player.cam.transform.position).normalized) > 0.45f) { w += Time.deltaTime; yield return null; }
+            if (w >= 9f) yield break;   // never looked away: it waits for another time
+            Vector3 toYou = player.transform.position - robot.transform.position; toYou.y = 0f;
+            float yaw = Vector3.SignedAngle(robot.transform.forward, toYou, Vector3.up);
+            robot.Body.neck.localRotation = Quaternion.Euler(4f, Mathf.Clamp(yaw, -55f, 55f), 0f);
+            robot.Body.head.localRotation = Quaternion.Euler(robot.Body.HeadPitchBase, 0f, 14f);
+            NBSoundtrack.Play3D(NBSoundtrack.Pick("Robot/nb_robot_twitch_", 4), robot.HeadPos, 0.35f, 1f, 8f, 0.5f);
+            Debug.Log($"NBCINE wronghead after {w:0.0}s yaw={yaw:0}");
+            // hold it until you look back, then a beat
+            for (float t = 0; t < 12f && Vector3.Dot(player.cam.transform.forward, (robot.HeadPos - player.cam.transform.position).normalized) < 0.8f; t += Time.deltaTime) yield return null;
+            yield return new WaitForSeconds(1.2f);
+        }
+
+        /// The arm in one cut: lift it, black, the bolt's ratchet, and it's on.
+        IEnumerator ArmOneCut(NBLooseArm spare, Transform robotArm)
+        {
+            var st = NBStingers.Instance;
+            if (st != null) st.Ui(st.clank, 0.5f);
+            yield return FadeTo(1f, 0.3f);
+            spare.Hide();
+            Vector3 sh = robotArm.position;
+            for (int i = 0; i < 5; i++)
+            {
+                for (int c = 0; c < 3; c++) { Click(sh, 0.45f + Random.Range(-0.05f, 0.05f), 1.85f + Random.Range(-0.12f, 0.12f)); yield return new WaitForSeconds(0.06f); }
+                yield return new WaitForSeconds(Random.Range(0.15f, 0.22f));
+            }
+            NBLooseArm.ShowRobotArm(); robot.PlayGlitch(0.12f);
+            Vector3 toCam = Vector3.ProjectOnPlane(player.transform.position - sh, Vector3.up).normalized;
+            CamAt(new Vector3(sh.x, player.transform.position.y + 1.5f, sh.z) + toCam * 1.15f, robot.Body.head.position - Vector3.up * 0.15f);
+            yield return FadeTo(0f, 0.35f);
+            // its new fingers close once, slowly
+            for (float t = 0; t < 1.2f; t += Time.deltaTime) { for (int i = 0; i < robot.Body.fingers.Count; i++) robot.Body.fingers[i].localRotation = Quaternion.Euler(-(robot.Body.FingerCurl + Mathf.Sin(t / 1.2f * Mathf.PI) * 40f), 0, 0); yield return null; }
+            player.SetCollision(true);
+        }
+
         IEnumerator VoiceUpload(Transform lapT)
         {
             var term = NBLaptopTerm.Ensure(night);

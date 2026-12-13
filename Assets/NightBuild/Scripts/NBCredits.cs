@@ -15,6 +15,6 @@ namespace NightBuild
             "Animatsiyalar: Quaternius Universal Animation Library (CC0)\n" +
             "Teksturalar va buyumlar: Poly Haven, ambientCG (CC0)\n" +
             "Ko'z kuzatuvi: MediaPipe Unity Plugin (MIT), Google MediaPipe (Apache 2.0)\n" +
-            "Shrift: DejaVu  ·  Ovozlar: ElevenLabs";
+            "Shrift: Fira Code — The Fira Code Project Authors (SIL OFL 1.1)  ·  Ovozlar: ElevenLabs";
     }
 }

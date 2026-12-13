@@ -50,9 +50,10 @@ namespace NightBuild
             robot.SnapTo(0);
             if (NBDoor.Instance != null && NBDoor.Instance.Root != null) NBDoor.Instance.Root.gameObject.SetActive(false);   // the doorway stands open
 
-            // 1. play with headphones
-            headphones = true;
-            for (float t = 0; t < 3.6f; t += Time.deltaTime) { hpAlpha = Mathf.Clamp01(t / 0.5f) * Mathf.Clamp01((3.6f - t) / 0.5f); if (!Auto && t > 1f && (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter))) break; yield return null; }
+            // 1. (headphones + photosensitivity now live as one line in the menu: no black text screen before the game)
+            headphones = false;
+            if (false)
+            for (float t = 0; t < 4.5f; t += Time.deltaTime) { hpAlpha = Mathf.Clamp01(t / 0.5f) * Mathf.Clamp01((4.5f - t) / 0.5f); if (!Auto && t > 1f && (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter))) break; yield return null; }
             headphones = false;
 
             // 2. the camera: optional, local only. Close your eyes and it moves.
@@ -95,6 +96,9 @@ namespace NightBuild
             player.InputLocked = false;
             game = NBInstGame.Present ? gameObject.AddComponent<NBInstGame>() : null;
             if (game != null) { game.Init(this, player); hunter.EnableBrain(); }
+            if (NBSave.Pending != null && NBSave.Pending.id != null && NBSave.Pending.id.StartsWith("street_")) { NBSave.Pending = null; NBFinale.Begin(); }
+            NBSave.SessionStart = Time.unscaledTime;
+            NBSave.Checkpoint("hunt_start");
             if (intro && game != null) { body.ApplyPose(NBPose.Stand, 1f); hunter.ResetTo(game.FarPatrol(player.transform.position)); }
             // no floating first-person fist: the torch beam is the only sign of your hands
             if (NBEngineer.Instance != null) foreach (var er in NBEngineer.Instance.GetComponentsInChildren<Renderer>(true)) er.enabled = false;
@@ -135,7 +139,7 @@ namespace NightBuild
         public static bool BlinkMode => NBBlink.Enabled && NBBlink.Calibrated && NBBlink.Available;
 
         public static bool WebcamPref { get => PlayerPrefs.GetInt("nb_webcam", 0) == 1; set { PlayerPrefs.SetInt("nb_webcam", value ? 1 : 0); PlayerPrefs.Save(); } }
-        bool SkipPressed() => !Auto && (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter));
+        bool SkipPressed() => !Auto && NBInput.SkipHold();
 
         IEnumerator CameraSetup()
         {
@@ -158,7 +162,7 @@ namespace NightBuild
             {
                 NBBlink.SetEnabled(true);
                 float w = 0f;
-                camNote = "KAMERA ULANMOQDA…  (o'tkazib yuborish: PROBEL)";
+                camNote = "KAMERA ULANMOQDA…  (o'tkazib yuborish: ENTER ni bosib turing)";
                 bool skip = false;
                 while (!NBBlink.Available && string.IsNullOrEmpty(NBBlink.LastError) && w < 6f && !skip) { w += Time.deltaTime; skip = SkipPressed(); yield return null; }
                 if (!NBBlink.Available && !skip)
@@ -172,7 +176,7 @@ namespace NightBuild
                 }
                 // wait until the face is actually held for a second (the camera's auto-exposure needs a moment), then calibrate
                 float held = 0f; w = 0f;
-                while (!skip && NBBlink.Available && w < 15f && held < 1f) { w += Time.deltaTime; skip = SkipPressed(); held = NBBlink.FaceTracked ? held + Time.deltaTime : 0f; camNote = (held > 0f ? "KAMERA: ULANDI" : "KAMERA: YUZ TOPILMADI — kameraga qarang") + "   (PROBEL — kamerasiz)"; yield return null; }
+                while (!skip && NBBlink.Available && w < 15f && held < 1f) { w += Time.deltaTime; skip = SkipPressed(); held = NBBlink.FaceTracked ? held + Time.deltaTime : 0f; camNote = (held > 0f ? "KAMERA: ULANDI" : "KAMERA: YUZ TOPILMADI — kameraga qarang") + "   (ENTER bosib turing — kamerasiz)"; yield return null; }
                 if (!skip && NBBlink.Available && held >= 1f) yield return NBBlink.Calibrate(2.5f, r => ok = r, 12f);
             }
             camStage = 3;
@@ -217,10 +221,26 @@ namespace NightBuild
 
         IEnumerator ControlsHint()
         {
-            yield return new WaitForSeconds(5f);
-            for (float t = 0; t < 1.5f; t += Time.deltaTime) { hintAlpha = 1f - t / 1.5f; yield return null; }
-            hint = NBLoc.T("h_controls");
-            for (float t = 0; t < 9f; t += Time.deltaTime) { hintAlpha = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((9f - t) / 1.2f); yield return null; }
+            // contextual prompts, each once, at the moment it matters (instead of one 9 s control sheet)
+            yield return Hint("WASD — yurish   ·   E — olish / ishlatish", 4f);
+            bool torch = false, seen = false, run = false, lean = false; float t0 = Time.time;
+            while (!(torch && seen && run && lean))
+            {
+                if (!Dead && !night.InCutscene)
+                {
+                    if (!torch && Time.time - t0 > 15f) { torch = true; yield return Hint("F — fonar", 3.5f); }
+                    else if (!seen && hunter != null && hunter.Seen) { seen = true; yield return Hint("Qarab tursangiz — u qotadi.  Orqaga yurish sekin, qoqilasiz", 5f); }
+                    else if (!run && hunter != null && hunter.State == "chase") { run = true; yield return Hint("Shift — yugurish   ·   shkafga yashiring: E", 4f); }
+                    else if (!lean && Time.time - t0 > 90f) { lean = true; yield return Hint("Z / X — burchakdan mo'ralash   ·   Ctrl — engashish", 4f); }
+                }
+                yield return null;
+            }
+        }
+
+        IEnumerator Hint(string text, float dur)
+        {
+            hint = text;
+            for (float t = 0; t < dur; t += Time.deltaTime) { hintAlpha = Mathf.Clamp01(t / 0.4f) * Mathf.Clamp01((dur - t) / 0.8f); yield return null; }
             hint = null;
         }
 
@@ -299,6 +319,8 @@ namespace NightBuild
                 GUI.Label(new Rect(0, H * 0.3f + s + 20 * k, W, 70 * k), NBLoc.T("h_headphones"), sBig);
                 sSmall.normal.textColor = new Color(0.7f, 0.7f, 0.68f, hpAlpha);
                 GUI.Label(new Rect(W * 0.2f, H * 0.3f + s + 95 * k, W * 0.6f, 40 * k), NBLoc.T("h_headphones2"), sSmall);
+                sSmall.normal.textColor = new Color(0.62f, 0.5f, 0.42f, hpAlpha);
+                GUI.Label(new Rect(W * 0.12f, H - 90 * k, W * 0.76f, 60 * k), "Diqqat: o'yinda chiroqlar miltillaydi va qorong'i lahzalar bor. Fotosezgirlik (epilepsiya) bo'lsa, ehtiyot bo'ling.", sSmall);
                 GUI.color = Color.white;
                 return;
             }
@@ -307,10 +329,19 @@ namespace NightBuild
                 GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, W, H), black); GUI.color = Color.white;
                 if (DeathText != null)
                 {
-                    sBig.normal.textColor = new Color(0.75f, 0.08f, 0.06f);
+                    // styled death screen: a thin red rule, the line, what you kept, one useful tip
+                    float fa = Mathf.Clamp01(deadFor / 0.8f);
+                    GUI.color = new Color(0.45f, 0.03f, 0.02f, 0.9f * fa); GUI.DrawTexture(new Rect(W * 0.3f, H * 0.36f, W * 0.4f, 2 * k), Texture2D.whiteTexture);
+                    GUI.DrawTexture(new Rect(W * 0.3f, H * 0.5f, W * 0.4f, 2 * k), Texture2D.whiteTexture); GUI.color = Color.white;
+                    sBig.normal.textColor = new Color(0.78f, 0.1f, 0.07f, fa);
                     GUI.Label(new Rect(0, H * 0.38f, W, 80 * k), DeathText, sBig);
-                    sSmall.normal.textColor = new Color(0.8f, 0.8f, 0.78f);
-                    GUI.Label(new Rect(0, H * 0.52f, W, 40 * k), NBLoc.T("h_retry"), sSmall);
+                    sSmall.normal.textColor = new Color(0.62f, 0.6f, 0.56f, fa);
+                    int kept = game != null ? game.Inserted + game.Fuses : 0;
+                    string[] tips = { "U faqat siz qaramaganingizda yuradi.", "Orqaga yurish sekin — burilib yuguring, keyin qarang.", "Chiroq o'chishidan oldin g'uvillaydi: shu payt unga qarang.", "Shkafda R ni bosib nafasni ushlang — u eshitadi." };
+                    string tip = tips[NBBrain.Deaths % tips.Length];
+                    GUI.Label(new Rect(0, H * 0.53f, W, 34 * k), (game != null ? "Saqlagichlar saqlanib qoldi: " + kept + "/3   ·   " : "") + tip, sSmall);
+                    sSmall.normal.textColor = new Color(0.85f, 0.84f, 0.8f, fa * (0.6f + 0.4f * Mathf.Sin(Time.time * 3f)));
+                    GUI.Label(new Rect(0, H * 0.6f, W, 40 * k), NBLoc.T("h_retry"), sSmall);
                 }
                 return;
             }
@@ -388,6 +419,7 @@ namespace NightBuild
         Vector3 lastKnown; float lastKnownT = -99f, stepTimer, stepDist, phase, creakT, pathT;
         readonly List<Vector3> path = new List<Vector3>(); int pathI;
         bool killing, skinLoco; NBMotionPlayer motion;
+        NBRobotSkin skinCache;
         public const float MaxSpeed = 4.8f;   // player sprint 4.4: threatening, but good routing escapes it
         public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
         float unseenFor, unseenFor0, grace; bool wasClosed;
@@ -529,7 +561,7 @@ namespace NightBuild
             Vector3 me = robot.transform.position, you = player.transform.position;
             float d = Flat(me, you);
 
-            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed);   // fair rule: truly seen (line of sight) freezes it at ANY range
+            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed) ;   // fair rule: truly seen (line of sight) freezes it at ANY range
             huntT += dt;
             if (Seen) seenLogT += dt; else unseenLogT += dt;
             if (huntT - lastMin >= 60f)
@@ -551,7 +583,8 @@ namespace NightBuild
             if (brain != null) brain.Sense(dt, me, you, d, Seen);
             if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) { if (brain != null) brain.OnBlink(); BlinkJump(me, you, d); }
             wasClosed = NBHunt.BlinkMode && NBBlink.EyesClosed;
-            var skin = robot.GetComponentInChildren<NBRobotSkin>();
+            if (skinCache == null) skinCache = robot.GetComponentInChildren<NBRobotSkin>();   // perf: cached, not searched every frame
+            var skin = skinCache;
             if (!Seen) unseenFor0 = unseenFor + dt;
             unseenFor = Seen ? 0f : unseenFor + dt;
             if (!Seen && unseenFor < (brain != null ? brain.ReactionDelay : 0.22f)) return;   // a beat of reaction before it goes (shorter as it gets bolder)
@@ -596,7 +629,7 @@ namespace NightBuild
                 if (brain.State == NBBrain.S.Peek && brain.PeekLocker != null) { PeekStep(brain.PeekLocker); return; }
                 if (brain.Hold)
                 {
-                    if (Moving) { Moving = false; var sk1 = robot.GetComponentInChildren<NBRobotSkin>(); if (sk1 != null) sk1.Speed = 0.0001f; }
+                    if (Moving) { Moving = false; var sk1 = skinCache; if (sk1 != null) sk1.Speed = 0.0001f; }
                     if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotServo(robot.transform, false);
                     if (anims != null) anims.StareAtPlayer(false, 0.7f);
                     if (d < 0.95f && !hidden) StartCoroutine(Kill());
@@ -652,7 +685,10 @@ namespace NightBuild
             }
             if (skinLoco)
             {
-                if (speed > 3.2f) NBRobotSkin.TryLoop(robot, "Chase_Run", speed / 2.25f);
+                // stride matched to the agent's real ground speed, measured from the take's own planted foot
+                var skm = skinCache;
+                if (skm != null) { if (speed > 3.2f) skm.LoopMatched("Chase_Run", speed); else skm.LoopMatched("Walk_Stalk", speed); }
+                else if (speed > 3.2f) NBRobotSkin.TryLoop(robot, "Chase_Run", speed / 2.25f);
                 else NBRobotSkin.TryLoop(robot, "Walk_Stalk", Mathf.Clamp(speed / 0.9f, 0.8f, 2.4f));
                 if (anims != null) anims.StareAtPlayer(false, 0.7f);
             }
@@ -799,8 +835,7 @@ namespace NightBuild
             Vector3 feet0 = player.transform.position;
             bool take = skin != null && skin.HasClip("Attack_JawOpen") && skin.PlayClip("Attack_JawOpen", 1.15f, true);
             if (skin != null) { skin.FaceTarget = eye; skin.FaceWeight = 1f; }
-            jaw = BuildJaw(robot.HeadPos, face, Vector3.Cross(Vector3.up, face));
-            if (take && skin.jawBone != null) foreach (var jr in jaw.root.GetComponentsInChildren<Renderer>()) jr.enabled = false;
+            jaw = null;   // review item 10: no procedural blade jaw (read as an umbrella); only the model's own jaw take
             eyeGlow = new GameObject("EyeFlare").AddComponent<Light>();
             eyeGlow.type = LightType.Point; eyeGlow.color = new Color(1f, 0.08f, 0.04f); eyeGlow.range = 0.6f; eyeGlow.intensity = 0f;
             if (headT != null) { eyeGlow.transform.SetParent(headT, false); eyeGlow.transform.localPosition = Vector3.zero; }
@@ -814,41 +849,41 @@ namespace NightBuild
                 yield return null;
             }
 
-            // 3) the grab: the jaw unhinges, arms come into the frame edges, the camera is lifted and pulled toward it
-            for (float t = 0; t < 0.62f; t += Time.deltaTime)
-            {
-                float u = Mathf.Clamp01(t / 0.62f), e = u * u * (3f - 2f * u);
-                Vector3 lift = Vector3.up * 0.15f * e + flatFwd * 0.08f * e;
-                player.Teleport(feet0 + lift, yaw1 + Mathf.Sin(t * 31f) * 0.6f * e, pitch1 - 3f * e);
-                player.Roll = -5f * e;
-                Place(0.55f - 0.08f * e, cam.transform.position);   // stays locked on the axis while the camera rises
-                float a = Mathf.SmoothStep(0, 1, t / 0.3f);
-                b.shoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -55f, a), 0, Mathf.Lerp(-3f, -30f, a));
-                b.shoulderR.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -55f, a), 0, Mathf.Lerp(3f, 30f, a));
-                b.elbowL.localRotation = Quaternion.Euler(Mathf.Lerp(0, -60f, a), 0, 0);
-                b.elbowR.localRotation = Quaternion.Euler(Mathf.Lerp(0, -60f, a), 0, 0);
-                if (!take && jaw != null) jaw.hinge.localRotation = Quaternion.Euler(55f * e, 0, 0);
-                eyeGlow.intensity = 2.5f * a;
-                if (skin != null) skin.FaceTarget = cam.transform.position;
-                player.Shake(0.15f);
-                yield return null;
-            }
-
-            // 4) the lunge lands on the sting: into the lens, a hard 0.15 s shake
-            if (NBSoundtrack.Instance != null) { NBSoundtrack.Instance.Kill(); NBSoundtrack.Play3D(NBSoundtrack.Clip("Robot/nb_robot_jaw_open"), robot.HeadPos, 1f, 1f, 10f, 1f); }
-            else NBHuntAudio.PlayKill();
-            player.Punch(1f); night.Spike(1f);
-            robot.PlayGlitch(0.6f);
-            Vector3 camHold = player.transform.position;
+            // 3) anticipation: it draws back and down for a beat (the tell), arms lifting
             for (float t = 0; t < 0.3f; t += Time.deltaTime)
             {
-                float l = Mathf.Clamp01(t / 0.18f); l = 1f - (1f - l) * (1f - l);
-                Place(Mathf.Lerp(0.47f, 0.27f, l), cam.transform.position);
-                if (jaw != null && !take) jaw.hinge.localRotation = Quaternion.Euler(75f, 0, 0);
-                if (t < 0.15f) player.Shake(1.4f);
+                float u = Mathf.SmoothStep(0, 1, t / 0.3f);
+                Place(Mathf.Lerp(0.55f, 0.68f, u), cam.transform.position);
+                robot.transform.position += Vector3.down * 0.06f * u * Time.deltaTime / 0.3f;
+                float a = u * 0.5f;
+                b.shoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -55f, a), 0, Mathf.Lerp(-3f, -30f, a));
+                b.shoulderR.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -55f, a), 0, Mathf.Lerp(3f, 30f, a));
+                eyeGlow.intensity = 1.2f * u;
                 if (skin != null) skin.FaceTarget = cam.transform.position;
                 yield return null;
             }
+            // 4) ONE lunge (0.5 s): arms grab in from the frame edges, jaw open, face straight into the camera.
+            //    It stops at 0.42 m (never closer: no white-head blowout) and we cut to black BEFORE contact.
+            if (NBSoundtrack.Instance != null) { NBSoundtrack.Instance.Kill(); NBSoundtrack.Play3D(NBSoundtrack.Clip("Robot/nb_robot_jaw_open"), robot.HeadPos, 1f, 1f, 10f, 1f); }
+            else NBHuntAudio.PlayKill();
+            robot.PlayGlitch(0.6f); night.Spike(1f);
+            for (float t = 0; t < 0.5f; t += Time.deltaTime)
+            {
+                float u = Mathf.Clamp01(t / 0.5f), e = 1f - (1f - u) * (1f - u) * (1f - u);
+                player.Teleport(feet0 - flatFwd * 0.05f * e, yaw1, pitch1 - 2f * e);
+                player.Roll = -4f * e;
+                Place(Mathf.Lerp(0.68f, 0.42f, e), cam.transform.position);
+                float a = Mathf.Lerp(0.5f, 1f, Mathf.SmoothStep(0, 1, u / 0.6f));
+                b.shoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -70f, a), 0, Mathf.Lerp(-3f, -38f, a));
+                b.shoulderR.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -70f, a), 0, Mathf.Lerp(3f, 38f, a));
+                b.elbowL.localRotation = Quaternion.Euler(Mathf.Lerp(0, -70f, a), 0, 0);
+                b.elbowR.localRotation = Quaternion.Euler(Mathf.Lerp(0, -70f, a), 0, 0);
+                eyeGlow.intensity = Mathf.Lerp(1.2f, 2.2f, u);
+                if (u > 0.7f) player.Shake(0.9f);
+                if (skin != null) skin.FaceTarget = cam.transform.position;
+                yield return null;
+            }
+            player.Punch(1f);
 
             // 5) hard cut to black, inside 0.2 s of the hit
             hunt.Dead = true;

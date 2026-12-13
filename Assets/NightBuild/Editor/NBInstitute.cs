@@ -158,6 +158,16 @@ namespace NightBuild.EditorTools
             {
                 float a = s + d * i, b = a + d;
                 InstSeg(name + "_lo" + i, p, alongX, c, a, b, y0, y0 + band, lo);
+                // every other long segment carries a poster on one face, with a few papers on the floor under it
+                if (d > 3.5f && h <= 3.6f && ((instPosterN++) % 3 == 0) && !name.StartsWith("AH") && !name.StartsWith("SH"))
+                {
+                    if (instPoster == null) instPoster = Mat("InstPoster", new Color(0.68f, 0.62f, 0.5f), 0f, 0.12f);
+                    float sd = (instPosterN % 2 == 0) ? 1f : -1f;
+                    Vector3 nrm = alongX ? new Vector3(0, 0, sd) : new Vector3(sd, 0, 0);
+                    float mid = (a + b) * 0.5f;
+                    Vector3 at = (alongX ? new Vector3(mid, y0 + 1.55f, c) : new Vector3(c, y0 + 1.55f, mid)) + nrm * 0.105f;
+                    InstLabel(p, name + "_Poster" + i, at, nrm, InstPosters[instPosterN % InstPosters.Length].Replace("\\n", "\n"), 0.0135f, new Vector2(0.5f, 0.68f), instPoster, new Color(0.45f, 0.06f, 0.04f));
+                }
                 if (h > band) InstSeg(name + "_hi" + i, p, alongX, c, a, b, y0 + band, y0 + h, hi);
             }
         }
@@ -183,6 +193,34 @@ namespace NightBuild.EditorTools
         static void InstWX(string n, Transform p, float z, float x0, float x1, float y0, float h, Material lo, Material hi, params InstGap[] g) => InstWall(n, p, true, z, x0, x1, y0, h, lo, hi, g);
         static void InstWZ(string n, Transform p, float x, float z0, float z1, float y0, float h, Material lo, Material hi, params InstGap[] g) => InstWall(n, p, false, x, z0, z1, y0, h, lo, hi, g);
 
+        // ---------- signage: room plates, posters, paper debris (review item 7: corridors must not read empty) ----------
+        static Material instInk, instPlate, instPoster;
+        static int instRoomNo = 100;
+        static Font InstFont() => AssetDatabase.LoadAssetAtPath<Font>("Assets/NightBuild/Resources/NBMono.ttf");
+        /// Lit text (reacts to the torch, not glowing in the dark): the font atlas used as an alpha-clipped Lit base map.
+        static Material InkMat(Font f, Color c)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "InstInk" };
+            m.SetTexture("_BaseMap", f.material.mainTexture); m.SetColor("_BaseColor", c);
+            m.SetFloat("_AlphaClip", 1f); m.SetFloat("_Cutoff", 0.45f); m.EnableKeyword("_ALPHATEST_ON"); m.SetFloat("_Smoothness", 0.1f);
+            return m;
+        }
+        static void InstLabel(Transform p, string name, Vector3 pos, Vector3 normal, string text, float charSize, Vector2 plate, Material plateMat, Color ink)
+        {
+            var f = InstFont(); if (f == null) return;
+            var root = new GameObject(name).transform; root.SetParent(p, false);
+            root.position = pos + normal * 0.006f; root.rotation = Quaternion.LookRotation(-normal, Vector3.up);
+            if (plate.x > 0f) Box("Plate", root, new Vector3(0, 0, 0.004f), new Vector3(plate.x, plate.y, 0.008f), plateMat, false, false);
+            var tg = new GameObject("Text"); tg.transform.SetParent(root, false); tg.transform.localPosition = new Vector3(0, 0, -0.002f);
+            var tm = tg.AddComponent<TextMesh>(); tm.font = f; tm.text = text; tm.fontSize = 64; tm.characterSize = charSize; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = Color.white;
+            if (instInk == null) instInk = InkMat(f, ink);
+            var mr = tg.GetComponent<MeshRenderer>(); mr.sharedMaterial = ink == Color.black ? instInk : InkMat(f, ink); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        static readonly string[] InstPosters = {
+            "ТЕХНИКА\nБЕЗОПАСНОСТИ\n— ЗАКОН —", "НИИ «ЗАРЯ»\nОТДЕЛ\nКИБЕРНЕТИКИ", "НЕ КУРИТЬ", "ВЫХОД\nТОЛЬКО\nПО ПРОПУСКАМ",
+            "ПЛАН\nПЯТИЛЕТКИ\nВЫПОЛНИМ!", "ОСТОРОЖНО!\nВЫСОКОЕ\nНАПРЯЖЕНИЕ", "ПОСТОРОННИМ\nВХОД\nВОСПРЕЩЁН", "БЕРЕГИ\nЭЛЕКТРО-\nЭНЕРГИЮ" };
+        static int instPosterN;
+
         /// wooden door frame: jambs tucked into the wall ends (opening stays full width), header over the top
         static void InstFrame(string name, Transform p, bool alongX, float c, InstGap g, float y0)
         {
@@ -191,6 +229,15 @@ namespace NightBuild.EditorTools
             Box(name + "_J0", p, P(g.a - 0.04f, y0 + g.h * 0.5f), S(0.08f, g.h), instWood, false);
             Box(name + "_J1", p, P(g.b + 0.04f, y0 + g.h * 0.5f), S(0.08f, g.h), instWood, false);
             Box(name + "_H", p, P((g.a + g.b) * 0.5f, y0 + g.h + 0.04f), S(g.b - g.a + 0.16f, 0.08f), instWood, false);
+            // a room plate beside the door, both faces of the wall (Soviet enamel plate: diegetic Russian)
+            if (instPlate == null) { instPlate = Mat("InstPlate", new Color(0.72f, 0.7f, 0.62f), 0.1f, 0.45f); }
+            string no = (y0 < -2f ? "П-" : "") + (++instRoomNo);
+            foreach (float sd in new[] { -1f, 1f })
+            {
+                Vector3 nrm = alongX ? new Vector3(0, 0, sd) : new Vector3(sd, 0, 0);
+                Vector3 at = P(g.a - 0.32f, y0 + 1.62f) + nrm * 0.105f;
+                InstLabel(p, name + "_RoomPlate", at, nrm, no, 0.011f, new Vector2(0.2f, 0.11f), instPlate, Color.black);
+            }
         }
 
         /// door leaf swung fully open, lying flat against the wall beyond the opening's far end (no collider: never blocks nav)

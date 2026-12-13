@@ -12,6 +12,7 @@ namespace NightBuild
         public static NBInstGame Instance { get; private set; }
         public int Fuses { get; private set; }        // carried
         public int Inserted { get; private set; }     // in the breaker
+        public static bool BusyAtPanel;   // hands in the breaker, back to the room
         public bool GateOpen { get; private set; }     // the gate motor has power (3 fuses in)
         public bool HasKeys { get; private set; }      // the guard's key ring
         public Transform KeyRing => keyRing;
@@ -121,7 +122,7 @@ namespace NightBuild
 
         public void Init(NBHunt h, NBPlayer p)
         {
-            Instance = this; hunt = h; player = p;
+            Instance = this; hunt = h; player = p; BusyAtPanel = false;
             var root = GameObject.Find("Institute").transform;
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
             {
@@ -138,6 +139,7 @@ namespace NightBuild
                 else if (n == "SecurityPost") secPost = t;
                 else if (n.StartsWith("FlickerLight_")) { var l = t.GetComponent<Light>(); if (l != null) { flicker.Add(l); flickerBase.Add(l.intensity); } }
             }
+            fuses.Sort((x, y) => string.CompareOrdinal(x.name, y.name));
             if (gate != null) { gateL = gate.Find("GateLeft"); gateR = gate.Find("GateRight"); }
             if (keyRing != null && Physics.Raycast(keyRing.position + Vector3.up * 0.5f, Vector3.down, out var kh, 2f, ~(1 << 2), QueryTriggerInteraction.Ignore)) keyRing.position = kh.point + Vector3.up * 0.003f;
             Checkpoint = new Vector3(-0.6f, 0f, 1.6f);
@@ -146,10 +148,25 @@ namespace NightBuild
             SetupTerminals(root);
             SetupSigns();
             StartCoroutine(Flicker());
+            var pf = player.transform.forward; pf.y = 0f;
+            gameObject.AddComponent<NBFuseGuide>().Init(fuses, player, breaker, player.transform.position, pf.sqrMagnitude > 0.01f ? pf.normalized : Vector3.forward);
             // nothing poking into walls: slide dressing props, lockers and extinguishers out (exact collider penetration)
             foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
                 if (t.parent != null && (t.parent.name == "Dressing" || t.name.StartsWith("HideLocker_") || t.name == "Extinguisher" || t.name == "UNIT7_SpareArm")) NBCinematics.PushOut(t.gameObject);
+            NBSave.ApplyPending(this, player);
             Debug.Log($"NBINSTGAME fuses={fuses.Count} lockers={lockers.Count} checkpoints={checkpoints.Count} patrol={patrol.Count} cctv={cctv.Count} breaker={(breaker != null)} gate={(gate != null)} flicker={flicker.Count}");
+        }
+
+        /// Continue from a save: fuses already found stay found, those in the breaker stay in.
+        public void Restore(int carried, int inserted, bool keys)
+        {
+            int taken = carried + inserted;
+            for (int i = 0; i < fuses.Count && i < taken; i++) fuses[i].gameObject.SetActive(false);
+            Fuses = carried; Inserted = inserted;
+            for (int i = 1; i <= inserted && breaker != null; i++) { var sock = breaker.Find("FuseSocket_" + i); if (sock != null) NBRealUse.PlaceSeated(sock, i - 1); }
+            if (inserted >= 3 && !GateOpen) StartCoroutine(OpenGate());
+            if (keys && keyRing != null) { HasKeys = true; keyRing.gameObject.SetActive(false); }
+            Checkpoint = player.transform.position;
         }
 
         public string Objective()
@@ -157,7 +174,10 @@ namespace NightBuild
             if (GateOpen && HasKeys) return NBLoc.T("i_obj_gate");
             if (GateOpen) return NBLoc.T("i_obj_keys");
             if (Inserted + Fuses >= 3 && Fuses > 0) return NBLoc.T("i_obj_breaker");
-            return string.Format(NBLoc.T("i_obj_fuses"), Inserted + Fuses);
+            // name where the next one is, the way a guard's note would
+            string hint = null;
+            for (int i = 0; i < fuses.Count && i < NBFuseGuide.Hints.Length; i++) if (fuses[i].gameObject.activeSelf) { hint = NBFuseGuide.Hints[i]; break; }
+            return string.Format(NBLoc.T("i_obj_fuses"), Inserted + Fuses) + (hint != null ? "  —  " + hint : "");
         }
 
         /// A patrol point far from the player: where it goes back to after you die.
@@ -221,7 +241,7 @@ namespace NightBuild
             if (Hidden)
             {
                 Prompt = NBLoc.T(Breath > 0.05f ? "i_leave_breath" : "i_leave");
-                bool hold = (NBInput.Held(NBKey.Space) || BotHoldBreath) && Breath > 0f;
+                bool hold = (NBInput.Held(NBKey.R) || BotHoldBreath) && Breath > 0f;
                 if (hold != HoldingBreath && player.foley != null) player.foley.HoldBreath(hold); HoldingBreath = hold;
                 Breath = Mathf.Clamp01(Breath + (hold ? -Time.deltaTime / 6f : Time.deltaTime / 10f));
                 if (!BotHoldBreath && NBInput.Pressed(NBKey.E)) Unhide();
@@ -229,13 +249,13 @@ namespace NightBuild
             }
             if (HoldingBreath && player.foley != null) player.foley.HoldBreath(false); HoldingBreath = false; Breath = Mathf.Clamp01(Breath + Time.deltaTime / 10f);
             // checkpoints
-            foreach (var c in checkpoints) if (Vector3.Distance(p, c.position) < 2.2f && Vector3.Distance(Checkpoint, c.position) > 0.1f) { Checkpoint = c.position; Debug.Log("NBINSTGAME checkpoint " + c.name); }
+            foreach (var c in checkpoints) if (Vector3.Distance(p, c.position) < 2.2f && Vector3.Distance(Checkpoint, c.position) > 0.1f) { Checkpoint = c.position; Debug.Log("NBINSTGAME checkpoint " + c.name); NBSave.Checkpoint("cp_" + c.name); }
 
             // fuses
             foreach (var f in fuses)
             {
                 if (!f.gameObject.activeSelf) continue;
-                if (Near(f.position, 2.1f)) { Prompt = NBLoc.T("i_take"); if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) TakeFuse(f); break; }
+                if (Near(f.position, 2.5f, 0.35f)) { Prompt = NBLoc.T("i_take"); if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) TakeFuse(f); break; }
             }
             // breaker
             if (breaker != null && Fuses > 0 && Near(breaker.position + Vector3.up * 1.4f, 2.0f))
@@ -281,27 +301,35 @@ namespace NightBuild
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v; }
 
-        bool Near(Vector3 pos, float r)
+        bool Near(Vector3 pos, float r, float cone = 0.55f)
         {
             var cam = player.cam.transform;
             Vector3 to = pos - cam.position;
             if (to.magnitude > r) return false;
-            return NBHunt.Auto || Vector3.Dot(cam.forward, to.normalized) > 0.55f;
+            return NBHunt.Auto || Vector3.Dot(cam.forward, to.normalized) > cone;
         }
 
         void TakeFuse(Transform f)
         {
-            if (!NBHunt.Auto) { var copy = Instantiate(f.gameObject, f.position, f.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
+            // inspect only when it's safe: with the robot within 15 m the pickup is instant
+            var rbt = NBNightManager.Instance != null ? NBNightManager.Instance.robot : null; bool robotNear = rbt != null && Vector3.Distance(rbt.transform.position, player.transform.position) < 15f;
+            if (!NBHunt.Auto && !robotNear) { var copy = Instantiate(f.gameObject, f.position, f.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             f.gameObject.SetActive(false); Fuses++;
-            NBBrain.Hear(f.position, 7f, "fuse");
+            if (Inserted + Fuses > 1) NBBrain.Hear(f.position, 7f, "fuse");   // no ambush on the first fuse
             Click(0.8f);
             Debug.Log($"NBINSTGAME fuse {f.name} carried={Fuses}");
+            // a checkpoint right where you picked it up: dying never costs you the walk back
+            Checkpoint = player.transform.position; NBSave.Checkpoint("fuse_" + f.name);
         }
 
         IEnumerator Insert()
         {
             int n = Fuses; Fuses = 0;
             NBBrain.Hear(breaker.position, 16f, "breaker");
+            // your back is to the hall while your hands are in the panel: it gets its move (and you hear it behind you)
+            BusyAtPanel = true;
+            var behind = player.transform.position - player.transform.forward * 6f + Vector3.up;
+            NBSoundtrack.Play3D(NBSoundtrack.Pick("Robot/nb_robot_scrape_wall_", 3), behind, 0.6f, 1f, 20f, 2f);
             for (int i = 0; i < n; i++)
             {
                 Inserted++;
@@ -309,18 +337,22 @@ namespace NightBuild
                 if (sock != null) yield return NBRealUse.SeatFuse(player, sock, Inserted - 1);
                 else { Click(1f); yield return new WaitForSeconds(0.35f); }
             }
+            BusyAtPanel = false;
             Debug.Log($"NBINSTGAME breaker inserted={Inserted}");
+            Checkpoint = player.transform.position; NBSave.Checkpoint("breaker_" + Inserted);
             if (Inserted >= 3 && !GateOpen) StartCoroutine(OpenGate());
         }
 
         bool escaping;
         void TakeKeys()
         {
-            if (!NBHunt.Auto) { var copy = Instantiate(keyRing.gameObject, keyRing.position, keyRing.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
+            var rbt = NBNightManager.Instance != null ? NBNightManager.Instance.robot : null; bool robotNear = rbt != null && Vector3.Distance(rbt.transform.position, player.transform.position) < 15f;
+            if (!NBHunt.Auto && !robotNear) { var copy = Instantiate(keyRing.gameObject, keyRing.position, keyRing.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             HasKeys = true; keyRing.gameObject.SetActive(false);
             NBBrain.Hear(keyRing.position, 9f, "keys");
             Click(1f);
             Debug.Log("NBINSTGAME keys taken");
+            Checkpoint = player.transform.position; NBSave.Checkpoint("keys");
         }
 
         IEnumerator Escape()
@@ -334,6 +366,13 @@ namespace NightBuild
         IEnumerator OpenGate()
         {
             GateOpen = true;
+            // signpost the keys: a yellow work lamp comes on over the guard's crate when the power returns
+            if (keyRing != null)
+            {
+                var kl = new GameObject("KeysLamp").AddComponent<Light>(); kl.type = LightType.Spot; kl.spotAngle = 50f; kl.range = 3f; kl.intensity = 2.2f; kl.color = new Color(1f, 0.82f, 0.4f);
+                kl.transform.position = keyRing.position + Vector3.up * 1.4f; kl.transform.rotation = Quaternion.LookRotation(Vector3.down);
+                var ka = kl.gameObject.AddComponent<AudioSource>(); ka.clip = NBSoundtrack.Clip("Ambience/nb_src_sodium_lamp_buzz"); ka.loop = true; ka.spatialBlend = 1f; ka.volume = 0.3f; ka.maxDistance = 14f; ka.rolloffMode = AudioRolloffMode.Linear; if (ka.clip != null) ka.Play();
+            }
             NBBrain.Hear(gate != null ? gate.position : player.transform.position, 60f, "gate");
             var night = NBNightManager.Instance;
             if (night != null) night.Spike(0.8f);

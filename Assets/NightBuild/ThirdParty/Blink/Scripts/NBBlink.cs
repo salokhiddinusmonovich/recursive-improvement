@@ -44,6 +44,7 @@ namespace NightBuild
         public static float EyeOpen01 = 1f;
         /// <summary>Eyes currently closed (hysteresis applied). Covers blinks and long closures.</summary>
         public static bool EyesClosed;
+        public static int TotalBlinks;
         /// <summary>Eyes closed for longer than MaxBlinkSeconds (the "keep your eyes shut" state).</summary>
         public static bool EyesClosedLong;
         /// <summary>A face was seen recently (within FaceLostSeconds).</summary>
@@ -162,7 +163,9 @@ namespace NightBuild
         {
             EyeOpen01 = Core.EyeOpen01;
             // no face = eyes OPEN: losing tracking must never count as a blink (the robot would get free moves)
+            bool was = EyesClosed;
             EyesClosed = Core.Closed && Core.FaceTracked;
+            if (EyesClosed && !was) TotalBlinks++;
             EyesClosedLong = Core.ClosedLong && Core.FaceTracked;
             if (!Core.FaceTracked) EyeOpen01 = 1f;
             FaceTracked = Core.FaceTracked;

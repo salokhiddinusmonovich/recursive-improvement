@@ -305,10 +305,15 @@ namespace NightBuild
                 round++;
             }
             Debug.Log($"NBHT kill_started frame={frame}");
-            while (!NBHunt.Instance.Dead) yield return null;
-            Debug.Log($"NBHT dead frame={frame}");
-            while (NBHunt.Instance.Dead) yield return null;
-            Debug.Log($"NBHT respawned frame={frame}");
+            // turn your back and wait (the fair rule: it only comes while unseen); give up after 60 s instead of hanging
+            for (float wk = 0f; !NBHunt.Instance.Dead && wk < 60f; wk += Time.deltaTime) { P.Teleport(P.transform.position, Yaw(robot.transform.position, P.transform.position + Vector3.up * 1.6f), 0f); yield return null; }
+            if (NBHunt.Instance.Dead)
+            {
+                Debug.Log($"NBHT dead frame={frame}");
+                while (NBHunt.Instance.Dead) yield return null;
+                Debug.Log($"NBHT respawned frame={frame}");
+            }
+            else Debug.Log($"NBHT no_kill_in_60s dist={Vector3.Distance(robot.transform.position, P.transform.position):0.0} frame={frame}");
             // 3b) the institute: tour stills, fuses, breaker, gate, out
             if (NBInstGame.Instance != null)
             {

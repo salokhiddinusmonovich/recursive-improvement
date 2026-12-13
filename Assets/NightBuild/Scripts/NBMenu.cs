@@ -237,13 +237,19 @@ namespace NightBuild
             }
             else
             {
-                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_play"), "play")) { playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
+                // DAVOM ETISH (autosave) and, after the prologue has been played once, a way to skip it
+                if (NBSave.HasSave && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "DAVOM ETISH", "cont")) { NBSave.Pending = NBSave.Load(); NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_play"), "play")) { NBSave.Pending = null; NBHunt.NoIntro = false; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
+                if (NBSave.PrologueDone && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "Prologni o'tkazib yuborish", "skipprologue")) { NBSave.Pending = null; NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_settings"), "set")) { screen = Screen_.Settings; settingsFromPause = false; }
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_credits"), "cred")) screen = Screen_.Credits;
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_quit"), "quit")) Application.Quit();
                 if (Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)) playT = 0f;
             }
             DevCredit(x, H, k);
+            // what used to be black text screens before the game: one quiet line in the menu
+            if (!Paused) { var hs = new GUIStyle(sLabel); hs.fontSize = Mathf.RoundToInt(15 * k); hs.wordWrap = true; hs.normal.textColor = new Color(0.62f, 0.58f, 0.52f);
+                GUI.Label(new Rect(x, H * 0.3f + row * 6.2f, W * 0.42f, 60 * k), "Quloqchinda o'ynang — uning qayerdaligini tovushidan bilasiz.  Diqqat: miltillovchi chiroqlar bor (fotosezgirlik).", hs); }
         }
 
         GUIStyle sDev;
@@ -316,6 +322,31 @@ namespace NightBuild
                     var nr = res[(idx + 1) % res.Length];
                     UnityEngine.Screen.SetResolution(nr.width, nr.height, UnityEngine.Screen.fullScreenMode);
                 }
+            }
+            // second column: sound channels, comfort, accessibility (review items 24, 25, 28)
+            {
+                float x2 = W * 0.52f; int m2 = 0;
+                float mv = Slider(x2, y + row * m2++, W * 0.6f, k, "Musiqa", NBSoundtrack.MusicVolume, "mus");
+                if (!Mathf.Approximately(mv, NBSoundtrack.MusicVolume)) { NBSoundtrack.MusicVolume = mv; PlayerPrefs.SetFloat("nb_music", mv); }
+                float sv = Slider(x2, y + row * m2++, W * 0.6f, k, "Effektlar", NBSoundtrack.SfxVolume, "sfx");
+                if (!Mathf.Approximately(sv, NBSoundtrack.SfxVolume)) { NBSoundtrack.SfxVolume = sv; PlayerPrefs.SetFloat("nb_sfx", sv); }
+                bool soft = NBScreamer.StingVolume < 0.9f;
+                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Skrimerlar pastroq:  " + (soft ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "soft")) NBScreamer.SetSoft(!soft);
+                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Qahramon fikrlari:  " + NBThoughts.ModeNames[NBThoughts.Mode], "thoughts")) NBThoughts.Mode = (NBThoughts.Mode + 1) % 3;
+                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Subtitrlar:  " + (NBGameUI.SubsOn ? Mathf.RoundToInt(NBGameUI.SubScale * 100) + "%" : NBLoc.T("mn_off")), "subs"))
+                {
+                    if (!NBGameUI.SubsOn) { NBGameUI.SubsOn = true; NBGameUI.SubScale = 1f; }
+                    else if (NBGameUI.SubScale < 1.2f) NBGameUI.SubScale = 1.3f; else if (NBGameUI.SubScale < 1.5f) NBGameUI.SubScale = 1.6f; else NBGameUI.SubsOn = false;
+                    PlayerPrefs.SetInt("nb_subs", NBGameUI.SubsOn ? 1 : 0); PlayerPrefs.SetFloat("nb_subscale", NBGameUI.SubScale);
+                }
+                float fv = Slider(x2, y + row * m2++, W * 0.6f, k, "Ko'rish burchagi (FOV)", Mathf.InverseLerp(60f, 95f, NBPlayer.FovSetting > 1f ? NBPlayer.FovSetting : 70f), "fov");
+                float nf = Mathf.Round(Mathf.Lerp(60f, 95f, fv));
+                if (Mathf.Abs(nf - (NBPlayer.FovSetting > 1f ? NBPlayer.FovSetting : 70f)) >= 1f) { NBPlayer.FovSetting = nf; PlayerPrefs.SetFloat("nb_fov", nf); }
+                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Kamera silkinishi:  " + (NBPlayer.ShakeOn ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "shake")) { NBPlayer.ShakeOn = !NBPlayer.ShakeOn; PlayerPrefs.SetInt("nb_shake", NBPlayer.ShakeOn ? 1 : 0); }
+                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Bosh chayqalishi:  " + (NBPlayer.BobOn ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "bob")) { NBPlayer.BobOn = !NBPlayer.BobOn; PlayerPrefs.SetInt("nb_bob", NBPlayer.BobOn ? 1 : 0); }
+                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Sichqoncha Y teskari:  " + (NBPlayer.InvertY ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "invy")) { NBPlayer.InvertY = !NBPlayer.InvertY; PlayerPrefs.SetInt("nb_invy", NBPlayer.InvertY ? 1 : 0); }
+                string[] q = QualitySettings.names;
+                if (q.Length > 0 && Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Grafika:  " + q[QualitySettings.GetQualityLevel()], "quality")) QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel() + 1) % q.Length, true);
             }
             n++;
             if (Item(new Rect(x, y + row * n++, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) { PlayerPrefs.Save(); screen = Screen_.Main; }

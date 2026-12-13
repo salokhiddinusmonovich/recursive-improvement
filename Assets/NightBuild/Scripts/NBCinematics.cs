@@ -18,7 +18,7 @@ namespace NightBuild
             Card = NBLoc.T(key);
             for (float t = 0f; t < seconds && !skip; t += Time.deltaTime)
             {
-                if (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter)) skip = true;
+                if (NBInput.SkipHold()) skip = true;
                 CardAlpha = Mathf.Clamp01(t / 0.6f) * Mathf.Clamp01((seconds - t) / 0.5f);
                 yield return null;
             }
@@ -69,7 +69,7 @@ namespace NightBuild
             while (t < seconds && !(skippable && skip))
             {
                 t += Time.deltaTime;
-                if (skippable && (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter))) skip = true;
+                if (skippable && NBInput.SkipHold()) skip = true;
                 yield return null;
             }
         }
@@ -561,7 +561,7 @@ namespace NightBuild
 
         static float YawTo(Vector3 from, Vector3 to) { var d = to - from; return Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }
 
-        void SkipCheck() { if (NBInput.Pressed(NBKey.Space) || NBInput.Pressed(NBKey.Enter)) skip = true; }
+        void SkipCheck() { if (NBInput.SkipHold()) skip = true; }
 
         /// The engineer speaks: his voice, and the line as the subtitle.
         IEnumerator Speak(string key, float after = 0.15f)

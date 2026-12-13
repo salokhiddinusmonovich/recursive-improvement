@@ -7,6 +7,9 @@ namespace NightBuild
     /// title screen, small HUD, the laptop terminal, and the end screens.
     public class NBGameUI : MonoBehaviour
     {
+        public static bool SubsOn = true;
+        public static float SubScale = 1f;   // loaded by NBPrefs
+
         NBNightManager night;
         Font mono;
         GUIStyle sTitle, sBody, sSmall, sTerm, sHint, sCenter;
@@ -114,10 +117,12 @@ namespace NightBuild
             }
             if (cine != null && !string.IsNullOrEmpty(cine.Subtitle))
             {
-                var st = new GUIStyle(sCenter);
+                var st = new GUIStyle(sCenter); st.fontSize = Mathf.RoundToInt(st.fontSize * SubScale);
+                if (!SubsOn) goto noSubs;
                 if (cine.Subtitle.StartsWith("UNIT-7")) st.normal.textColor = new Color(1f, 0.35f, 0.3f);
                 else if (cine.Subtitle.StartsWith(">") || cine.Subtitle.StartsWith("ACCESS")) st.normal.textColor = new Color(0.35f, 1f, 0.5f);
                 GUI.Label(new Rect(0, H - bar, W, bar), cine.Subtitle, st);
+                noSubs:;
             }
             if (night.State == NBNightManager.GameState.Playing && night.Elapsed < 1f)
                 GUI.Label(new Rect(0, 0, W, bar), NBLoc.T("ui_skip"), sHint);

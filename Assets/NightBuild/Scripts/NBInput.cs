@@ -10,6 +10,17 @@ namespace NightBuild
     /// Small input wrapper that works with the new Input System and the old Input Manager.
     public static class NBInput
     {
+        /// Skipping a scene is a deliberate HOLD of Enter (0.6 s), never Space (Space is jump only).
+        static float skipHeld; static int skipFrame = -1; static bool skipFired;
+        public static bool SkipHold()
+        {
+            if (skipFrame == Time.frameCount) return skipFired;
+            skipFrame = Time.frameCount;
+            if (Held(NBKey.Enter)) skipHeld += Time.unscaledDeltaTime; else skipHeld = 0f;
+            skipFired = skipHeld >= 0.6f;
+            return skipFired;
+        }
+        public static float SkipProgress => Mathf.Clamp01(skipHeld / 0.6f);
 #if ENABLE_INPUT_SYSTEM
         static Key ToKey(NBKey k)
         {

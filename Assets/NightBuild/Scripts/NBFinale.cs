@@ -86,7 +86,7 @@ namespace NightBuild
             bool take = skin != null && skin.HasClip("Attack_JawOpen") && skin.PlayClip("Attack_JawOpen", 0.95f, true);
             if (!take && sr != null) sr.Lunge();
             if (skin != null) { skin.FaceTarget = cam.position; skin.FaceWeight = 0.85f; }
-            if (audio != null) { audio.Sting(1f); audio.Play2D(audio.attack, 1f); }
+            if (audio != null) { NBScreamer.MarkSting(); audio.Sting(0.7f * NBScreamer.StingVolume); audio.Play2D(audio.attack, 0.75f * NBScreamer.StingVolume); }
             player.Punch(1f); player.Shake(1.2f);
             for (float t = 0; t < 0.75f; t += Time.deltaTime)
             {
@@ -107,12 +107,23 @@ namespace NightBuild
             for (float t = 0; t < 1.5f; t += Time.unscaledDeltaTime) { bigA = t / 1.5f; yield return null; }
             yield return new WaitForSeconds(3f);
             for (float t = 0; t < 1.2f; t += Time.unscaledDeltaTime) { bigA = 1f - t / 1.2f; yield return null; }
+            // the stats card
+            bigText = NBEndStats.Card(); Stage = "stats"; Debug.Log("NBFINALE stats " + bigText.Replace("\n", " | "));
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime) { bigA = t; yield return null; }
+            for (float t = 0; t < (NBHunt.Auto ? 2f : 6f) && !(Input.anyKeyDown && t > 1f && !NBHunt.Auto); t += Time.unscaledDeltaTime) yield return null;
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime) { bigA = 1f - t; yield return null; }
             bigText = null;
             // 4) credits
             Stage = "credits";
             Debug.Log("NBFINALE credits");
             creditsY = Screen.height;
             while (creditsY > -CreditsHeight()) { creditsY -= Time.unscaledDeltaTime * Screen.height * 0.07f; if (Input.anyKeyDown && !NBHunt.Auto) break; yield return null; }
+            // post-credits: 10 s for chapter 2
+            bigText = NBEndStats.PostCredits; Stage = "postcredits";
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime) { bigA = t; yield return null; }
+            yield return new WaitForSeconds(NBHunt.Auto ? 2f : 9f);
+            for (float t = 0; t < 1f; t += Time.unscaledDeltaTime) { bigA = 1f - t; yield return null; }
+            bigText = null;
             Done = true; Stage = "done";
             Debug.Log("NBFINALE done");
             if (!NBHunt.Auto) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; NBStreetFinale.ReturnToMenu(); Destroy(gameObject); }

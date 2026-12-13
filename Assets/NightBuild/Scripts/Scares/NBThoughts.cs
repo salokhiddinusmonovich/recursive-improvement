@@ -91,7 +91,13 @@ namespace NightBuild
             // 45-60 s of silence since his last line, and an ordinary line is never repeated in a night.
             if (lastSaid.TryGetValue(key, out float t) && (priority < 3 || Time.time - t < cooldown)) return false;
             float sinceAny = Time.time - lastAnyLine;
-            if (priority < 3 && sinceAny < (priority >= 2 ? 45f : 60f)) return false;
+            // setting "Qahramon fikrlari": 0 yoniq / 1 kamroq / 2 o'chiq. The first 3 minutes (he explains the situation) always talk.
+            int mode = Mode; bool early = Time.timeSinceLevelLoad < 180f + introEnd;
+            if (!early && mode == 2) return false;
+            float gapNeed = early ? (priority >= 2 ? 45f : 60f) : (mode == 1 ? 150f : 75f);
+            if (!early && sinceAny < gapNeed) return false;   // reactions too: at least 60 s apart
+            if (early && priority < 3 && sinceAny < gapNeed) return false;
+            delay = Mathf.Max(delay, NBScreamer.SecondsSinceSting < 2.5f ? 2.5f - NBScreamer.SecondsSinceSting : 0f);   // never on top of a scare
             lastSaid[key] = Time.time;
             lastAnyLine = Time.time;
             queue.Add(new Pending { key = key, priority = priority, at = Time.time + delay });
@@ -124,6 +130,9 @@ namespace NightBuild
 
         /// The teaser recorder keeps the engineer silent until the real voice lines are in.
         public static bool Muted;
+        public static int Mode { get => PlayerPrefs.GetInt("nb_thoughts", 0); set { PlayerPrefs.SetInt("nb_thoughts", Mathf.Clamp(value, 0, 2)); } }
+        public static readonly string[] ModeNames = { "yoniq", "kamroq", "o'chiq" };
+        float introEnd;
 
         /// Scripted moments: say it now, over anything queued. Returns how long it lasts.
         public float SayNow(string key)
@@ -165,6 +174,8 @@ namespace NightBuild
             if (NBStorySimple.On) Objective = null;
             else { Poll(); UpdateObjective(); }
 
+            // a sting/kill just happened or is about to: he shuts up (duck to silence, drop chatter)
+            if (NBScreamer.SecondsSinceSting < 2f && src.isPlaying && playingPriority < 3) { src.Stop(); Subtitle = null; subLeft = 0f; }
             // pick the best due line
             if (night.InCutscene) return;
             int best = -1;

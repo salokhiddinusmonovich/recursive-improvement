@@ -215,7 +215,90 @@ namespace NightBuild
                 else hipsBone.localPosition = Vector3.Lerp(ctrlHips, hipsBone.localPosition, w);
             }
             Inertialize();
+            TameArms();
             PlantFeet();
+            MeasureSlide();
+        }
+
+        // ---------------- locomotion quality: arms, stride matching, foot-slide measurement ----------------
+        Transform shL, shR;
+        /// The run take swings one arm straight out sideways (it reads as "flying"): keep both upper arms within 48 degrees
+        /// of hanging, measured sideways from the body, so the run stays a run.
+        void TameArms()
+        {
+            if (curClip == null || !curClip.name.EndsWith("Chase_Run") || model == null) return;
+            if (shL == null) foreach (var t in model.GetComponentsInChildren<Transform>(true)) { if (t.name == "ShoulderL") shL = t; else if (t.name == "ShoulderR") shR = t; }
+            foreach (var sh in new[] { shL, shR })
+            {
+                if (sh == null || sh.childCount == 0) continue;
+                Vector3 dir = (sh.GetChild(0).position - sh.position).normalized;
+                Vector3 side = transform.right * (sh == shL ? -1f : 1f);
+                float lateral = Vector3.Dot(dir, side), down = -Vector3.Dot(dir, Vector3.up);
+                float ang = Mathf.Atan2(lateral, Mathf.Max(0.01f, down)) * Mathf.Rad2Deg;
+                if (ang > 48f) sh.rotation = Quaternion.AngleAxis((ang - 48f) * (sh == shL ? 1f : -1f), transform.forward) * sh.rotation;
+            }
+        }
+
+        readonly Dictionary<string, float> natural = new Dictionary<string, float>();
+        /// How fast the ground moves under the planted foot in a loop at 1x (m/s): the stride's own speed.
+        public float NaturalSpeed(string name)
+        {
+            if (natural.TryGetValue(name, out var v)) return v;
+            AnimationClip c = null; foreach (var k in clips) if (k != null && k.name.EndsWith(name)) c = k;
+            FindAnkles();
+            if (c == null || ankleL == null || ankleR == null) return natural[name] = name.Contains("Run") ? 2.25f : 0.9f;
+            const int N = 60; float dist = 0f, time = 0f;
+            Vector3 pl = Vector3.zero, pr = Vector3.zero; bool first = true;
+            for (int i = 0; i <= N; i++)
+            {
+                SampleClip(c, c.length * i / N);
+                Vector3 l = transform.InverseTransformPoint(ankleL.position), r = transform.InverseTransformPoint(ankleR.position);
+                if (!first)
+                {
+                    bool leftDown = l.y < r.y;
+                    float dz = leftDown ? l.z - pl.z : r.z - pr.z;   // the stance foot slides backward in model space
+                    if (dz < 0f) { dist += -dz; }
+                    time += c.length / N;
+                }
+                pl = l; pr = r; first = false;
+            }
+            SampleClip(curClip != null ? curClip : c, clipT);
+            v = time > 0f ? Mathf.Clamp(dist / time, 0.3f, 6f) : 1f;
+            Debug.Log($"NB anim: natural speed {name} = {v:0.00} m/s");
+            return natural[name] = v;
+        }
+
+        /// Loop a locomotion take with its stride matched to the agent's ground speed (no foot sliding).
+        public bool LoopMatched(string name, float groundSpeed, float min = 0.35f, float max = 2.6f)
+        {
+            if (!PlayClip(name, -1f, false, 1f, true, true) && (curClip == null || !curClip.name.EndsWith(name))) return false;
+            clipSpeed = Mathf.Clamp(groundSpeed / NaturalSpeed(name), min, max);
+            return true;
+        }
+
+        // foot slide: world speed of the planted foot while the robot walks (target < 0.05 m/s)
+        readonly List<float> slide = new List<float>(); float slideLog = 10f; Vector3 lastFootL, lastFootR; bool footInit;
+        public static string LastSlideReport;
+        void MeasureSlide()
+        {
+            if (ankleL == null || ankleR == null || curClip == null || !clipLoop || clipSpeed < 0.05f) { footInit = false; return; }
+            Vector3 l = ankleL.position, r = ankleR.position;
+            if (footInit && Time.deltaTime > 0f)
+            {
+                bool leftDown = l.y < r.y;
+                Vector3 d = leftDown ? l - lastFootL : r - lastFootR; d.y = 0f;
+                float lowY = Mathf.Min(l.y, r.y) - transform.position.y;
+                if (lowY < ankleRest + 0.03f) slide.Add(d.magnitude / Time.deltaTime);
+            }
+            lastFootL = l; lastFootR = r; footInit = true;
+            slideLog -= Time.deltaTime;
+            if (slideLog <= 0f && slide.Count > 20)
+            {
+                slide.Sort();
+                LastSlideReport = $"{curClip.name.Split('|')[^1]} x{clipSpeed:0.00} planted p50={slide[slide.Count / 2]:0.000} p95={slide[(int)(slide.Count * 0.95f)]:0.000} m/s n={slide.Count}";
+                Debug.Log("NB anim slide " + LastSlideReport);
+                slide.Clear(); slideLog = 10f;
+            }
         }
 
         // ---------------- planted freezes and feet on the floor ----------------

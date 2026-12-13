@@ -215,7 +215,7 @@ namespace NightBuild
             feet.y = player.transform.position.y;
             if (Physics.Raycast(player.cam.transform.position, fwd, 1.1f, ~(1 << 2), QueryTriggerInteraction.Ignore)) yield break; // a wall is in the way
             robot.BeginPeek(feet, Quaternion.LookRotation(-fwd, Vector3.up), NBPose.Reach);
-            AudioSource.PlayClipAtPoint(sting, player.cam.transform.position + fwd * 0.5f, 1f);
+            if (NBScreamer.CanSting()) { NBScreamer.MarkSting(); AudioSource.PlayClipAtPoint(sting, player.cam.transform.position + fwd * 0.5f, 0.7f * NBScreamer.StingVolume); }
             player.Shake(0.8f);
             night.Spike(0.8f);
             yield return new WaitForSeconds(0.35f);

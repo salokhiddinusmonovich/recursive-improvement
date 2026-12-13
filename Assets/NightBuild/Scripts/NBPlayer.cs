@@ -36,6 +36,7 @@ namespace NightBuild
         public float Stamina { get; private set; } = 1f;
         public bool Crouching { get; private set; }
         public bool Sprinting { get; private set; }
+        public const float BackSpeed = 1.2f; public static int StumbleCount; float stumbleT;
         public float runSpeed = 4.4f, crouchSpeed = 1.0f, actionWalk = 2.0f;
         Vector3 planarVel; float leanNow, landDip, sprintFov, wasAirTime; bool wasGrounded = true;
         AudioSource breath; AudioClip breathClip;
@@ -64,6 +65,9 @@ namespace NightBuild
             stepClip = Resources.Load<AudioClip>("Audio/Recorded/nb_rec_step_concrete_01");   // recorded, not the old procedural click
         }
 
+        // accessibility / comfort settings (review item 28)
+        public static float FovSetting;          // 0 = scene default (loaded by NBPrefs)
+        public static bool ShakeOn = true, BobOn = true, InvertY;
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); if (amount >= 0.5f && foley != null) foley.Scared(4f); }
 
         // ---- cinematic camera: FOV punch, lens pulses, forced looks ----
@@ -108,6 +112,7 @@ namespace NightBuild
         {
             if (cam == null) return;
             if (baseFov < 0f) baseFov = cam.fieldOfView;
+            if (FovSetting > 1f) baseFov = FovSetting;
             EnsureFx();
             // spring back from the punch
             punch = Mathf.SmoothDamp(punch, 0f, ref punchVel, 0.35f);
@@ -163,6 +168,7 @@ namespace NightBuild
             if (!InputLocked)
             {
                 Vector2 look = NBInput.Look() * mouseSensitivity;
+                if (InvertY) look.y = -look.y;
                 yaw += look.x;
                 pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
                 if (!MoveLocked) move = NBInput.Move();
@@ -193,6 +199,18 @@ namespace NightBuild
                 Stamina = Mathf.Clamp01(Stamina + (Sprinting ? -dt / 6.5f : dt / (move.sqrMagnitude > 0.01f ? 7f : 4.5f)));
                 float sp = Crouching ? crouchSpeed : Sprinting ? runSpeed : actionWalk;
                 Vector3 target = (transform.right * move.x + transform.forward * move.y) * sp;
+                // walking backwards is slow (1.2 m/s) and clumsy: staring at it while backpedalling is not a safe strategy
+                if (move.y < -0.1f && !Crouching)
+                {
+                    target = Vector3.ClampMagnitude(target, BackSpeed);
+                    if (stumbleT > 0f) { stumbleT -= dt; target *= 0.15f; }
+                    else if (planarVel.magnitude > 0.8f && Random.value < dt * 0.05f)   // ~1 stumble per 20 s of backpedalling
+                    {
+                        stumbleT = 0.7f; landDip = -0.09f; Shake(0.35f);
+                        if (foley != null) foley.StepNow();
+                        StumbleCount++; Debug.Log("NBPLAYER stumble backwards");
+                    }
+                }
                 float acc = target.sqrMagnitude > planarVel.sqrMagnitude ? 10f : 14f;
                 planarVel = Vector3.MoveTowards(planarVel, target, acc * dt * Mathf.Max(1f, sp));
                 if (cc.enabled && cc.isGrounded && NBInput.JumpPressed() && !Crouching) { verticalVel = 4.2f; landDip = -0.03f; if (foley != null) foley.OnJump(); }
@@ -262,9 +280,10 @@ namespace NightBuild
             if (!eyeInit) { eyeSpring.Reset(EyeOffset); eyeInit = true; }
             eyeSpring.Set(1.6f, 0.55f, -0.1f);
             float eyeNow = eyeSpring.Step(EyeOffset, dt);
-            float bobK = ActionControls ? Mathf.Lerp(0.6f, 1.5f, Mathf.Clamp01(moving / runSpeed)) : 1f;
+            float bobK = (ActionControls ? Mathf.Lerp(0.6f, 1.5f, Mathf.Clamp01(moving / runSpeed)) : 1f) * (BobOn ? 1f : 0.15f);
             Vector3 bob = new Vector3(Mathf.Cos(bobT * 0.5f) * 0.025f * bobK, Mathf.Abs(Mathf.Sin(bobT)) * 0.035f * bobK + breathe + landDip, 0) + Vector3.right * leanNow * 0.32f + Vector3.down * Mathf.Abs(leanNow) * 0.05f;
             shake = Mathf.MoveTowards(shake, 0f, dt * 2.5f);
+            if (!ShakeOn) shake = Mathf.Min(shake, 0.08f);
             // smooth noise, not per-frame random jitter: reads as a camera operator, not a broken camera
             float st = Time.time * 18f;
             Vector3 sn = new Vector3(Mathf.PerlinNoise(st, 1.3f) - 0.5f, Mathf.PerlinNoise(st, 5.1f) - 0.5f, Mathf.PerlinNoise(st, 9.7f) - 0.5f) * 2f;

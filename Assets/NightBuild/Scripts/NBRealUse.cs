@@ -26,31 +26,31 @@ namespace NightBuild
         /// Picking a small thing up: it rises to the camera, turns once in front of your eyes, then goes in the pocket.
         public static IEnumerator Inspect(NBPlayer p, Transform item, string sound = null)
         {
+            // review item 21: the camera is never locked or turned; you keep walking and looking. Move the mouse to put it away.
             if (item == null) yield break;
             var cam = p.cam.transform;
-            var look = Look(p, item.position);
-            yield return new WaitForSeconds(0.2f);
+            Transform look = null;
             Vector3 a = item.position; Quaternion ra = item.rotation;
+            Quaternion cam0 = cam.rotation;
+            bool Cancel() => Quaternion.Angle(cam0, cam.rotation) > 25f;
             if (sound != null) Snd(sound, a, 0.6f);
             for (float t = 0; t < 0.45f; t += Time.deltaTime)
             {
                 float k = Ease(t / 0.45f);
                 Vector3 hold = cam.position + cam.forward * 0.42f - cam.up * 0.06f;
-                item.position = Vector3.Lerp(a, hold, k); look.position = item.position;
+                item.position = Vector3.Lerp(a, hold, k);
                 item.rotation = Quaternion.Slerp(ra, Quaternion.LookRotation(-cam.forward, cam.up), k);
                 yield return null;
             }
-            for (float t = 0; t < 1.1f; t += Time.deltaTime)
+            for (float t = 0; t < 0.9f && !Cancel(); t += Time.deltaTime)
             {
                 item.position = cam.position + cam.forward * 0.42f - cam.up * 0.06f + cam.right * Mathf.Sin(t * 2f) * 0.01f;
                 item.Rotate(cam.up, 160f * Time.deltaTime, Space.World);
                 item.Rotate(cam.right, Mathf.Sin(t * 3f) * 25f * Time.deltaTime, Space.World);
-                look.position = item.position;
                 yield return null;
             }
             for (float t = 0; t < 0.25f; t += Time.deltaTime) { item.position += (-cam.up * 1.2f + cam.right * 0.3f) * Time.deltaTime; yield return null; }
             Object.Destroy(item.gameObject);
-            Let(p, look);
         }
 
         /// One fuse into its holder: the camera leans in, the ceramic fuse slides in from in front, seats with a snap,
@@ -59,8 +59,9 @@ namespace NightBuild
         {
             Vector3 s = socket.position;
             Vector3 toCam = p.cam.transform.position - s; toCam.y = 0f; toCam = toCam.sqrMagnitude > 1e-4f ? toCam.normalized : Vector3.back;
-            var look = Look(p, s); p.Zoom = 0.55f;
-            yield return new WaitForSeconds(index == 0 ? 0.35f : 0.12f);
+            // no camera lock/turn (review item 21): your feet are held while your hands are in the panel; look away and it pauses
+            Transform look = null; p.MoveLocked = true;
+            yield return new WaitForSeconds(index == 0 ? 0.25f : 0.1f);
 
             // the fuse: a white ceramic body with brass caps
             var fuse = new GameObject("CeramicFuse_" + index).transform;
@@ -76,8 +77,10 @@ namespace NightBuild
             Part(PrimitiveType.Cylinder, new Vector3(0, -0.026f, 0), new Vector3(0.022f, 0.005f, 0.022f), brass);
             fuse.rotation = Quaternion.LookRotation(Vector3.up, toCam) * Quaternion.Euler(90f, 0, 0);
             Vector3 start = s + toCam * 0.16f + Vector3.down * 0.02f;
-            for (float t = 0; t < 0.4f; t += Time.deltaTime)
+            for (float t = 0; t < 0.4f; )
             {
+                bool facing = Vector3.Dot(p.cam.transform.forward, (s - p.cam.transform.position).normalized) > 0.5f;
+                if (facing) t += Time.deltaTime;
                 float k = Ease(t / 0.4f);
                 fuse.position = Vector3.Lerp(start, s + toCam * 0.012f, k);
                 yield return null;
@@ -99,8 +102,20 @@ namespace NightBuild
             var lm = new Material(NBMat.Lit(new Color(0.2f, 0.6f, 0.2f), 0f, 0.8f)); lm.EnableKeyword("_EMISSION"); lm.SetColor("_EmissionColor", new Color(0.3f, 1.4f, 0.3f));
             lamp.GetComponent<Renderer>().sharedMaterial = lm;
             yield return new WaitForSeconds(0.3f);
-            Let(p, look);
+            p.MoveLocked = false;
             Debug.Log($"NBREALUSE fuse {index} seated");
+        }
+
+        /// A fuse already in its holder (continue from a save).
+        public static void PlaceSeated(Transform socket, int index)
+        {
+            var fuse = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(fuse.GetComponent<Collider>()); fuse.name = "CeramicFuse_" + index;
+            fuse.transform.SetParent(socket, false); fuse.transform.localScale = new Vector3(0.026f, 0.022f, 0.026f); fuse.transform.localRotation = Quaternion.Euler(90f, 0, 0);
+            fuse.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.82f, 0.8f, 0.74f), 0f, 0.55f);
+            var lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(lamp.GetComponent<Collider>()); lamp.name = "FuseLamp_" + index;
+            lamp.transform.SetParent(socket, false); lamp.transform.localPosition = Vector3.up * 0.07f; lamp.transform.localScale = Vector3.one * 0.014f;
+            var lm = new Material(NBMat.Lit(new Color(0.2f, 0.6f, 0.2f), 0f, 0.8f)); lm.EnableKeyword("_EMISSION"); lm.SetColor("_EmissionColor", new Color(0.3f, 1.4f, 0.3f));
+            lamp.GetComponent<Renderer>().sharedMaterial = lm;
         }
 
         /// A key into a lock: it slides into the keyhole and turns 90 degrees in two jerky steps, the latch clacks.
