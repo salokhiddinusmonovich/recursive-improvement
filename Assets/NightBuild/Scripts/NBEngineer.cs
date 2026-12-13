@@ -564,6 +564,7 @@ namespace NightBuild
             Hand(hR, fingR, chainR, fcR, spR[0]);
             UpdateTablet(pose, eye, vf, vr, vu);
             if (fph != null && !Cinematic) fph.PostPose(this);   // props in authored hands follow the REAL hand bones
+            if (diag && Time.unscaledTime >= diagNext) { diagNext = Time.unscaledTime + 2f; Diag(cam, fph); }
             if (torch != null)
             {
                 // the right hand is busy with an authored action: the torch goes in the chest pocket for a moment,
@@ -641,6 +642,21 @@ namespace NightBuild
             if (al.sqrMagnitude > 1e-6f && h.Along.sqrMagnitude > 1e-6f) hand.rotation = Quaternion.FromToRotation(al, h.Along) * hand.rotation;
             Roll(hand, h.Palm);
             if (w < 0.999f) hand.rotation = Quaternion.Slerp(before, hand.rotation, w);
+        }
+
+        // fp4: the hands were missing from every frame. Logs where they are and whether they can render (tests only).
+        static readonly bool diag = System.Array.Exists(System.Environment.GetCommandLineArgs(), x => x == "-nbFPTest" || x == "-nbStory");
+        float diagNext;
+        void Diag(Transform cam, NBFPHands fph)
+        {
+            if (cam == null) return;
+            string smr = "none";
+            if (armsModel != null)
+            {
+                var r = armsModel.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (r != null) smr = $"act={r.gameObject.activeInHierarchy} en={r.enabled} vis={r.isVisible} b={cam.InverseTransformPoint(r.bounds.center):F2} ext={r.bounds.extents.magnitude:F2} mat={(r.sharedMaterial != null ? r.sharedMaterial.shader.name : "null")} layer={r.gameObject.layer} camMask={(player.cam.cullingMask >> r.gameObject.layer) & 1} scale={armsModel.lossyScale.x:F3}";
+            }
+            Debug.Log($"NBENGDIAG arms={Arms} cine={Cinematic} sit={Sit:F2} hide={HideHands} hR={cam.InverseTransformPoint(hR.position):F2} hL={cam.InverseTransformPoint(hL.position):F2} uaR={cam.InverseTransformPoint(uaR.position):F2} wR={(fph != null ? fph.R.Weight : -1f):F2} body={cam.InverseTransformPoint(transform.position):F2} near={player.cam.nearClipPlane:F2} smr[{smr}]");
         }
 
         float TipSign(Transform hand, Transform[][] ch, float fallback)

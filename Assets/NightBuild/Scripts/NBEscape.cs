@@ -63,7 +63,9 @@ namespace NightBuild
             yield return Move(new Shot(new Vector3(G.x - 0.05f, 0f, G.z + 0.75f), 180f, 26f), 1.0f, EaseInOut);
             S3("Recorded/nb_rec_step_concrete_01", G + Vector3.up * 1.4f, 0.4f, 1.6f);
             yield return new WaitForSeconds(0.35f);
-            S3("Robot/nb_robot_freeze_lock", G + Vector3.up * 1.4f, 1f, 0.7f);
+            NBRealAudio.PlayIx("nb_ix_key_insert", G + Vector3.up * 1.2f, 1f, 20f);
+            yield return new WaitForSeconds(0.25f);
+            if (!NBRealAudio.PlayIx("nb_ix_gate_chain_unlock", G + Vector3.up * 1.2f, 1f, 30f)) S3("Robot/nb_robot_freeze_lock", G + Vector3.up * 1.4f, 1f, 0.7f);
             player.Shake(0.15f);
             if (gate.Find("Lock") is Transform lk) lk.gameObject.SetActive(false);
             yield return new WaitForSeconds(0.3f);
@@ -72,7 +74,7 @@ namespace NightBuild
             Beat = "open";
             Debug.Log("NBESCAPE open");
             var col = gate.GetComponent<Collider>(); if (col != null) col.enabled = false;
-            S3("Recorded/nb_rec_hydraulic_01", G + Vector3.up * 3f, 1f, 0.55f);
+            if (!NBRealAudio.PlayIx("nb_ix_gate_open", G + Vector3.up * 2.5f, 1f, 40f)) S3("Recorded/nb_rec_hydraulic_01", G + Vector3.up * 3f, 1f, 0.55f);
             S3("Ambience/nb_os_metal_creak_01", G + Vector3.up * 2f, 1f, 0.7f);
             S2("Scare/nb_breath_panic_loop", 0.25f);
             bool oldFog = RenderSettings.fog; Color oldFogC = RenderSettings.fogColor; float oldD = RenderSettings.fogDensity; var oldMode = RenderSettings.fogMode;

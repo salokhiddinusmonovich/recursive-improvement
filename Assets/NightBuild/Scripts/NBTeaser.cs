@@ -237,6 +237,58 @@ namespace NightBuild
                 if (Time.time - t0 > 600f) break; yield return null;
             }
             Debug.Log($"NBHT intro_frames={introF0}-{frame}");
+            // -nbAnimSheet: every robot animation state the hunt uses, frozen at 3 points of the clip, front + side, in the corridor and the hall
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbAnimSheet") >= 0 && h != null)
+            {
+                h.Active = false;
+                var mp = robot.GetComponentInChildren<NBMotionPlayer>(true);
+                var sk = robot.GetComponentInChildren<NBRobotSkin>();
+                Debug.Log($"NBANIM motion={(mp != null)} skin={(sk != null)}");
+                var aspots = new[] { ("corridor", new Vector3(20f, 0f, -1.95f), Vector3.left), ("hall", new Vector3(27f, 0f, -9.5f), Vector3.forward) };
+                var astates = new[] { ("idle", "idle_zombie2"), ("walk", "walk_zombie"), ("stalk", "sneak"), ("search", "search"), ("run", "run_zombie"), ("roar", "roar"), ("pounce", "pounce") };
+                foreach (var (spotN, rp, fwd) in aspots)
+                {
+                    Vector3 rgt = Vector3.Cross(Vector3.up, fwd);
+                    foreach (var (st, cn) in astates)
+                        for (int k = 0; k < 3; k++)
+                        {
+                            robot.transform.SetPositionAndRotation(rp, Quaternion.LookRotation(fwd));
+                            if (mp == null) break;
+                            mp.Frozen = false; mp.Play(cn, 1f, true); mp.servoWeight = st == "run" ? 0.6f : 0.8f;
+                            double w0 = Time.realtimeSinceStartupAsDouble;
+                            float want = 0.15f + k * 0.35f;
+                            while (Time.realtimeSinceStartupAsDouble - w0 < want) { robot.transform.position = rp; yield return null; }
+                            mp.Frozen = true;   // the freeze-pose: exactly what you see when you look at it
+                            for (int f = 0; f < 3; f++) yield return null;
+                            Vector3 front = rp + fwd * (spotN == "corridor" ? 5f : 4f) + rgt * 0.6f;
+                            P.Teleport(front, Yaw(front + Vector3.up * 1.6f, rp + Vector3.up * 1.1f), PitchTo(front, rp + Vector3.up * 1.1f));
+                            for (int f = 0; f < 3; f++) yield return null;
+                            Grab(Path.Combine(dir, $"anim_{spotN}_{st}_{k}_front.jpg"));
+                            Vector3 side = rp + rgt * 2.6f + fwd * 0.3f;
+                            if (spotN == "corridor") side = rp + rgt * 0.85f + fwd * 2.2f;   // the corridor is narrow: a 3/4 view from near the wall
+                            P.Teleport(side, Yaw(side + Vector3.up * 1.6f, rp + Vector3.up * 0.9f), PitchTo(side, rp + Vector3.up * 0.9f));
+                            for (int f = 0; f < 3; f++) yield return null;
+                            Grab(Path.Combine(dir, $"anim_{spotN}_{st}_{k}_side.jpg"));
+                            // foot contact + wall clearance from the real skinned mesh
+                            float minY = 99f; int inside = 0, tested = 0; float headY = 0f;
+                            foreach (var smr in robot.GetComponentsInChildren<SkinnedMeshRenderer>())
+                            {
+                                if (!smr.enabled) continue;
+                                var bm = new Mesh(); smr.BakeMesh(bm, true); var vs = bm.vertices; var tr = smr.transform;
+                                for (int vi = 0; vi < vs.Length; vi++)
+                                {
+                                    Vector3 wv = tr.TransformPoint(vs[vi]);
+                                    if (wv.y < minY) minY = wv.y; if (wv.y > headY) headY = wv.y;
+                                    if (vi % 15 == 0 && wv.y > 0.05f) { tested++; if (Physics.CheckSphere(wv, 0.01f, ~(1 << 2), QueryTriggerInteraction.Ignore)) inside++; }
+                                }
+                                Destroy(bm);
+                            }
+                            float floorY = Physics.Raycast(rp + Vector3.up * 0.5f, Vector3.down, out var fh, 2f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? fh.point.y : 0f;
+                            Debug.Log($"NBANIM {spotN} {st} {cn} k={k} t01={mp.Time01:0.00} footGap={(minY - floorY) * 100f:0.0}cm top={headY - floorY:0.00}m inWall={inside}/{tested}");
+                        }
+                }
+                Application.Quit(); yield break;
+            }
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbPoses") >= 0 && h != null)
             {
                 h.Active = false;
@@ -270,6 +322,87 @@ namespace NightBuild
                 for (int af = 0; af < 60; af++) yield return null;
                 NBAudit.Run("hunt_start", Vector3.zero, 600f);
                 Application.Quit(); yield break;
+            }
+            // -nbShots "name:x,y,z>lx,ly,lz;..." : player-eye stills at given feet positions looking at given points, then quit
+            {
+                var a = System.Environment.GetCommandLineArgs(); int si = System.Array.IndexOf(a, "-nbShots");
+                if (si >= 0 && si + 1 < a.Length)
+                {
+                    for (int af = 0; af < 30; af++) yield return null;
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    foreach (var shot in a[si + 1].Split(';'))
+                    {
+                        var nm = shot.Split(':'); if (nm.Length != 2) continue;
+                        var pr = nm[1].Split('>'); var p0 = pr[0].Split(','); var p1 = pr[1].Split(',');
+                        Vector3 at = new Vector3(float.Parse(p0[0], inv), float.Parse(p0[1], inv), float.Parse(p0[2], inv));
+                        Vector3 lk = new Vector3(float.Parse(p1[0], inv), float.Parse(p1[1], inv), float.Parse(p1[2], inv));
+                        P.Teleport(at, Yaw(at + Vector3.up * 1.6f, lk), PitchTo(at, lk));
+                        for (int i = 0; i < 40; i++) yield return null;
+                        Grab(Path.Combine(dir, "shot_" + nm[0] + ".jpg"));
+                        Debug.Log("NBHT shot " + nm[0]);
+                    }
+                    Application.Quit(); yield break;
+                }
+            }
+            // -nbBench "name:x,y,z>lx,ly,lz;..." : real frame times per spot (2 s settle, 6 s measured), then quit
+            {
+                var a = System.Environment.GetCommandLineArgs(); int bi = System.Array.IndexOf(a, "-nbBench");
+                if (bi >= 0 && bi + 1 < a.Length)
+                {
+                    Time.captureFramerate = 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    Debug.Log($"NBBENCH gpu={SystemInfo.graphicsDeviceName} vram={SystemInfo.graphicsMemorySize} api={SystemInfo.graphicsDeviceType} res={Screen.width}x{Screen.height} tier={NBPerf.Names[NBPerf.Tier]}");
+                    foreach (var bspot in a[bi + 1].Split(';'))
+                    {
+                        var nm = bspot.Split(':'); if (nm.Length != 2) continue;
+                        var pr = nm[1].Split('>'); var p0 = pr[0].Split(','); var p1 = pr[1].Split(',');
+                        Vector3 at = new Vector3(float.Parse(p0[0], inv), float.Parse(p0[1], inv), float.Parse(p0[2], inv));
+                        Vector3 lk = new Vector3(float.Parse(p1[0], inv), float.Parse(p1[1], inv), float.Parse(p1[2], inv));
+                        P.Teleport(at, Yaw(at + Vector3.up * 1.6f, lk), PitchTo(at, lk));
+                        double bt0 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - bt0 < 2.0) yield return null;
+                        var recs = new Dictionary<string, Unity.Profiling.ProfilerRecorder>();
+                        foreach (var (cat, n) in new[] { (Unity.Profiling.ProfilerCategory.Internal, "Main Thread"), (Unity.Profiling.ProfilerCategory.Internal, "Render Thread"), (Unity.Profiling.ProfilerCategory.Render, "Batches Count"), (Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"), (Unity.Profiling.ProfilerCategory.Render, "Triangles Count"), (Unity.Profiling.ProfilerCategory.Render, "Shadow Casters Count"), (Unity.Profiling.ProfilerCategory.Render, "Visible Lights Count") })
+                            recs[n] = Unity.Profiling.ProfilerRecorder.StartNew(cat, n, 400);
+                        var ft = new List<float>(); double last = Time.realtimeSinceStartupAsDouble; bt0 = last;
+                        while (last - bt0 < 6.0) { yield return null; double now = Time.realtimeSinceStartupAsDouble; ft.Add((float)(now - last) * 1000f); last = now; }
+                        ft.Sort(); float sum = 0f; foreach (var x in ft) sum += x;
+                        float avg = sum / ft.Count, p99 = ft[Mathf.Min(ft.Count - 1, (int)(ft.Count * 0.99f))];
+                        var sbr = new System.Text.StringBuilder();
+                        foreach (var kv in recs) { var r = kv.Value; if (r.Valid && r.Count > 0) { double acc2 = 0; for (int k = 0; k < r.Count; k++) acc2 += r.GetSample(k).Value; acc2 /= r.Count; sbr.Append(' ').Append(kv.Key.Replace(" ", "")).Append('=').Append(kv.Key.EndsWith("Thread") ? (acc2 / 1e6).ToString("0.0") + "ms" : acc2.ToString("0")); } r.Dispose(); }
+                        int nl = 0, nsh = 0; foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled) { nl++; if (l.shadows != LightShadows.None) nsh++; }
+                        Debug.Log($"NBBENCHX {nm[0]}{sbr} lights={nl} shadowLights={nsh}");
+                        Debug.Log($"NBBENCH {nm[0]} tier={NBPerf.Names[NBPerf.Tier]} scale={NBPerf.Scale:0.00} fps={1000f / avg:0.0} avgms={avg:0.0} p99ms={p99:0.0} 1%low={1000f / p99:0.0}");
+                    }
+                    // -nbBenchBisect: switch each script type off for 1.5 s and report the ones whose absence makes frames much faster
+                    if (System.Array.IndexOf(a, "-nbBenchBisect") >= 0)
+                    {
+                        System.Func<float, IEnumerator> dummy = null;
+                        float Measure(List<float> into) { float s2 = 0f; foreach (var x in into) s2 += x; return into.Count > 0 ? s2 / into.Count : 0f; }
+                        var groups = new Dictionary<System.Type, List<Behaviour>>();
+                        foreach (var mb in FindObjectsByType<Behaviour>(FindObjectsSortMode.None))
+                        {
+                            if (mb == null || !mb.enabled || mb == this || mb is NBPerf || mb is Camera || mb is AudioListener) continue;
+                            if (!groups.TryGetValue(mb.GetType(), out var gl)) groups[mb.GetType()] = gl = new List<Behaviour>();
+                            gl.Add(mb);
+                        }
+                        var bl = new List<float>(); double bq = Time.realtimeSinceStartupAsDouble, bs = bq;
+                        while (bq - bs < 3.0) { yield return null; double n2 = Time.realtimeSinceStartupAsDouble; bl.Add((float)(n2 - bq) * 1000f); bq = n2; }
+                        float baseMs = Measure(bl);
+                        Debug.Log($"NBBISECT base {baseMs:0.0} ms, {groups.Count} script types");
+                        foreach (var kv in groups)
+                        {
+                            foreach (var mb in kv.Value) if (mb != null) mb.enabled = false;
+                            double w0 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - w0 < 0.4) yield return null;
+                            var ml = new List<float>(); double q = Time.realtimeSinceStartupAsDouble, qs = q;
+                            while (q - qs < 1.5) { yield return null; double n2 = Time.realtimeSinceStartupAsDouble; ml.Add((float)(n2 - q) * 1000f); q = n2; }
+                            foreach (var mb in kv.Value) if (mb != null) mb.enabled = true;
+                            float m = Measure(ml);
+                            Debug.Log($"NBBISECT {kv.Key.Name} x{kv.Value.Count} off: {m:0.0} ms ({baseMs - m:+0.0;-0.0} saved)");
+                            double w1 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - w1 < 0.3) yield return null;
+                        }
+                    }
+                    Application.Quit(); yield break;
+                }
             }
             Debug.Log($"NBHT hunt_start frame={frame}");
             Vector3 spot = new Vector3(-1.3f, 0f, -1.3f);
@@ -996,6 +1129,8 @@ namespace NightBuild
 
         IEnumerator Record()
         {
+            var cla = System.Environment.GetCommandLineArgs();
+            if (System.Array.IndexOf(cla, "-nbBench") >= 0 || System.Array.IndexOf(cla, "-nbShots") >= 0) yield break;   // stills/benchmarks: no per-frame JPG + audio capture
             rec = true;
             AudioRenderer.Start();
             while (rec)
@@ -1015,6 +1150,7 @@ namespace NightBuild
                 if (night != null && night.cine != null && !string.IsNullOrEmpty(night.cine.Subtitle)) sub = night.cine.Subtitle;
                 else if (NBThoughts.Instance != null && NBThoughts.Instance.SubtitleAlpha > 0.5f) sub = NBThoughts.Instance.Subtitle;
                 if (sub != lastSub) { Debug.Log($"NBSUB {frame} {sub}"); lastSub = sub; }
+                if (frame % 600 == 0) Debug.Log($"NBREC {frame} ts={Time.timeScale} t={Time.time:0.0} rt={Time.realtimeSinceStartup:0.0} paused={NBMenu.Paused}");
                 if (story && night != null && night.cine != null)
                 {
                     string h = night.cine.HudDump();

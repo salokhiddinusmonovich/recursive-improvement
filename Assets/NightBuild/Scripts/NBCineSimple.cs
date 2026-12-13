@@ -53,6 +53,7 @@ namespace NightBuild
         public string HudDump()
         {
             var sb = new System.Text.StringBuilder();
+            if (night == null) return "";   // the recorder polls before Start() has found the night manager
             if (Card != null && Card != " ") sb.Append("CARD=").Append(Card).Append('|');
             if (Card == " ") sb.Append("BLACK=").Append(CardAlpha.ToString("0.00")).Append('|');
             if (!string.IsNullOrEmpty(objective) && Card == null) sb.Append("OBJ=").Append(objective).Append('|');
@@ -67,7 +68,9 @@ namespace NightBuild
 
         IEnumerator AutoUse(System.Func<Vector3> at, float range, string key)
         {
+            Debug.Log($"NBAUTO use {key} start ts={Time.timeScale} moveLocked={player.MoveLocked}");
             yield return new WaitForSeconds(1.0f);
+            Debug.Log($"NBAUTO use {key} waited");
             player.InputLocked = true;
             Vector3 p = at(); Vector3 me = player.transform.position;
             Vector3 flat = new Vector3(p.x, me.y, p.z);
@@ -81,6 +84,7 @@ namespace NightBuild
             prompt = NBLoc.T(key);
             yield return new WaitForSeconds(0.9f);
             prompt = null; player.ClearFocus(); player.InputLocked = false;
+            Debug.Log($"NBAUTO use {key} done");
         }
 
         // ---------------- robot helpers ----------------
@@ -263,7 +267,7 @@ namespace NightBuild
             if (Short) cable.SetActive(false);   // short intro: the lead is already in your hand, just plug it in
             else yield return Fetch("obj_cable", () => cable.transform.position, "act_cable", cable);
             yield return Fetch("obj_plug", () => socket.transform.position, "act_plug", null, 1.7f);
-            Click(Socket, 0.9f, 0.8f); robot.PlayGlitch(0.08f);
+            if (!NBRealAudio.PlayIx("nb_ix_connector_plug", Socket, 1f)) Click(Socket, 0.9f, 0.8f); robot.PlayGlitch(0.08f);
             // plugged in: the plug in the socket, the cable running straight down the wall to the desk
             var sockGo = socket.transform;
             var lead = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(lead.GetComponent<Collider>()); lead.name = "PluggedCable";
@@ -336,8 +340,10 @@ namespace NightBuild
             objective = NBLoc.T("obj_2");
             MakeLensBox(out var lens);
             yield return Fetch("obj_lens", () => lens.transform.position, "act_lens", lens);
+            NBRealAudio.PlayIx("nb_ix_item_generic_pickup", player.cam.transform.position + player.cam.transform.forward * 0.4f, 0.7f);
             objective = NBLoc.T("obj_2");
             yield return WaitUse(() => EyePos, 1.6f, "act_eye", 0.8f);
+            NBRealAudio.PlayIx("nb_ix_robot_eye_mount", EyePos, 1f);
             uneaseOn = false;
             BeginSimple();
             Vector3 fwd = Vector3.ProjectOnPlane(robot.transform.forward, Vector3.up).normalized;
@@ -402,8 +408,10 @@ namespace NightBuild
                 spare.Show();
                 PushOut(spare.Shoulder.gameObject); SnapDown(spare.Shoulder.gameObject);
                 yield return Fetch("obj_arm", () => spare.Mid, "act_arm", null, 1.8f);
+                NBRealAudio.PlayIx("nb_ix_robot_arm_pickup", spare.Mid, 1f);
                 objective = NBLoc.T("obj_3");
                 yield return WaitUse(() => robotArm.position, 1.8f, "act_fit", 0.8f);
+                NBRealAudio.PlayIx("nb_ix_robot_arm_mount", robotArm.position, 1f);
                 uneaseOn = false;
                 BeginSimple();
                 headFollow = true;
@@ -487,9 +495,11 @@ namespace NightBuild
             cone.transform.rotation = Quaternion.Euler(90, 0, 0); cone.transform.SetParent(spk.transform, true);
             SnapDown(spk);
             yield return Fetch("obj_speaker", () => spk.transform.position, "act_speaker", spk);
+            NBRealAudio.PlayIx("nb_ix_robot_arm_pickup", spk.transform.position, 0.7f);
             objective = NBLoc.T("obj_4");
             Vector3 chest = body.torso != null ? body.torso.position + Vector3.up * 0.12f + fwd * 0.1f : robot.HeadPos - Vector3.up * 0.4f;
             yield return WaitUse(() => chest, 1.5f, "act_install", 0.8f);
+            NBRealAudio.PlayIx("nb_ix_connector_plug", chest, 1f);
             uneaseOn = false;
             BeginSimple();
             // cut: a close-up of its chest; the speaker goes in with two clicks and a glitch

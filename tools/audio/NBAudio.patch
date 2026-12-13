@@ -1,0 +1,128 @@
+--- a/Assets/NightBuild/Scripts/NBAudio.cs
++++ b/Assets/NightBuild/Scripts/NBAudio.cs
+@@ -2,7 +2,8 @@
+ 
+ namespace NightBuild
+ {
+-    /// All sounds are generated in code, so the game needs no audio files.
++    /// Every method first returns a real recorded clip from Resources/Audio/Core (see NBRealAudio,
++    /// random variant per call). The procedural code below is only the fallback when no file exists.
+     /// Drop your own clips into NBNightManager / NBRobot fields to replace them.
+     public static class NBAudio
+     {
+@@ -28,6 +29,7 @@
+ 
+         public static AudioClip Beep()
+         {
++            var real = NBRealAudio.Get("Beep"); if (real != null) return real;
+             return Make("nb_beep", 0.34f, (t, i) =>
+             {
+                 float env = (t < 0.12f) ? 1f : (t > 0.2f && t < 0.32f ? 1f : 0f);
+@@ -37,11 +39,13 @@
+ 
+         public static AudioClip KeyClick()
+         {
++            var real = NBRealAudio.Get("KeyClick"); if (real != null) return real;
+             return Make("nb_click", 0.035f, (t, i) => Noise() * Mathf.Exp(-t * 180f));
+         }
+ 
+         public static AudioClip Servo()
+         {
++            var real = NBRealAudio.Get("Servo"); if (real != null) return real;
+             // whiny servo motors + metal knocks
+             float phase = 0f;
+             return Make("nb_servo", 1.4f, (t, i) =>
+@@ -59,6 +63,7 @@
+ 
+         public static AudioClip Buzz()
+         {
++            var real = NBRealAudio.Get("Buzz"); if (real != null) return real;
+             return Make("nb_buzz", 0.35f, (t, i) =>
+             {
+                 float s = Mathf.Sign(Mathf.Sin(2 * Mathf.PI * 100f * t)) * 0.5f + Noise() * 0.3f;
+@@ -68,6 +73,7 @@
+ 
+         public static AudioClip Hum()
+         {
++            var real = NBRealAudio.Get("Hum"); if (real != null) return real;
+             // loopable electrical room hum (4 s, whole number of cycles)
+             float lp = 0f;
+             return Make("nb_hum", 4f, (t, i) =>
+@@ -79,6 +85,7 @@
+ 
+         public static AudioClip RoomTone()
+         {
++            var real = NBRealAudio.Get("RoomTone"); if (real != null) return real;
+             float b = 0f;
+             return Make("nb_room", 6f, (t, i) =>
+             {
+@@ -91,6 +98,7 @@
+ 
+         public static AudioClip Heartbeat()
+         {
++            var real = NBRealAudio.Get("Heartbeat"); if (real != null) return real;
+             return Make("nb_heart", 0.85f, (t, i) =>
+             {
+                 float a = t < 0.25f ? Mathf.Sin(2 * Mathf.PI * 55f * t) * Mathf.Exp(-t * 22f) : 0f;
+@@ -102,11 +110,13 @@
+ 
+         public static AudioClip Footstep()
+         {
++            var real = NBRealAudio.Get("Footstep"); if (real != null) return real;
+             return Make("nb_step", 0.18f, (t, i) => (Noise() * 0.5f + Mathf.Sin(2 * Mathf.PI * 80f * t)) * Mathf.Exp(-t * 35f));
+         }
+ 
+         public static AudioClip PowerDown()
+         {
++            var real = NBRealAudio.Get("PowerDown"); if (real != null) return real;
+             float phase = 0f;
+             return Make("nb_powerdown", 1.8f, (t, i) =>
+             {
+@@ -118,6 +128,7 @@
+ 
+         public static AudioClip Scream()
+         {
++            var real = NBRealAudio.Get("Scream"); if (real != null) return real;
+             float p1 = 0f, p2 = 0f;
+             return Make("nb_scream", 1.8f, (t, i) =>
+             {
+@@ -134,6 +145,7 @@
+ 
+         public static AudioClip Glitch()
+         {
++            var real = NBRealAudio.Get("Glitch"); if (real != null) return real;
+             return Make("nb_glitch", 0.5f, (t, i) =>
+             {
+                 float step = Mathf.Floor(t * 40f);
+@@ -144,6 +156,7 @@
+     
+         public static AudioClip FingerTaps()
+         {
++            var real = NBRealAudio.Get("FingerTaps"); if (real != null) return real;
+             float[] hits = { 0f, 0.12f, 0.24f, 0.36f, 0.9f, 1.02f, 1.14f, 1.26f, 1.8f, 1.92f, 2.04f, 2.16f };
+             return Make("nb_taps", 2.4f, (t, i) =>
+             {
+@@ -156,6 +169,7 @@
+         /// Breathy whisper-like noise (no words, the brain fills them in).
+         public static AudioClip Whisper()
+         {
++            var real = NBRealAudio.Get("Whisper"); if (real != null) return real;
+             float lp = 0f, lp2 = 0f;
+             return Make("nb_whisper", 2.2f, (t, i) =>
+             {
+@@ -172,6 +186,7 @@
+ 
+         public static AudioClip Sting()
+         {
++            var real = NBRealAudio.Get("Sting"); if (real != null) return real;
+             float p = 0f;
+             return Make("nb_sting", 0.9f, (t, i) =>
+             {
+@@ -185,6 +200,7 @@
+         /// Loop of ragged breathing: in (noisy, rising), out (lower, longer).
+         public static AudioClip Breathing()
+         {
++            var real = NBRealAudio.Get("Breathing"); if (real != null) return real;
+             float lp = 0f, lp2 = 0f;
+             return Make("nb_breath", 1.6f, (t, i) =>
+             {

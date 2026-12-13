@@ -90,7 +90,7 @@ namespace NightBuild
             // the last push: it bites, then snaps home
             for (float t = 0; t < 0.12f; t += Time.deltaTime) { fuse.position = s + toCam * Mathf.Lerp(0.012f, 0f, t / 0.12f) + Random.insideUnitSphere * 0.0008f; yield return null; }
             fuse.position = s; fuse.SetParent(socket, true);
-            Tick(s, 1f, 0.55f);
+            if (!NBRealAudio.PlayIx("nb_ix_fuse_insert", s, 1f)) Tick(s, 1f, 0.55f);
             p.Shake(0.05f);
             // spark + buzz
             var spark = new GameObject("Spark").AddComponent<Light>(); spark.type = LightType.Point; spark.color = new Color(0.75f, 0.85f, 1f); spark.range = 1.5f; spark.intensity = 6f;
@@ -144,13 +144,13 @@ namespace NightBuild
                 key.position = Vector3.Lerp(outside, home, k) + (k < 0.9f ? Vector3.zero : Random.insideUnitSphere * 0.0006f);
                 yield return null;
             }
-            Tick(keyhole, 0.35f, 1.6f); Tick(keyhole, 0.25f, 1.9f);   // the pins scrape
+            if (!NBRealAudio.PlayIx("nb_ix_key_insert", keyhole, 0.9f)) { Tick(keyhole, 0.35f, 1.6f); Tick(keyhole, 0.25f, 1.9f); }   // the pins scrape
             for (int step = 0; step < 2; step++)
             {
                 yield return new WaitForSeconds(0.18f);
                 Quaternion r0 = key.rotation, r1 = key.rotation * Quaternion.Euler(0, 0, 45f);
                 for (float t = 0; t < 0.12f; t += Time.deltaTime) { key.rotation = Quaternion.Slerp(r0, r1, Ease(t / 0.12f)); yield return null; }
-                key.rotation = r1; Tick(keyhole, 0.9f, step == 0 ? 0.8f : 0.5f);
+                key.rotation = r1; if (step == 1 && NBRealAudio.PlayIx("nb_ix_key_turn_unlock", keyhole, 1f)) { } else Tick(keyhole, 0.9f, step == 0 ? 0.8f : 0.5f);
             }
             Snd("Recorded/nb_rec_hatch_close_01", keyhole, 0.45f, 1.3f);   // the latch
             p.Shake(0.04f);

@@ -18,7 +18,7 @@ namespace NightBuild
         public Light Beam { get; private set; }
         /// Scripted moments: >= 0 multiplies the beam (0 = dead), -1 = normal.
         public float Override { get; set; } = -1f;
-        public void PlayClick(float v = 1f) { NBStingers.Instance.Ui(click, v); }
+        public void PlayClick(float v = 1f) { NBStingers.Instance.Ui(NBRealAudio.FP("nb_fp_torch_click") ?? click, v); }   // the FP torch click, a new take each time
         public void ForceOn() { if (!On) { if (Battery < 0.3f) Battery = 0.3f; Toggle(); } }
         Transform haze; ParticleSystem dust; Material hazeMat;
 
@@ -56,7 +56,9 @@ namespace NightBuild
             Beam.enabled = false;
         }
 
-        // hot centre, a bright reflector ring, soft falloff and faint lens smudges
+        // a real cheap torch: a soft, slightly off-centre core that rolls off smoothly, a faint reflector ring that is
+        // uneven (dented, brighter on one side, broken in places: never a clean bullseye), wide dim spill, lens smudges
+        float nearK = 1f;
         static Texture2D Cookie()
         {
             const int N = 256;
@@ -67,11 +69,16 @@ namespace NightBuild
                 {
                     float dx = (x + 0.5f) / N * 2f - 1f, dy = (y + 0.5f) / N * 2f - 1f;
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float v = Mathf.Exp(-r * r * 9f) * 0.75f                       // hot spot
-                            + Mathf.Exp(-Mathf.Pow((r - 0.42f) / 0.06f, 2f)) * 0.22f  // reflector ring
-                            + Mathf.Clamp01(1f - r) * 0.28f;                        // spill
-                    v *= 0.92f + 0.08f * Mathf.PerlinNoise(x * 0.05f, y * 0.05f);
-                    v *= Mathf.Clamp01((1f - r) / 0.12f);
+                    float a = Mathf.Atan2(dy, dx);
+                    float cx = dx - 0.035f, cy = dy + 0.02f; float rc = Mathf.Sqrt(cx * cx + cy * cy);   // core sits a little off-axis
+                    float core = 1f / (1f + Mathf.Pow(rc / 0.30f, 2.6f));                               // smooth roll-off, no hard hot dot
+                    float ringR = 0.47f + 0.025f * (Mathf.PerlinNoise(Mathf.Cos(a) * 1.7f + 3f, Mathf.Sin(a) * 1.7f + 7f) - 0.5f);
+                    float ringA = 0.07f * Mathf.Clamp01(0.35f + 1.1f * Mathf.PerlinNoise(Mathf.Cos(a) * 2.3f + 11f, Mathf.Sin(a) * 2.3f + 5f)) * (0.8f + 0.2f * Mathf.Cos(a - 0.9f));
+                    float ring = Mathf.Exp(-Mathf.Pow((r - ringR) / 0.09f, 2f)) * ringA;
+                    float spill = Mathf.SmoothStep(1f, 0f, r) * 0.22f;
+                    float v = core * 0.62f + ring + spill;
+                    v *= 0.93f + 0.07f * Mathf.PerlinNoise(x * 0.045f + 2f, y * 0.045f);                // smudges on the lens
+                    v *= Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - r) / 0.22f));                     // soft outer edge
                     byte b = (byte)(Mathf.Clamp01(v) * 255f);
                     px[y * N + x] = new Color32(b, b, b, b);
                 }
@@ -160,7 +167,11 @@ namespace NightBuild
             }
             if (Override >= 0f) f *= Override;
             Beam.enabled = On;
-            Beam.intensity = On ? baseIntensity * f * (0.97f + 0.03f * Mathf.PerlinNoise(Time.time * 9f, 0f)) : 0f;
+            // close to a wall the spot would blow out: ease the output down under 2 m (an auto-exposure the eye does anyway)
+            if (On && Physics.Raycast(Beam.transform.position, Beam.transform.forward, out var bh, 2.2f, ~0, QueryTriggerInteraction.Ignore))
+                nearK = Mathf.MoveTowards(nearK, Mathf.Lerp(0.38f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.4f, 2.0f, bh.distance))), Time.deltaTime * 3f);
+            else nearK = Mathf.MoveTowards(nearK, 1f, Time.deltaTime * 3f);
+            Beam.intensity = On ? baseIntensity * f * nearK * (0.97f + 0.03f * Mathf.PerlinNoise(Time.time * 9f, 0f)) : 0f;
             if (haze != null)
             {
                 bool lit = On && f > 0.05f;

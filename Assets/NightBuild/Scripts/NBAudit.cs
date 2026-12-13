@@ -134,7 +134,15 @@ namespace NightBuild
                     nz++; if (nz < 60) log.Append($"  ZFIGHT {Path(A.r.transform)} <> {Path(B.r.transform)}\n");
                 }
             int nd = Doorways(log);
-            Debug.Log($"NBAUDIT {label} float={nf} sunk={ns} zfight={nz} doorblock={nd} ontop={nt}\n{log}");
+            // world text: every TextMesh outside a screen (laptop terminal, CCTV, phone) should be a baked sign by now
+            int ntx = 0;
+            foreach (var tm in Object.FindObjectsByType<TextMesh>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                string pth = Path(tm.transform);
+                if (pth.Contains("CCTVScreen") || pth.Contains("Screen") || pth.Contains("Terminal") || pth.Contains("LaptopTerm")) continue;
+                ntx++; if (ntx < 40) log.Append($"  TEXTMESH '{tm.text.Replace("\n", " ").Substring(0, Mathf.Min(30, tm.text.Length))}' {pth}\n");
+            }
+            Debug.Log($"NBAUDIT {label} float={nf} sunk={ns} zfight={nz} doorblock={nd} ontop={nt} textmesh={ntx}\n{log}");
             return nf + ns + nz + nd + nt;
         }
 

@@ -26,16 +26,11 @@ namespace NightBuild
             foreach (var f in fuseList)
             {
                 fuses.Add(f);
-                // landmark: a caged red emergency lamp 1.1 m above the fuse
-                var lampGo = new GameObject("FuseLandmark_" + f.name);
-                lampGo.transform.position = f.position + Vector3.up * 1.1f;
-                var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bulb.GetComponent<Collider>());
-                bulb.transform.SetParent(lampGo.transform, false); bulb.transform.localScale = Vector3.one * 0.07f;
-                var mr = bulb.GetComponent<MeshRenderer>();
-                var mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                mat.SetColor("_BaseColor", new Color(0.3f, 0.02f, 0.02f)); mat.EnableKeyword("_EMISSION"); mat.SetColor("_EmissionColor", new Color(2.2f, 0.12f, 0.08f));
-                mr.sharedMaterial = mat; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                var l = lampGo.AddComponent<Light>(); l.type = LightType.Point; l.color = new Color(1f, 0.16f, 0.1f); l.range = 3.2f; l.intensity = 1.6f; l.shadows = LightShadows.None;
+                // landmark: a red chem-light left lying right next to the fuse (someone marked it), on the same surface
+                Vector3 side = Vector3.Cross(Vector3.up, (f.position - startPos)).normalized; if (side.sqrMagnitude < 0.5f) side = Vector3.right;
+                Vector3 lp = f.position + side * 0.14f + Vector3.up * 0.1f;
+                if (Physics.Raycast(lp, Vector3.down, out var lh, 0.4f, ~(1 << 2), QueryTriggerInteraction.Ignore)) lp = lh.point; else lp = f.position;
+                var lampGo = ChemLight("FuseLandmark_" + f.name, lp, Random.Range(0f, 360f), 0.12f, 0.7f);   // the stick itself glows; its light never paints the furniture red
                 // the sound guide: a faulty buzz you can walk toward
                 if (buzzClip != null)
                 {
@@ -52,8 +47,8 @@ namespace NightBuild
             BuildPlan(breaker, startPos, startFwd);
             this.breaker = breaker;
             // big painted floor numbers at the stairwell (review item 27)
-            Paint(new Vector3(10.8f, 1.7f, -22f), "1\nQAVAT", new Color(0.75f, 0.68f, 0.5f));
-            Paint(new Vector3(5.5f, -2.3f, -22f), "-1\nPODVAL", new Color(0.7f, 0.18f, 0.12f));
+            Paint(new Vector3(10.8f, 1.5f, -22f), "NB_Stencil_1", new Vector2(0.56f, 0.7f));
+            Paint(new Vector3(5.5f, -2.5f, -22f), "NB_Stencil_m1", new Vector2(0.56f, 0.7f));
             Debug.Log($"NBFUSEGUIDE landmarks={fuses.Count} buzz={(buzzClip != null)}");
         }
 
@@ -78,26 +73,63 @@ namespace NightBuild
                 Vector3 p0 = path.corners[i - 1], p1 = path.corners[i]; float len = Vector3.Distance(p0, p1);
                 for (float d = acc; d < len; d += 7f)
                 {
-                    var l = new GameObject("TrailLamp").AddComponent<Light>(); l.type = LightType.Point; l.range = 1.4f; l.intensity = 0.5f; l.color = new Color(1f, 0.25f, 0.12f); l.shadows = LightShadows.None;
-                    l.transform.position = Vector3.Lerp(p0, p1, d / len) + Vector3.up * 0.12f; trail.Add(l.gameObject);
+                    // a cracked red chem-light lying on the floor: the glow has a visible source
+                    Vector3 at = Vector3.Lerp(p0, p1, d / len);
+                    if (Physics.Raycast(at + Vector3.up * 0.5f, Vector3.down, out var fh, 1.5f, ~(1 << 2), QueryTriggerInteraction.Ignore)) at = fh.point;
+                    if (NearFurniture(at)) continue;   // on open floor only: a red pool on a desk or shelf reads as a bug
+                    trail.Add(ChemLight("TrailLamp", at, Random.Range(0f, 360f), 0.22f, 1.4f));
                     acc = d;
                 }
                 acc = Mathf.Max(0f, acc + 7f - len) % 7f;
             }
             Debug.Log($"NBFUSEGUIDE trail {trail.Count} lamps to {trailTo}");
         }
+        static bool NearFurniture(Vector3 floor)
+        {
+            foreach (var c in Physics.OverlapSphere(floor + Vector3.up * 0.45f, 0.6f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+            {
+                if (c is CharacterController || c.attachedRigidbody != null || c.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null) continue;   // the player, the robot, loose things
+                var bb = c.bounds; if (bb.size.x > 3f && bb.size.z > 3f) continue;           // floors / big slabs
+                if (bb.size.y > 2.4f && (bb.size.x > 1.6f || bb.size.z > 1.6f)) continue;      // walls
+                if (bb.max.y > floor.y + 0.25f) return true;                                    // a desk, shelf, crate...
+            }
+            return false;
+        }
+        static Material chemMat, capMat;
+        /// A 15 cm red chem-light stick lying on a surface, with its own small light (the source is visibly the object).
+        public static GameObject ChemLight(string name, Vector3 floor, float yaw, float intensity, float range)
+        {
+            if (chemMat == null)
+            {
+                chemMat = new Material(Shader.Find("Universal Render Pipeline/Lit")); chemMat.SetColor("_BaseColor", new Color(0.55f, 0.06f, 0.04f)); chemMat.SetFloat("_Smoothness", 0.8f);
+                chemMat.EnableKeyword("_EMISSION"); chemMat.SetColor("_EmissionColor", new Color(3.2f, 0.25f, 0.12f));
+                capMat = new Material(Shader.Find("Universal Render Pipeline/Lit")); capMat.SetColor("_BaseColor", new Color(0.08f, 0.08f, 0.09f)); capMat.SetFloat("_Smoothness", 0.4f);
+            }
+            var root = new GameObject(name); root.transform.position = floor; root.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            var tube = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(tube.GetComponent<Collider>()); tube.name = "Stick";
+            tube.transform.SetParent(root.transform, false); tube.transform.localPosition = new Vector3(0f, 0.0105f, 0f); tube.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            tube.transform.localScale = new Vector3(0.02f, 0.065f, 0.02f);
+            var tr = tube.GetComponent<MeshRenderer>(); tr.sharedMaterial = chemMat; tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            foreach (float e in new[] { -1f, 1f })
+            {
+                var cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(cap.GetComponent<Collider>()); cap.name = "Cap";
+                cap.transform.SetParent(root.transform, false); cap.transform.localPosition = new Vector3(e * 0.07f, 0.0105f, 0f); cap.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                cap.transform.localScale = new Vector3(0.022f, 0.008f, 0.022f); cap.GetComponent<MeshRenderer>().sharedMaterial = capMat;
+            }
+            var l = new GameObject("Glow").AddComponent<Light>(); l.transform.SetParent(root.transform, false); l.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+            l.type = LightType.Point; l.range = range; l.intensity = intensity; l.color = new Color(1f, 0.2f, 0.1f); l.shadows = LightShadows.None;
+            return root;
+        }
         void Clear() { foreach (var t in trail) if (t != null) Destroy(t); trail.Clear(); }
 
-        void Paint(Vector3 at, string text, Color c)
+        /// Stencil-painted floor number on the nearest wall (a baked cut-out texture, not floating text).
+        void Paint(Vector3 at, string tex, Vector2 size)
         {
             foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
                 if (Physics.Raycast(at, dir, out var h, 3.5f, ~(1 << 2), QueryTriggerInteraction.Ignore) && Mathf.Abs(h.normal.y) < 0.2f)
                 {
-                    var tm = new GameObject("FloorNumber").AddComponent<TextMesh>();
-                    tm.text = text; tm.fontSize = 96; tm.characterSize = 0.05f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = c;
-                    var f = Resources.Load<Font>("NBMono"); if (f != null) { tm.font = f; tm.GetComponent<MeshRenderer>().sharedMaterial = f.material; }
-                    tm.transform.position = h.point + h.normal * 0.01f; tm.transform.rotation = Quaternion.LookRotation(-h.normal);
-                    Debug.Log($"NBFUSEGUIDE floor number '{text.Replace("\n", " ")}' at {h.point}");
+                    var q = NBSign.Card("FloorNumber_" + tex, tex, h.point + h.normal * 0.004f, Quaternion.LookRotation(-h.normal), size, true);
+                    Debug.Log($"NBFUSEGUIDE floor number {tex} at {h.point} {(q != null ? "ok" : "MISSING")}");
                     return;
                 }
         }
@@ -164,11 +196,11 @@ namespace NightBuild
             var m = new Material(Shader.Find("Universal Render Pipeline/Lit")); m.SetTexture("_BaseMap", tex); m.SetFloat("_Smoothness", 0.35f);
             board.GetComponent<MeshRenderer>().sharedMaterial = m;
             var frame = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(frame.GetComponent<Collider>());
-            frame.transform.position = board.transform.position + hit.normal * -0.008f; frame.transform.rotation = board.transform.rotation; frame.transform.localScale = new Vector3(w + 0.05f, h + 0.05f, 0.012f);
+            // the legend is printed on a strip under the plan, inside the same red frame (no floating text)
+            float lh = w * 150f / 1024f;
+            NBSign.Card("PlanLegend", "NB_PlanLegend", board.transform.position - Vector3.up * (h / 2f + lh / 2f + 0.01f), board.transform.rotation, new Vector2(w, lh));
+            frame.transform.position = board.transform.position + hit.normal * -0.008f - Vector3.up * (lh / 2f + 0.005f); frame.transform.rotation = board.transform.rotation; frame.transform.localScale = new Vector3(w + 0.05f, h + lh + 0.06f, 0.012f);
             var fm = new Material(Shader.Find("Universal Render Pipeline/Lit")); fm.SetColor("_BaseColor", new Color(0.55f, 0.08f, 0.06f)); frame.GetComponent<MeshRenderer>().sharedMaterial = fm;
-            var title = new GameObject("PlanTitle").AddComponent<TextMesh>();
-            title.text = "EVAKUATSIYA REJASI · qizil — saqlagichlar · ko'k — shchit (podval) · sariq — siz"; title.characterSize = 0.012f; title.fontSize = 64; title.anchor = TextAnchor.LowerCenter; title.color = new Color(0.9f, 0.88f, 0.8f);
-            title.transform.position = board.transform.position + Vector3.up * (h / 2f + 0.035f) + hit.normal * 0.005f; title.transform.rotation = board.transform.rotation;
             var lamp = new GameObject("PlanLight").AddComponent<Light>(); lamp.type = LightType.Spot; lamp.spotAngle = 60f; lamp.range = 2.2f; lamp.intensity = 1.4f; lamp.color = new Color(1f, 0.9f, 0.75f);
             lamp.transform.position = board.transform.position + hit.normal * 0.7f + Vector3.up * 0.5f; lamp.transform.LookAt(board.transform.position);
             Debug.Log($"NBFUSEGUIDE plan at {board.transform.position} {W}x{H}");

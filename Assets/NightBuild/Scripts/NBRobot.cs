@@ -121,7 +121,7 @@ namespace NightBuild
             body.neck.localRotation = Quaternion.identity;
             neckTarget = Quaternion.identity;
             lastPointTimer = 0f;
-            if (playSound && moveClip != null) voice.PlayOneShot(moveClip, 0.9f);
+            if (playSound && moveClip != null) voice.PlayOneShot(NBRealAudio.Get("Servo") ?? moveClip, 0.9f);
         }
 
         /// Fake-out scare: appear somewhere for a moment, then go back.
@@ -150,8 +150,8 @@ namespace NightBuild
         /// Teleports to a pose point without sound (cutscenes).
         public void SnapTo(int index) { GoToPose(index, false); ScheduleNextMove(); }
 
-        public void PlayServo(float volume = 0.9f) { if (moveClip != null) voice.PlayOneShot(moveClip, volume); }
-        public void PlayGlitch(float volume = 0.6f) { if (glitchClip != null) voice.PlayOneShot(glitchClip, volume); }
+        public void PlayServo(float volume = 0.9f) { if (moveClip != null) voice.PlayOneShot(NBRealAudio.Get("Servo") ?? moveClip, volume); }
+        public void PlayGlitch(float volume = 0.6f) { if (glitchClip != null) voice.PlayOneShot(NBRealAudio.Get("Glitch") ?? glitchClip, volume); }
 
         /// Visibly animates into a pose. stepped = jerky stop-motion movement.
         public System.Collections.IEnumerator AnimatePose(NBPose pose, float duration, bool stepped)
@@ -245,7 +245,7 @@ namespace NightBuild
             {
                 // Being watched at the last point buys time, but it's still right there.
                 lastPointTimer = Mathf.Max(0f, lastPointTimer - Time.deltaTime * 0.5f);
-                if (!wasSeen && a > 0.5f && Random.value < 0.25f && glitchClip != null) voice.PlayOneShot(glitchClip, 0.35f);
+                if (!wasSeen && a > 0.5f && Random.value < 0.25f && glitchClip != null) voice.PlayOneShot(NBRealAudio.Get("Glitch") ?? glitchClip, 0.35f);
             }
             wasSeen = seen;
 

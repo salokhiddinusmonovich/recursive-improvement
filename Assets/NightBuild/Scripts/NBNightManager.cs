@@ -335,7 +335,7 @@ namespace NightBuild
         void StartNight()
         {
             State = GameState.Playing;
-            sfx.PlayOneShot(clickClip);
+            sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip);
             AddLog(NBLoc.T("sys_boot1"));
             AddLog(NBLoc.T("sys_boot2"));
             if (NBHunt.On && robot != null && player != null) { NBHunt.Begin(this); return; }
@@ -481,7 +481,7 @@ namespace NightBuild
             if (screenMat.HasProperty("_EmissionColor")) screenMat.SetColor("_EmissionColor", t != null ? new Color(0.9f, 0.9f, 0.9f) : Color.white);
         }
         public void PlayHeart(float vol) { sfx.PlayOneShot(heartClip, vol); }
-        public void PlayBeep() { sfx.PlayOneShot(beepClip, 0.6f); }
+        public void PlayBeep() { sfx.PlayOneShot(NBRealAudio.Get("Beep") ?? beepClip, 0.6f); }
         public void PlayBuzz() { sfx.PlayOneShot(buzzClip, 0.7f); }
         public void PlayPowerDown() { sfx.PlayOneShot(powerDownClip, 0.9f); }
         public void Spike(float amount) { Flash = Mathf.Max(Flash, amount); Fear = Mathf.Max(Fear, amount); if (player != null && amount >= 0.5f) player.Punch(amount); }
@@ -489,20 +489,20 @@ namespace NightBuild
         public void SetPower(float p) { Power = Mathf.Clamp01(p); }
         public void SetLamp(bool on) { LampOn = on && Power > 0f && !BreakerTripped && lampBrokenTime <= 0f; }
         public void AddAwareness(float d) { Awareness = Mathf.Clamp01(Awareness + d); }
-        public void PlayClick() { sfx.PlayOneShot(clickClip); }
-        public void PlayClickSoft() { sfx.PlayOneShot(clickClip, Random.Range(0.25f, 0.4f)); }
+        public void PlayClick() { sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip); }
+        public void PlayClickSoft() { sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip, Random.Range(0.25f, 0.4f)); }
 
         void Notify()
         {
             if (!TerminalOpen) HasUnread = true;
-            sfx.PlayOneShot(beepClip, 0.5f);
+            sfx.PlayOneShot(NBRealAudio.Get("Beep") ?? beepClip, 0.5f);
         }
 
         void ToggleLamp()
         {
-            if (Power <= 0f || lampBrokenTime > 0f || BreakerTripped) { sfx.PlayOneShot(clickClip); return; }
+            if (Power <= 0f || lampBrokenTime > 0f || BreakerTripped) { sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip); return; }
             LampOn = !LampOn;
-            sfx.PlayOneShot(clickClip, 1f);
+            sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip, 1f);
         }
 
         void OpenTerminal()
@@ -512,7 +512,7 @@ namespace NightBuild
             if (player != null) { player.InputLocked = true; player.FocusOn(laptopScreen != null ? laptopScreen : laptop); }
             if (seatRoutine != null) StopCoroutine(seatRoutine);
             seatRoutine = StartCoroutine(SitAtDesk(true));
-            sfx.PlayOneShot(clickClip);
+            sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip);
         }
 
         // Using the laptop: sit down on the desk stool, hands on the keys, view narrowed onto the screen.
@@ -560,7 +560,7 @@ namespace NightBuild
             AddLog("> " + (a ? m.answerA : m.answerB));
             Awareness = Mathf.Clamp01(Awareness + (a ? m.deltaA : m.deltaB));
             queue.Add(new Queued { at = Elapsed + 1.8f, line = a ? m.replyAKey : m.replyBKey, special = a ? m.specialA : m.specialB });
-            sfx.PlayOneShot(clickClip);
+            sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip);
         }
 
         void HandleSpecial(NBSpecial s)
@@ -587,7 +587,7 @@ namespace NightBuild
             Power -= diagnosticCost;
             BusyTime = 3f; BusyLabel = NBLoc.T("busy_diag"); busyIsDiag = true;
             AddLog("> run diagnostics --calm");
-            sfx.PlayOneShot(clickClip);
+            sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip);
         }
 
         void ResetMotors()
@@ -596,7 +596,7 @@ namespace NightBuild
             Power -= resetMotorCost;
             BusyTime = 2f; BusyLabel = NBLoc.T("busy_reset"); busyIsDiag = false;
             AddLog("> motors --reset --home");
-            sfx.PlayOneShot(clickClip);
+            sfx.PlayOneShot(NBRealAudio.Get("KeyClick") ?? clickClip);
         }
 
         void FinishBusy()

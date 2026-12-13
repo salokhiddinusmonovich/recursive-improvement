@@ -70,3 +70,5 @@ Audio v2 street (CC BY, CREDIT REQUIRED)	Crow recording by Jonathan Shaw (Inspec
 Audio v2 street (CC BY, CREDIT REQUIRED)	"Rat Scurry" by Alex Kingsley (@alexyquest), freesound.org/people/alexyquest42/sounds/630473/, via github.com/spencerlepine/z-day	CC BY 4.0, modified (nb_os_rats_scurry_*)
 Font (UI)	Fira Code Medium, The Fira Code Project Authors, github.com/tonsky/FiraCode (copied from Ubuntu fonts-firacode)	SIL OFL 1.1 (ThirdParty/FiraCode/OFL.txt); shipped as Resources/NBMono.ttf, replaces DejaVu Sans Mono
 FPArms/fpsarms.fbx	https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987	CC BY 4.0 (DJMaesen / @bumstrum)
+Animation (CC0)	Quaternius Universal Animation Library 1 and 2 (Standard), quaternius.com	CC0 1.0
+Animation (local only, not in the repo)	Mixamo (Adobe) zombie/mutant/engineer clips, downloaded with the owner's account; baked locally into Resources/NB_MotionMx.asset (gitignored)	Mixamo terms: royalty-free in games, raw files not redistributed

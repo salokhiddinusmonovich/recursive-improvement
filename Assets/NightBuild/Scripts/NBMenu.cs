@@ -175,7 +175,7 @@ namespace NightBuild
         bool Item(Rect r, string text, string id)
         {
             bool hot = r.Contains(Event.current.mousePosition);
-            if (hot && lastHover != id && Event.current.type == EventType.Repaint) { lastHover = id; if (tick != null) ui.PlayOneShot(tick, 0.5f); }
+            if (hot && lastHover != id && Event.current.type == EventType.Repaint) { lastHover = id; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.5f); }
             GUI.Label(r, (hot ? "›  " : "   ") + text, hot ? sItemHot : sItem);
             return Event.current.type == EventType.MouseUp && hot;
         }
@@ -238,9 +238,9 @@ namespace NightBuild
             else
             {
                 // DAVOM ETISH (autosave) and, after the prologue has been played once, a way to skip it
-                if (NBSave.HasSave && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "DAVOM ETISH", "cont")) { NBSave.Pending = NBSave.Load(); NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
-                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_play"), "play")) { NBSave.Pending = null; NBHunt.NoIntro = false; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
-                if (NBSave.PrologueDone && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "Prologni o'tkazib yuborish", "skipprologue")) { NBSave.Pending = null; NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(tick, 0.8f); }
+                if (NBSave.HasSave && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "DAVOM ETISH", "cont")) { NBSave.Pending = NBSave.Load(); NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.8f); }
+                if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_play"), "play")) { NBSave.Pending = null; NBHunt.NoIntro = false; playT = 0f; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.8f); }
+                if (NBSave.PrologueDone && Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), "Prologni o'tkazib yuborish", "skipprologue")) { NBSave.Pending = null; NBHunt.NoIntro = true; playT = 0f; if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.8f); }
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_settings"), "set")) { screen = Screen_.Settings; settingsFromPause = false; }
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_credits"), "cred")) screen = Screen_.Credits;
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_quit"), "quit")) Application.Quit();
@@ -339,7 +339,7 @@ namespace NightBuild
             if (hot && (KeyNav(KeyCode.Return) || KeyNav(KeyCode.RightArrow))) { e.Use(); Tick(); return true; }
             return false;
         }
-        void Tick() { if (tick != null) ui.PlayOneShot(tick, 0.5f); }
+        void Tick() { if (tick != null) ui.PlayOneShot(NBRealAudio.Get("KeyClick") ?? tick, 0.5f); }
 
         void DrawSettings(float W, float H, float k)
         {
@@ -422,8 +422,11 @@ namespace NightBuild
                     float b0 = PlayerPrefs.GetFloat("nb_bright", 0.5f);
                     float b = SRow("Yorqinlik", b0, Mathf.RoundToInt(b0 * 100) + " %", "Juda qorong'i bo'lsa — oshiring.");
                     if (!Mathf.Approximately(b, b0)) { PlayerPrefs.SetFloat("nb_bright", b); ApplyBrightness(); }
-                    string[] q = QualitySettings.names;
-                    if (q.Length > 0 && CRow("Grafika sifati", q[QualitySettings.GetQualityLevel()], "Past — tezroq, yuqori — chiroyliroq.")) QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel() + 1) % q.Length, true);
+                    if (CRow("Grafika sifati", NBPerf.Names[NBPerf.Tier], "Juda past — kuchsiz noutbuk (o'rnatilgan grafika). Past — tezroq. Yuqori/Ultra — kuchli videokarta. O'yin birinchi ishga tushganda o'zi tanlaydi.")) NBPerf.Set((NBPerf.Tier + 1) % NBPerf.Names.Length);
+                    bool dr = TRow("Moslashuvchan aniqlik", NBPerf.DynamicRes, "Kadr tushib ketsa, tasvir biroz yumshoqroq bo'ladi, lekin o'yin qotmaydi.");
+                    if (dr != NBPerf.DynamicRes) { NBPerf.DynamicRes = dr; PlayerPrefs.SetInt("nb_dynres", dr ? 1 : 0); }
+                    bool fp = TRow("FPS hisoblagich (F3)", NBPerf.ShowFps, "Burchakda soniyasiga kadrlar soni.");
+                    if (fp != NBPerf.ShowFps) { NBPerf.ShowFps = fp; PlayerPrefs.SetInt("nb_fps", fp ? 1 : 0); }
                     bool fs = TRow("To'liq ekran", UnityEngine.Screen.fullScreen, "Oyna yoki to'liq ekran.");
                     if (fs != UnityEngine.Screen.fullScreen) UnityEngine.Screen.fullScreen = fs;
                     var res = UnityEngine.Screen.resolutions;

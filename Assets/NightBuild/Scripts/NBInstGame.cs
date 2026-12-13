@@ -65,18 +65,13 @@ namespace NightBuild
         readonly List<(TextMesh tm, int n)> stamps = new List<(TextMesh, int)>();
         void SetupSigns()
         {
-            TextMesh Sign(string text, Vector3 pos, float yaw, float size, Color c)
-            {
-                var go = new GameObject("Sign_" + text.Replace(' ', '_')); go.transform.position = pos; go.transform.rotation = Quaternion.Euler(0, yaw, 0);
-                var tm = go.AddComponent<TextMesh>(); tm.text = text; tm.fontSize = 64; tm.characterSize = size; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = c;
-                return tm;
-            }
+            // enamel plaques on the wall over the dock gate and by the workshop (baked textures, Uzbek Cyrillic: Soviet-era)
             if (gate != null)
             {
-                Sign("НИИ «ЗАРЯ»", gate.position + new Vector3(0, 7.05f, 0.27f), 180f, 0.085f, new Color(0.55f, 0.5f, 0.38f));
-                Sign("ПОГРУЗОЧНЫЙ ЦЕХ  ·  YUK ORTISH SEXI", gate.position + new Vector3(0, 6.62f, 0.27f), 180f, 0.03f, new Color(0.45f, 0.42f, 0.33f));
+                NBSign.OnWall("Plaque_Gate", "NB_Plaque_gate", gate.position + new Vector3(0, 7.05f, 0.27f), Vector3.back, new Vector2(2.4f, 0.6f), false, 0.02f);
+                NBSign.OnWall("Plaque_Gate2", "NB_Plaque_gate2", gate.position + new Vector3(0, 6.5f, 0.27f), Vector3.back, new Vector2(2.0f, 0.375f), false, 0.02f);
             }
-            Sign("НИИ «ЗАРЯ»\nТАШКЕНТ · 1974", new Vector3(3.2f, 2.45f, -1.95f + 0.0f), -90f, 0.03f, new Color(0.5f, 0.46f, 0.36f));
+            NBSign.OnWall("Plaque_Institute", "NB_Plaque_corr", new Vector3(3.2f, 2.3f, -1.95f), Vector3.left, new Vector2(0.7f, 0.27f), false, 0.012f, new Color(0.35f, 0.26f, 0.12f));
             foreach (var t in screens)
             {
                 var sc = t.transform.parent; if (sc == null || !sc.name.StartsWith("CCTVScreen_")) continue;
@@ -300,7 +295,7 @@ namespace NightBuild
             if (Prompt == null && !escaping && exitPoint != null && Vector3.Distance(Flat(p), Flat(exitPoint.position)) < 1.8f)
             {
                 if (!GateOpen) Prompt = NBLoc.T("i_gate_nopower");
-                else if (!HasKeys) Prompt = NBLoc.T("i_gate_locked");
+                else if (!HasKeys) { Prompt = NBLoc.T("i_gate_locked"); if (NBInput.Pressed(NBKey.E)) NBRealAudio.PlayIx("nb_ix_lock_rattle_locked", exitPoint.position + Vector3.up * 1.2f, 1f); }
                 else { Prompt = NBLoc.T("i_gate_open"); if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) StartCoroutine(Escape()); }
             }
             UpdateCctv(p);
@@ -330,7 +325,7 @@ namespace NightBuild
             if (!NBHunt.Auto && !robotNear) { var copy = Instantiate(f.gameObject, f.position, f.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             f.gameObject.SetActive(false); Fuses++;
             if (Inserted + Fuses > 1) NBBrain.Hear(f.position, 7f, "fuse");   // no ambush on the first fuse
-            Click(0.8f);
+            if (!NBRealAudio.PlayIx("nb_ix_fuse_pickup", f.position)) Click(0.8f);
             Debug.Log($"NBINSTGAME fuse {f.name} carried={Fuses}");
             // a checkpoint right where you picked it up: dying never costs you the walk back
             Checkpoint = player.transform.position; NBSave.Checkpoint("fuse_" + f.name);
@@ -342,6 +337,7 @@ namespace NightBuild
             NBBrain.Hear(breaker.position, 16f, "breaker");
             // your back is to the hall while your hands are in the panel: it gets its move (and you hear it behind you)
             BusyAtPanel = true;
+            NBRealAudio.PlayIx("nb_ix_fusebox_open", breaker.position, 1f);
             var behind = player.transform.position - player.transform.forward * 6f + Vector3.up;
             NBSoundtrack.Play3D(NBSoundtrack.Pick("Robot/nb_robot_scrape_wall_", 3), behind, 0.6f, 1f, 20f, 2f);
             for (int i = 0; i < n; i++)
@@ -352,6 +348,8 @@ namespace NightBuild
                 else { Click(1f); yield return new WaitForSeconds(0.35f); }
             }
             BusyAtPanel = false;
+            NBRealAudio.PlayIx("nb_ix_fusebox_close", breaker.position, 1f);
+            if (Inserted >= 3) NBRealAudio.PlayIx("nb_ix_breaker_lever", breaker.position, 1f, 14f);
             Debug.Log($"NBINSTGAME breaker inserted={Inserted}");
             Checkpoint = player.transform.position; NBSave.Checkpoint("breaker_" + Inserted);
             if (Inserted >= 3 && !GateOpen) StartCoroutine(OpenGate());
@@ -365,7 +363,7 @@ namespace NightBuild
             if (!NBHunt.Auto && !robotNear) { var copy = Instantiate(keyRing.gameObject, keyRing.position, keyRing.rotation); StartCoroutine(NBRealUse.Inspect(player, copy.transform)); }
             HasKeys = true; keyRing.gameObject.SetActive(false);
             NBBrain.Hear(keyRing.position, 9f, "keys");
-            Click(1f);
+            if (!NBRealAudio.PlayIx("nb_ix_keys_pickup", keyRing.position)) Click(1f);
             Debug.Log("NBINSTGAME keys taken");
             Checkpoint = player.transform.position; NBSave.Checkpoint("keys");
         }
@@ -477,6 +475,7 @@ namespace NightBuild
                 f.cam = camT.gameObject.AddComponent<Camera>();
                 f.cam.targetTexture = f.rt; f.cam.fieldOfView = 92f; f.cam.nearClipPlane = 0.1f; f.cam.farClipPlane = 40f; f.cam.enabled = false;
                 f.cam.cullingMask = ~0; f.cam.allowHDR = false; f.cam.allowMSAA = false;
+                { var ad = f.cam.GetComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>() ?? f.cam.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); ad.renderShadows = NBPerf.CctvShadows; ad.renderPostProcessing = false; }
                 // a fresh render texture holds garbage until its first render (it showed up as a WHITE screen): clear it dark, then render once
                 f.rt.Create(); var prevRT = RenderTexture.active; RenderTexture.active = f.rt; GL.Clear(true, true, new Color(0.02f, 0.03f, 0.03f)); RenderTexture.active = prevRT;
                 f.cam.Render();
@@ -541,7 +540,7 @@ namespace NightBuild
             // the active desk feed every frame; the rest round-robin at ~5 fps each
             if (AtDesk) { feeds[deskFeed].cam.Render(); feeds[deskFeed].lastRender = now; }
             feedClock += Time.deltaTime;
-            float step = 1f / (5f * feeds.Count);
+            float step = 1f / (5f * NBPerf.CctvRate * feeds.Count);   // slower round-robin on the low tiers
             int guard = 0;
             while (feedClock >= step && guard++ < feeds.Count)
             {

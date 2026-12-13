@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace NightBuild
 {
-    public enum NBKey { E, F, R, One, Two, Three, Four, Enter, Space, Shift, Tab, Escape }
+    public enum NBKey { E, F, R, One, Two, Three, Four, Enter, Space, Shift, Tab, Escape, F3 }
 
     /// Small input wrapper that works with the new Input System and the old Input Manager.
     public static class NBInput
@@ -37,6 +37,7 @@ namespace NightBuild
                 case NBKey.Space: return Key.Space;
                 case NBKey.Shift: return Key.LeftShift;
                 case NBKey.Escape: return Key.Escape;
+                case NBKey.F3: return Key.F3;
                 default: return Key.Tab;
             }
         }
@@ -56,6 +57,7 @@ namespace NightBuild
                 case NBKey.Space: return KeyCode.Space;
                 case NBKey.Shift: return KeyCode.LeftShift;
                 case NBKey.Escape: return KeyCode.Escape;
+                case NBKey.F3: return KeyCode.F3;
                 default: return KeyCode.Tab;
             }
         }

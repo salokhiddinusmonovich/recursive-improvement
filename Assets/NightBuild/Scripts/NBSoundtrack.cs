@@ -82,13 +82,16 @@ namespace NightBuild
             if (b.volume <= 0f && b.isPlaying) b.Stop();
         }
 
+        /// prox x look at the nearest window (NBWindowMood): ducks the zone bed ~3 dB and the explore music so the window cue can breathe.
+        public static float WindowLook;
+
         void Update()
         {
             if (player == null) return;
             duck = Mathf.MoveTowards(duck, duckTarget, Time.deltaTime * duckSpeed);
             var night = NBNightManager.Instance;
             bool ending = night != null && night.State == NBNightManager.GameState.Ending;
-            Crossfade(ref bedA, ref bedB, ref bedName, ending ? null : "Ambience/" + ZoneAt(player.transform.position), bedVol * SfxVolume, 2.5f);
+            Crossfade(ref bedA, ref bedB, ref bedName, ending ? null : "Ambience/" + ZoneAt(player.transform.position), bedVol * SfxVolume * (1f - 0.3f * WindowLook), 2.5f);
 
             // music by threat
             string mus = "Music/nb_mus_facility_explore";
@@ -101,7 +104,7 @@ namespace NightBuild
                 else if (d < 25f || h.Moving) mus = "Music/nb_mus_hunt";
             }
             if (NBHunt.Instance != null && NBHunt.Instance.Dead) mus = null;
-            Crossfade(ref musA, ref musB, ref musName, mus, musVol * MusicVolume, 1.5f);
+            Crossfade(ref musA, ref musB, ref musName, mus, musVol * MusicVolume * (mus == "Music/nb_mus_facility_explore" ? 1f - 0.6f * WindowLook : 1f), 1.5f);
 
             // false alarms: something moves somewhere else in the building
             if (h != null && h.Active && !ending)
