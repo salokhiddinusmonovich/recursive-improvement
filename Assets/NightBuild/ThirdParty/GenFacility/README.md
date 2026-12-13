@@ -1,0 +1,18 @@
+# GenFacility (procedural, Blender 5.3 via bpy) — NII ZARYA facility props
+
+Made from scratch by the scripts in `Tools/facility/` (CC0, ours). 1 unit = 1 m, FBX -Z forward / Y up, Apply Transform:
+Unity (x, y, z) = (-bx, bz, -by). Placed by `Editor/NBFacility.cs` through `NBGen.Place` (keepPivot).
+
+| FBX | Pivot | Tris | Notes |
+|---|---|---|---|
+| `SovietWindow.fbx` | opening bottom-centre on the wall centre plane; room side = Unity -Z | ~5.1k | 1.5 x 1.4 m opening, double sashes (outer at z +0.062, inner at z -0.052), fortochka, sill, tin drip. Panes `Glass_Out_*` / `Glass_In_*` (UV 0-1 each) |
+| `Radiator_MS140.fbx` | floor point under the centre, back = wall face (pipes end at z 0); room side = Unity -Z | ~5.5k | 8-section MS-140 cast iron, supply/return pipes into the wall on the +x end |
+
+Exterior: `Textures/T_WinExt_Far/Mid/Near.png` (2048x1024, rendered by `city.py` + `post.py`), shown by `Shaders/NBWindowExterior.shader`
+on the `WinExterior` card 0.45 m outside each window (unlit, no shadows).
+
+| Material | BaseColor | Normal | MS | Notes |
+|---|---|---|---|---|
+| M_WinPaint | T_WinPaint_BaseColor | T_WinPaint_Normal | T_WinPaint_MS | yellowed enamel, chipped to grey wood, AO grime, dust on top |
+| M_RadPaint | T_RadPaint_BaseColor | T_RadPaint_Normal | T_RadPaint_MS | thick enamel with drips, rust low, dust on top |
+| M_WinGlass | - | - | - | replaced in code by NB_WinGlassOuter/Inner/Cracked (T_WinGlass_Grime / _Cracked, transparent URP Lit) |

@@ -417,6 +417,7 @@ namespace NightBuild.EditorTools
         /// fake night window + sill + radiator on a wall whose free face is at z = zf, looking toward -z
         static void InstWindowN(Transform p, float x, float zf)
         {
+            if (FacWindowN(p, x, zf)) return;   // real window model in a cut opening (NBFacility.cs); boxes below are the fallback
             Box("WinGlass", p, new Vector3(x, 1.8f, zf - 0.01f), new Vector3(1.5f, 1.3f, 0.02f), instNightGlass, false);
             Box("WinFrameT", p, new Vector3(x, 2.47f, zf - 0.04f), new Vector3(1.62f, 0.06f, 0.06f), instWood, false);
             Box("WinFrameB", p, new Vector3(x, 1.13f, zf - 0.04f), new Vector3(1.62f, 0.06f, 0.06f), instWood, false);

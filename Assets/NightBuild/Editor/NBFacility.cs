@@ -1,0 +1,192 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace NightBuild.EditorTools
+{
+    /// Real models for the institute in place of the old primitive stand-ins (facility-props thread).
+    /// Models live in Assets/NightBuild/ThirdParty/GenFacility (Blender, made by Tools/facility/*.py) and are placed with
+    /// NBGen.Place; every method returns false when its asset is missing so the caller keeps the old fallback.
+    public static partial class NBSceneBuilder
+    {
+        const string FacDir = "GenFacility";
+        static Material facExtMat, facGlassOuter, facGlassInner, facGlassCracked;
+        static int facWindowN;
+
+        // ------------------------------------------------------------------ windows
+        /// A Soviet double-sash window in a real opening cut into the wall, a radiator under it and the foggy city
+        /// outside. `x` is the window centre along the wall, `zf` the room-side face of a wall running along x whose
+        /// room lies toward -z (the InstWindowN convention). Opening: 1.5 x 1.4 m, sill at 1.1 m.
+        static bool FacWindowN(Transform p, float x, float zf)
+        {
+            if (!NBGen.Has(FacDir, "SovietWindow")) return false;
+            const float W = 1.5f, H = 1.4f, Y0 = 1.1f, T = 0.2f;
+            float zc = zf + T * 0.5f;                       // wall centre plane
+            var root = FacRoot(p);
+            FacCutOpening(root, new Vector3(x, Y0 + H * 0.5f, zc), new Vector3(W, H, T + 0.02f));
+            var g = Group("Window_" + (++facWindowN), p).transform;
+            g.position = new Vector3(x, 0f, zc);
+            // the model: room side = Blender +Y = Unity -Z, so it needs no turn here
+            var win = NBGen.Place(FacDir, "SovietWindow", g, new Vector3(0f, Y0, 0f), 0f, 0f, 0f, "SovietWindow", true);
+            if (win == null) return false;
+            FacGlassMats();
+            bool cracked = facWindowN % 5 == 3;
+            foreach (var r in win.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!r.name.StartsWith("Glass")) { r.shadowCastingMode = ShadowCastingMode.On; continue; }
+                bool outer = r.name.Contains("_Out_");
+                if (outer) { r.gameObject.SetActive(false); continue; }   // the single WinGlass quad below stands in for the 4 outer panes
+                r.sharedMaterial = cracked && r.name.EndsWith("LR") ? facGlassCracked : facGlassInner;
+                r.shadowCastingMode = ShadowCastingMode.Off; r.name = "WinPane_" + r.name.Substring(r.name.Length - 2);
+            }
+            // one outer pane over the whole opening, named WinGlass: the lighting pass (NBLook.Windows) finds every
+            // window by it and puts a cold spot with a frame cookie outside; plain URP Lit transparent, never casts
+            var glass = Prim(PrimitiveType.Quad, "WinGlass", g, new Vector3(0f, Y0 + H * 0.5f + 0.0175f, 0.062f), new Vector3(W - 0.12f, H - 0.165f, 1f), facGlassOuter, Vector3.zero, false);
+            glass.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            // the city: an unlit parallax card 0.45 m outside, larger than the opening so oblique views never see past it
+            var ext = Prim(PrimitiveType.Quad, "WinExterior", g, new Vector3(0f, Y0 + H * 0.5f, T * 0.5f + 0.45f), new Vector3(3.6f, 3.0f, 1f), FacExteriorMat(), Vector3.zero, false);
+            var er = ext.GetComponent<Renderer>(); er.shadowCastingMode = ShadowCastingMode.Off; er.receiveShadows = false;
+            var mpb = new MaterialPropertyBlock(); mpb.SetFloat("_Seed", facWindowN * 1.37f); er.SetPropertyBlock(mpb);
+            // cast-iron radiator under the window, back 0 at the wall's room face
+            NBGen.Place(FacDir, "Radiator_MS140", g, new Vector3(0.1f, 0.09f, -T * 0.5f), 0f, 0f, 0f, "Radiator", true);
+            return true;
+        }
+
+        static Transform FacRoot(Transform p)
+        {
+            var t = p;
+            while (t.parent != null && t.name != "Institute") t = t.parent;
+            return t;
+        }
+
+        static Material FacExteriorMat()
+        {
+            if (facExtMat != null) return facExtMat;
+            var sh = Shader.Find("NightBuild/WindowExterior");
+            facExtMat = new Material(sh != null ? sh : NBMat.UnlitShader());
+            string td = $"{NBGen.Root}/{FacDir}/Textures/";
+            foreach (var (prop, file) in new[] { ("_Far", "T_WinExt_Far"), ("_Mid", "T_WinExt_Mid"), ("_Near", "T_WinExt_Near") })
+            {
+                string path = td + file + ".png";
+                if (AssetImporter.GetAtPath(path) is TextureImporter ti)
+                {
+                    bool d = false;
+                    if (ti.wrapMode != TextureWrapMode.Clamp) { ti.wrapMode = TextureWrapMode.Clamp; d = true; }
+                    if (!ti.alphaIsTransparency && prop != "_Far") { ti.alphaIsTransparency = true; d = true; }
+                    if (ti.mipmapEnabled == false) { ti.mipmapEnabled = true; d = true; }
+                    if (d) ti.SaveAndReimport();
+                }
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (tex != null) { facExtMat.SetTexture(prop, tex); if (prop == "_Far" && sh == null) facExtMat.SetTexture("_BaseMap", tex); }
+            }
+            return facExtMat = SaveMat(facExtMat, "NB_WinExterior");
+        }
+
+        static Material FacGlass(string name, string tex, float smooth, float alphaMul)
+        {
+            var m = new Material(Lit());
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"{NBGen.Root}/{FacDir}/Textures/{tex}.png");
+            if (t != null) m.SetTexture("_BaseMap", t);
+            m.SetColor("_BaseColor", new Color(1f, 1f, 1f, alphaMul));
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f);
+            m.SetOverrideTag("RenderType", "Transparent"); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent;
+            m.SetFloat("_EnvironmentReflections", 1f); m.SetFloat("_SpecularHighlights", 1f);
+            return SaveMat(m, name);
+        }
+
+        static void FacGlassMats()
+        {
+            if (facGlassOuter != null) return;
+            facGlassOuter = FacGlass("NB_WinGlassOuter", "T_WinGlass_Grime", 0.9f, 1.0f);
+            facGlassInner = FacGlass("NB_WinGlassInner", "T_WinGlass_Grime", 0.92f, 0.55f);
+            facGlassCracked = FacGlass("NB_WinGlassCracked", "T_WinGlass_Cracked", 0.88f, 1.0f);
+        }
+
+        /// Cuts an axis-aligned box hole through every wall segment (named *_lo* / *_hi* / *_Lintel*) it overlaps:
+        /// each hit segment is replaced by up to four pieces around the hole, with UVs in metres at the original
+        /// texel density, so the plaster and the green dado continue around the reveal.
+        static void FacCutOpening(Transform root, Vector3 c, Vector3 size)
+        {
+            var hole = new Bounds(c, size);
+            var hits = new List<MeshRenderer>();
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                string n = r.name;
+                if (!(n.Contains("_lo") || n.Contains("_hi") || n.Contains("_Lintel"))) continue;
+                var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null || mf.sharedMesh.name != "Cube") continue;
+                if (r.transform.rotation != Quaternion.identity && Quaternion.Angle(r.transform.rotation, Quaternion.identity) > 0.1f) continue;
+                if (r.bounds.Intersects(hole)) hits.Add(r);
+            }
+            foreach (var r in hits)
+            {
+                var b = r.bounds; var t = r.transform; var m = r.sharedMaterial;
+                bool alongX = b.size.x >= b.size.z;
+                Vector2 tiling = m != null && m.HasProperty("_BaseMap") ? m.GetTextureScale("_BaseMap") : Vector2.one;
+                float lenO = alongX ? b.size.x : b.size.z, hO = b.size.y;
+                Vector2 uvPerM = new Vector2(tiling.x / Mathf.Max(lenO, 0.01f), tiling.y / Mathf.Max(hO, 0.01f));
+                float a0 = alongX ? b.min.x : b.min.z, a1 = alongX ? b.max.x : b.max.z;
+                float h0 = alongX ? hole.min.x : hole.min.z, h1 = alongX ? hole.max.x : hole.max.z;
+                var pieces = new List<(float a, float b, float y0, float y1)>();
+                if (h0 > a0 + 0.005f) pieces.Add((a0, Mathf.Min(h0, a1), b.min.y, b.max.y));
+                if (h1 < a1 - 0.005f) pieces.Add((Mathf.Max(h1, a0), a1, b.min.y, b.max.y));
+                float ma = Mathf.Max(a0, h0), mb = Mathf.Min(a1, h1);
+                if (mb > ma)
+                {
+                    if (hole.min.y > b.min.y + 0.005f) pieces.Add((ma, mb, b.min.y, Mathf.Min(hole.min.y, b.max.y)));
+                    if (hole.max.y < b.max.y - 0.005f) pieces.Add((ma, mb, Mathf.Max(hole.max.y, b.min.y), b.max.y));
+                }
+                int k = 0;
+                foreach (var pc in pieces)
+                {
+                    if (pc.b - pc.a < 0.004f || pc.y1 - pc.y0 < 0.004f) continue;
+                    Vector3 mn = alongX ? new Vector3(pc.a, pc.y0, b.min.z) : new Vector3(b.min.x, pc.y0, pc.a);
+                    Vector3 mx = alongX ? new Vector3(pc.b, pc.y1, b.max.z) : new Vector3(b.max.x, pc.y1, pc.b);
+                    var go = new GameObject(r.name + "_cut" + (k++));
+                    go.transform.SetParent(t.parent, false);
+                    go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity; go.transform.localScale = Vector3.one;
+                    var mesh = FacBoxMesh(mn - go.transform.position, mx - go.transform.position, alongX, uvPerM);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var nr = go.AddComponent<MeshRenderer>(); nr.sharedMaterials = r.sharedMaterials;
+                    nr.shadowCastingMode = r.shadowCastingMode;
+                    var bc = go.AddComponent<BoxCollider>(); bc.center = (mn + mx) * 0.5f; bc.size = mx - mn;
+                    go.isStatic = true;
+                }
+                Object.DestroyImmediate(r.gameObject);
+            }
+        }
+
+        static Mesh FacBoxMesh(Vector3 mn, Vector3 mx, bool alongX, Vector2 uvPerM)
+        {
+            var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            void Face(Vector3 o, Vector3 du, Vector3 dv, Vector3 nrm)
+            {
+                int s = v.Count;
+                Vector3[] q = { o, o + du, o + du + dv, o + dv };
+                foreach (var pnt in q)
+                {
+                    v.Add(pnt); n.Add(nrm);
+                    float along = alongX ? pnt.x : pnt.z, depth = alongX ? pnt.z : pnt.x;
+                    // faces along the wall use (along, y); the reveal/end faces use (depth, y); top/bottom (along, depth)
+                    Vector2 w = Mathf.Abs(nrm.y) > 0.5f ? new Vector2(along, depth) : (Mathf.Abs(alongX ? nrm.z : nrm.x) > 0.5f ? new Vector2(along, pnt.y) : new Vector2(depth, pnt.y));
+                    uv.Add(Vector2.Scale(w, uvPerM));
+                }
+                // winding so the face points along nrm
+                if (Vector3.Dot(Vector3.Cross(du, dv), nrm) > 0) tri.AddRange(new[] { s, s + 2, s + 1, s, s + 3, s + 2 });
+                else tri.AddRange(new[] { s, s + 1, s + 2, s, s + 2, s + 3 });
+            }
+            Vector3 d = mx - mn;
+            Face(mn, new Vector3(d.x, 0, 0), new Vector3(0, d.y, 0), Vector3.back);
+            Face(new Vector3(mn.x, mn.y, mx.z), new Vector3(d.x, 0, 0), new Vector3(0, d.y, 0), Vector3.forward);
+            Face(mn, new Vector3(0, 0, d.z), new Vector3(0, d.y, 0), Vector3.left);
+            Face(new Vector3(mx.x, mn.y, mn.z), new Vector3(0, 0, d.z), new Vector3(0, d.y, 0), Vector3.right);
+            Face(mn, new Vector3(d.x, 0, 0), new Vector3(0, 0, d.z), Vector3.down);
+            Face(new Vector3(mn.x, mx.y, mn.z), new Vector3(d.x, 0, 0), new Vector3(0, 0, d.z), Vector3.up);
+            var mesh = new Mesh { name = "FacWallCut" };
+            mesh.SetVertices(v); mesh.SetNormals(n); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateTangents(); mesh.RecalculateBounds();
+            return mesh;
+        }
+    }
+}
