@@ -683,7 +683,8 @@ namespace NightBuild.EditorTools
 
             // ---------- 1. main corridor: x 2.8..54, z -3.25..-0.65 ----------
             var mc = InstRoom(root, "MainCorridor", 2.8f, -3.25f, 54f, -0.65f, 0f, H, instTerrazzo, instCeil);
-            Box("DoorSill", mc, new Vector3(2.65f, -0.04f, -1.95f), new Vector3(0.4f, 0.1f, 1.0f), instTerrazzo);   // fills the workshop wall thickness
+            // fills exactly the workshop wall thickness (x 2.5..2.8), top flush with both floors: no raised square in the doorway
+            Box("DoorSill", mc, new Vector3(2.65f, -0.05f, -1.95f), new Vector3(0.3f, 0.1f, 1.0f), instWood);
             InstWZ("MC_W", mc, 2.8f, -3.25f, -0.65f, 0f, H, D, W, InstOpen(-2.45f, -1.45f, 2.2f));                   // matches the workshop doorway
             InstWX("MC_N", mc, -0.65f, 2.8f, 54f, 0f, H, D, W, InstOpen(8f, 10.6f), InstDoor(24.2f, 1), InstOpen(41.4f, 44f));
             InstWX("MC_S", mc, -3.25f, 2.8f, 54f, 0f, H, D, W, InstOpen(16f, 18.6f), InstOpen(36f, 38.6f));

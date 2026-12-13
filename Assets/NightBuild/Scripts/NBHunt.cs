@@ -481,7 +481,7 @@ namespace NightBuild
             if (d < 1.4f) return;
             Vector3 to = NextWaypoint(me, you);
             Vector3 dir = to - me; dir.y = 0; if (dir.sqrMagnitude < 1e-4f) return;
-            float jump = Mathf.Min(Random.Range(0.9f, 1.6f), d - 1.1f);
+            float jump = Mathf.Min(Random.Range(0.9f, 1.5f), d - 1.1f);   // guide: <= 1.5 m per blink, and it stops 1.1 m short
             Vector3 np = me + dir.normalized * jump;
             if (NavMesh.SamplePosition(np, out var hit, 0.8f, NavMesh.AllAreas)) np = hit.position;
             robot.transform.position = np;
@@ -505,6 +505,7 @@ namespace NightBuild
         }
         public void EnableBrain() { if (brain == null && NBInstGame.Instance != null) { brain = gameObject.AddComponent<NBBrain>(); brain.Init(player, robot); Debug.Log("NBHUNT brain on"); } }
         NBBrain brain; float peekAnimT;
+        int blinkGrace; float lastLosT = -99f;
 
         public void ResetTo(Vector3 feet)
         {
@@ -561,7 +562,12 @@ namespace NightBuild
             Vector3 me = robot.transform.position, you = player.transform.position;
             float d = Flat(me, you);
 
-            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed) ;   // fair rule: truly seen (line of sight) freezes it at ANY range
+            // fair rule: truly seen (line of sight) freezes it at ANY range. A blink (not a long close) does not unfreeze it:
+            // the blink buys it ONE authored jump (<= 1.5 m, never into a kill), nothing else
+            bool losNow = robot.IsSeenByPlayer();
+            bool blinking = NBHunt.BlinkMode && NBBlink.EyesClosed;
+            Seen = losNow && (!blinking || !NBBlink.EyesClosedLong);
+            if (losNow && !blinking) { if (Time.time - lastLosT > 10f) { blinkGrace = 1; Debug.Log("NBHUNT encounter: 1 grace blink"); } lastLosT = Time.time; }
             huntT += dt;
             if (Seen) seenLogT += dt; else unseenLogT += dt;
             if (huntT - lastMin >= 60f)
@@ -581,7 +587,11 @@ namespace NightBuild
             }
             if (!presence && huntT > 24f) { presence = true; FirstPresence(me, you); me = robot.transform.position; d = Flat(me, you); }
             if (brain != null) brain.Sense(dt, me, you, d, Seen);
-            if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) { if (brain != null) brain.OnBlink(); BlinkJump(me, you, d); }
+            if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed)
+            {
+                if (blinkGrace > 0 && losNow) { blinkGrace--; NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.25f, 0.8f); Debug.Log("NBHUNT grace blink (no move)"); }
+                else { if (brain != null) brain.OnBlink(); BlinkJump(me, you, d); }
+            }
             wasClosed = NBHunt.BlinkMode && NBBlink.EyesClosed;
             if (skinCache == null) skinCache = robot.GetComponentInChildren<NBRobotSkin>();   // perf: cached, not searched every frame
             var skin = skinCache;
