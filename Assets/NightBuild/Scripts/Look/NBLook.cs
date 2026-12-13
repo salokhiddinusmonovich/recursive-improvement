@@ -50,7 +50,7 @@ namespace NightBuild
             public Color bounceTint = new Color(0.9f, 0.9f, 0.88f);
             public float moon = 9f, moonRange = 12f, moonBounce = 0.0f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
             public Color moonColor = new Color(0.62f, 0.71f, 0.9f);
-            public bool moonShadows = true;
+            public bool moonShadows = true, moonCookie = true;
             public Color glassBase = new Color(0.035f, 0.04f, 0.05f), glassGlow = new Color(0.05f, 0.06f, 0.075f);
             public float vignette = 0.28f, grain = 0.16f, bloom = 0.0f;
             public bool volumetric = true; public int hazeSteps = 40; public float hazeDistance = 30f;
@@ -639,7 +639,7 @@ namespace NightBuild
         /// Re-apply the current config (the tour switches configs without a rebuild).
         void Reload()
         {
-            foreach (var m in moons) if (m != null) { m.intensity = C.moon; m.color = C.moonColor; m.range = C.moonRange; HazeLight(m, C.moonHaze, 0.45f, 0.1f); }
+            foreach (var m in moons) if (m != null) { if (!C.moonCookie) m.cookie = null; m.intensity = C.moon; m.color = C.moonColor; m.range = C.moonRange; HazeLight(m, C.moonHaze, 0.45f, 0.1f); }
             for (int i = 0; i < bounces.Count; i++)
             {
                 var src = bounces[i].src; bool moon = src.name.StartsWith("NBLookMoon");
