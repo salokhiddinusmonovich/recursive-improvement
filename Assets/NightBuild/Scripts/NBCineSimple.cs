@@ -53,6 +53,7 @@ namespace NightBuild
         public string HudDump()
         {
             var sb = new System.Text.StringBuilder();
+            if (night == null) return "";   // the recorder polls before Start() has found the night manager
             if (Card != null && Card != " ") sb.Append("CARD=").Append(Card).Append('|');
             if (Card == " ") sb.Append("BLACK=").Append(CardAlpha.ToString("0.00")).Append('|');
             if (!string.IsNullOrEmpty(objective) && Card == null) sb.Append("OBJ=").Append(objective).Append('|');
