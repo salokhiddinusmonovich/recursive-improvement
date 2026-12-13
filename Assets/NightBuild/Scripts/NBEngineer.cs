@@ -52,6 +52,7 @@ namespace NightBuild
         float guard, lastFear, legPhase, typeT, reachT;
         Vector3 reachPt;
         Transform torch; Light fill;
+        float torchRaise, smackT, nextSmack; Vector3 torchMean; bool torchMeanOk;
         NBNightManager night; NBPlayer player;
         float cineYaw; Vector3 cineFeet;
 
@@ -350,12 +351,16 @@ namespace NightBuild
 
             // arms
             ArmPose pose = Arms;
-            if (HideHands && pose != ArmPose.Flashlight && !(pose == ArmPose.Auto && NBFlashlight.Instance != null && NBFlashlight.Instance.On)) pose = ArmPose.Rest;
             bool torchOn = NBFlashlight.Instance != null && NBFlashlight.Instance.On;
+            // the torch hand: out of the pocket on Q (0.38 s, an arc up into the lower right of the view),
+            // back down when it goes off; while it travels the pose stays Flashlight so the torch is seen going away
+            torchRaise = Mathf.MoveTowards(torchRaise, torchOn ? 1f : 0f, dt / (torchOn ? 0.38f : 0.3f));
+            bool torchShown = torchOn || torchRaise > 0.02f;
+            if (HideHands && pose != ArmPose.Flashlight && !(pose == ArmPose.Auto && torchShown)) pose = ArmPose.Rest;
             if (pose == ArmPose.Auto)
             {
                 if (night != null && night.TerminalOpen) pose = ArmPose.Type;
-                else pose = torchOn ? ArmPose.Flashlight : ArmPose.Rest;
+                else pose = torchShown ? ArmPose.Flashlight : ArmPose.Rest;
             }
             Vector3 eye = cam != null && !Cinematic ? cam.position : head.position + Vector3.up * 0.08f + fwd * 0.08f;
             Vector3 vf = cam != null && !Cinematic ? cam.forward : (LookTarget.HasValue ? (LookTarget.Value - eye).normalized : fwd);
@@ -365,9 +370,48 @@ namespace NightBuild
             switch (pose)
             {
                 case ArmPose.Flashlight:
-                    dL = restL;
-                    dR = eye + vr * 0.2f - vu * 0.25f + vf * 0.36f + vu * Mathf.Sin(Time.time * 1.3f) * 0.006f;
+                {
+                    // salokh: the torch hand is SEEN, held like a person holds it. Lower right of the view (22 deg right,
+                    // 23 deg down, 40 cm out), following the aim at 85 % of the pitch (look down and it rides up a little).
+                    // Micro motion from the CC0 Quaternius "Idle_Torch_Loop" (mirrored to the right hand), a walking
+                    // sway locked to the camera's footfalls (bigger when running), more tremble with fear or the robot near.
+                    Quaternion yawQ = Quaternion.LookRotation(Vector3.ProjectOnPlane(vf, Vector3.up).sqrMagnitude > 1e-4f ? Vector3.ProjectOnPlane(vf, Vector3.up).normalized : fwd);
+                    float pitchNow = -Mathf.Asin(Mathf.Clamp(vf.y, -1f, 1f)) * Mathf.Rad2Deg;
+                    Quaternion holdQ = yawQ * Quaternion.Euler(pitchNow * 0.85f, 0f, 0f);
+                    Vector3 hold = new Vector3(0.17f, -0.18f, 0.40f);
+                    var tc = NBFPClip.Get("torch_idle");
+                    if (tc != null)
+                    {
+                        if (!torchMeanOk) { torchMean = Vector3.zero; int n = 0; for (float u = 0f; u < NBFPClip.Length(tc); u += 0.1f, n++) torchMean += NBFPClip.Sample(tc, 1, u, Vector3.zero, Quaternion.identity).grip; torchMean /= Mathf.Max(1, n); torchMeanOk = true; }
+                        hold += (NBFPClip.Sample(tc, 1, Mathf.Repeat(Time.time, NBFPClip.Length(tc)), Vector3.zero, Quaternion.identity).grip - torchMean) * 0.8f;
+                    }
+                    var fpc = NBFPCamera.Instance;
+                    if (fpc != null)
+                    {
+                        float ph = fpc.StepPhase * Mathf.PI, bw = fpc.BobWeight, run = Mathf.Clamp01((speed - 2.2f) / 2f);
+                        hold += new Vector3(Mathf.Sin(ph) * 0.010f * (1f + run), -Mathf.Abs(Mathf.Cos(ph)) * 0.008f * (1f + run * 1.5f), Mathf.Sin(ph * 2f) * 0.004f * run) * bw;
+                        hold += new Vector3(0.02f, -0.03f, -0.04f) * run;   // running: the arm pumps lower and closer
+                    }
+                    // out of / into the pocket: from below-right, an arc up
+                    float rk = Mathf.SmoothStep(0f, 1f, torchRaise);
+                    Vector3 pocket = new Vector3(0.24f, -0.58f, 0.12f);
+                    Vector3 lp = Vector3.Lerp(pocket, hold, rk) + new Vector3(0.03f, 0.04f, 0.03f) * Mathf.Sin(rk * Mathf.PI);
+                    // a flicker: now and then the left hand comes up and smacks it (dead-battery habit)
+                    bool flick = torchOn && NBFlashlight.Instance != null && NBFlashlight.Instance.Battery < 0.15f;
+                    if (flick && smackT <= 0f && Time.time > nextSmack) { smackT = 0.9f; nextSmack = Time.time + Random.Range(4f, 7f); }
+                    smackT = Mathf.Max(0f, smackT - dt);
+                    float sm = smackT > 0f ? Mathf.Sin((1f - smackT / 0.9f) * Mathf.PI) : 0f;
+                    dR = eye + holdQ * lp;
+                    if (sm > 0.01f)
+                    {
+                        float hit = Mathf.Pow(Mathf.Abs(Mathf.Sin((1f - smackT / 0.9f) * Mathf.PI * 3f)), 6f);
+                        dR += -vr * 0.05f * sm + vu * 0.03f * sm;   // brought in toward the middle to look at it
+                        dL = Vector3.Lerp(restL, dR - vr * (0.17f - hit * 0.06f) - vu * 0.04f - vf * 0.02f, sm);
+                        dR += vr * hit * 0.008f;
+                    }
+                    else dL = restL;
                     break;
+                }
                 case ArmPose.Type:
                 {
                     typeT += dt;
@@ -444,7 +488,9 @@ namespace NightBuild
             bool carrying = pose == ArmPose.Carry;
             // shaking hands when scared, breathing bob
             float fear = night != null ? night.Fear : 0f;
-            float tr = 0.0035f + fear * 0.012f + Tremble * 0.018f;
+            float near = 0f; var hun = NBHunter.Current;
+            if (hun != null && hun.Active) near = Mathf.Clamp01(1f - Vector3.Distance(hun.transform.position, transform.position) / 12f);
+            float tr = 0.0035f + fear * 0.012f + Tremble * 0.018f + near * 0.012f;
             dL += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 1f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 2f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
             dR += new Vector3(Mathf.PerlinNoise(Time.time * 9f, 3f) - 0.5f, Mathf.PerlinNoise(Time.time * 9f, 4f) - 0.5f, 0) * tr * 2f + vu * br * 0.005f;
             if (!haveTgt) { tgtL = dL; tgtR = dR; haveTgt = true; springL.Reset(dL); springR.Reset(dR); }
@@ -520,7 +566,8 @@ namespace NightBuild
                 {
                     Vector3 al = Along(hR), pn = Palm(hR);
                     torch.position = hR.position + al * 0.06f + pn * 0.03f;   // the fingers close around the grip
-                    Vector3 tdir = pose == ArmPose.Inspect ? (Vector3.ProjectOnPlane(vf, Vector3.up).normalized * 0.7f - vr * 0.7f + Vector3.up * 0.1f).normalized : vf;
+                    Vector3 tdir = pose == ArmPose.Inspect ? (Vector3.ProjectOnPlane(vf, Vector3.up).normalized * 0.7f - vr * 0.7f + Vector3.up * 0.1f).normalized
+                        : Vector3.Slerp((vf * 0.4f + Vector3.down * 0.9f).normalized, (vf - vr * 0.04f).normalized, Mathf.SmoothStep(0f, 1f, torchRaise)).normalized;
                     torch.rotation = Quaternion.LookRotation(tdir, Vector3.up);
                     var beam = NBFlashlight.Instance != null ? NBFlashlight.Instance.Beam : null;
                     if (beam != null) beam.transform.SetPositionAndRotation(torch.position + tdir * 0.11f, Quaternion.Slerp(beam.transform.rotation, Quaternion.LookRotation(tdir, Vector3.up), 1f - Mathf.Exp(-Time.deltaTime * 14f)));   // a little lag

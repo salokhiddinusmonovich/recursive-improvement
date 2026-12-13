@@ -60,6 +60,14 @@ namespace NightBuild
             StartCoroutine(Watchdog());
 
             yield return Seg("idle_look_ahead", 1.0f, 0f, 0f);
+            // the torch hand (salokh 17:06): out of the pocket, held in view, walking/running sway, back in the pocket
+            if (NBFlashlight.Instance != null)
+            {
+                NBFlashlight.Instance.ForceOff(); yield return new WaitForSeconds(0.4f);
+                Mark("torch_out"); NBFlashlight.Instance.ForceOn(); yield return new WaitForSeconds(1.2f);
+                Mark("torch_away"); NBFlashlight.Instance.ForceOff(); yield return new WaitForSeconds(0.8f);
+                NBFlashlight.Instance.ForceOn(); yield return new WaitForSeconds(0.6f);   // on for the walk/sprint segments
+            }
             yield return Seg("walk", 3f, 2.0f, 0f);
             yield return Seg("walk_look_down", 2.5f, 2.0f, 62f);
             yield return Seg("stand_look_down", 2f, 0f, 62f);
@@ -80,6 +88,7 @@ namespace NightBuild
             P.Shake(0.8f);
             yield return new WaitForSeconds(1.2f);
 
+            if (NBFlashlight.Instance != null) NBFlashlight.Instance.ForceOff();   // the hand actions pocket it anyway
             // ---- hands ----
             Vector3 eye = P.cam.transform.position, f = Vector3.ProjectOnPlane(P.cam.transform.forward, Vector3.up).normalized;
             pitch = 25f; yield return new WaitForSeconds(0.5f);
