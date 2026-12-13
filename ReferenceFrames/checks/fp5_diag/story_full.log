@@ -1,0 +1,867 @@
+Processor: Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz, 12 core(s) @ 900 MHz 
+Available Memory: 15851 MB 
+Linux Kernel and distribution: Linux 7.0 Ubuntu 24.04 64bit
+System Language: en_US
+Keyboard Layout: us
+Selected window backend: x11 
+Mono path[0] = '/home/salokhiddin/Документы/RecursiveImprovement/Build_fp/RecursiveImprovement_Data/Managed'
+Mono config path = '/home/salokhiddin/Документы/RecursiveImprovement/Build_fp/RecursiveImprovement_Data/MonoBleedingEdge/etc'
+Input System module state changed to: Initialized.
+Display 0 'eDP-1 15"': 1920x1080 (primary device).
+[Physics::Module] Initialized fallback backend.
+[Physics::Module] Id: 0xdecafbad
+Desktop is 1920 x 1080 @ 60 Hz
+Could not fetch DPI for display (eDP-1 15"): Couldn't get DPI
+[Vulkan init] extensions: count=24
+[Vulkan init] extensions: name=VK_EXT_acquire_drm_display [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_acquire_xlib_display [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_debug_report [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_debug_utils [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_direct_mode_display [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_display_surface_counter [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_headless_surface [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_surface_maintenance1 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_swapchain_colorspace [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_device_group_creation [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_display [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_fence_capabilities [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_memory_capabilities [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_semaphore_capabilities [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_get_display_properties2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_get_physical_device_properties2 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_get_surface_capabilities2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_portability_enumeration [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_surface [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_surface_protected_capabilities [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_wayland_surface [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_xcb_surface [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_xlib_surface [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_LUNARG_direct_driver_loading [enabled=0, external=0]
+[Vulkan init] SelectPhysicalDevice requestedDeviceIndex=-1 xrDevice=(nil)
+[Vulkan init] Physical Device 0x218a5c90 [0]: "Intel(R) UHD Graphics 630 (CFL GT2)" deviceType=1 vendorID=8086 deviceID=3e92
+[Vulkan init] Physical Device 0x216f2690 [1]: "NVIDIA GeForce GTX 1060" deviceType=2 vendorID=10de deviceID=1c20
+[Vulkan init] Physical Device 0x216f2660 [2]: "llvmpipe (LLVM 20.1.2, 256 bits)" deviceType=4 vendorID=10005 deviceID=0
+Vulkan detection: 2
+Initialize engine version: 6000.3.25f1 (e1dba0a9aba4)
+[Subsystems] Discovering subsystems at path /home/salokhiddin/Документы/RecursiveImprovement/Build_fp/RecursiveImprovement_Data/UnitySubsystems
+GfxDevice: creating device client; kGfxThreadingModeNonThreaded
+[Vulkan init] extensions: count=24
+[Vulkan init] extensions: name=VK_EXT_acquire_drm_display [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_acquire_xlib_display [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_debug_report [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_debug_utils [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_direct_mode_display [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_display_surface_counter [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_headless_surface [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_surface_maintenance1 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_swapchain_colorspace [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_device_group_creation [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_display [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_fence_capabilities [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_memory_capabilities [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_semaphore_capabilities [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_get_display_properties2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_get_physical_device_properties2 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_get_surface_capabilities2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_portability_enumeration [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_surface [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_surface_protected_capabilities [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_wayland_surface [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_xcb_surface [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_xlib_surface [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_LUNARG_direct_driver_loading [enabled=0, external=0]
+[Vulkan init] SelectPhysicalDevice requestedDeviceIndex=-1 xrDevice=(nil)
+[Vulkan init] Physical Device 0x216c4b00 [0]: "Intel(R) UHD Graphics 630 (CFL GT2)" deviceType=1 vendorID=8086 deviceID=3e92
+[Vulkan init] Physical Device 0x216c6490 [1]: "NVIDIA GeForce GTX 1060" deviceType=2 vendorID=10de deviceID=1c20
+[Vulkan init] Physical Device 0x216e5c60 [2]: "llvmpipe (LLVM 20.1.2, 256 bits)" deviceType=4 vendorID=10005 deviceID=0
+[Vulkan init] Selected physical device 0x216c6490
+[Vulkan init] Graphics queue count=1
+[Vulkan init] extensions: count=213
+[Vulkan init] extensions: name=VK_AMD_buffer_marker [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_4444_formats [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_attachment_feedback_loop_dynamic_state [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_attachment_feedback_loop_layout [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_blend_operation_advanced [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_border_color_swizzle [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_buffer_device_address [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_calibrated_timestamps [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_color_write_enable [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_conditional_rendering [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_conservative_rasterization [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_custom_border_color [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_depth_bias_control [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_depth_clamp_control [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_depth_clamp_zero_one [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_depth_clip_control [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_depth_clip_enable [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_depth_range_unrestricted [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_descriptor_buffer [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_descriptor_indexing [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_device_address_binding_report [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_device_fault [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_discard_rectangles [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_display_control [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_dynamic_rendering_unused_attachments [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_extended_dynamic_state [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_extended_dynamic_state2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_extended_dynamic_state3 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_external_memory_dma_buf [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_external_memory_host [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_fragment_shader_interlock [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_global_priority [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_global_priority_query [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_graphics_pipeline_library [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_host_image_copy [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_host_query_reset [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_image_2d_view_of_3d [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_image_drm_format_modifier [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_image_robustness [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_image_sliced_view_of_3d [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_image_view_min_lod [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_index_type_uint8 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_inline_uniform_block [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_legacy_vertex_attributes [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_line_rasterization [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_load_store_op_none [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_map_memory_placed [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_memory_budget [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_multi_draw [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_nested_command_buffer [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_non_seamless_cube_map [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_pci_bus_info [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_physical_device_drm [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_pipeline_creation_cache_control [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_pipeline_creation_feedback [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_pipeline_library_group_handles [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_pipeline_robustness [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_post_depth_coverage [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_present_mode_fifo_latest_ready [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_primitive_topology_list_restart [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_primitives_generated_query [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_private_data [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_provoking_vertex [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_queue_family_foreign [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_robustness2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_sample_locations [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_sampler_filter_minmax [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_scalar_block_layout [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_separate_stencil_usage [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_atomic_float [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_demote_to_helper_invocation [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_image_atomic_int64 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_module_identifier [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_object [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_replicated_composites [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_subgroup_ballot [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_subgroup_vote [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_shader_viewport_index_layer [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_subgroup_size_control [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_swapchain_maintenance1 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_texel_buffer_alignment [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_tooling_info [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_transform_feedback [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_vertex_attribute_divisor [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_vertex_attribute_robustness [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_vertex_input_dynamic_state [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_EXT_ycbcr_2plane_444_formats [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_EXT_ycbcr_image_arrays [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_GOOGLE_hlsl_functionality1 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_GOOGLE_user_type [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_16bit_storage [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_8bit_storage [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_acceleration_structure [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_bind_memory2 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_buffer_device_address [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_calibrated_timestamps [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_copy_commands2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_create_renderpass2 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_dedicated_allocation [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_deferred_host_operations [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_depth_clamp_zero_one [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_depth_stencil_resolve [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_descriptor_update_template [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_device_group [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_draw_indirect_count [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_driver_properties [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_dynamic_rendering [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_dynamic_rendering_local_read [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_fence [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_fence_fd [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_memory [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_memory_fd [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_semaphore [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_external_semaphore_fd [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_format_feature_flags2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_get_memory_requirements2 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_global_priority [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_image_format_list [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_imageless_framebuffer [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_incremental_present [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_index_type_uint8 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_line_rasterization [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_load_store_op_none [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance1 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance2 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance3 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance4 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance5 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance6 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance7 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_maintenance8 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_map_memory2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_multiview [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_pipeline_binary [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_pipeline_executable_properties [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_pipeline_library [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_present_id [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_present_wait [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_push_descriptor [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_ray_tracing_maintenance1 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_ray_tracing_pipeline [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_relaxed_block_layout [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_sampler_mirror_clamp_to_edge [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_sampler_ycbcr_conversion [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_separate_depth_stencil_layouts [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_atomic_int64 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_clock [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_draw_parameters [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_expect_assume [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_float16_int8 [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_float_controls [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_float_controls2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_integer_dot_product [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_non_semantic_info [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_relaxed_extended_instruction [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_subgroup_extended_types [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_subgroup_rotate [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shader_terminate_invocation [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_shared_presentable_image [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_spirv_1_4 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_storage_buffer_storage_class [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_swapchain [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_swapchain_mutable_format [enabled=1, external=0]
+[Vulkan init] extensions: name=VK_KHR_synchronization2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_timeline_semaphore [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_uniform_buffer_standard_layout [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_variable_pointers [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_vertex_attribute_divisor [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_decode_h264 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_decode_h265 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_decode_queue [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_encode_h264 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_encode_h265 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_encode_quantization_map [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_encode_queue [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_maintenance1 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_maintenance2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_video_queue [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_vulkan_memory_model [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_workgroup_memory_explicit_layout [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_KHR_zero_initialize_workgroup_memory [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NVX_multiview_per_view_attributes [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_clip_space_w_scaling [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_copy_memory_indirect [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_coverage_reduction_mode [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_dedicated_allocation [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_dedicated_allocation_image_aliasing [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_descriptor_pool_overallocation [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_device_diagnostic_checkpoints [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_device_diagnostics_config [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_device_generated_commands [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_device_generated_commands_compute [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_disk_cache_utils [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_fill_rectangle [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_fragment_coverage_to_color [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_framebuffer_mixed_samples [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_geometry_shader_passthrough [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_inherited_viewport_scissor [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_internal_nvpresent [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_linear_color_attachment [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_low_latency [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_low_latency2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_memory_decompression [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_present_metering [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_raw_access_chains [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_ray_tracing [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_ray_tracing_invocation_reorder [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_sample_mask_override_coverage [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_shader_atomic_float16_vector [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_shader_sm_builtins [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_shader_subgroup_partitioned [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_viewport_array2 [enabled=0, external=0]
+[Vulkan init] extensions: name=VK_NV_viewport_swizzle [enabled=0, external=0]
+Vulkan API version 1.1.0 (1.4.312 supported by driver, 1.1.0 requested)
+Vulkan vendor=[NVIDIA] id=[10de]
+Vulkan renderer=[NVIDIA GeForce GTX 1060] id=[1c20]
+Vulkan device type 2
+Vulkan driverversion=[580.784.448 (0x913101c0)] uint=[-1859059264]
+Vulkan driverLibraryString=[NVIDIA (4), 580.196.07]
+Vulkan PSO: Cache data successfully loaded [size=21342712,path=/tmp/Usmonov Saloxiddin/Recursive Improvement/vulkan_pso_cache.bin]
+ALSA lib control.c:1570:(snd_ctl_open_noupdate) Invalid CTL hw:0
+ALSA lib control.c:1570:(snd_ctl_open_noupdate) Invalid CTL hw:0
+ALSA lib control.c:1570:(snd_ctl_open_noupdate) Invalid CTL hw:0
+ALSA lib control.c:1570:(snd_ctl_open_noupdate) Invalid CTL hw:0
+Begin MonoManager ReloadAssembly
+- Loaded All Assemblies, in  0.234 seconds
+- Finished resetting the current domain, in  0.002 seconds
+[Physics::Module] Selected backend.
+[Physics::Module] Name: PhysX
+[Physics::Module] Id: 0xf2b8ea05
+[Physics::Module] SDK Version: 4.1.2
+[Physics::Module] Integration Version: 1.0.0
+[Physics::Module] Threading Mode: Multi-Threaded
+Disable old input system
+UnloadTime: 0.501794 ms
+NBLOOSEARM rest: lifted 0.365 m, slices with >1 cm gap 7/10, cradle blocks 2
+NBSCENE loaded NightBuild: ambientMode=Flat ambientLight=RGBA(0.065, 0.068, 0.078, 1.000) probeDC=RGBA(0.005, 0.006, 0.007, 1.000) fog=True ExponentialSquared 0.026 RGBA(0.027, 0.035, 0.047, 1.000)
+NBPERF auto tier O'rta (NVIDIA GeForce GTX 1060, 6390 MB, igpu=False, 1920x1080)
+NBPERF tier 2 O'rta scale 0.90 shadows 35m ssao True
+NB: language uz
+NB: first-person arms in use, scale 1.109
+NB: arms palm sign hand_l -1 (down test said -1)
+NB: arms palm sign hand_r 1 (down test said 1)
+NB: engineer ready, arm 0.50 m
+NBTEXTDEPTH 1 texts depth-tested
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=False hR=(-0.23, -0.32, 0.22) hL=(-0.61, -0.31, 0.21) uaR=(0.19, -0.27, -0.05) wR=0.00 body=(0.00, -1.62, -0.06) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.65, 0.07) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NB anim: UNIT-7 plays Sit_Idle
+NB anim: feet AnkleL / AnkleR
+NBREC 0 ts=1 t=1.0 rt=1.6 paused=False
+NBHUD 0 
+Reduced additional punctual light shadows resolution by 2 to make 7 shadow maps fit in the 2048x2048 shadow atlas. To avoid this, increase shadow atlas size, decrease big shadow resolutions, or reduce the number of shadow maps active in the same frame
+NBPERF dynres down 0.85 (15 fps)
+NBHUNT intro start
+NB pushout UNIT7_SpareArm 14.0cm
+NBHUD 1 BLACK=1.00|
+NBBEAT 1 0_coldopen
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.21, 0.09) hL=(-0.29, -1.21, 0.10) uaR=(0.19, -0.72, 0.06) wR=0.00 body=(0.00, -1.36, -0.02) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.39, 0.11) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBPERF dynres down 0.80 (34 fps)
+NBHUD 93 BLACK=0.96|
+NBHUD 94 BLACK=0.92|
+NBHUD 95 BLACK=0.88|
+NBHUD 96 BLACK=0.83|
+NBHUD 97 BLACK=0.79|
+NBHUD 98 BLACK=0.75|
+NBHUD 99 BLACK=0.71|
+NBHUD 100 BLACK=0.67|
+NBHUD 101 BLACK=0.63|
+NBHUD 102 BLACK=0.58|
+NBHUD 103 BLACK=0.54|
+NBHUD 104 BLACK=0.50|
+NBHUD 105 BLACK=0.46|
+NBHUD 106 BLACK=0.42|
+NBHUD 107 BLACK=0.38|
+NBHUD 108 BLACK=0.33|
+NBHUD 109 BLACK=0.29|
+NBHUD 110 BLACK=0.25|
+NBHUD 111 BLACK=0.21|
+NBHUD 112 BLACK=0.17|
+NBHUD 113 BLACK=0.13|
+NBHUD 114 BLACK=0.08|
+NBHUD 115 BLACK=0.04|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.21, 0.09) hL=(-0.29, -1.21, 0.10) uaR=(0.19, -0.72, 0.06) wR=0.00 body=(0.00, -1.34, -0.03) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.37, 0.10) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 116 BLACK=0.00|
+NBHUD 117 
+NBPERF dynres down 0.75 (36 fps)
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.21, 0.10) hL=(-0.29, -1.21, 0.11) uaR=(0.19, -0.72, 0.07) wR=0.00 body=(0.00, -1.34, -0.03) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.37, 0.11) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBPERF dynres down 0.70 (19 fps)
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.21, 0.09) hL=(-0.29, -1.21, 0.10) uaR=(0.19, -0.72, 0.06) wR=0.00 body=(0.00, -1.35, -0.03) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.38, 0.11) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBPERF dynres down 0.65 (21 fps)
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.83, 0.97) hL=(-0.28, -0.82, 0.98) uaR=(0.19, -0.57, 0.56) wR=0.00 body=(0.00, -0.57, 1.23) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.46, 1.30) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBPERF dynres down 0.60 (17 fps)
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.82, 0.98) hL=(-0.29, -0.81, 0.98) uaR=(0.19, -0.57, 0.56) wR=0.00 body=(0.00, -0.57, 1.23) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.46, 1.31) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBPERF dynres down 0.55 (18 fps)
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.82, 0.98) hL=(-0.29, -0.81, 0.98) uaR=(0.19, -0.57, 0.56) wR=0.00 body=(0.00, -0.57, 1.23) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.45, 1.30) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBPERF dynres down 0.50 (20 fps)
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.64, 1.10) hL=(-0.28, -0.64, 1.11) uaR=(0.19, -0.46, 0.65) wR=0.00 body=(0.00, -0.34, 1.30) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.22, 1.36) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.64, 1.11) hL=(-0.28, -0.63, 1.11) uaR=(0.19, -0.46, 0.65) wR=0.00 body=(0.00, -0.34, 1.29) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.22, 1.35) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.63, 1.11) hL=(-0.28, -0.62, 1.11) uaR=(0.19, -0.46, 0.65) wR=0.00 body=(0.00, -0.34, 1.30) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.22, 1.36) ext=0.57 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.49, 1.18) hL=(-0.28, -0.48, 1.18) uaR=(0.19, -0.37, 0.71) wR=0.00 body=(0.00, -0.18, 1.35) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.05, 1.39) ext=0.58 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.47, 1.19) hL=(-0.28, -0.46, 1.19) uaR=(0.19, -0.36, 0.71) wR=0.00 body=(0.00, -0.16, 1.35) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.02, 1.39) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.26, -0.48, 1.19) hL=(-0.31, -0.44, 1.19) uaR=(0.18, -0.36, 0.71) wR=0.00 body=(0.00, -0.14, 1.34) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.01, 1.38) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 496 BLACK=1.00|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.73, 1.05) hL=(-0.28, -0.72, 1.05) uaR=(0.19, -0.51, 0.61) wR=0.00 body=(0.00, -0.44, 1.27) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.32, 1.33) ext=0.69 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.73, 1.05) hL=(-0.28, -0.72, 1.05) uaR=(0.19, -0.52, 0.61) wR=0.00 body=(0.00, -0.44, 1.26) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.32, 1.33) ext=0.69 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 523 CARD=RECURSIVE IMPROVEMENT|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.73, 1.05) hL=(-0.28, -0.72, 1.05) uaR=(0.19, -0.51, 0.61) wR=0.00 body=(0.00, -0.44, 1.26) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.32, 1.33) ext=0.69 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.72, 1.06) hL=(-0.29, -0.71, 1.06) uaR=(0.19, -0.51, 0.62) wR=0.00 body=(0.00, -0.44, 1.27) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.32, 1.33) ext=0.69 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.71, 1.06) hL=(-0.29, -0.70, 1.06) uaR=(0.19, -0.50, 0.62) wR=0.00 body=(0.00, -0.44, 1.27) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.32, 1.34) ext=0.69 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 590 BLACK=1.00|
+NBREC 600 ts=1 t=21.0 rt=38.5 paused=False
+NBHUD 605 CARD=3 SOAT OLDIN|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.72, 1.06) hL=(-0.28, -0.71, 1.06) uaR=(0.19, -0.51, 0.61) wR=0.00 body=(0.00, -0.44, 1.27) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.32, 1.33) ext=0.69 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.73, 1.05) hL=(-0.28, -0.72, 1.05) uaR=(0.19, -0.52, 0.61) wR=0.00 body=(0.00, -0.44, 1.26) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.32, 1.33) ext=0.69 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBCINE coldopen done
+NBHUD 672 CARD=Uni ikki yil yig'dim. Bugun uni yoqaman.|
+NBBEAT 672 title
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.19, 0.24) hL=(-0.29, -1.19, 0.25) uaR=(0.19, -0.71, 0.16) wR=0.00 body=(0.00, -1.26, 0.12) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.27, 0.25) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.19, 0.25) hL=(-0.29, -1.19, 0.26) uaR=(0.19, -0.71, 0.16) wR=0.00 body=(0.00, -1.26, 0.12) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.27, 0.26) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.19, 0.25) hL=(-0.29, -1.19, 0.26) uaR=(0.19, -0.71, 0.16) wR=0.00 body=(0.00, -1.26, 0.12) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.27, 0.25) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 748 BLACK=1.00|
+NBHUD 749 BLACK=0.98|
+NBHUD 750 BLACK=0.97|
+NBHUD 751 BLACK=0.95|
+NBHUD 752 BLACK=0.93|
+NBHUD 753 BLACK=0.92|
+NBHUD 754 BLACK=0.90|
+NBHUD 755 BLACK=0.88|
+NBHUD 756 BLACK=0.87|
+NBHUD 757 BLACK=0.85|
+NBHUD 758 BLACK=0.83|
+NBHUD 759 BLACK=0.82|
+NBHUD 760 BLACK=0.80|
+NBHUD 761 BLACK=0.78|
+NBHUD 762 BLACK=0.77|
+NBHUD 763 BLACK=0.75|
+NBHUD 764 BLACK=0.73|
+NBHUD 765 BLACK=0.72|
+NBHUD 766 BLACK=0.70|
+NBHUD 767 BLACK=0.68|
+NBHUD 768 BLACK=0.67|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.18, 0.27) hL=(-0.29, -1.18, 0.28) uaR=(0.19, -0.71, 0.17) wR=0.00 body=(0.00, -1.25, 0.15) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.26, 0.29) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 769 BLACK=0.65|
+NBHUD 770 BLACK=0.63|
+NBHUD 771 BLACK=0.62|
+NBHUD 772 BLACK=0.60|
+NBHUD 773 BLACK=0.58|
+NBHUD 774 BLACK=0.57|
+NBHUD 775 BLACK=0.55|
+NBHUD 776 BLACK=0.53|
+NBHUD 777 BLACK=0.52|
+NBHUD 778 BLACK=0.50|
+NBHUD 779 BLACK=0.48|
+NBHUD 780 BLACK=0.47|
+NBHUD 781 BLACK=0.45|
+NBHUD 782 BLACK=0.43|
+NBHUD 783 BLACK=0.42|
+NBHUD 784 BLACK=0.40|
+NBHUD 785 BLACK=0.38|
+NBHUD 786 BLACK=0.37|
+NBHUD 787 BLACK=0.35|
+NBHUD 788 BLACK=0.33|
+NBHUD 789 BLACK=0.32|
+NBHUD 790 BLACK=0.30|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.18, 0.27) hL=(-0.29, -1.18, 0.28) uaR=(0.19, -0.71, 0.17) wR=0.00 body=(0.00, -1.25, 0.15) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.26, 0.28) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 791 BLACK=0.28|
+NBHUD 792 BLACK=0.27|
+NBHUD 793 BLACK=0.25|
+NBHUD 794 BLACK=0.23|
+NBHUD 795 BLACK=0.22|
+NBHUD 796 BLACK=0.20|
+NBHUD 797 BLACK=0.18|
+NBHUD 798 BLACK=0.17|
+NBHUD 799 BLACK=0.15|
+NBHUD 800 BLACK=0.13|
+NBHUD 801 BLACK=0.12|
+NBHUD 802 BLACK=0.10|
+NBHUD 803 BLACK=0.08|
+NBHUD 804 BLACK=0.07|
+NBHUD 805 BLACK=0.05|
+NBHUD 806 BLACK=0.03|
+NBHUD 807 BLACK=0.02|
+NBHUD 808 BLACK=0.00|
+NBHUD 809 
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.18, 0.27) hL=(-0.29, -1.18, 0.27) uaR=(0.19, -0.71, 0.17) wR=0.00 body=(0.00, -1.25, 0.15) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.26, 0.28) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.18, 0.27) hL=(-0.29, -1.18, 0.28) uaR=(0.19, -0.71, 0.17) wR=0.00 body=(0.00, -1.25, 0.15) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.26, 0.29) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBBEAT 839 1_power
+NBENGDIAG arms=Desk cine=False sit=0.52 hide=True hR=(0.28, -1.01, 0.23) hL=(-0.28, -1.00, 0.24) uaR=(0.19, -0.53, 0.12) wR=0.00 body=(0.00, -1.35, 0.19) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.36, 0.32) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_plug start ts=1 moveLocked=False
+NBHUD 872 OBJ=Stol orqasidagi rozetkaga ula — stol ortiga boring, [E]|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.19) hL=(-0.29, -0.75, 0.20) uaR=(0.19, -0.29, 0.02) wR=0.00 body=(0.00, -1.56, 0.41) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.56, 0.54) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.17) hL=(-0.29, -0.74, 0.18) uaR=(0.19, -0.28, 0.02) wR=0.00 body=(0.00, -1.57, 0.40) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.56, 0.53) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_plug waited
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.20) hL=(-0.29, -0.75, 0.20) uaR=(0.19, -0.32, -0.03) wR=0.00 body=(0.00, -1.48, 0.66) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.45, 0.79) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.27, -0.81, 0.25) hL=(-0.30, -0.80, 0.26) uaR=(0.18, -0.43, -0.05) wR=0.00 body=(-0.01, -1.31, 0.99) near=0.05 smr[act=True en=True vis=True b=(-0.01, -1.25, 1.11) ext=0.75 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.84, 0.38) hL=(-0.29, -0.83, 0.39) uaR=(0.19, -0.51, 0.02) wR=0.00 body=(0.00, -0.92, 1.34) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.82, 1.44) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 981 OBJ=Stol orqasidagi rozetkaga ula — stol ortiga boring, [E]|PROMPT=[E] Ulash|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.39) hL=(-0.29, -0.82, 0.40) uaR=(0.19, -0.51, 0.03) wR=0.00 body=(0.00, -0.91, 1.35) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.81, 1.44) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_plug done
+NBHUD 1008 OBJ=Stol orqasidagi rozetkaga ula — stol ortiga boring, [E]|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.82, 0.39) hL=(-0.29, -0.82, 0.40) uaR=(0.19, -0.51, 0.02) wR=0.00 body=(0.00, -0.91, 1.34) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.81, 1.44) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_power start ts=1 moveLocked=False
+NBHUD 1048 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.83, 0.39) hL=(-0.29, -0.82, 0.39) uaR=(0.19, -0.51, 0.02) wR=0.00 body=(0.00, -0.91, 1.34) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.81, 1.44) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_power waited
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.78, 0.50) hL=(-0.29, -0.76, 0.51) uaR=(0.19, -0.50, 0.09) wR=0.00 body=(0.00, -0.70, 1.46) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.59, 1.54) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.67, 0.63) hL=(-0.29, -0.66, 0.63) uaR=(0.19, -0.48, 0.18) wR=0.00 body=(0.00, -0.43, 1.57) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.31, 1.62) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 1111 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|PROMPT=[E] Yoqish|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.66, 0.64) hL=(-0.28, -0.65, 0.64) uaR=(0.19, -0.48, 0.19) wR=0.00 body=(0.00, -0.43, 1.57) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.30, 1.63) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_power done
+NBHUD 1138 BLACK=0.00|
+NBHUD 1139 BLACK=0.11|
+NBHUD 1140 BLACK=0.22|
+NBHUD 1141 BLACK=0.33|
+NBHUD 1142 BLACK=0.44|
+NBHUD 1143 BLACK=0.56|
+NBHUD 1144 BLACK=0.67|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.66, 0.64) hL=(-0.28, -0.65, 0.64) uaR=(0.19, -0.47, 0.19) wR=0.00 body=(0.00, -0.43, 1.57) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.30, 1.63) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 1145 BLACK=0.78|
+NBHUD 1146 BLACK=0.89|
+NBHUD 1147 BLACK=1.00|
+NBHUD 1148 BLACK=0.89|
+NBHUD 1149 BLACK=0.78|
+NBHUD 1150 BLACK=0.67|
+NBHUD 1151 BLACK=0.56|
+NBHUD 1152 BLACK=0.44|
+NBHUD 1153 BLACK=0.33|
+NBHUD 1154 BLACK=0.22|
+NBHUD 1155 BLACK=0.11|
+NBHUD 1156 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -1.16, 0.35) hL=(-0.29, -1.16, 0.36) uaR=(0.19, -0.69, 0.22) wR=0.00 body=(0.00, -1.24, 0.24) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.24, 0.37) ext=0.76 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -1.07, 0.60) hL=(-0.29, -1.05, 0.62) uaR=(0.18, -0.68, 0.30) wR=0.00 body=(0.00, -1.06, 0.68) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.01, 0.81) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Reach cine=False sit=1.00 hide=True hR=(0.27, -1.01, 0.78) hL=(-0.30, -0.98, 0.79) uaR=(0.18, -0.67, 0.43) wR=0.00 body=(-0.01, -0.78, 0.99) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.69, 1.09) ext=0.62 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBREC 1200 ts=1 t=41.0 rt=89.8 paused=False
+NBENGDIAG arms=Reach cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NB voice: engineer says p_comeon
+NBVLINE t=41.8 engineer p_comeon prio=3 audio=yes
+NBSUB 1223 Qani, ishla...
+NBHUD 1223 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|SUB=Qani, ishla...|
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.81) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.81) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 1275 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|
+NBSUB 1276 
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBTEXTDEPTH 1 texts depth-tested
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.28, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBTERM ran unit7.boot (for unit7.boot)
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.30, -0.99, 0.79) hL=(-0.27, -1.00, 0.78) uaR=(0.19, -0.67, 0.43) wR=0.00 body=(0.00, -0.77, 1.00) near=0.05 smr[act=True en=True vis=True b=(0.01, -0.68, 1.10) ext=0.58 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.30, -1.14, 0.46) hL=(-0.27, -1.14, 0.45) uaR=(0.19, -0.71, 0.23) wR=0.00 body=(0.01, -1.11, 0.60) near=0.05 smr[act=True en=True vis=True b=(0.01, -1.06, 0.73) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -1.13, 0.43) hL=(-0.28, -1.13, 0.44) uaR=(0.19, -0.69, 0.24) wR=0.00 body=(0.00, -1.18, 0.44) near=0.05 smr[act=True en=True vis=True b=(0.01, -1.16, 0.57) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -1.13, 0.43) hL=(-0.29, -1.13, 0.44) uaR=(0.19, -0.68, 0.24) wR=0.00 body=(0.00, -1.20, 0.41) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.18, 0.54) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -1.13, 0.44) hL=(-0.29, -1.13, 0.45) uaR=(0.19, -0.68, 0.25) wR=0.00 body=(0.00, -1.20, 0.41) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.18, 0.55) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Type cine=False sit=1.00 hide=True hR=(0.29, -1.13, 0.44) hL=(-0.29, -1.13, 0.45) uaR=(0.19, -0.68, 0.25) wR=0.00 body=(0.00, -1.19, 0.42) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.17, 0.55) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.27, -1.08, 0.57) hL=(-0.30, -1.05, 0.60) uaR=(0.18, -0.68, 0.29) wR=0.00 body=(-0.01, -1.09, 0.63) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.05, 0.76) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.27, -1.03, 0.75) hL=(-0.30, -1.01, 0.76) uaR=(0.18, -0.68, 0.40) wR=0.00 body=(0.00, -0.82, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.73, 1.07) ext=0.61 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.97, 0.82) hL=(-0.29, -0.96, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.97, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.81) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.28, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.28, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.97, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.81) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.97, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.97, 0.82) hL=(-0.28, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.28, -0.96, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBREC 1800 ts=1 t=61.0 rt=164.2 paused=False
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.46) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.66, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.98, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.28, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.73, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.13) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2011 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|TYPE=> |
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2028 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|TYPE=> S|
+NBHUD 2032 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|TYPE=> SA|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2036 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|TYPE=> SAL|
+NBHUD 2040 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|TYPE=> SALO|
+NBHUD 2044 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|TYPE=> SALOM|
+NBHUD 2047 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|TYPE=> SALOM.|
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.29, -0.97, 0.82) hL=(-0.29, -0.96, 0.83) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.02) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=1.00 hide=True hR=(0.28, -0.97, 0.82) hL=(-0.29, -0.97, 0.82) uaR=(0.19, -0.65, 0.45) wR=0.00 body=(0.00, -0.74, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.64, 1.12) ext=0.59 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Desk cine=False sit=0.43 hide=True hR=(0.29, -0.91, 0.57) hL=(-0.27, -0.91, 0.57) uaR=(0.19, -0.59, 0.21) wR=0.00 body=(0.00, -0.86, 1.10) near=0.05 smr[act=True en=True vis=True b=(0.01, -0.77, 1.20) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.88, 0.26) hL=(-0.28, -0.87, 0.26) uaR=(0.19, -0.51, -0.06) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.01, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.87, 0.24) hL=(-0.28, -0.86, 0.24) uaR=(0.19, -0.50, -0.08) wR=0.00 body=(0.00, -1.16, 1.14) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.86, 0.24) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2149 OBJ=UNIT-7 ni yoq — noutbukda yozing: unit7.boot|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.09, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.07) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.09, 1.24) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.25) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.07) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.09, 1.24) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.09, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.86, 0.25) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.87, 0.24) hL=(-0.28, -0.86, 0.25) uaR=(0.19, -0.50, -0.08) wR=0.00 body=(0.00, -1.16, 1.14) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.87, 0.24) hL=(-0.29, -0.86, 0.24) uaR=(0.19, -0.50, -0.08) wR=0.00 body=(0.00, -1.16, 1.14) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.87, 0.24) hL=(-0.29, -0.86, 0.24) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.86, 0.25) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.09, 1.24) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.25) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.07) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.09, 1.24) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.25) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.07) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.09, 1.24) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.24) hL=(-0.29, -0.85, 0.25) uaR=(0.19, -0.49, -0.08) wR=0.00 body=(0.00, -1.16, 1.13) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_lens start ts=1 moveLocked=False
+NBHUD 2371 OBJ=Ko'zni top: "KO'Z" qutisi, chap javon, 2-qavat (chiroq ostida)|
+NBBEAT 2371 2_eye
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.87, 0.24) hL=(-0.29, -0.86, 0.25) uaR=(0.19, -0.50, -0.08) wR=0.00 body=(0.00, -1.16, 1.14) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.87, 0.24) hL=(-0.29, -0.86, 0.24) uaR=(0.19, -0.50, -0.08) wR=0.00 body=(0.00, -1.16, 1.14) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.08, 1.25) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBREC 2400 ts=1 t=81.0 rt=236.9 paused=False
+NBAUTO use act_lens waited
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.15, -0.89, 0.04) hL=(-0.38, -0.79, 0.15) uaR=(0.17, -0.41, -0.11) wR=0.00 body=(-0.03, -1.39, 0.84) near=0.05 smr[act=True en=True vis=True b=(-0.03, -1.34, 0.97) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.75, 0.18) hL=(-0.29, -0.74, 0.19) uaR=(0.18, -0.30, -0.01) wR=0.00 body=(-0.01, -1.54, 0.51) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.52, 0.65) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.21) hL=(-0.29, -0.75, 0.21) uaR=(0.19, -0.34, -0.04) wR=0.00 body=(0.00, -1.45, 0.73) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.41, 0.86) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.80, 0.20) hL=(-0.29, -0.79, 0.20) uaR=(0.19, -0.39, -0.07) wR=0.00 body=(0.00, -1.37, 0.87) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.32, 1.00) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.80, 0.19) hL=(-0.29, -0.80, 0.20) uaR=(0.19, -0.39, -0.07) wR=0.00 body=(0.00, -1.36, 0.88) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.31, 1.01) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBUNEASE creak
+NBHUD 2482 OBJ=Ko'zni top: "KO'Z" qutisi, chap javon, 2-qavat (chiroq ostida)|PROMPT=[E] Ko'zni olish|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.80, 0.19) hL=(-0.29, -0.80, 0.20) uaR=(0.19, -0.39, -0.07) wR=0.00 body=(0.00, -1.36, 0.88) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.31, 1.01) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_lens done
+NBHUD 2509 OBJ=Ko'zni top: "KO'Z" qutisi, chap javon, 2-qavat (chiroq ostida)|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.81, 0.19) hL=(-0.29, -0.80, 0.19) uaR=(0.19, -0.40, -0.08) wR=0.00 body=(0.00, -1.36, 0.89) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.31, 1.02) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_eye start ts=1 moveLocked=False
+NBHUD 2519 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.81, 0.18) hL=(-0.29, -0.81, 0.19) uaR=(0.19, -0.40, -0.08) wR=0.00 body=(0.00, -1.36, 0.89) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.31, 1.02) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.81, 0.18) hL=(-0.29, -0.81, 0.19) uaR=(0.19, -0.40, -0.08) wR=0.00 body=(0.00, -1.36, 0.89) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.31, 1.01) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_eye waited
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.32, -0.74, 0.13) hL=(-0.26, -0.77, 0.07) uaR=(0.20, -0.28, -0.01) wR=0.00 body=(0.04, -1.59, 0.32) near=0.05 smr[act=True en=True vis=False b=(0.05, -1.59, 0.46) ext=0.70 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.09) hL=(-0.28, -0.76, 0.10) uaR=(0.19, -0.28, 0.00) wR=0.00 body=(0.01, -1.61, 0.20) near=0.05 smr[act=True en=True vis=False b=(0.01, -1.62, 0.34) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.12) hL=(-0.29, -0.75, 0.13) uaR=(0.19, -0.28, 0.01) wR=0.00 body=(0.00, -1.60, 0.26) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.60, 0.40) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.73, 0.19) hL=(-0.28, -0.73, 0.19) uaR=(0.19, -0.27, 0.02) wR=0.00 body=(0.01, -1.56, 0.39) near=0.05 smr[act=True en=True vis=True b=(0.02, -1.56, 0.52) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.73, 0.18) hL=(-0.26, -0.74, 0.19) uaR=(0.21, -0.29, -0.03) wR=0.00 body=(0.05, -1.49, 0.55) near=0.05 smr[act=True en=True vis=True b=(0.05, -1.47, 0.69) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.76, 0.16) hL=(-0.29, -0.75, 0.18) uaR=(0.18, -0.31, -0.02) wR=0.00 body=(0.00, -1.52, 0.56) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.50, 0.70) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.18) hL=(-0.29, -0.75, 0.19) uaR=(0.19, -0.30, 0.00) wR=0.00 body=(0.00, -1.54, 0.51) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.53, 0.64) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2654 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|PROMPT=[E] Ko'zni o'rnatish|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.18) hL=(-0.29, -0.75, 0.19) uaR=(0.19, -0.30, -0.01) wR=0.00 body=(0.00, -1.54, 0.51) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.53, 0.64) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.17) hL=(-0.29, -0.75, 0.18) uaR=(0.19, -0.30, -0.01) wR=0.00 body=(0.00, -1.54, 0.51) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.53, 0.64) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_eye done
+NBFPCLIP loaded 14 clips: pickup_low,fix_kneel,interact,carry_walk,chest_open,torch_idle,pickup_high,press,lever,lid,put_down,hold_box,work,tablet_hold
+NBHUD 2681 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.01, -0.34, 0.45) hL=(-0.15, -0.49, 0.41) uaR=(0.19, -0.27, -0.01) wR=1.00 body=(0.00, -1.54, 0.39) near=0.05 smr[act=True en=True vis=True b=(0.01, -1.53, 0.53) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.04, -0.12, 0.35) hL=(-0.17, -0.21, 0.52) uaR=(0.19, -0.24, 0.02) wR=1.00 body=(0.00, -1.36, 0.19) near=0.05 smr[act=True en=True vis=True b=(0.01, -1.37, 0.32) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.02, -0.07, 0.37) hL=(-0.17, -0.14, 0.55) uaR=(0.19, -0.27, 0.06) wR=1.00 body=(0.00, -1.29, 0.28) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.28, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.01, -0.08, 0.44) hL=(-0.18, -0.14, 0.55) uaR=(0.19, -0.27, 0.06) wR=1.00 body=(0.00, -1.29, 0.28) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.28, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.02, -0.06, 0.44) hL=(-0.17, -0.14, 0.55) uaR=(0.19, -0.27, 0.06) wR=1.00 body=(0.00, -1.29, 0.28) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.28, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.02, -0.08, 0.46) hL=(-0.16, -0.14, 0.56) uaR=(0.19, -0.27, 0.06) wR=1.00 body=(0.00, -1.29, 0.28) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.29, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.06, -0.30, 0.43) hL=(-0.18, -0.26, 0.57) uaR=(0.19, -0.27, 0.06) wR=1.00 body=(0.00, -1.29, 0.29) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.29, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.09, -0.43, 0.41) hL=(-0.20, -0.34, 0.56) uaR=(0.19, -0.27, 0.06) wR=1.00 body=(0.00, -1.29, 0.29) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.29, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.09, -0.43, 0.39) hL=(-0.20, -0.34, 0.56) uaR=(0.19, -0.27, 0.06) wR=1.00 body=(0.00, -1.29, 0.29) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.29, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.57, 0.14) hL=(-0.27, -0.56, 0.24) uaR=(0.19, -0.27, 0.05) wR=1.00 body=(0.00, -1.29, 0.28) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.29, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.20) hL=(-0.28, -0.74, 0.21) uaR=(0.19, -0.28, 0.06) wR=0.00 body=(0.00, -1.31, 0.28) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.31, 0.42) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.18) hL=(-0.28, -0.76, 0.19) uaR=(0.19, -0.29, 0.05) wR=0.00 body=(0.00, -1.43, 0.31) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.43, 0.44) ext=0.75 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2861 BLACK=0.00|
+NBHUD 2870 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.76, 0.15) hL=(-0.29, -0.75, 0.16) uaR=(0.18, -0.28, 0.03) wR=0.00 body=(0.00, -1.47, 0.26) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.48, 0.40) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.15) hL=(-0.29, -0.75, 0.16) uaR=(0.19, -0.28, 0.03) wR=0.00 body=(0.00, -1.48, 0.25) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.48, 0.39) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.13) hL=(-0.29, -0.75, 0.14) uaR=(0.19, -0.28, 0.02) wR=0.00 body=(0.00, -1.49, 0.22) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.49, 0.35) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.11) hL=(-0.29, -0.76, 0.12) uaR=(0.19, -0.28, 0.01) wR=0.00 body=(0.00, -1.49, 0.18) near=0.05 smr[act=True en=True vis=False b=(0.01, -1.50, 0.31) ext=0.75 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NB voice: engineer says p_sees
+NBVLINE t=98.5 engineer p_sees prio=3 audio=yes
+NBSUB 2925 U meni ko'ryapti.
+NBHUD 2925 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|SUB=U meni ko'ryapti.|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.10) hL=(-0.29, -0.76, 0.11) uaR=(0.19, -0.28, 0.01) wR=0.00 body=(0.00, -1.50, 0.15) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.51, 0.29) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.09) hL=(-0.29, -0.76, 0.10) uaR=(0.19, -0.28, 0.00) wR=0.00 body=(0.00, -1.50, 0.15) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.51, 0.29) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.09) hL=(-0.29, -0.76, 0.10) uaR=(0.19, -0.28, 0.00) wR=0.00 body=(0.00, -1.49, 0.15) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.51, 0.29) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2974 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|
+NBSUB 2975 
+NBHUD 2975 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> |
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.79, 0.09) hL=(-0.29, -0.79, 0.10) uaR=(0.19, -0.31, 0.00) wR=0.00 body=(0.00, -1.56, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.58, 0.29) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2992 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> E|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.07) hL=(-0.29, -0.76, 0.08) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.62, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 2996 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> EN|
+NBHUD 2999 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> END|
+NBREC 3000 ts=1 t=101.0 rt=318.1 paused=False
+NBHUD 3002 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI|
+NBHUD 3006 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI |
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.07) hL=(-0.29, -0.76, 0.08) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.62, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3010 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI S|
+NBHUD 3013 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SE|
+NBHUD 3016 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SEN|
+NBHUD 3019 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.08) hL=(-0.29, -0.76, 0.09) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.62, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3023 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI |
+NBHUD 3027 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI K|
+NBHUD 3031 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO|
+NBHUD 3035 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'|
+NBHUD 3038 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'R|
+NBHUD 3041 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'RY|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.08) hL=(-0.29, -0.76, 0.09) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.63, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3044 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'RYA|
+NBHUD 3047 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'RYAP|
+NBHUD 3050 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'RYAPM|
+NBHUD 3054 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'RYAPMA|
+NBHUD 3057 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'RYAPMAN|
+NBHUD 3060 OBJ=Ko'zni o'rnat — robotning yuziga boring, [E]|TYPE=> ENDI SENI KO'RYAPMAN.|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.08) hL=(-0.29, -0.76, 0.09) uaR=(0.19, -0.28, 0.00) wR=0.00 body=(0.00, -1.62, 0.17) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.63, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.08) hL=(-0.29, -0.76, 0.09) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.17) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.63, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.07) hL=(-0.29, -0.76, 0.08) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.17) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.63, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.07) hL=(-0.29, -0.76, 0.08) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.62, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.07) hL=(-0.29, -0.76, 0.08) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.62, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_check start ts=1 moveLocked=False
+NBHUD 3152 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> ENDI SENI KO'RYAPMAN.|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.08) hL=(-0.29, -0.76, 0.09) uaR=(0.19, -0.28, -0.01) wR=0.00 body=(0.00, -1.61, 0.16) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.63, 0.30) ext=0.74 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3175 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|
+NBAUTO use act_check waited
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.78, 0.26) hL=(-0.29, -0.77, 0.26) uaR=(0.18, -0.40, -0.06) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3215 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|PROMPT=[E] Qarash|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.85, 0.21) hL=(-0.29, -0.84, 0.21) uaR=(0.19, -0.46, -0.09) wR=0.00 body=(0.00, -1.25, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.19, 1.16) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_check done
+NBHUD 3242 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.85, 0.19) hL=(-0.29, -0.84, 0.20) uaR=(0.19, -0.45, -0.10) wR=0.00 body=(0.00, -1.27, 1.01) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.21, 1.13) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.19) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.95) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.82, 0.20) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.08) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.20) hL=(-0.29, -0.82, 0.21) uaR=(0.19, -0.43, -0.08) wR=0.00 body=(0.00, -1.31, 0.97) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.09) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBTERM ran ko'z.kalibrlash (for ko'z.kalibrlash)
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.20) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.09) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.19) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.83, 0.19) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.95) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.20) hL=(-0.29, -0.82, 0.21) uaR=(0.19, -0.43, -0.08) wR=0.00 body=(0.00, -1.31, 0.97) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.09) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3488 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> |
+NBHUD 3505 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> M|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.20) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.08) wR=0.00 body=(0.00, -1.31, 0.97) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.09) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3509 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> ME|
+NBHUD 3513 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN|
+NBHUD 3517 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN |
+NBHUD 3521 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN S|
+NBHUD 3524 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SE|
+NBHUD 3527 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SEN|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3531 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENG|
+NBHUD 3534 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA|
+NBHUD 3538 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA |
+NBHUD 3542 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA Q|
+NBHUD 3546 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QA|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.19) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3549 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QAR|
+NBHUD 3552 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARA|
+NBHUD 3555 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARAY|
+NBHUD 3558 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARAYA|
+NBHUD 3562 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARAYAP|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.19) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3566 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARAYAPM|
+NBHUD 3569 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARAYAPMA|
+NBHUD 3572 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARAYAPMAN|
+NBHUD 3576 OBJ=Noutbuk chiyilladi — stolga boring, [E], keyin [ENTER]|TYPE=> MEN SENGA QARAYAPMAN.|
+NBAUTO use act_arm start ts=1 moveLocked=False
+NBHUD 3580 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> MEN SENGA QARAYAPMAN.|
+NBBEAT 3580 3_arm
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.19) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.19) hL=(-0.29, -0.82, 0.20) uaR=(0.19, -0.43, -0.09) wR=0.00 body=(0.00, -1.31, 0.96) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.25, 1.08) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBTERM unit7 typed MEN SENI KO'RYAPMAN
+NBREC 3600 ts=1 t=121.0 rt=372.8 paused=False
+NBAUTO use act_arm waited
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.35, -0.78, 0.17) hL=(-0.22, -0.84, 0.11) uaR=(0.20, -0.38, -0.08) wR=0.00 body=(0.02, -1.41, 0.80) near=0.05 smr[act=True en=True vis=True b=(0.03, -1.37, 0.93) ext=0.65 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.30, -0.75, 0.18) hL=(-0.28, -0.76, 0.18) uaR=(0.19, -0.31, -0.02) wR=0.00 body=(0.01, -1.52, 0.56) near=0.05 smr[act=True en=True vis=False b=(0.01, -1.50, 0.70) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.75, 0.20) hL=(-0.29, -0.75, 0.21) uaR=(0.19, -0.32, -0.02) wR=0.00 body=(0.00, -1.49, 0.65) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.46, 0.78) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.78, 0.21) hL=(-0.29, -0.77, 0.22) uaR=(0.19, -0.37, -0.06) wR=0.00 body=(0.00, -1.39, 0.83) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.35, 0.96) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.84, 0.24) hL=(-0.29, -0.84, 0.25) uaR=(0.19, -0.48, -0.08) wR=0.00 body=(0.00, -1.19, 1.10) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.12, 1.21) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3691 OBJ=Qo'l oq stolda — oq stolga boring, [E]|
+NBUNEASE typed
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.31) hL=(-0.28, -0.84, 0.32) uaR=(0.19, -0.50, -0.03) wR=0.00 body=(0.00, -1.04, 1.24) near=0.05 smr[act=True en=True vis=True b=(0.01, -0.95, 1.35) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3696 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> |
+NBHUD 3713 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> Q|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.86, 0.28) hL=(-0.28, -0.85, 0.28) uaR=(0.19, -0.50, -0.05) wR=0.00 body=(0.00, -1.09, 1.20) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.01, 1.31) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3716 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> QA|
+NBHUD 3719 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> QAY|
+NBHUD 3722 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> QAYE|
+NBHUD 3723 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYE|
+NBHUD 3725 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYER|
+NBHUD 3729 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYERG|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.28) hL=(-0.28, -0.85, 0.29) uaR=(0.19, -0.50, -0.05) wR=0.00 body=(0.00, -1.09, 1.20) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.01, 1.31) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3732 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYERGA|
+NBHUD 3735 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYERGA |
+NBHUD 3739 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYERGA K|
+NBHUD 3743 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYERGA KE|
+NBHUD 3747 OBJ=Qo'l oq stolda — oq stolga boring, [E]|PROMPT=[E] Qo'lni olish|TYPE=> QAYERGA KET|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.85, 0.29) hL=(-0.28, -0.85, 0.30) uaR=(0.19, -0.50, -0.04) wR=0.00 body=(0.00, -1.09, 1.21) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.00, 1.32) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_arm done
+NBHUD 3750 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> QAYERGA KETD|
+NBHUD 3753 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> QAYERGA KETDI|
+NBHUD 3756 OBJ=Qo'l oq stolda — oq stolga boring, [E]|TYPE=> QAYERGA KETDIN|
+NBAUTO use act_fit start ts=1 moveLocked=False
+NBHUD 3760 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QAYERGA KETDING|
+NBHUD 3764 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QAYERGA KETDING?|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.85, 0.29) hL=(-0.29, -0.84, 0.30) uaR=(0.19, -0.50, -0.04) wR=0.00 body=(0.00, -1.09, 1.21) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.00, 1.32) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.85, 0.29) hL=(-0.29, -0.84, 0.30) uaR=(0.19, -0.50, -0.04) wR=0.00 body=(0.00, -1.09, 1.21) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.00, 1.32) ext=0.78 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_fit waited
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.23, -0.83, 0.07) hL=(-0.34, -0.78, 0.14) uaR=(0.17, -0.35, -0.08) wR=0.00 body=(-0.04, -1.47, 0.69) near=0.05 smr[act=True en=True vis=True b=(-0.03, -1.43, 0.82) ext=0.77 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.75, 0.19) hL=(-0.29, -0.75, 0.20) uaR=(0.18, -0.31, -0.02) wR=0.00 body=(0.00, -1.51, 0.59) near=0.05 smr[act=True en=True vis=False b=(0.00, -1.49, 0.72) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.77, 0.20) hL=(-0.29, -0.77, 0.21) uaR=(0.19, -0.36, -0.05) wR=0.00 body=(0.00, -1.41, 0.79) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.37, 0.92) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.83, 0.21) hL=(-0.29, -0.83, 0.22) uaR=(0.19, -0.45, -0.09) wR=0.00 body=(0.00, -1.25, 1.03) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.19, 1.15) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.20) hL=(-0.29, -0.85, 0.21) uaR=(0.19, -0.48, -0.10) wR=0.00 body=(0.00, -1.22, 1.07) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.15, 1.18) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 3875 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|
+NBHUD 3879 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|PROMPT=[E] Burab mahkamlash|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.21) hL=(-0.29, -0.85, 0.22) uaR=(0.19, -0.48, -0.09) wR=0.00 body=(0.00, -1.22, 1.07) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.15, 1.19) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.86, 0.22) hL=(-0.29, -0.85, 0.22) uaR=(0.19, -0.48, -0.09) wR=0.00 body=(0.00, -1.22, 1.08) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.15, 1.19) ext=0.60 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBAUTO use act_fit done
+NBHUD 3906 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.06, -0.37, 0.37) hL=(-0.17, -0.51, 0.38) uaR=(0.19, -0.41, -0.11) wR=1.00 body=(0.00, -1.25, 0.91) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.19, 1.03) ext=0.62 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.04, -0.13, 0.40) hL=(-0.14, -0.39, 0.46) uaR=(0.19, -0.26, -0.02) wR=1.00 body=(0.00, -1.03, 0.45) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.99, 0.59) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.01, -0.13, 0.46) hL=(-0.07, -0.44, 0.54) uaR=(0.19, -0.28, 0.03) wR=1.00 body=(0.05, -1.02, 0.34) near=0.05 smr[act=True en=True vis=True b=(0.07, -1.00, 0.47) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.06, -0.09, 0.40) hL=(-0.15, -0.35, 0.53) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.98, 0.42) near=0.05 smr[act=True en=True vis=True b=(0.01, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.07, -0.08, 0.38) hL=(-0.18, -0.31, 0.52) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.98, 0.42) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.08, -0.31, 0.26) hL=(-0.19, -0.29, 0.52) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.98, 0.43) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.05, 0.02, 0.31) hL=(-0.19, -0.29, 0.52) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.99, 0.43) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.04, 0.01, 0.33) hL=(-0.19, -0.29, 0.53) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.99, 0.43) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.96, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.05, -0.02, 0.37) hL=(-0.19, -0.29, 0.53) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.99, 0.43) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.96, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.00, 0.05, 0.32) hL=(-0.19, -0.29, 0.53) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.99, 0.43) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.05, 0.03, 0.31) hL=(-0.17, -0.39, 0.42) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.99, 0.43) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(-0.05, 0.03, 0.31) hL=(-0.17, -0.39, 0.41) uaR=(0.19, -0.30, 0.02) wR=1.00 body=(0.00, -0.98, 0.42) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.65, 0.19) hL=(-0.28, -0.57, 0.14) uaR=(0.19, -0.30, 0.02) wR=0.60 body=(0.00, -0.98, 0.42) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.95, 0.56) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4125 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> |
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.28, -0.84, 0.22) hL=(-0.28, -0.84, 0.23) uaR=(0.19, -0.41, 0.00) wR=0.00 body=(0.00, -1.51, 0.69) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.48, 0.82) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4142 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> Q|
+NBHUD 4146 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QA|
+NBHUD 4149 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QAR|
+NBHUD 4152 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.77, 0.18) hL=(-0.29, -0.76, 0.18) uaR=(0.19, -0.33, -0.04) wR=0.00 body=(0.00, -1.47, 0.67) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.44, 0.81) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4155 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA.|
+NBHUD 4166 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. |
+NBHUD 4170 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. M|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.77, 0.18) hL=(-0.29, -0.76, 0.19) uaR=(0.19, -0.33, -0.04) wR=0.00 body=(0.00, -1.48, 0.68) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.44, 0.81) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4174 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. ME|
+NBHUD 4178 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN|
+NBHUD 4181 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN |
+NBHUD 4185 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN Q|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.77, 0.18) hL=(-0.29, -0.76, 0.19) uaR=(0.19, -0.33, -0.04) wR=0.00 body=(0.00, -1.48, 0.68) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.44, 0.81) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4188 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QI|
+NBHUD 4192 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QIL|
+NBHUD 4195 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA|
+NBHUD 4199 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA |
+NBREC 4200 ts=1 t=141.0 rt=446.5 paused=False
+NBHUD 4203 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA O|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.19) hL=(-0.29, -0.76, 0.19) uaR=(0.19, -0.33, -0.03) wR=0.00 body=(0.00, -1.48, 0.68) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.44, 0.81) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4207 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA OL|
+NBHUD 4210 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA OLA|
+NBHUD 4213 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA OLAM|
+NBHUD 4217 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA OLAMA|
+NBHUD 4220 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA OLAMAN|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.19) hL=(-0.29, -0.76, 0.19) uaR=(0.19, -0.33, -0.04) wR=0.00 body=(0.00, -1.47, 0.67) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.44, 0.81) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4224 OBJ=Qo'lni burab mahkamla — robotning chap yelkasi, [E]|TYPE=> QARA. MEN QILA OLAMAN.|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.76, 0.18) hL=(-0.29, -0.76, 0.19) uaR=(0.19, -0.33, -0.04) wR=0.00 body=(0.00, -1.47, 0.67) near=0.05 smr[act=True en=True vis=True b=(0.00, -1.44, 0.80) ext=0.66 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NB pushout UNIT7_SpareArm 3.7cm
+NBHUD 4240 BLACK=0.00|TYPE=> QARA. MEN QILA OLAMAN.|
+NBBEAT 4240 4_voice
+NBHUD 4241 BLACK=0.13|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4242 BLACK=0.27|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4243 BLACK=0.40|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4244 BLACK=0.53|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4245 BLACK=0.67|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4246 BLACK=0.80|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4247 BLACK=0.93|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4248 BLACK=1.00|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4249 BLACK=0.87|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4250 BLACK=0.73|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4251 BLACK=0.60|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4252 BLACK=0.47|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4253 BLACK=0.33|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4254 BLACK=0.20|TYPE=> QARA. MEN QILA OLAMAN.|
+NBHUD 4255 BLACK=0.07|TYPE=> QARA. MEN QILA OLAMAN.|
+NBENGDIAG arms=Auto cine=False sit=0.00 hide=True hR=(0.29, -0.71, 0.22) hL=(-0.29, -0.70, 0.22) uaR=(0.19, -0.27, 0.00) wR=0.00 body=(0.00, -1.01, 0.43) near=0.05 smr[act=True en=True vis=True b=(0.00, -0.98, 0.57) ext=0.58 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBHUD 4256 TYPE=> QARA. MEN QILA OLAMAN.|
+ALSA lib control.c:1570:(snd_ctl_open_noupdate) Invalid CTL hw:0
+ALSA lib control.c:1570:(snd_ctl_open_noupdate) Invalid CTL hw:0
+[Physics::Module] Cleanup current backend.
+[Physics::Module] Id: 0xf2b8ea05
+Input System module state changed to: ShutdownInProgress.
+Input System polling thread exited.
+Input System module state changed to: Shutdown.
+Vulkan PSO: data extracted [new size=21342712, old size=21342712, incomplete=0]
+Vulkan PSO: Pipeline cache has not changed skipping save handle[2117cf90]
