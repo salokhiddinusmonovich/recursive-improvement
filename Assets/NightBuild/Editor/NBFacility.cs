@@ -272,8 +272,7 @@ namespace NightBuild.EditorTools
                 if (r < 0.22) { x += 0.35f + (float)rnd.NextDouble() * 0.4f; continue; }   // gaps: things were taken
                 string slug; float h, w = 0f;
                 if (top < 0.5f && r < 0.40) { slug = "Barrel_01"; h = 0.88f; }
-                else if (r < 0.55) { slug = "old_military_crate"; h = 0f; w = 0f; }   // native size (0.8 x 0.45 x 0.26 m), see FacOneCrate
-                else if (r < 0.75) { slug = "plastic_crate_01"; h = 0.28f; }
+                else if (r < 0.6) { slug = "plastic_crate_01"; h = 0.28f; }
                 else { slug = "cardboard_box_01"; h = 0.3f + (float)rnd.NextDouble() * (clear - 0.45f); }
                 var m = NBPolyHaven.Place(slug, t, new Vector3(x, top + 0.003f, zc), slug == "Barrel_01" ? (float)rnd.NextDouble() * 360f : 90f + (float)(rnd.NextDouble() - 0.5) * 16f, h, w);
                 if (m == null) { x += 0.5f; continue; }
