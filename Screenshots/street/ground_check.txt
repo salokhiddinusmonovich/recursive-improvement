@@ -1,0 +1,2 @@
+NB street ground check: 206 props, snapped 0, problems 1
+BURIED Factory/wooden_crate_02 @(9.0, 0.0, -7.0) 0.63 m
