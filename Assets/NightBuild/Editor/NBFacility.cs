@@ -69,6 +69,19 @@ namespace NightBuild.EditorTools
             return true;
         }
 
+        // ------------------------------------------------------------------ server hall cables
+        /// Cable bundles in the 4 ceiling trays with drops into the racks, feed cables from rack row 3 sagging to the
+        /// floor, and UNIT-7's nest of piled loops around its core (authored in institute world space, so at the origin).
+        static bool FacServerCables(Transform nest)
+        {
+            if (!NBGen.Has(FacDir, "ServerCables")) return false;
+            var c = NBGen.Place(FacDir, "ServerCables", nest, Vector3.zero, 0f, 0f, 0f, "ServerCables", true);
+            if (c == null) return false;
+            c.transform.position = Vector3.zero;   // world-space model
+            foreach (var r in c.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
+            return true;
+        }
+
         static Transform FacRoot(Transform p)
         {
             var t = p;

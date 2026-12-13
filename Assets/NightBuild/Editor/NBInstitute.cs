@@ -810,6 +810,7 @@ namespace NightBuild.EditorTools
             // the robot's cable nest, NE corner x 68..72, z 1..5
             var nest = Group("CableNest", sh).transform;
             var cm = new[] { instCableBlack, instCableGrey, instCableRed, instCableBlack };
+            if (!FacServerCables(nest)) {   // real curved cables (NBFacility.cs); the rods below are the fallback
             for (int i = 0; i < 90; i++)
             {
                 var a = new Vector3(InstR(rnd, 68.2f, 71.8f), InstR(rnd, 0.02f, 0.9f), InstR(rnd, 1.2f, 4.8f));
@@ -837,6 +838,7 @@ namespace NightBuild.EditorTools
             }
             for (int i = 0; i < 6; i++)   // cables from the last full rack row over into the nest
                 Rod("FeedCable", nest, new Vector3(65f, 2.1f, -0.5f + i * 0.3f), new Vector3(InstR(rnd, 68.5f, 70.5f), 0.1f, InstR(rnd, 1.5f, 3.5f)), 0.025f, cm[i % 4]);
+            }
             Prim(PrimitiveType.Sphere, "NestGlow", nest, new Vector3(70.2f, 0.4f, 3.2f), Vector3.one * 0.25f, instNestCore, default, false);
             InstLight("NestLight", nest, new Vector3(70f, 1.4f, 3f), InstBlue, 7f, 6f, true);
             InstFuse(sh, 2, new Vector3(68.5f, 0.017f, 1.5f));
