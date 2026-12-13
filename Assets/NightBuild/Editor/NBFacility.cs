@@ -254,6 +254,56 @@ namespace NightBuild.EditorTools
             return true;
         }
 
+        // ------------------------------------------------------------------ corridor debris
+        /// Life left behind in the corridors: trash bags, boxes, crates, rusty cans, notepads and binders, kept within
+        /// 0.5 m of the walls, never in a doorway, never overlapping anything (Physics.CheckBox), each resting on the floor.
+        static void FacDebris(Transform root, System.Random rnd)
+        {
+            if (!NBPolyHaven.Has("trashbag")) return;
+            var g = Group("Debris", root).transform;
+            Physics.SyncTransforms();
+            // corridor: x0, x1, z of the south wall face, z of the north wall face, door spans on the south / north walls
+            var corridors = new (float x0, float x1, float zs, float zn, float[] gs, float[] gn)[] {
+                (3.5f, 53.5f, -3.15f, -0.75f, new[] { 16f, 18.6f, 36f, 38.6f }, new[] { 8f, 10.6f, 24.2f, 25.7f, 41.4f, 44f }),
+                (8.5f, 59.5f, 8.1f, 10.5f, new[] { 8f, 10.6f, 24.2f, 25.7f, 33f, 34.5f, 41.4f, 44f, 57.4f, 60f },
+                    new[] { 10.4f, 11.9f, 14.4f, 15.9f, 18.4f, 19.9f, 22.4f, 23.9f, 26.4f, 27.9f, 30.4f, 31.9f, 34.4f, 35.9f, 38.4f, 39.9f }) };
+            var kinds = new (string slug, float h, float w, float weight)[] {
+                ("trashbag", 0.55f, 0f, 3f), ("cardboard_box_01", 0.35f, 0f, 3f), ("plastic_crate_01", 0.28f, 0f, 1.5f), ("can_rusted", 0.12f, 0f, 2f),
+                ("office_notepads", 0f, 0.25f, 1.5f), ("binder_notebook", 0f, 0.3f, 1.5f), ("russian_food_cans_01", 0.09f, 0f, 1f), ("spray_paint_bottles", 0.2f, 0f, 0.8f) };
+            float total = 0f; foreach (var k in kinds) total += k.weight;
+            int placed = 0, rejected = 0;
+            foreach (var c in corridors)
+            {
+                int n = Mathf.RoundToInt((c.x1 - c.x0) / 2.2f);
+                for (int i = 0; i < n; i++)
+                {
+                    bool south = rnd.NextDouble() < 0.5;
+                    float x = c.x0 + (float)rnd.NextDouble() * (c.x1 - c.x0);
+                    float[] gaps = south ? c.gs : c.gn;
+                    bool inDoor = false;
+                    for (int k = 0; k + 1 < gaps.Length; k += 2) if (x > gaps[k] - 0.5f && x < gaps[k + 1] + 0.5f) inDoor = true;
+                    if (inDoor) { rejected++; continue; }
+                    float r = (float)rnd.NextDouble() * total; var kind = kinds[0];
+                    foreach (var k in kinds) { if (r < k.weight) { kind = k; break; } r -= k.weight; }
+                    float h = kind.h > 0f ? kind.h * (0.85f + 0.3f * (float)rnd.NextDouble()) : 0f;
+                    var m = NBPolyHaven.Place(kind.slug, g, new Vector3(x, 0.002f, 0f), (float)rnd.NextDouble() * 360f, h, kind.w);
+                    if (m == null) continue;
+                    var b = NBPolyHaven.LocalBounds(g, m);
+                    float wallZ = south ? c.zs : c.zn;
+                    float z = south ? wallZ + 0.04f + b.extents.z + (float)rnd.NextDouble() * 0.3f : wallZ - 0.04f - b.extents.z - (float)rnd.NextDouble() * 0.3f;
+                    m.transform.localPosition += new Vector3(0f, 0f, z - b.center.z);
+                    b = NBPolyHaven.LocalBounds(g, m);
+                    var center = new Vector3(b.center.x, b.center.y + 0.015f, b.center.z);
+                    var half = new Vector3(b.extents.x + 0.02f, Mathf.Max(0.005f, b.extents.y - 0.01f), b.extents.z + 0.02f);
+                    if (Physics.CheckBox(center, half, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)) { Object.DestroyImmediate(m); rejected++; continue; }
+                    if (b.size.y > 0.25f) { var bc = m.AddComponent<BoxCollider>(); bc.center = m.transform.InverseTransformPoint(b.center); bc.size = b.size; }
+                    Physics.SyncTransforms();
+                    placed++;
+                }
+            }
+            Debug.Log($"NBFAC debris placed={placed} rejected={rejected}");
+        }
+
         static Transform FacRoot(Transform p)
         {
             var t = p;

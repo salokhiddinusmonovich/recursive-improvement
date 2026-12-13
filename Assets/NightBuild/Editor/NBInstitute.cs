@@ -1109,6 +1109,7 @@ namespace NightBuild.EditorTools
             foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 4.5f, 11f);   // a whisper of bounce: the blacks stay black
             InstPracticals(root);
             InstDressing(root, rnd);
+            FacDebris(root, new System.Random(4711));   // corridor debris (NBFacility.cs)
 
             // ---------- CCTV cameras (empties looking where the robot walks) ----------
             var cams = Group("CCTV", root).transform;
