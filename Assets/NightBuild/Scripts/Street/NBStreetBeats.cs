@@ -233,7 +233,7 @@ namespace NightBuild
             if (robot != null && carRobotMark != null && game.player != null) { robot.Place(carRobotMark.position, game.player.transform.position); robot.Show(); }
             float[] seq = { 1f, 0f, 1f, 0.3f, 1f };
             foreach (float k in seq) { SetCarLights(k); yield return new WaitForSeconds(0.07f + Random.value * 0.06f); }
-            if (sting != null && carSrc != null) carSrc.PlayOneShot(sting, 1f);
+            if (sting != null && carSrc != null && NBStreetHooks.CanSting()) { NBStreetHooks.MarkSting(); carSrc.PlayOneShot(sting, NBStreetHooks.StingVolume); }
             if (game.player != null) game.player.Shake(0.35f);
             for (float t = 0; t < 1.5f; t += Time.deltaTime) { SetCarLights(0.85f + Mathf.PerlinNoise(t * 20f, 1f) * 0.15f); yield return null; }
             SetCarLights(0.2f); yield return new WaitForSeconds(0.06f); SetCarLights(0f);

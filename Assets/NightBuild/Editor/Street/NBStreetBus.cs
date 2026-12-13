@@ -35,6 +35,8 @@ namespace NightBuild.EditorTools
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(src);
                 PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 inst.name = "BusModel"; inst.transform.SetParent(bodyT, false);
+                // worn, unlit cabin: grimy seats and floor, dull poles
+                Retint(inst, "Bus", ("Seat", new Color(0.5f, 0.48f, 0.5f)), ("Floor", new Color(0.55f, 0.52f, 0.48f)), ("Pole", new Color(0.55f, 0.5f, 0.42f)), ("Lining", new Color(0.62f, 0.6f, 0.58f)));
                 inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
                 var mk = inst.transform.Find("Marker_DoorFront");
                 if (mk != null)
@@ -115,6 +117,23 @@ namespace NightBuild.EditorTools
             var hf = Leaf(bodyT, "DoorHingeFront", new Vector3(hw - 0.05f, fl - 0.06f, d1 - 0.01f), true);
             Leaf(hf, "Fold", new Vector3(0, 0, -0.3f), true);
             s.busDoorL = hr; s.busDoorR = hf;
+            { // a crack in the door glass, shown once it has been pounded on
+                var cr = new GameObject("DoorCrack"); cr.transform.SetParent(hr, false);
+                for (int side = 0; side < 2; side++)
+                {
+                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
+                    q.name = "Crack" + side; q.transform.SetParent(cr.transform, false);
+                    q.transform.localPosition = new Vector3(side == 0 ? 0.012f : -0.012f, 1.3f, 0.16f);
+                    q.transform.localRotation = Quaternion.Euler(0, side == 0 ? -90f : 90f, 0); q.transform.localScale = new Vector3(0.36f, 0.5f, 1f);
+                    q.GetComponent<MeshRenderer>().sharedMaterial = mCrack;
+                }
+                cr.SetActive(false); s.busDoorCrack = cr;
+            }
+            { // a sodium lamp sweeping past the windows while it drives
+                var sw = new GameObject("StreetSweep"); sw.transform.SetParent(bus, false); sw.transform.localPosition = new Vector3(2.6f, 2.6f, 7f);
+                var l = sw.AddComponent<Light>(); l.type = LightType.Point; l.range = 7f; l.intensity = 0f; l.color = new Color(1f, 0.72f, 0.42f); l.shadows = LightShadows.None; l.enabled = false;
+                s.busSweep = l;
+            }
             // lights
             var heads = new List<Light>();
             foreach (float x in new[] { -0.8f, 0.8f })
@@ -198,7 +217,7 @@ namespace NightBuild.EditorTools
                 s.busPartition = wr;
             }
             s.busBody = bodyT;
-            s.busStop = new Vector3(RoadHalf - hw - 0.35f, 0f, BusZ - (d0 + d1) / 2);
+            s.busStop = new Vector3(RoadHalf - hw - 0.35f, 0f, BusZ + BusOvershoot - (d0 + d1) / 2);   // it brakes late: its doors stop ~11 m past the shelter
             s.busStart = s.busStop + Vector3.back * 170f;
             bus.position = s.busStop;
             s.bus = bus;

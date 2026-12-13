@@ -23,7 +23,10 @@ namespace NightBuild.EditorTools
 
         // layout (metres). Street runs along +Z, road centred on x = 0, gate at z = 0.
         public const float RoadHalf = 3.5f, CurbW = 0.2f, WalkW = 2.8f, BusZ = 200f, StreetEnd = 300f;
-        public const float LeftFront = -13.5f;        // khrushchevka facades (left side)
+        public const float LeftFront = -13.5f;
+        const float BusOvershoot = 11f;
+        const int HuntBay = 3;                       // khrushchevka 1 (z 96): the open, dark entrance of the courtyard hunt (z 107.2)
+        const int BreachBay = 15;                     // khrushchevka 2 (z 178): its entrance at z 227.6        // khrushchevka facades (left side)
         static float WalkInL => -(RoadHalf + CurbW + WalkW);   // -6.5
         static float WalkInR => RoadHalf + CurbW + WalkW;      //  6.5
 
@@ -633,7 +636,9 @@ namespace NightBuild.EditorTools
             int idx = 0;
             foreach (var s in specs)
             {
+                NBStreetParts.OpenDoorBay = idx == 2 ? BreachBay : (idx == 1 ? HuntBay : -1);     // the porch the chaser smashes out of (across from the bus)
                 var go = NBStreetParts.Khrushchevka("Khrushchevka_" + idx, parent, s.bays, 5, 300 + idx * 17, s.mat, s.lit + 4, s.tv, out var info, idx == 0 ? 0.08f : 0.16f);
+                NBStreetParts.OpenDoorBay = -1;
                 go.transform.position = new Vector3(LeftFront, 0f, s.z);
                 go.transform.rotation = Quaternion.Euler(0, -90f, 0);
                 blocks.Add((go.transform, info));

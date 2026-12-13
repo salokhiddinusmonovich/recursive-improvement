@@ -161,6 +161,8 @@ namespace NightBuild.EditorTools
         }
 
         /// A 5-storey 1-464-style panel block. Local space: facade from x=0..L along +X, front at z=0 facing -Z, depth D along +Z.
+        /// Set before building one block: that entrance bay gets no baked door (a breakable one goes in its place).
+        public static int OpenDoorBay = -1;
         public static GameObject Khrushchevka(string name, Transform parent, int bays, int floors, int seed, Material wall, int litWindows, bool tv, out BlockInfo info, float abandon = 0f)
         {
             var r = new System.Random(seed);
@@ -225,10 +227,13 @@ namespace NightBuild.EditorTools
                     if (isDoor)
                     {
                         Reveal(b, h, 0f, 0.25f, SPlinth);
-                        b.QuadW(SDoor, new Vector3(h.xMax, h.yMin, 0.25f), new Vector3(h.xMin, h.yMin, 0.25f), new Vector3(h.xMin, h.yMax, 0.25f), new Vector3(h.xMax, h.yMax, 0.25f));
-                        // door split + handle
-                        b.Box(SFrame, new Vector3(h.center.x - 0.02f, h.yMin, 0.22f), new Vector3(h.center.x + 0.02f, h.yMax, 0.25f));
-                        b.Box(SSill, new Vector3(h.center.x + 0.08f, 1.25f, 0.2f), new Vector3(h.center.x + 0.22f, 1.29f, 0.25f));
+                        if (bay != OpenDoorBay)
+                        {
+                            b.QuadW(SDoor, new Vector3(h.xMax, h.yMin, 0.25f), new Vector3(h.xMin, h.yMin, 0.25f), new Vector3(h.xMin, h.yMax, 0.25f), new Vector3(h.xMax, h.yMax, 0.25f));
+                            // door split + handle
+                            b.Box(SFrame, new Vector3(h.center.x - 0.02f, h.yMin, 0.22f), new Vector3(h.center.x + 0.02f, h.yMax, 0.25f));
+                            b.Box(SSill, new Vector3(h.center.x + 0.08f, 1.25f, 0.2f), new Vector3(h.center.x + 0.22f, 1.29f, 0.25f));
+                        }
                         // porch slab, steps, canopy
                         b.Box(SSlab, new Vector3(h.xMin - 0.6f, -0.3f, -1.6f), new Vector3(h.xMax + 0.6f, 0.3f, 0f));
                         b.Box(SSlab, new Vector3(h.xMin - 0.3f, -0.3f, -2.0f), new Vector3(h.xMax + 0.3f, 0.15f, -1.6f));

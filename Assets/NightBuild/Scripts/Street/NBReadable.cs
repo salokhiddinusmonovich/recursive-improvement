@@ -58,25 +58,31 @@ namespace NightBuild
             var p = NBPlayer.Instance; if (p == null || p.cam == null) return;
             if (open == this)
             {
-                float dur = pickup ? 1.3f : 0.25f;
+                // never a lock: the camera stays yours. The page drops the moment you look away, move, or press E/Esc.
+                float dur = pickup ? 0.55f : 0.2f;
                 if (closing < 0f)
                 {
                     anim = Mathf.Clamp01((Time.time - openedAt) / dur);
                     if (pickup)
                     {
-                        // bend toward it, then straighten up with the page
-                        float bend = anim < 0.55f ? Mathf.SmoothStep(0f, 1f, anim / 0.55f) : 1f - Mathf.SmoothStep(0f, 1f, (anim - 0.55f) / 0.45f);
-                        p.EyeOffset = -0.45f * bend; p.Roll = bend * 3f;
+                        float bend = anim < 0.5f ? Mathf.SmoothStep(0f, 1f, anim / 0.5f) : 1f - Mathf.SmoothStep(0f, 1f, (anim - 0.5f) / 0.5f);
+                        p.EyeOffset = -0.3f * bend; p.Roll = bend * 2f;
                     }
-                    if (anim >= 1f && (PressedE() || PressedClose())) { closing = Time.time; if (rustle != null) AudioSource.PlayClipAtPoint(rustle, transform.position, 0.5f); }
+                    lookAcc += NBInput.Look().magnitude;
+                    bool moved = NBInput.Move().sqrMagnitude > 0.04f;
+                    bool esc = PressedClose(); if (esc) EscFrame = Time.frameCount;
+                    if ((Time.time - openedAt > 0.15f && (PressedE() || esc)) || lookAcc > 4f || moved || NBStreetGame.ThreatActive)
+                    {
+                        closing = Time.time; if (rustle != null) AudioSource.PlayClipAtPoint(rustle, transform.position, 0.4f);
+                    }
                 }
                 else
                 {
-                    anim = 1f - Mathf.Clamp01((Time.time - closing) / 0.5f);
+                    anim = 1f - Mathf.Clamp01((Time.time - closing) / 0.12f);
                     if (anim <= 0f)
                     {
-                        open = null; closing = -1f; p.InputLocked = false; p.EyeOffset = 0f; p.Roll = 0f;
-                        if (!string.IsNullOrEmpty(afterLine)) afterUntil = Time.time + 4f;
+                        open = null; closing = -1f; p.EyeOffset = 0f; p.Roll = 0f;
+                        if (!string.IsNullOrEmpty(afterLine) && !NBStreetGame.ThreatActive) afterUntil = Time.time + 4f;
                     }
                 }
                 return;
@@ -85,15 +91,18 @@ namespace NightBuild
             Vector3 c = p.cam.transform.position, d = transform.position - c;
             bool look = d.magnitude < reach && Vector3.Angle(p.cam.transform.forward, d) < 22f;
             if (look) focused = this; else if (focused == this) focused = null;
-            if (focused == this && PressedE())
+            if (focused == this && PressedE() && !NBStreetGame.ThreatActive)
             {
-                open = this; openedAt = Time.time; closing = -1f; anim = 0f; p.InputLocked = true;
-                if (pickup) p.ForceLook(transform, 0.8f, 6f);
+                open = this; openedAt = Time.time; closing = -1f; anim = 0f; lookAcc = 0f;
                 if (rustle != null) AudioSource.PlayClipAtPoint(rustle, transform.position, 0.5f);
             }
         }
 
-        void OnDisable() { if (open == this) { open = null; if (NBPlayer.Instance != null) NBPlayer.Instance.InputLocked = false; } if (focused == this) focused = null; }
+        /// The frame Esc closed a page (so the pause menu does not open on the same press).
+        public static int EscFrame = -1;
+        float lookAcc;
+
+        void OnDisable() { if (open == this) open = null; if (focused == this) focused = null; }
 
         void OnGUI()
         {
@@ -142,7 +151,7 @@ namespace NightBuild
                 float bx = w * 0.5f + pw * 0.5f + 30 * k;
                 GUI.color = new Color(0.9f, 0.88f, 0.82f, rise);
                 GUI.Label(new Rect(bx, h * 0.2f, w - bx - 30 * k, h * 0.6f), e2.title + "\n\n" + e2.body, ss);
-                GUI.Label(new Rect(bx, h * 0.86f, w - bx - 30 * k, 40 * k), "[E] tushirish", ss);
+                GUI.Label(new Rect(bx, h * 0.86f, w - bx - 30 * k, 40 * k), "[E] / sichqoncha — tushirish", ss);
                 GUI.color = Color.white;
                 return;
             }
@@ -165,7 +174,7 @@ namespace NightBuild
             GUI.Label(new Rect(r.x + 50 * k, r.y + 100 * k, r.width - 100 * k, r.height - 150 * k), e.body, bs);
             var cs = new GUIStyle(bs) { fontSize = Mathf.RoundToInt(20 * k), alignment = TextAnchor.LowerRight };
             cs.normal.textColor = new Color(fg.r, fg.g, fg.b, 0.6f);
-            GUI.Label(new Rect(r.x, r.y, r.width - 30 * k, r.height - 20 * k), "[E] yopish", cs);
+            GUI.Label(new Rect(r.x, r.y, r.width - 30 * k, r.height - 20 * k), "[E] / sichqoncha — yopish", cs);
             GUI.matrix = mtx;
         }
     }

@@ -88,11 +88,25 @@ namespace NightBuild
             if (robot != null) { robot.Hide(); }
         }
 
+        /// A short objective + hint (what to do right now), then back to the standing objective.
+        public void ShowObjective(string obj, string h, float seconds) { StopCoroutine(nameof(ObjRoutine)); StartCoroutine(ObjRoutine(obj, h, seconds)); }
+        IEnumerator ObjRoutine(string obj, string h, float seconds)
+        {
+            string keep = objective; objective = obj; hint = h;
+            yield return new WaitForSeconds(seconds);
+            if (objective == obj) objective = keep; if (hint == h) hint = "";
+        }
+
+        /// Street checkpoint stub (ids "street_..."): logs, and saves through the main game's NBSave when it is there.
+        public static void Checkpoint(string id) { NBStreetHooks.Checkpoint(id); }
+
         /// Called by the payphone at the bus stop: the player reaches for the receiver and it is right behind.
         public void PhoneReached() { phoneReached = true; }
         bool phoneReached;
 
         public Phase State { get; private set; } = Phase.Intro;
+        /// Something is hunting you right now: no locks, no long reads, no hero lines.
+        public static bool ThreatActive;
 
         Camera cam;
         Font font;
@@ -117,6 +131,7 @@ namespace NightBuild
         {
             if (player == null) player = FindFirstObjectByType<NBPlayer>();
             Instance = this;
+            ThreatActive = false;
             if (unit7 != null || zarya != null)
             {
                 robot = unit7EscapesLater ? (unit7 != null ? unit7 : zarya) : (zarya != null ? zarya : unit7);
@@ -378,6 +393,27 @@ namespace NightBuild
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.forward; }
 
+        /// Caught during a run (the bus chase, the courtyard): yanked round, the lunge, a hard cut to black.
+        /// Not the end of the game: the caller puts you back at the checkpoint.
+        public IEnumerator ChaseDeath(Transform attacker)
+        {
+            var prev = State; State = Phase.Attack;
+            player.InputLocked = true; player.MoveLocked = true;
+            if (attacker != null) player.ForceLook(attacker, 0.9f, 24f);
+            player.Shake(0.5f);
+            if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.servo, 0.8f);
+            yield return new WaitForSeconds(0.22f);
+            player.Shake(1.4f);
+            StartCoroutine(MonoGlitch(0.4f));
+            NBStreetHooks.TrySting(1f);
+            if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.attack, NBStreetHooks.Loud(0.85f));
+            yield return new WaitForSeconds(0.42f);
+            fade = 1f;
+            yield return new WaitForSeconds(1.3f);
+            player.MoveLocked = false;
+            State = prev == Phase.Attack ? Phase.BusStop : prev;
+        }
+
         IEnumerator Attack() { return Attack(true); }
 
         /// The attack. placeBehind=false when the robot is already where it should be (inside the bus).
@@ -405,7 +441,8 @@ namespace NightBuild
             robot.Lunge();
             player.Shake(1.4f);
             StartCoroutine(MonoGlitch(0.5f));       // a short black-and-white tear, no colour split
-            if (NBStreetAudio.Instance != null) { NBStreetAudio.Instance.Sting(1f); NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.attack, 1f); }
+            NBStreetHooks.TrySting(1f);
+            if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Play2D(NBStreetAudio.Instance.attack, NBStreetHooks.Loud(0.85f));
             yield return new WaitForSeconds(0.55f);
             fade = 1f;                              // hard cut
             if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.StopAll();
@@ -451,6 +488,7 @@ namespace NightBuild
         {
             if (State == Phase.Attack || State == Phase.End) return;
             bool esc = false, menu = false;
+            if (NBReadable.AnyOpen || NBReadable.EscFrame == Time.frameCount) return;     // Esc closes the page first
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
             if (kb != null) { esc = kb.escapeKey.wasPressedThisFrame; menu = kb.mKey.wasPressedThisFrame; }

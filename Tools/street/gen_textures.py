@@ -12,8 +12,11 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 OUT = os.path.join(ROOT, "Assets/NightBuild/Street/Tex")
 PH = os.path.join(ROOT, "Assets/NightBuild/ThirdParty/Street/PolyHaven")
 os.makedirs(OUT, exist_ok=True)
-FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf"
-FONT_R = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf"
+# signs: a narrow grotesque close to Soviet sign lettering, with the Uzbek Cyrillic letters (URW Nimbus Sans Narrow, AGPL + font exception)
+FONT_B = "/usr/share/fonts/opentype/urw-base35/NimbusSansNarrow-Bold.otf"
+FONT_R = "/usr/share/fonts/opentype/urw-base35/NimbusSansNarrow-Regular.otf"
+FONT_TYPE = "/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed.ttf"      # typed notices (not monospace)
+FONT_HAND = "/usr/share/fonts/opentype/urw-base35/Z003-MediumItalic.otf"     # pen-written notes (URW Z003, AGPL + font exception)
 FONT_SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed-Bold.ttf"
 rng = np.random.default_rng(7)
 random.seed(7)
@@ -211,13 +214,13 @@ def sign(name, text, w, h, bg, fg, font=FONT_B, sub=None, fade=0.45, border=True
 
 
 def signs():
-    sign("sign_nii.png", "НИИ «ЗАРЯ»", 2048, 256, (122, 28, 22), (226, 214, 190), FONT_SERIF, None, 0.5)
-    sign("sign_checkpoint.png", "ПРОХОДНАЯ", 1024, 192, (40, 52, 70), (220, 214, 196), FONT_B, None, 0.4)
-    sign("sign_noentry.png", "ПОСТОРОННИМ ВХОД ВОСПРЕЩЁН", 1024, 160, (220, 214, 200), (150, 30, 24), FONT_B, None, 0.55)
-    sign("sign_kiosk.png", "ГАЗЕТЫ  ЖУРНАЛЫ", 1024, 128, (34, 70, 110), (230, 225, 210), FONT_B, None, 0.5, border=False)
+    sign("sign_nii.png", "«ЗАРЯ» ИТИ", 2048, 256, (122, 28, 22), (226, 214, 190), FONT_SERIF, None, 0.5)
+    sign("sign_checkpoint.png", "НАЗОРАТ ПУНКТИ", 1024, 192, (40, 52, 70), (220, 214, 196), FONT_B, None, 0.4)
+    sign("sign_noentry.png", "БЕГОНАЛАРГА КИРИШ ТАҚИҚЛАНАДИ", 1024, 160, (220, 214, 200), (150, 30, 24), FONT_B, None, 0.55)
+    sign("sign_kiosk.png", "ГАЗЕТАЛАР  ЖУРНАЛЛАР", 1024, 128, (34, 70, 110), (230, 225, 210), FONT_B, None, 0.5, border=False)
     sign("sign_phone.png", "ТЕЛЕФОН", 512, 128, (170, 40, 30), (235, 230, 215), FONT_B, None, 0.45, border=False)
-    sign("sign_bread.png", "ХЛЕБ  МОЛОКО", 1024, 160, (230, 225, 210), (40, 60, 120), FONT_B, None, 0.5, border=False)
-    sign("sign_street.png", "ул. ЗАВОДСКАЯ", 768, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
+    sign("sign_bread.png", "НОН  СУТ", 1024, 160, (230, 225, 210), (40, 60, 120), FONT_B, None, 0.5, border=False)
+    sign("sign_street.png", "ЗАВОД КЎЧАСИ", 768, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
     sign("sign_house.png", "17", 256, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
     # bus stop plate: yellow with A
     img = Image.new("RGB", (512, 512), (214, 170, 40))
@@ -228,7 +231,7 @@ def signs():
     d.text(((512 - tw) / 2, 40), "А", font=f, fill=(30, 30, 30))
     save(faded_paint(img, 0.35, 21), "sign_busstop.png")
     # slogan banner on the factory hall
-    sign("sign_slogan.png", "СЛАВА ТРУДУ", 2048, 256, (120, 30, 24), (220, 205, 170), FONT_SERIF, None, 0.6, border=False)
+    sign("sign_slogan.png", "МЕҲНАТГА ШАРАФ", 2048, 256, (120, 30, 24), (220, 205, 170), FONT_SERIF, None, 0.6, border=False)
 
 
 # ---------------- paper notices (alpha, torn) ----------------
@@ -236,7 +239,7 @@ def notices():
     w, h = 1024, 512
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    titles = ["ОБЪЯВЛЕНИЕ", "ПРОДАЮ", "ВНИМАНИЕ", "ПРОПАЛА СОБАКА", "РАСПИСАНИЕ", "КУПЛЮ"]
+    titles = ["ЭЪЛОН", "СОТИЛАДИ", "ДИҚҚАТ", "ИТ ЙЎҚОЛДИ", "ЖАДВАЛ", "СОТИБ ОЛАМАН"]
     fr = ImageFont.truetype(FONT_R, 14)
     ft = ImageFont.truetype(FONT_B, 22)
     for i in range(8):
@@ -579,10 +582,10 @@ def poster(name, title, sub, bg, fg, motif, seed):
 
 
 def round3():
-    poster("poster_a.png", "БЕРЕГИ ЭНЕРГИЮ", "КАЖДЫЙ КИЛОВАТТ — ЗАВОДУ", (170, 45, 35), (235, 220, 190), "bolt", 61)
-    poster("poster_b.png", "ТРУД И ТОЧНОСТЬ", "НИИ «ЗАРЯ» — К НОВЫМ РУБЕЖАМ", (225, 210, 175), (150, 40, 30), "gear", 62)
-    poster("poster_c.png", "БУДЬ БДИТЕЛЕН", "ПОСТОРОННИМ — НЕ ГОВОРИ", (40, 45, 50), (215, 190, 120), "eye", 63)
-    sign("sign_ostorozhno.png", "ОСТОРОЖНО", 512, 160, (210, 170, 40), (25, 22, 18), sub="ОПАСНАЯ ЗОНА", fade=0.6)
+    poster("poster_a.png", "ЭНЕРГИЯНИ ТЕЖАНГ", "ҲАР КИЛОВАТТ — ЗАВОДГА", (170, 45, 35), (235, 220, 190), "bolt", 61)
+    poster("poster_b.png", "МЕҲНАТ ВА АНИҚЛИК", "«ЗАРЯ» ИТИ — ЯНГИ МАРРАЛАР САРИ", (225, 210, 175), (150, 40, 30), "gear", 62)
+    poster("poster_c.png", "ҲУШЁР БЎЛ", "БЕГОНАГА — ГАПИРМА", (40, 45, 50), (215, 190, 120), "eye", 63)
+    sign("sign_ostorozhno.png", "ЭҲТИЁТ БЎЛИНГ", 512, 160, (210, 170, 40), (25, 22, 18), sub="ХАВФЛИ ҲУДУД", fade=0.6)
     # radiation warning: yellow plate with a black trefoil and text
     w, h = 512, 512
     img = Image.new("RGB", (w, h), (215, 175, 40)); d = ImageDraw.Draw(img)
@@ -592,13 +595,13 @@ def round3():
         a0 = -90 + k * 120 - 30
         d.pieslice([cx - 150, cy - 150, cx + 150, cy + 150], a0, a0 + 60, fill=(25, 22, 18))
     d.ellipse([cx - 52, cy - 52, cx + 52, cy + 52], fill=(215, 175, 40)); d.ellipse([cx - 32, cy - 32, cx + 32, cy + 32], fill=(25, 22, 18))
-    f = ImageFont.truetype(FONT_B, 46); t = "РАДИАЦИОННАЯ"; d.text(((w - d.textlength(t, font=f)) / 2, 380), t, font=f, fill=(25, 22, 18))
-    t = "ОПАСНОСТЬ"; d.text(((w - d.textlength(t, font=f)) / 2, 432), t, font=f, fill=(25, 22, 18))
+    f = ImageFont.truetype(FONT_B, 46); t = "РАДИАЦИЯ"; d.text(((w - d.textlength(t, font=f)) / 2, 380), t, font=f, fill=(25, 22, 18))
+    t = "ХАВФИ"; d.text(((w - d.textlength(t, font=f)) / 2, 432), t, font=f, fill=(25, 22, 18))
     save(faded_paint(img, 0.55, 64), "sign_radiation.png")
     # timetable: blank grid, scratched "UNIT-7"
     w, h = 384, 512
     img = Image.new("RGB", (w, h), (205, 200, 185)); d = ImageDraw.Draw(img)
-    f = ImageFont.truetype(FONT_B, 36); t = "РАСПИСАНИЕ"; d.text(((w - d.textlength(t, font=f)) / 2, 18), t, font=f, fill=(40, 40, 40))
+    f = ImageFont.truetype(FONT_B, 36); t = "ЖАДВАЛ"; d.text(((w - d.textlength(t, font=f)) / 2, 18), t, font=f, fill=(40, 40, 40))
     for y in range(80, h - 20, 34): d.line([(20, y), (w - 20, y)], fill=(120, 115, 105), width=2)
     d.line([(w // 3, 80), (w // 3, h - 20)], fill=(120, 115, 105), width=2)
     sc = Image.new("L", (w, h), 0); ds = ImageDraw.Draw(sc)
@@ -714,15 +717,15 @@ def round3b():
     w, h = 384, 512
     img = Image.new("RGB", (w, h), (225, 222, 210)); d = ImageDraw.Draw(img)
     fb = ImageFont.truetype(FONT_B, 30); t = "EVAKUATSIYA"; d.text(((w - d.textlength(t, font=fb)) / 2, 24), t, font=fb, fill=(150, 20, 15))
-    fm = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 17)
-    textlines(d, 24, 80, w, ["BARCHA AHOLIGA!", "14-mart 2040, 06:00", "Avtobuslar bekatlardan", "har soatda jo'naydi.", "", "ZARYA-UY qurilmalarini", "O'ZINGIZ BILAN OLMANG.", "Savollariga", "JAVOB BERMANG.", "", "ВСЕМ ЖИТЕЛЯМ!", "Приборы «ЗАРЯ-УЙ»", "НЕ БРАТЬ. НЕ ОТВЕЧАТЬ.", "", "Toshkent shahar hokimligi"], fm, (30, 30, 30))
+    fm = ImageFont.truetype(FONT_TYPE, 18)
+    textlines(d, 24, 80, w, ["BARCHA AHOLIGA!", "14-mart 2040, 06:00", "Avtobuslar bekatlardan", "har soatda jo'naydi.", "", "ZARYA-UY qurilmalarini", "O'ZINGIZ BILAN OLMANG.", "Savollariga", "JAVOB BERMANG.", "", "Toshkent shahar hokimligi"], fm, (30, 30, 30))
     a = np.asarray(img, np.float32) / 255 * (0.8 + 0.25 * noise(w, h, 64, 4, 82))[..., None]
     save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "notice_evac.png")
     # handwritten note (we only have a sans font: use oblique, uneven baseline)
     w, h = 320, 384
     img = Image.new("RGB", (w, h), (215, 212, 190)); d = ImageDraw.Draw(img)
     for y in range(40, h, 30): d.line([(10, y), (w - 10, y)], fill=(160, 175, 200), width=1)
-    fo = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Oblique.ttf", 22)
+    fo = ImageFont.truetype(FONT_HAND, 27)
     y = 14
     for ln in ["Oyijon,", "u hamma joyda.", "Ovozimni o'rganib", "oldi. Telefonda", "men gapirsam ham", "ishonmang.", "Go'shakni", "ko'tarmang."]:
         d.text((16 + int(r.integers(-3, 4)), y), ln, font=fo, fill=(25, 35, 90)); y += 30
@@ -746,7 +749,7 @@ def round3b():
     img = Image.new("RGB", (w, h), (30, 70, 140)); d = ImageDraw.Draw(img)
     d.rectangle([8, 8, w - 9, h - 9], outline=(230, 230, 230), width=6)
     f = ImageFont.truetype(FONT_B, 84); t = "ТОШКЕНТ"; d.text(((w - d.textlength(t, font=f)) / 2, 22), t, font=f, fill=(235, 235, 235))
-    f2 = ImageFont.truetype(FONT_B, 40); t = "НИИ «ЗАРЯ»  ←   ЦЕНТР  →"; d.text(((w - d.textlength(t, font=f2)) / 2, 150), t, font=f2, fill=(235, 235, 235))
+    f2 = ImageFont.truetype(FONT_B, 40); t = "«ЗАРЯ» ИТИ  ←   МАРКАЗ  →"; d.text(((w - d.textlength(t, font=f2)) / 2, 150), t, font=f2, fill=(235, 235, 235))
     save(faded_paint(img, 0.5, 85), "sign_city.png")
     # Uzbek geometric mosaic panel (end walls / bus stop): 8-point stars, cotton bolls, turquoise and cobalt
     w, h = 512, 768
@@ -860,6 +863,27 @@ def round3d():
     save(rgba(np.ones((h, w, 3)) * 0.85, al * 0.9), "glass_crack.png")
 
 
+def warn_window():
+    """Hand-painted warning on a cracked ground-floor window: DERAZALARGA QARAMA (do not look at the windows)."""
+    w, h = 1024, 512
+    r = np.random.default_rng(301)
+    m = Image.new("L", (w, h), 0); d = ImageDraw.Draw(m)
+    f = ImageFont.truetype(FONT_B, 170)
+    for ln, y in (("DERAZALARGA", 40), ("QARAMA!", 250)):
+        ff = f
+        while d.textlength(ln, font=ff) > w - 120: ff = ImageFont.truetype(FONT_B, ff.size - 4)
+        x = (w - d.textlength(ln, font=ff)) / 2
+        for k in range(3):   # a brush, not a printer: a few offset passes
+            d.text((x + r.integers(-3, 4), y + r.integers(-3, 4)), ln, font=ff, fill=255)
+    al = np.asarray(m.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
+    drips = np.zeros_like(al)
+    for k in range(70):
+        x = int(r.integers(60, w - 60)); y0 = int(r.integers(150, 470)); ln = int(r.integers(12, 70))
+        if al[min(y0, h - 1), x] > 0.5: drips[y0:y0 + ln, max(0, x - 2):x + 2] = 1
+    al = np.clip(al + drips * 0.85, 0, 1) * (0.7 + 0.3 * noise(w, h, 10, 2, 302))
+    save(rgba(np.ones((h, w, 3)) * np.array([0.86, 0.84, 0.78]), al * 0.95), "warn_windows.png")
+
+
 if __name__ == "__main__":
     birch(); leaves(); fence_panel(); signs(); notices(); curtains(); glazing(); fx(); misc()
     grime(); mosaic(); beams(); curtains2(); kiosk_goods()
@@ -867,3 +891,4 @@ if __name__ == "__main__":
     round3b()
     round3c()
     round3d()
+    warn_window()

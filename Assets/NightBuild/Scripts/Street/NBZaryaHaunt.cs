@@ -131,7 +131,7 @@ namespace NightBuild
         void Vanish(bool sting)
         {
             gone = true;
-            if (sting && src != null && goneSting != null) { src.pitch = 1f; src.PlayOneShot(goneSting, 0.5f); }
+            if (sting && src != null && goneSting != null) { src.pitch = 1f; src.PlayOneShot(goneSting, 0.5f * NBStreetHooks.StingVolume); }
             foreach (var r in rends) if (r != null) r.forceRenderingOff = true;
             if (eyeLight != null) eyeLight.enabled = false;
             if (alsoHide != null) alsoHide.SetActive(false);

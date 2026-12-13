@@ -21,6 +21,7 @@ namespace NightBuild.EditorTools
             public Transform bus, busDoorL, busDoorR, standPoint, robotSeat, robotMirror;
             public Transform busBody, busSeatPoint, busDoorOut, busDoorIn, busAisle, busPole; public Renderer busFace, busDisplay;
             public Vector3 busStart, busStop;
+            public GameObject busDoorCrack; public Light busSweep;
             public Light[] busHead, busInterior; public Renderer[] busLamps; public NBWindowReflection busReflection, busPartition;
             // epilogue
             public Camera cctv; public Volume cctvVol; public List<GameObject> windowRobots = new List<GameObject>();
@@ -255,7 +256,7 @@ namespace NightBuild.EditorTools
                 // 2. a torn later issue at the bus stop
                 var np2 = Card("NewspaperAtStop", lg, mNews2, 0.4f, 0.55f, new Vector3(WalkInR + 0.4f, 0.145f, BusZ - 1.6f), 25f);
                 np2.transform.rotation = Quaternion.Euler(90f, 25f, 0f);
-                AddRead(np2, "news_late", true, Tx("newspaper_late.png"), "...men yerto'lada edim. Hech narsani eshitmabman.", rustle, 2.4f);
+                AddRead(np2, "news_late", true, Tx("newspaper_late.png"), null, rustle, 2.4f);
                 // 3. evacuation notices: on the bus sign pole (fluttering) and on the factory fence by the gate
                 var n1 = Card("Notice_Evac", lg, mNotice, 0.42f, 0.56f, new Vector3(RoadHalf + CurbW + 0.4f, 1.25f, BusZ - 3.25f), 0f);
                 n1.isStatic = false; var sw = n1.AddComponent<NBWindSway>(); sw.axis = Vector3.up; sw.amplitude = 4f; sw.period = 1.3f; sw.jitter = 6f;
@@ -896,7 +897,8 @@ namespace NightBuild.EditorTools
             e.busArrive = Pick("Ambience/nb_os_bus2040_arrive.ogg"); e.busDepart = Pick("Ambience/nb_os_bus2040_depart.ogg"); e.busKneel = Pick("Ambience/nb_os_bus2040_kneel.ogg");
             e.busDoorOpen = Pick("Ambience/nb_os_bus2040_door_open.ogg"); e.busDoorClose = Pick("Ambience/nb_os_bus2040_door_close.ogg");
             e.busInterior = Pick("Ambience/nb_src_bus2040_interior.ogg"); e.busChime = Pick("Ambience/nb_os_bus2040_chime.ogg");
-            e.partition = s.busPartition;
+            e.partition = s.busPartition; e.doorCrack = s.busDoorCrack; e.streetSweep = s.busSweep;
+            BuildChase(e, gameRoot);
             e.cctvCam = s.cctv; e.cctvVolume = s.cctvVol; e.windowRobots = s.windowRobots.ToArray();
             game.endingSeq = e;
             var audio = Object.FindFirstObjectByType<NBStreetAudio>();
