@@ -32,3 +32,9 @@ Engineer body	MakeHuman (makehumancommunity.org)	CC0
 NBMono font	DejaVu Sans Mono	Bitstream Vera / DejaVu licence (free)
 PaintedPlaster017	https://ambientcg.com/a/PaintedPlaster017	CC0 (ambientCG)
 Concrete034	https://ambientcg.com/a/Concrete034	CC0 (ambientCG)
+Audio (synthesized)	tools/audio/gen_scare.py, gen_ambience.py, gen_music.py	Original, CC0 by project
+Audio/Recorded (CC BY 4.0 part)	"Oculus Audio Pack 01" by Oculus VR, LLC, https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/	CC BY 4.0, trimmed/normalized/re-encoded. CREDIT REQUIRED in game credits.
+Audio/Recorded (CC0 part)	OpenGameArt CC0 mirrors (AntumDeluge, Black Lodge Games, Thimras), Benjamin Burnes, Julien Matthey	CC0, see Audio/Recorded/LICENSES_recorded.md
+Audio v2 (CC BY, CREDIT REQUIRED)	Choir samples from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), https://doi.org/10.5281/zenodo.1442513, via github.com/thepok/epic-choir	CC BY 4.0, modified (Music/)
+Audio v2 (CC BY, CREDIT REQUIRED)	Impulse response "Spokane Woman's Club", OpenAIR library (openairlib.net), via github.com/andigamesandmusic/Reverb.js	CC BY, used as reverb (Ambience/nb_amb_assembly_hall)
+Audio v2 (CC0)	sgossner/VCSL, sgossner/VSCO-2-CE, freepats button-accordion-HN and old-piano-FB, euterpea-harmonium, copyist-celesta, OpenGameArt CC0 entries (zuujis-cc0 mirrors), lavenderdotpet CC0 packs, Kenney	CC0, per-file sources in Audio/*/MANIFEST_*.md
