@@ -605,8 +605,24 @@ namespace NightBuild.EditorTools
                 // the film's floor: black cable coils everywhere in the dark half of the room
                 var coilSpots = new[] { new Vector3(1.9f, 0f, 1.2f), new Vector3(2.0f, 0f, 0.3f), new Vector3(1.4f, 0f, 0.05f), new Vector3(0.9f, 0f, 0.6f), new Vector3(2.05f, 0f, -0.5f), new Vector3(1.75f, 0f, -1.6f), new Vector3(-0.9f, 0f, -0.6f), new Vector3(-1.9f, 0f, 1.1f), new Vector3(0.1f, 0f, -0.9f), new Vector3(-1.2f, 0f, 0.6f) };
                 string[] coilNames = { "CableCoil_A", "CableCoil_B", "CableCoil_C" };
-                for (int ci = 0; ci < coilSpots.Length; ci++)
-                    NBGen.Place("GenProps", coilNames[ci % 3], rt, coilSpots[ci], ci * 47f, 0f, 0f, "FloorCoil" + ci);
+                // black rubber with a faint sheen, so the coils read in the dark like the film's
+                var rubber = Mat("CoilRubber", new Color(0.035f, 0.035f, 0.037f), 0f, 0.3f);
+                var rng = new System.Random(214);
+                var coilPts = new List<Vector3>(coilSpots);
+                for (int tries = 0; coilPts.Count < 30 && tries < 400; tries++)
+                {
+                    var p = new Vector3((float)rng.NextDouble() * 4.0f - 2.0f, 0f, (float)rng.NextDouble() * 4.6f - 2.5f);
+                    if (p.z > 1.6f && p.x < 0.4f) continue;                       // the desk and the player's chair
+                    if (Mathf.Abs(p.x - 1.2f) < 0.45f && Mathf.Abs(p.z + 0.75f) < 1.0f) continue;   // under the folding table
+                    if (p.x > 1.7f && p.z > -2.6f && p.z < -1.2f) continue;      // the door
+                    bool near = false; foreach (var q in coilPts) if ((q - p).sqrMagnitude < 0.5f * 0.5f) { near = true; break; }
+                    if (!near) coilPts.Add(p);
+                }
+                for (int ci = 0; ci < coilPts.Count; ci++)
+                {
+                    var g = NBGen.Place("GenProps", coilNames[ci % 3], rt, coilPts[ci], ci * 47f + (float)rng.NextDouble() * 30f, 0f, 0f, "FloorCoil" + ci);
+                    if (g != null) foreach (var rr in g.GetComponentsInChildren<Renderer>()) { var ms = rr.sharedMaterials; for (int k = 0; k < ms.Length; k++) ms[k] = rubber; rr.sharedMaterials = ms; }
+                }
             }
             else
             {
@@ -974,10 +990,23 @@ namespace NightBuild.EditorTools
             var clutter = Group("Clutter", rt).transform;
             // workbench against the north wall, west of the desk
             GameObject bench = null;
-            if (NBGen.Has("GenPegboard", "GenPegboard")) NBGen.Place("GenPegboard", "GenPegboard", clutter, new Vector3(-0.8f, 1.08f, -RoomD / 2 + 0.002f), 0f, 0f, 0f, "Pegboard", true);
+            if (NBGen.Has("GenPegboard", "GenPegboard"))
+            {
+                var pb = NBGen.Place("GenPegboard", "GenPegboard", clutter, new Vector3(-0.8f, 1.08f, -RoomD / 2 + 0.002f), 0f, 0f, 0f, "Pegboard", true);
+                // the film's pegboard is white: lighten the board itself (the biggest material), keep the tools' colours
+                if (pb != null)
+                    foreach (var rr in pb.GetComponentsInChildren<Renderer>())
+                        foreach (var m in rr.sharedMaterials)
+                            if (m != null && m.name.ToLowerInvariant().Contains("hardboard"))
+                            {
+                                var wt = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/NightBuild/ThirdParty/GenPegboard/Textures/GP_Hardboard_White.png");
+                                if (wt != null) m.SetTexture("_BaseMap", wt);
+                                m.SetColor("_BaseColor", Color.white); m.SetFloat("_Smoothness", 0.15f); EditorUtility.SetDirty(m);
+                            }
+            }
             {
                 // the film's small cool tube over the bench: one contained pool
-                var wl = MakeLight("BenchWorkLight", clutter, LightType.Spot, new Vector3(-0.8f, 1.95f, -RoomD / 2 + 0.3f), new Color(0.97f, 0.98f, 1f), 3.6f, 2.8f, LightShadows.Soft);
+                var wl = MakeLight("BenchWorkLight", clutter, LightType.Spot, new Vector3(-0.8f, 1.95f, -RoomD / 2 + 0.3f), new Color(0.97f, 0.98f, 1f), 7f, 3.2f, LightShadows.Soft);
                 wl.spotAngle = 110f; wl.innerSpotAngle = 40f; wl.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.forward * 0.35f, Vector3.forward);
                 var tb = Group("BenchTube", clutter).transform; tb.localPosition = new Vector3(-0.8f, 1.98f, -RoomD / 2 + 0.12f);
                 var tubeM = EmissiveMat("BenchTube", new Color(0.8f, 0.82f, 0.85f), new Color(0.9f, 0.95f, 1f) * 1.2f);

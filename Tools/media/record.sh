@@ -24,6 +24,6 @@ if [ "$mode" = all ]; then
 fi
 if [ "$mode" = story ] || [ "$mode" = storynb ]; then
   rm -rf $R/story $R/storylate
-  timeout 900 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbStory $R/story -logFile $R/story.log >/dev/null 2>&1; grep -E "NBSTORY|Exception" $R/story.log | head -8
-  timeout 900 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbStoryLate $R/storylate -logFile $R/storylate.log >/dev/null 2>&1; grep -E "NBSTORY|Exception" $R/storylate.log | head -8
+  timeout 3000 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbStory $R/story -logFile $R/story.log >/dev/null 2>&1; grep -E "NBSTORY|Exception" $R/story.log | head -8
+  timeout 3000 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbStoryLate $R/storylate -logFile $R/storylate.log >/dev/null 2>&1; grep -E "NBSTORY|Exception" $R/storylate.log | head -8
 fi

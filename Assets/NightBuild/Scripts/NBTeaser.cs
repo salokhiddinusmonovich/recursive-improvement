@@ -234,6 +234,9 @@ namespace NightBuild
                 P.EyeOffset = -0.4f;
                 var dv = new (string n, Vector3 f, Vector3 at)[] {
                     ("desk_seated", new Vector3(-0.75f, 0, 1.95f), new Vector3(-0.7f, 0.76f, 2.6f)),
+                    // the film's main framing: close to the robot, lamp and note wall top-left, robot big on the light/dark border
+                    ("v_close_robot", new Vector3(rh.x - 0.55f, 0, rh.z - 1.05f), rh + new Vector3(-0.35f, -0.12f, 0f)),
+                    ("v_bench_close", new Vector3(-0.8f, 0, -RoomHalfD() + 1.25f), new Vector3(-0.8f, 0.8f, -RoomHalfD() + 0.3f)),
                     ("desk_side_L", new Vector3(-1.75f, 0, 2.3f), new Vector3(-0.6f, 0.78f, 2.6f)),
                     ("desk_side_R", new Vector3(0.45f, 0, 2.2f), new Vector3(-0.8f, 0.78f, 2.6f)) };
                 foreach (var v in dv) { for (int k = 0; k < 10; k++) { AimAt(v.f, v.at); yield return null; } Grab(Path.Combine(dir, v.n + ".jpg")); }
@@ -584,6 +587,7 @@ namespace NightBuild
             onClose();
         }
 
+        static float RoomHalfD() => 3f;
         void AimAt(Vector3 feet, Vector3 point) { P.Teleport(feet, Yaw(feet, point), PitchTo(feet, point)); }
 
         static float PitchTo(Vector3 feet, Vector3 point)

@@ -33,6 +33,7 @@ namespace NightBuild
             float m = Mathf.Max(W, H) * 0.03f;
             if (!string.IsNullOrEmpty(objective) && Card == null)
                 Shadow(new Rect(m, m, W * 0.6f, 34 * k), "— " + objective, sObj, new Color(0.92f, 0.9f, 0.85f, 0.9f));
+            DrawClock(W, H, k);
             if (night.InCutscene) return;
             if (!string.IsNullOrEmpty(prompt)) Shadow(new Rect(0, H * 0.7f, W, 34 * k), prompt, sPrompt, new Color(1f, 1f, 1f, 0.9f));
             if (!string.IsNullOrEmpty(freeSub)) Shadow(new Rect(W * 0.1f, H * 0.82f, W * 0.8f, 40 * k), freeSub, sPrompt, new Color(0.95f, 0.93f, 0.88f, 1f));
@@ -239,10 +240,38 @@ namespace NightBuild
 
             // ---- 1: power on ----
             NBStorySimple.Beat = "1_power";
+            // first it needs power: the cable is on the bench at the back
+            Vector3 upFirst = new Vector3(-0.6f, stand.y, 1.55f);
+            for (float t = 0; t < 1.1f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 1.1f);
+                if (eng != null) eng.Sit = 1f - k;
+                player.EyeOffset = Mathf.Lerp(-0.36f, 0f, k);
+                player.Teleport(Vector3.Lerp(seat, upFirst, k));
+                yield return null;
+            }
+            player.EyeOffset = 0f; player.SetCollision(true);
+            if (eng != null) eng.Arms = NBEngineer.ArmPose.Auto;
+            EndSimple();
+            StartCoroutine(Unease());
+            var cable = MakeCable(BenchTop + new Vector3(0.3f, 0f, 0.05f));
+            var socket = MakeSocket();
+            yield return Fetch("obj_cable", () => cable.transform.position, "act_cable", cable);
+            yield return Fetch("obj_plug", () => socket.transform.position, "act_plug", null, 1.7f);
+            Click(Socket, 0.9f, 0.8f); robot.PlayGlitch(0.08f);
+            var cb = MakeCable(Socket + new Vector3(0f, -0.3f, -0.12f)); cb.name = "PluggedCable";
+            yield return new WaitForSeconds(1.0f);
+            uneaseOn = false;
             objective = NBLoc.T("obj_1");
-            night.InCutscene = false; player.InputLocked = false; player.MoveLocked = true; player.ClearFocus();
             yield return WaitUse(() => lapView, 1.6f, "act_power", 0.8f);
             BeginSimple();
+            // cut: sitting down at the desk again
+            player.SetCollision(false);
+            yield return FadeTo(1f, 0.3f);
+            player.Teleport(seat, YawTo(seat, lapView), 10f);
+            player.EyeOffset = -0.36f; player.SnapEye();
+            if (eng != null) { eng.Sit = 1f; eng.Arms = NBEngineer.ArmPose.Desk; }
+            yield return FadeTo(0f, 0.3f);
             // roll the chair in to the desk, so the hands really rest on the laptop
             Vector3 atDesk = new Vector3(lapT.position.x + 0.02f, stand.y, lapT.position.z - 0.36f);
             for (float t = 0; t < 0.9f; t += Time.deltaTime) { player.Teleport(Vector3.Lerp(seat, atDesk, Mathf.SmoothStep(0, 1, t / 0.9f))); Look(lapView, 2.5f); yield return null; }
@@ -268,7 +297,8 @@ namespace NightBuild
             yield return new WaitForSeconds(1.4f);
             if (eng != null) eng.Arms = NBEngineer.ArmPose.Desk;
             Look(lapView, 1.5f);
-            yield return Typed("t1a", 1.0f);
+            yield return Boot();
+            yield return Typed("t1a", 2.5f);
             yield return Typed("t1b", 1.2f);
             yield return Typed("t1c", 1.6f);
             // stand up
@@ -284,24 +314,25 @@ namespace NightBuild
             player.EyeOffset = 0f; player.SetCollision(true);
             if (eng != null) eng.Arms = NBEngineer.ArmPose.Auto;
             EndSimple();
+            uneaseOn = true;
 
             // ---- 2: the eye ----
             NBStorySimple.Beat = "2_eye";
             objective = NBLoc.T("obj_2");
-            var lens = Prop("LensModule", PrimitiveType.Cylinder, lapT.position + new Vector3(0.32f, 0.015f, -0.08f), new Vector3(0.045f, 0.012f, 0.045f), new Color(0.08f, 0.08f, 0.09f), 0.6f, 0.6f);
-            var glass = Prop("Glass", PrimitiveType.Sphere, lens.transform.position + Vector3.up * 0.012f, new Vector3(0.03f, 0.012f, 0.03f), new Color(0.02f, 0.03f, 0.05f), 0.95f);
-            glass.transform.SetParent(lens.transform, true);
-            yield return WaitUse(() => lens.transform.position, 1.5f, "act_lens");
-            NBStingers.Instance?.Ui(NBStingers.Instance.clank, 0.25f);
-            lens.SetActive(false);
+            MakeLensBox(out var lens);
+            yield return Fetch("obj_lens", () => lens.transform.position, "act_lens", lens);
+            objective = NBLoc.T("obj_2");
             yield return WaitUse(() => EyePos, 1.6f, "act_eye", 0.8f);
+            uneaseOn = false;
             BeginSimple();
             Vector3 fwd = Vector3.ProjectOnPlane(robot.transform.forward, Vector3.up).normalized;
-            yield return WalkTo(robot.transform.position + fwd * 0.62f, 1.4f, () => EyePos);
-            Look(EyePos, 4f);
-            player.Zoom = 0.2f;
-            if (eng != null) { eng.Arms = NBEngineer.ArmPose.Reach; eng.ReachTarget = EyePos; }
-            yield return new WaitForSeconds(0.8f);
+            // cut to a close-up of the empty socket; no hands, just the work's sound
+            Vector3 eyeSide = Vector3.Cross(Vector3.up, fwd).normalized;
+            player.SetCollision(false);
+            yield return FadeTo(1f, 0.25f);
+            CamAt(EyePos + fwd * 0.42f + eyeSide * 0.16f + Vector3.up * 0.03f, EyePos);
+            yield return FadeTo(0f, 0.25f);
+            yield return new WaitForSeconds(0.4f);
             // three short twists to seat the lens: push, turn, click
             for (int i = 0; i < 3; i++)
             {
@@ -316,7 +347,6 @@ namespace NightBuild
                 yield return new WaitForSeconds(0.18f);
             }
             player.Roll = 0f;
-            if (eng != null) eng.Arms = NBEngineer.ArmPose.Rest;
             // the eye: grows in with a small overshoot, whirs, focuses
             var es = new NBSpring1(); es.Set(3.2f, 0.35f, 0f); es.Reset(0f);
             var whir = new GameObject("Whir").AddComponent<AudioSource>(); whir.transform.position = EyePos;
@@ -324,7 +354,16 @@ namespace NightBuild
             for (float t = 0; t < 1.2f; t += Time.deltaTime) { SetEyes(es.Step(1f, Time.deltaTime)); yield return null; }
             SetEyes(1f);
             for (int i = 0; i < 3; i++) { SetEyes(0.92f); yield return new WaitForSeconds(0.07f); SetEyes(1f); yield return new WaitForSeconds(0.16f); }   // focusing
+            yield return new WaitForSeconds(0.4f);
+            // cut back to him standing in front of it; the head follows from now on
+            yield return FadeTo(1f, 0.2f);
+            player.EyeOffset = 0f;
+            Vector3 standEye = robot.transform.position + fwd * 0.62f; standEye.y = player.transform.position.y;
+            CamAt(standEye + Vector3.up * 1.62f, EyePos);
+            player.EyeOffset = 0f; player.SetCollision(true);
             StartFollow();
+            Look(EyePos, 4f);
+            yield return FadeTo(0f, 0.3f);
             player.Zoom = 0f;
             yield return new WaitForSeconds(0.6f);
             // step back; the head follows
@@ -334,13 +373,22 @@ namespace NightBuild
             EndSimple();
             yield return Typed("t2a", 1.4f);
             yield return Typed("t2b", 1.8f);
+            // it watches you walk around; then the laptop wants you
+            yield return new WaitForSeconds(NBStorySimple.Auto ? 4f : 10f);
+            yield return EyeFeed(lapView);
+            uneaseOn = true;
 
             // ---- 3: the arm ----
             NBStorySimple.Beat = "3_arm";
             objective = NBLoc.T("obj_3");
             if (spare != null)
             {
-                yield return WaitUse(() => spare.Mid, 1.8f, "act_arm", 0.8f);
+                spare.Shoulder.SetPositionAndRotation(FoldTop, Quaternion.Euler(0f, 70f, 90f));
+                spare.Show();
+                yield return Fetch("obj_arm", () => spare.Mid, "act_arm", null, 1.8f);
+                objective = NBLoc.T("obj_3");
+                yield return WaitUse(() => robotArm.position, 1.8f, "act_fit", 0.8f);
+                uneaseOn = false;
                 BeginSimple();
                 headFollow = true;
                 yield return ArmCuts(spare, robotArm);
@@ -389,26 +437,49 @@ namespace NightBuild
             yield return new WaitForSeconds(2.2f);
             Subtitle = null;
             EndSimple();
+            armOn = true;
             yield return Typed("t3", 1.8f);
+            yield return TapRhythm(lapT.position + new Vector3(0.45f, 0f, 0.05f));
+            objective = null;
+            uneaseOn = true;
 
             // ---- 4: the voice ----
             NBStorySimple.Beat = "4_voice";
             objective = NBLoc.T("obj_4");
-            var spk = Prop("SpeakerModule", PrimitiveType.Cube, lapT.position + new Vector3(-0.45f, 0.04f, 0.05f), new Vector3(0.09f, 0.08f, 0.09f), new Color(0.07f, 0.07f, 0.08f), 0.3f);
+            var spk = Prop("SpeakerModule", PrimitiveType.Cube, BenchTop + new Vector3(-0.35f, 0.04f, 0.08f), new Vector3(0.09f, 0.08f, 0.09f), new Color(0.07f, 0.07f, 0.08f), 0.3f);
             var cone = Prop("Cone", PrimitiveType.Cylinder, spk.transform.position + new Vector3(0, 0, -0.046f), new Vector3(0.06f, 0.003f, 0.06f), new Color(0.15f, 0.15f, 0.16f), 0.2f, 0.4f);
             cone.transform.rotation = Quaternion.Euler(90, 0, 0); cone.transform.SetParent(spk.transform, true);
-            yield return WaitUse(() => spk.transform.position, 1.5f, "act_speaker");
-            spk.SetActive(false);
+            yield return Fetch("obj_speaker", () => spk.transform.position, "act_speaker", spk);
+            objective = NBLoc.T("obj_4");
             Vector3 chest = body.torso != null ? body.torso.position + Vector3.up * 0.12f + fwd * 0.1f : robot.HeadPos - Vector3.up * 0.4f;
             yield return WaitUse(() => chest, 1.5f, "act_install", 0.8f);
+            uneaseOn = false;
             BeginSimple();
-            yield return WalkTo(robot.transform.position + fwd * 0.6f, 1.2f, () => chest);
-            if (eng != null) { eng.Arms = NBEngineer.ArmPose.Reach; eng.ReachTarget = chest; }
+            // cut: a close-up of its chest; the speaker goes in with two clicks and a glitch
+            player.SetCollision(false);
+            yield return FadeTo(1f, 0.25f);
+            if (body.torso != null)
+            {
+                spk.transform.SetParent(body.torso, true);
+                spk.transform.position = chest + fwd * 0.03f; spk.transform.rotation = Quaternion.LookRotation(-fwd, Vector3.up);
+                spk.transform.localScale = spk.transform.localScale * 0.85f;
+            }
+            Vector3 cs = Vector3.Cross(Vector3.up, fwd).normalized;
+            CamAt(chest + fwd * 0.55f - cs * 0.18f + Vector3.up * 0.14f, chest);
+            yield return FadeTo(0f, 0.25f);
+            yield return new WaitForSeconds(0.6f);
+            spk.SetActive(true);
+            Click(chest, 0.9f, 1.0f); player.Shake(0.04f);
+            yield return new WaitForSeconds(0.35f);
+            Click(chest, 0.7f, 1.3f); robot.PlayGlitch(0.15f);
             yield return new WaitForSeconds(0.7f);
-            Click(chest, 0.9f, 1.0f); robot.PlayGlitch(0.15f);
-            yield return new WaitForSeconds(0.3f);
-            if (eng != null) eng.Arms = NBEngineer.ArmPose.Rest;
-            yield return WalkTo(robot.transform.position + fwd * 1.05f, 1.0f, () => EyePos);
+            yield return FadeTo(1f, 0.2f);
+            Vector3 st4 = robot.transform.position + fwd * 1.05f; st4.y = player.transform.position.y;
+            player.EyeOffset = 0f;
+            CamAt(st4 + Vector3.up * 1.62f, EyePos);
+            player.EyeOffset = 0f; player.SetCollision(true);
+            Look(EyePos, 4f);
+            yield return FadeTo(0f, 0.3f);
             // three seconds of nothing. then his own voice comes out of it
             NBTension.DeadAir(4f);
             yield return new WaitForSeconds(3f);
@@ -421,6 +492,7 @@ namespace NightBuild
             yield return Speak("p_myvoice", 0.4f);
             EndSimple();
             yield return Typed("t4", 1.6f);
+            yield return new WaitForSeconds(7f);   // nothing. room tone.
 
             // ---- 5: it moves when you don't look ----
             NBStorySimple.Beat = "5_unseen";
@@ -433,34 +505,11 @@ namespace NightBuild
             NBStorySimple.Promised = pick == 2;
             yield return Typed(pick == 1 ? "t5ra" : "t5rb", 1.6f);
             objective = NBLoc.T("obj_5");
-            headFollow = false;
-            int stage = 0; float unseen = 0f, sinceStage = 0f, total = 0f; bool saidNotLike = false, seenLast = false;
-            if (NBStorySimple.Auto) player.InputLocked = true;
-            Vector3 awayA = new Vector3(2.4f, 1.3f, -0.6f), awayB = new Vector3(-2.4f, 1.4f, 0.4f);
-            while (total < 100f)
-            {
-                float dt = Time.deltaTime; total += dt; sinceStage += dt;
-                if (NBStorySimple.Auto)
-                {
-                    float cyc = Mathf.Repeat(total, 13f);
-                    Look(cyc < 4f ? EyePos : (stage % 2 == 0 ? awayA : awayB), 2.2f);
-                }
-                bool seen = robot.IsSeenByPlayer();
-                unseen = seen ? 0f : unseen + dt;
-                if (!seen && unseen > 1.2f && sinceStage > 7f && stage < 4)
-                {
-                    stage++; sinceStage = 0f;
-                    ApplyStage(stage);
-                    if (NBStingers.Instance != null) NBStingers.At(NBAudio.Servo(), robot.transform.position + Vector3.up * 0.8f, 0.12f, 6f, 0.7f);
-                }
-                if (seen && stage >= 1 && !saidNotLike) { saidNotLike = true; StartCoroutine(FreeSay("p_notlike")); }
-                if (stage >= 4 && seen && sinceStage > 2f) seenLast = true;
-                if (seenLast && sinceStage > 6f) break;
-                yield return null;
-            }
-            if (NBStorySimple.Auto) { player.ClearFocus(); player.InputLocked = false; }
+            headFollow = false; uneaseOn = false;
+            yield return WatchUntilFour();
 
-            // ---- 6: the lights die; the chair is empty ----
+            // ---- 6: the lights die at four; the chair is empty ----
+            clock = null;
             NBStorySimple.Beat = "6_blackout";
             for (int i = 0; i < 3; i++) { night.ForceBlackout(Random.Range(0.08f, 0.2f)); yield return new WaitForSeconds(Random.Range(0.3f, 0.7f)); }
             night.CineLamp = 0f; night.PlayPowerDown();
@@ -578,6 +627,7 @@ namespace NightBuild
             player.EyeOffset = eye.y - (feet.y + 1.62f);
             Vector3 d = at - eye;
             player.Teleport(feet, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+            player.SnapEye();
         }
 
         IEnumerator FadeTo(float a, float seconds)

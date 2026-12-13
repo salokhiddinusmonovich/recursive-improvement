@@ -21,6 +21,8 @@ namespace NightBuild
         public bool MoveLocked { get; set; }
         /// Added to eye height (negative = crouch / under the desk).
         public float EyeOffset { get; set; }
+        /// For a hard cut: jump straight to the current EyeOffset instead of easing to it.
+        public void SnapEye() { eyeSpring.Reset(EyeOffset); eyeInit = true; }
         /// Scripted moments: lean toward the laptop (m, camera-forward) and a dramatic roll (deg).
         public float Lean { get; set; }
         public float Roll { get; set; }
