@@ -30,6 +30,9 @@ namespace NightBuild
         static readonly int EmId = Shader.PropertyToID("_EmissionColor");
         static readonly int BaseId = Shader.PropertyToID("_BaseColor");
 
+        /// set by NBStreetPerf: a far lamp keeps its glowing lens and halo but no realtime light
+        [System.NonSerialized] public bool perfOff;
+
         void Awake()
         {
             mpb = new MaterialPropertyBlock();
@@ -58,18 +61,18 @@ namespace NightBuild
                     break;
                 case Mode.Flicker:
                 {
-                    float t = Time.time * 7f * flickerRate;
-                    float n = Mathf.PerlinNoise(seed, t);
-                    float gate = Mathf.PerlinNoise(seed + 31f, Time.time * 0.45f); // bursts of trouble
-                    float v = 1f;
-                    if (gate > 0.55f) v = n > 0.45f ? 1f : (n > 0.3f ? 0.35f : 0.02f);
+                    // a failing sodium tube: slow, irregular dips and now and then a brief dropout — never a strobe
+                    float t = Time.time * flickerRate;
+                    float dip = Mathf.PerlinNoise(seed, t * 0.55f);
+                    float v = Mathf.Lerp(0.3f, 1f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.25f, 0.6f, dip)));
+                    if (Mathf.PerlinNoise(seed + 31f, t * 1.7f) > 0.83f) v = 0.04f;              // short dropouts
                     if (v < 0.5f && level >= 0.5f && Time.time > nextCrackle && buzz != null && NBStreetAudio.Instance != null)
                     {
                         var c = NBStreetAudio.Instance.RandomFlicker();
                         if (c != null) buzz.PlayOneShot(c, 0.6f);
-                        nextCrackle = Time.time + Random.Range(0.6f, 2.5f);
+                        nextCrackle = Time.time + Random.Range(0.8f, 2.5f);
                     }
-                    Apply(v);
+                    Apply(Mathf.Lerp(level, v, Time.deltaTime * 9f));
                     break;
                 }
                 case Mode.Dead:
@@ -84,7 +87,7 @@ namespace NightBuild
             if (lightSrc != null)
             {
                 lightSrc.intensity = baseIntensity * k;
-                lightSrc.enabled = k > 0.01f;
+                lightSrc.enabled = k > 0.01f && !perfOff;
             }
             if (lens != null)
             {
@@ -131,10 +134,12 @@ namespace NightBuild
             while (t < seconds)
             {
                 t += Time.deltaTime;
-                float n = Mathf.PerlinNoise(seed, Time.time * 14f);
+                // it gives up: a sag, a couple of slow stutters, out (no fast blinking)
+                float n = Mathf.PerlinNoise(seed, Time.time * 3.5f);
                 float fade = 1f - t / seconds;
-                if (n > 0.5f && Time.time > nextCrackle && buzz != null && NBStreetAudio.Instance != null) { var c = NBStreetAudio.Instance.RandomFlicker(); if (c != null) buzz.PlayOneShot(c, 0.7f); nextCrackle = Time.time + 0.4f; }
-                Apply(n > 0.5f ? fade : fade * 0.1f);
+                if (n < 0.4f && Time.time > nextCrackle && buzz != null && NBStreetAudio.Instance != null) { var c = NBStreetAudio.Instance.RandomFlicker(); if (c != null) buzz.PlayOneShot(c, 0.7f); nextCrackle = Time.time + 0.5f; }
+                float target = n > 0.4f ? fade : fade * 0.15f;
+                Apply(Mathf.Lerp(level, target, Time.deltaTime * 14f));
                 yield return null;
             }
             if (pop != null && buzz != null) buzz.PlayOneShot(pop, 0.9f);

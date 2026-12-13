@@ -161,6 +161,8 @@ namespace NightBuild.EditorTools
         }
 
         /// A 5-storey 1-464-style panel block. Local space: facade from x=0..L along +X, front at z=0 facing -Z, depth D along +Z.
+        /// Set before building one block: that entrance bay gets no baked door (a breakable one goes in its place).
+        public static int OpenDoorBay = -1;
         public static GameObject Khrushchevka(string name, Transform parent, int bays, int floors, int seed, Material wall, int litWindows, bool tv, out BlockInfo info, float abandon = 0f)
         {
             var r = new System.Random(seed);
@@ -225,10 +227,13 @@ namespace NightBuild.EditorTools
                     if (isDoor)
                     {
                         Reveal(b, h, 0f, 0.25f, SPlinth);
-                        b.QuadW(SDoor, new Vector3(h.xMax, h.yMin, 0.25f), new Vector3(h.xMin, h.yMin, 0.25f), new Vector3(h.xMin, h.yMax, 0.25f), new Vector3(h.xMax, h.yMax, 0.25f));
-                        // door split + handle
-                        b.Box(SFrame, new Vector3(h.center.x - 0.02f, h.yMin, 0.22f), new Vector3(h.center.x + 0.02f, h.yMax, 0.25f));
-                        b.Box(SSill, new Vector3(h.center.x + 0.08f, 1.25f, 0.2f), new Vector3(h.center.x + 0.22f, 1.29f, 0.25f));
+                        if (bay != OpenDoorBay)
+                        {
+                            b.QuadW(SDoor, new Vector3(h.xMax, h.yMin, 0.25f), new Vector3(h.xMin, h.yMin, 0.25f), new Vector3(h.xMin, h.yMax, 0.25f), new Vector3(h.xMax, h.yMax, 0.25f));
+                            // door split + handle
+                            b.Box(SFrame, new Vector3(h.center.x - 0.02f, h.yMin, 0.22f), new Vector3(h.center.x + 0.02f, h.yMax, 0.25f));
+                            b.Box(SSill, new Vector3(h.center.x + 0.08f, 1.25f, 0.2f), new Vector3(h.center.x + 0.22f, 1.29f, 0.25f));
+                        }
                         // porch slab, steps, canopy
                         b.Box(SSlab, new Vector3(h.xMin - 0.6f, -0.3f, -1.6f), new Vector3(h.xMax + 0.6f, 0.3f, 0f));
                         b.Box(SSlab, new Vector3(h.xMin - 0.3f, -0.3f, -2.0f), new Vector3(h.xMax + 0.3f, 0.15f, -1.6f));
@@ -493,13 +498,22 @@ namespace NightBuild.EditorTools
 
         // ======================= trees =======================
         /// Bare (late autumn) deciduous tree. birch = white trunk, drooping twigs; else poplar = columnar, grey.
+        /// A Tashkent chinar (plane tree): a thick trunk, a wide, low, spreading crown of long heavy limbs.
+        public static Mesh Chinar(int seed, float height, float leafAmount)
+        {
+            Wide = true;
+            try { var m = Tree(seed, false, height, leafAmount); m.name = "Chinar_" + seed; return m; }
+            finally { Wide = false; }
+        }
+        static bool Wide;
+
         public static Mesh Tree(int seed, bool birch, float height, float leafAmount)
         {
             var r = new System.Random(seed);
             float Rf() => (float)r.NextDouble();
             var b = new NBMeshB();
             const int SBark = 0, STwig = 1, SLeaf = 2, SWash = 3;
-            float trunkR = birch ? 0.11f + Rf() * 0.07f : 0.17f + Rf() * 0.08f;
+            float trunkR = birch ? 0.11f + Rf() * 0.07f : (Wide ? 0.27f + Rf() * 0.08f : 0.17f + Rf() * 0.08f);
             Vector3 lean = new Vector3(Rf() - 0.5f, 0, Rf() - 0.5f) * (birch ? 0.25f : 0.08f);
             // trunk as a bent polyline
             var pts = new List<Vector3>(); int segs = 9;
@@ -525,8 +539,8 @@ namespace NightBuild.EditorTools
             b.Tube(SWash, new Vector3(0, -0.3f, 0), new Vector3(0, 1.0f, 0) + lean * 0.01f, trunkR * 1.2f + 0.008f, trunkR * 1.12f + 0.008f, 8, 1f, 1f);
 
             // branches
-            int prim = birch ? 22 + r.Next(10) : 30 + r.Next(10);
-            float start = birch ? 0.3f : 0.18f;
+            int prim = birch ? 22 + r.Next(10) : (Wide ? 18 + r.Next(6) : 30 + r.Next(10));
+            float start = birch ? 0.3f : (Wide ? 0.34f : 0.18f);
             var tips = new List<(Vector3 pos, Vector3 dir)>();
             for (int i = 0; i < prim; i++)
             {
@@ -534,9 +548,9 @@ namespace NightBuild.EditorTools
                 int si = Mathf.Clamp((int)(t * segs), 0, segs - 1);
                 Vector3 basePt = Vector3.Lerp(pts[si], pts[si + 1], t * segs - si);
                 float az = i * 2.39996f + Rf() * 0.6f;
-                float up = birch ? Mathf.Lerp(35f, 70f, t) : Mathf.Lerp(65f, 82f, t);
+                float up = birch ? Mathf.Lerp(35f, 70f, t) : (Wide ? Mathf.Lerp(24f, 52f, t) : Mathf.Lerp(65f, 82f, t));
                 Vector3 dir = Quaternion.Euler(-up, az * Mathf.Rad2Deg, 0) * Vector3.forward;
-                float len = (birch ? Mathf.Lerp(3.2f, 1.2f, t) : Mathf.Lerp(3.5f, 1.4f, t)) * (0.7f + Rf() * 0.6f) * height / 12f;
+                float len = (birch ? Mathf.Lerp(3.2f, 1.2f, t) : (Wide ? Mathf.Lerp(5.6f, 2.2f, t) : Mathf.Lerp(3.5f, 1.4f, t))) * (0.7f + Rf() * 0.6f) * height / 12f;
                 float br = trunkR * Mathf.Lerp(0.45f, 0.2f, t);
                 Branch(b, r, basePt, dir, len, br, 0, birch, tips);
             }
@@ -588,7 +602,7 @@ namespace NightBuild.EditorTools
             for (int i = 0; i < segs; i++)
             {
                 // birch branches arch out and their ends droop; poplar branches keep climbing
-                d = (d + new Vector3((float)r.NextDouble() - 0.5f, 0, (float)r.NextDouble() - 0.5f) * 0.35f + (birch ? Vector3.down * 0.12f * (i + depth) : Vector3.up * 0.15f)).normalized;
+                d = (d + new Vector3((float)r.NextDouble() - 0.5f, 0, (float)r.NextDouble() - 0.5f) * 0.35f + (birch ? Vector3.down * 0.12f * (i + depth) : Vector3.up * (Wide ? 0.04f : 0.15f))).normalized;
                 Vector3 nxt = cur + d * segLen;
                 float r0 = rad * (1f - i / (float)segs * 0.7f), r1 = rad * (1f - (i + 1) / (float)segs * 0.7f);
                 b.Tube(depth == 0 ? 0 : 1, cur, nxt, Mathf.Max(r0, 0.006f), Mathf.Max(r1, 0.005f), depth == 0 ? 5 : 4);

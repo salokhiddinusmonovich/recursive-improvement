@@ -61,6 +61,7 @@ namespace NightBuild
 
         public void Show()
         {
+            if (!NBStreetGame.RobotsEnabled) return;        // this version: no robots on the street
             Hidden = false;
             foreach (var r in GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
             if (eyeLight != null) eyeLight.enabled = true;
@@ -87,7 +88,22 @@ namespace NightBuild
             walking = false;
             if (agent != null && agent.enabled) agent.enabled = false;
             if (skin != null) skin.PlayClip("Lunge_Scare", 0.9f);
-            if (eyeLight != null) eyeLight.intensity = eyeBase * 4f;
+            else StartCoroutine(LungeMove());
+            if (eyeLight != null) eyeLight.intensity = eyeBase * 1.3f;   // no glare: a dark shape lunging
+        }
+
+        System.Collections.IEnumerator LungeMove()
+        {
+            // no rig: the whole body jerks forward and the head drops toward you
+            Vector3 a = transform.position, f = transform.forward;
+            Quaternion h0 = head != null ? head.localRotation : Quaternion.identity;
+            for (float t = 0; t < 0.3f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / 0.3f);
+                transform.position = a + f * 0.55f * k + Vector3.up * 0.12f * Mathf.Sin(k * Mathf.PI);
+                if (head != null) head.localRotation = h0 * Quaternion.Euler(18f * k, 0, 8f * k);
+                yield return null;
+            }
         }
 
         public void SnapHead()

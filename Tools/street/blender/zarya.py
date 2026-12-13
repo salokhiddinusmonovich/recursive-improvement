@@ -17,7 +17,8 @@ SHELL = mat("Shell", (0.72, 0.71, 0.67), rough=0.62)
 JOINT = mat("Joint", (0.035, 0.035, 0.04), rough=0.45, metal=0.3)
 CABLE = mat("Cable", (0.015, 0.015, 0.017), rough=0.55)
 FACE = mat("Face", (0.012, 0.014, 0.016), rough=0.32, metal=0.1)
-SENSOR = mat("Sensor", (0.6, 0.8, 0.9), rough=0.3, emit=(0.62, 0.85, 1.0), emit_strength=6.0)
+SENSOR = mat("Sensor", (0.75, 0.8, 0.85), rough=0.3, emit=(0.85, 0.92, 1.0), emit_strength=2.2)   # faint cold white slit
+PLATE = mat("Faceplate", (0.5, 0.5, 0.48), rough=0.85)                                         # flat matte, a shade greyer than the shell
 
 sit = POSE == "sit"
 
@@ -64,7 +65,7 @@ def joint(world, r, length=None, axis_x=True, group="body"):
 spine = root @ M((0, 0, 0.10), P["spine"])
 chest = spine @ M((0, 0, 0.22), P["chest"])
 neck = chest @ M((0, 0, 0.205), P["neck"])
-head = neck @ M((0, 0, 0.075), P["head"])
+head = neck @ M((0, 0, 0.115), P["head"])   # a slightly too-long neck
 
 # pelvis shell (wide, flattened front-back), abdomen of dark rings, chest shell (waisted, flat back)
 add("body", pill(0.17, 0.152, 0.112, 1.0, 0.66, cap=0.3, profile=lambda t: 1.0 - 0.15 * t * t, axis=-1), SHELL, root, M((0, 0, 0.07)), "pelvis")
@@ -78,20 +79,34 @@ add("body", rounded_box(0.22, 0.12, 0.05, 0.022, 3), SHELL, chest, M((0, 0.004, 
 add("body", rounded_box(0.022, 0.006, 0.008, 0.002, 2), FACE, chest, M((0.075, -0.104, 0.12)), "status")
 add("body", rounded_box(0.17, 0.03, 0.2, 0.012, 3), SHELL, chest, M((0, 0.10, 0.06)), "pack")
 # neck: dark column with exposed cables
-add("body", pill(0.10, 0.032, 0.03, segs=14, rings=6, cap=0.2, axis=1), JOINT, neck, M((0, 0, -0.03)), "neck")
-for k, (x, y) in enumerate([(0.03, 0.02), (-0.03, 0.02), (0.0, 0.035)]):
-    pts = [neck @ Vector((x * 1.4, y + 0.01, -0.05)), neck @ Vector((x * 1.9, y + 0.03, 0.02)), head @ Vector((x * 1.2, y + 0.015, 0.03))]
-    c = curve_tube("cable", [tuple(p) for p in pts], 0.0065, CABLE)
-    parts["body"].append(c)
+add("body", pill(0.15, 0.024, 0.021, segs=14, rings=8, cap=0.2, axis=1), JOINT, neck, M((0, 0, -0.03)), "neck")
+# exposed cable bundles around the thin spine of the neck, front and sides
+for k, (x, y, r) in enumerate([(0.026, 0.0, 0.006), (-0.026, 0.0, 0.006), (0.016, -0.02, 0.0045), (-0.016, -0.02, 0.0045), (0.0, 0.026, 0.0065), (0.008, -0.026, 0.0035)]):
+    pts = [neck @ Vector((x * 1.5, y * 1.3 + 0.01, -0.05)), neck @ Vector((x * 1.25, y * 1.1, 0.04)), head @ Vector((x * 0.9, y * 0.9 + 0.012, -0.02)), head @ Vector((x * 0.7, y * 0.6 + 0.02, 0.02))]
+    parts["body"].append(curve_tube("cable", [tuple(p) for p in pts], r, CABLE))
 
 # ---- head: slim vertical oval, smooth; a dark faceplate oval in front, one soft sensor
-add("head", ellipsoid(0.084, 0.102, 0.122, 32, 22), SHELL, head, M((0, 0.006, 0.105)), "skull")
-add("head", ellipsoid(0.066, 0.03, 0.098, 32, 20), FACE, head, M((0, -0.072, 0.102)), "faceplate")   # nearly flush with the skull
-add("head", ellipsoid(0.0075, 0.004, 0.0075, 16, 10), SENSOR, head, M((0, -0.1005, 0.128)), "sensor")
-add("head", pill(0.035, 0.03, 0.036, segs=14, rings=4, cap=0.3, axis=1), JOINT, head, M((0, 0.004, -0.01)), "jaw_joint")
-# side "ear" discs (audio pick-ups), slightly recessed
+# ---- head: small, narrow, elongated like a human skull; a flat matte faceplate; one thin horizontal slit
+add("head", ellipsoid(0.066, 0.088, 0.112, 32, 22), SHELL, head, M((0, 0.01, 0.112)), "cranium")
+add("head", ellipsoid(0.054, 0.07, 0.07, 28, 16), SHELL, head, M((0, -0.004, 0.06)), "jaw")              # narrower lower face
+PC, PR = (0.0, -0.038, 0.098), (0.05, 0.05, 0.088)                                                   # faceplate: a curved face surface, flush
+add("head", ellipsoid(PR[0], PR[1], PR[2], 36, 22), PLATE, head, M(PC), "faceplate")
+def on_plate(x, z, lift=0.0006):
+    q = 1.0 - (x / PR[0]) ** 2 - ((z - PC[2]) / PR[2]) ** 2
+    return (x, PC[1] - PR[1] * math.sqrt(max(q, 0.0)) - lift, z)
+sy = on_plate(0.0, 0.122)[1]
+add("head", rounded_box(0.07, 0.008, 0.011, 0.003, 2), FACE, head, M((0, sy + 0.001, 0.122)), "slit_recess")
+add("head", rounded_box(0.06, 0.004, 0.0032, 0.0012, 1), SENSOR, head, M((0, sy - 0.0015, 0.122)), "slit")
+add("head", pill(0.03, 0.022, 0.026, segs=14, rings=4, cap=0.3, axis=1), JOINT, head, M((0, 0.008, -0.012)), "jaw_joint")
+# a cracked faceplate panel: a dark split from the slit down the right cheek, a branch, a chip
+crack = [on_plate(x, z) for x, z in [(0.01, 0.116), (0.017, 0.104), (0.013, 0.093), (0.024, 0.079), (0.03, 0.064), (0.028, 0.05)]]
+parts["head"].append(curve_tube("crack", [tuple(head @ Vector(p)) for p in crack], 0.0015, CABLE))
+branch = [on_plate(x, z) for x, z in [(0.017, 0.104), (0.03, 0.1), (0.039, 0.092)]]
+parts["head"].append(curve_tube("crack2", [tuple(head @ Vector(p)) for p in branch], 0.0011, CABLE))
+add("head", ellipsoid(0.008, 0.003, 0.006, 10, 6), FACE, head, M(on_plate(0.026, 0.07, 0.0)), "chip")
+# seam where the faceplate meets the skull
 for sx in (1, -1):
-    add("head", pill(0.012, 0.028, 0.028, segs=18, rings=3, cap=0.5), JOINT, head, M((sx * 0.083, 0.004, 0.105), (0, sx * 90, 0)), "ear")
+    add("head", pill(0.006, 0.012, 0.012, segs=12, rings=2, cap=0.5), JOINT, head, M((sx * 0.065, 0.006, 0.11), (0, sx * 90, 0)), "ear")
 
 # ---- arms
 for s in (1, -1):
@@ -164,12 +179,15 @@ def shell_nodes(nt):
     streak = N.noise(nt, pos, 9.0, 4, 0.5, stretch=(1.0, 1.0, 0.12))
     streak = N.ramp(nt, streak, 0.55, 0.75)
     low = N.ramp(nt, z, 0.55, 0.0)                     # dust from the feet up
-    c = N.mix(nt, N.math_(nt, 'MULTIPLY', blotch, 0.45), base, grime_c)
+    c = N.mix(nt, N.math_(nt, 'MULTIPLY', blotch, 0.62), base, grime_c)
     c = N.mix(nt, N.math_(nt, 'MULTIPLY', streak, 0.35), c, grime_c)
     c = N.mix(nt, N.math_(nt, 'MULTIPLY', low, 0.75), c, dust_c)
     c = N.mix(nt, cav, c, (0.12, 0.11, 0.1))
     fine = N.noise(nt, pos, 140.0, 2, 0.5)
     c = N.mix(nt, N.math_(nt, 'MULTIPLY', N.ramp(nt, fine, 0.62, 0.8), 0.25), c, (0.85, 0.84, 0.8))   # tiny scuffs
+    # scuffs: thin dark scratch strokes and rubbed-bare patches
+    scr = N.noise(nt, pos, 60.0, 2, 0.5, stretch=(1.0, 0.08, 1.0))
+    c = N.mix(nt, N.math_(nt, 'MULTIPLY', N.ramp(nt, scr, 0.7, 0.78), 0.55), c, (0.2, 0.19, 0.17))
     return c
 
 

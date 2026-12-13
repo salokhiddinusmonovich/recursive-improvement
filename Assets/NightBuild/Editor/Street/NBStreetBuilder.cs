@@ -23,7 +23,10 @@ namespace NightBuild.EditorTools
 
         // layout (metres). Street runs along +Z, road centred on x = 0, gate at z = 0.
         public const float RoadHalf = 3.5f, CurbW = 0.2f, WalkW = 2.8f, BusZ = 200f, StreetEnd = 300f;
-        public const float LeftFront = -13.5f;        // khrushchevka facades (left side)
+        public const float LeftFront = -13.5f;
+        const float BusOvershoot = 11f;
+        const int HuntBay = 3;                       // khrushchevka 1 (z 96): the open, dark entrance of the courtyard hunt (z 107.2)
+        const int BreachBay = 15;                     // khrushchevka 2 (z 178): its entrance at z 227.6        // khrushchevka facades (left side)
         static float WalkInL => -(RoadHalf + CurbW + WalkW);   // -6.5
         static float WalkInR => RoadHalf + CurbW + WalkW;      //  6.5
 
@@ -194,10 +197,10 @@ namespace NightBuild.EditorTools
             var ca = prof.Add<ColorAdjustments>(true);
             ca.postExposure.Override(2.35f); ca.contrast.Override(14f); ca.saturation.Override(-32f);
             ca.colorFilter.Override(Color.white);
-            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-10f); wb.tint.Override(-6f);
-            // green-grey lift in the shadows (#1C221E-ish), never pure black
-            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.93f, 1.03f, 0.97f, 0.02f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
-            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.96f, 1.04f, 0.99f, 0f));
+            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-6f); wb.tint.Override(3f);
+            // cool blue-grey lift in the shadows, never pure black; sodium pools stay warm (no green cast)
+            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.05f, 0.015f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
+            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.96f, 0.99f, 1.05f, 0f)); smh.highlights.Override(new Vector4(1.04f, 1.0f, 0.95f, 0f));
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(0.28f); vig.smoothness.Override(0.55f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Thin2); fg.intensity.Override(0.16f); fg.response.Override(0.75f);
             var bl = prof.Add<Bloom>(true); bl.threshold.Override(3f); bl.intensity.Override(0.04f); bl.scatter.Override(0.5f);
@@ -633,7 +636,9 @@ namespace NightBuild.EditorTools
             int idx = 0;
             foreach (var s in specs)
             {
+                NBStreetParts.OpenDoorBay = idx == 2 ? BreachBay : (idx == 1 ? HuntBay : -1);     // the porch the chaser smashes out of (across from the bus)
                 var go = NBStreetParts.Khrushchevka("Khrushchevka_" + idx, parent, s.bays, 5, 300 + idx * 17, s.mat, s.lit + 4, s.tv, out var info, idx == 0 ? 0.08f : 0.16f);
+                NBStreetParts.OpenDoorBay = -1;
                 go.transform.position = new Vector3(LeftFront, 0f, s.z);
                 go.transform.rotation = Quaternion.Euler(0, -90f, 0);
                 blocks.Add((go.transform, info));
@@ -776,14 +781,17 @@ namespace NightBuild.EditorTools
         static void BuildTrees(Transform parent)
         {
             // a few variants each, instanced (shared meshes)
-            var birches = new Mesh[6]; var poplars = new Mesh[3];
+            var birches = new Mesh[6]; var poplars = new Mesh[3]; var chinars = new Mesh[4];
+            for (int i = 0; i < chinars.Length; i++) chinars[i] = NBStreetKit.Save(NBStreetParts.Chinar(300 + i, Rr(11f, 14f), Rr(0.15f, 0.35f)));
             for (int i = 0; i < birches.Length; i++) birches[i] = NBStreetKit.Save(NBStreetParts.Tree(100 + i, true, Rr(10f, 14f), Rr(0.08f, 0.3f)));
             for (int i = 0; i < poplars.Length; i++) poplars[i] = NBStreetKit.Save(NBStreetParts.Tree(200 + i, false, Rr(15f, 19f), Rr(0.0f, 0.12f)));
             var bm = NBStreetParts.TreeMats(true); var pm = NBStreetParts.TreeMats(false);
+            bool chinarNext = false;
             void Plant(Vector3 p, bool birch)
             {
-                var m = birch ? birches[rng.Next(birches.Length)] : poplars[rng.Next(poplars.Length)];
-                var go = new GameObject(birch ? "Birch" : "Poplar");
+                bool ch = chinarNext && !birch; chinarNext = false;
+                var m = birch ? birches[rng.Next(birches.Length)] : (ch ? chinars[rng.Next(chinars.Length)] : poplars[rng.Next(poplars.Length)]);
+                var go = new GameObject(birch ? "Birch" : (ch ? "Chinar" : "Poplar"));
                 go.transform.SetParent(parent, false);
                 go.transform.position = p; go.transform.rotation = Quaternion.Euler(Rf() < 0.08f ? Rr(6f, 13f) : 0f, Rr(0, 360), 0);   // a few lean
                 float s = Rr(0.85f, 1.15f); go.transform.localScale = new Vector3(s, Rr(0.9f, 1.1f) * s, s);
@@ -805,13 +813,75 @@ namespace NightBuild.EditorTools
             {
                 if (z > 90f && z < 142f) continue;                 // garages
                 if (z > BusZ - 18f && z < BusZ + 6f) continue;     // kiosk / stop area stays open
-                Plant(new Vector3(WalkInR + Rr(0.9f, 2.3f), 0.08f, z), Rf() > 0.6f);
+                // the street row: Tashkent chinars standing over the aryk, now and then a birch
+                bool birchHere = Rf() > 0.8f;
+                if (!birchHere) chinarNext = true;
+                Plant(new Vector3(WalkInR + Rr(1.35f, 2.2f), 0.08f, z), birchHere);
             }
+            BuildAryk(parent);
+            BuildPanjara(parent);
             for (int i = 0; i < 18; i++) Plant(new Vector3(Rr(WalkInR + 5f, WalkInR + 26f), 0.08f, Rr(143f, 178f)), Rf() > 0.3f);
             // courtyards
             for (int i = 0; i < 40; i++) Plant(new Vector3(Rr(-48f, -18f), 0.08f, Rr(10f, 250f)), Rf() > 0.3f);
             // inside the factory yard: a couple of lonely trees by the hall
             Plant(new Vector3(-16f, 0f, -30f), true); Plant(new Vector3(30f, 0f, -15f), false);
+        }
+
+        /// The aryk: a narrow concrete irrigation channel between the walk and the tree row, dark still water, leaves.
+        static void BuildAryk(Transform parent)
+        {
+            var b = new NBMeshB();
+            float x0 = WalkInR + 0.18f, x1 = WalkInR + 0.78f, wall = 0.07f, top = 0.2f, water = 0.12f;
+            void Run(float z0, float z1)
+            {
+                // two low concrete walls (tops and faces) and the water between
+                b.Box(0, new Vector3(x0, 0.0f, z0), new Vector3(x0 + wall, top, z1), 1f);
+                b.Box(0, new Vector3(x1 - wall, 0.0f, z0), new Vector3(x1, top, z1), 1f);
+                b.Box(0, new Vector3(x0, 0.0f, z0), new Vector3(x1, 0.06f, z1), 1f);         // the bed
+                b.Quad(1, new Vector3(x0 + wall, water, z0), new Vector3(x0 + wall, water, z1), new Vector3(x1 - wall, water, z1), new Vector3(x1 - wall, water, z0), 1f);   // facing up
+            }
+            // gaps at the garages' drive, the stop, and every crossing path
+            float z = 6f;
+            while (z < StreetEnd - 8f)
+            {
+                float seg = Rr(9f, 16f), e = Mathf.Min(z + seg, StreetEnd - 8f);
+                bool skip = (z < 142f && e > 90f) || (z < BusZ + 6f && e > BusZ - 18f);
+                if (!skip) Run(z, e);
+                z = e + Rr(0.9f, 1.6f);                      // a small concrete slab bridge / gap
+            }
+            var waterMat = NBStreetKit.MatTex("ST_ArykWater", null, Vector2.one, new Color(0.012f, 0.016f, 0.018f), 0.96f);
+            var go = NBStreetKit.Obj("Aryk", parent, b.Build("Aryk"), new[] { NBStreetParts.mConcreteDark, waterMat }, true, true, true);
+            go.isStatic = true;
+        }
+
+        /// Panjara: a Tashkent cast-concrete lattice screen (8-point star grille) — a park fence along the left walk.
+        static void BuildPanjara(Transform parent)
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(NBStreetKit.Root + "/Tex/panjara.png");
+            if (tex == null) return;
+            var lat = NBStreetKit.MatTex("ST_Panjara", tex, Vector2.one, new Color(0.62f, 0.6f, 0.56f), 0.15f, null, null, null, true);
+            foreach (var (zc, len) in new[] { (62f, 7.2f), (124f, 5.4f) })
+            {
+                var b = new NBMeshB();
+                float x = WalkInL - 0.55f, h0 = 0.25f, h1 = 1.35f;
+                int panels = Mathf.RoundToInt(len / 1.2f);
+                for (int i = 0; i < panels; i++)
+                {
+                    float za = zc - len * 0.5f + i * 1.2f + 0.06f, zb = za + 1.08f;
+                    // the lattice panel, both faces
+                    b.Quad(1, new Vector3(x, h0, za), new Vector3(x, h0, zb), new Vector3(x, h1, zb), new Vector3(x, h1, za), new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), Vector3.left);
+                    b.Quad(1, new Vector3(x + 0.001f, h0, zb), new Vector3(x + 0.001f, h0, za), new Vector3(x + 0.001f, h1, za), new Vector3(x + 0.001f, h1, zb), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector3.right);
+                }
+                for (int i = 0; i <= panels; i++)
+                {
+                    float zp = zc - len * 0.5f + i * 1.2f;
+                    b.Box(0, new Vector3(x - 0.07f, 0f, zp - 0.07f), new Vector3(x + 0.07f, h1 + 0.12f, zp + 0.07f), 1f);   // posts
+                }
+                b.Box(0, new Vector3(x - 0.09f, 0f, zc - len * 0.5f), new Vector3(x + 0.09f, h0, zc + len * 0.5f), 1f);      // plinth
+                b.Box(0, new Vector3(x - 0.08f, h1, zc - len * 0.5f), new Vector3(x + 0.08f, h1 + 0.07f, zc + len * 0.5f), 1f); // coping
+                var go = NBStreetKit.Obj("Panjara", parent, b.Build("Panjara_" + zc), new[] { NBStreetParts.mConcrete, lat }, true, true, true);
+                go.isStatic = true;
+            }
         }
 
         // ======================= clutter =======================

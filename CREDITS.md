@@ -57,6 +57,8 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 
 - Built with MakeHuman / MPFB2 for Blender (https://static.makehumancommunity.org, https://extensions.blender.org/add-ons/mpfb/) from the "MakeHuman system assets" pack: base body, young_asian_male skin, eyes, eyebrow006, eyelashes02, short02 hair, male_worksuit01 overalls, shoes06. Assets and exported models: CC0 1.0. Rig: MPFB "game_engine". Animation is procedural (NBEngineer.cs).
 
+- Street ZARYA-UY v3 (`Tools/street/blender/zarya_mh.py`, `zarya_anim.py`): the MakeHuman / MPFB2 default human base (CC0 1.0) reshaped into a mannequin shell in headless Blender; the run, door-breach, hammer and idle animations are keyframed procedurally in the same script. Output models CC0.
+
 ## Voices
 
 - UNIT-7 (EN/RU/UZ): Microsoft Edge neural voices (en-US-ChristopherNeural, ru-RU-DmitryNeural, uz-UZ-SardorNeural) via the free `edge-tts` tool, then our own processing (pitch down, metallic ring-mod, whispered double, small metallic room). Note: the redistribution terms of Edge TTS output are unclear; replace before any commercial release.
@@ -66,6 +68,11 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 ## Fonts
 
 - DejaVu Sans Mono (`Assets/NightBuild/Resources/NBMono.ttf`), DejaVu fonts license (Bitstream Vera derived, free to redistribute). Full text in `Assets/NightBuild/Resources/NBMono-LICENSE.txt`. https://dejavu-fonts.github.io
+
+- Street signs, posters and notices are rendered into their textures by `Tools/street/gen_textures.py` with:
+  - Nimbus Sans Narrow (URW base35, AGPL-3.0 with font exception; embedding in images is unrestricted), https://github.com/ArtifexSoftware/urw-base35-fonts
+  - DejaVu Serif Condensed (newspapers, typed notices), DejaVu fonts license.
+  - URW Z003 (hand-written notes), URW base35, AGPL-3.0 with font exception.
 
 ## Packages
 

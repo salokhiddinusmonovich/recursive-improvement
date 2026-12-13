@@ -12,8 +12,11 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 OUT = os.path.join(ROOT, "Assets/NightBuild/Street/Tex")
 PH = os.path.join(ROOT, "Assets/NightBuild/ThirdParty/Street/PolyHaven")
 os.makedirs(OUT, exist_ok=True)
-FONT_B = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf"
-FONT_R = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf"
+# signs: a narrow grotesque close to Soviet sign lettering, with the Uzbek Cyrillic letters (URW Nimbus Sans Narrow, AGPL + font exception)
+FONT_B = "/usr/share/fonts/opentype/urw-base35/NimbusSansNarrow-Bold.otf"
+FONT_R = "/usr/share/fonts/opentype/urw-base35/NimbusSansNarrow-Regular.otf"
+FONT_TYPE = "/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed.ttf"      # typed notices (not monospace)
+FONT_HAND = "/usr/share/fonts/opentype/urw-base35/Z003-MediumItalic.otf"     # pen-written notes (URW Z003, AGPL + font exception)
 FONT_SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerifCondensed-Bold.ttf"
 rng = np.random.default_rng(7)
 random.seed(7)
@@ -190,45 +193,114 @@ def faded_paint(img, amount=0.45, seed=1):
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
 
 
+def enamel(img, seed=1, wear=0.5, rivets=True, fade=0.18):
+    """Painted / enamelled metal plate, aged honestly: a clean flat coat with sun fading from the top, chipped edges
+    showing dark steel and rust, rust bleeding down from the rivet holes, a few scratches, a grime line along the
+    bottom. No full-surface blotchy noise."""
+    a = np.asarray(img.convert("RGB"), np.float32) / 255.0
+    h, w = a.shape[:2]
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = h / 256.0                                         # feature scale
+    # sun fade: lighter, greyer toward the top, very gently
+    lum = a.mean(axis=2, keepdims=True)
+    t = (1.0 - yy / h)[..., None] * fade + 0.04
+    a = a * (1 - t) + (lum * 0.6 + 0.42) * t
+    # barely-there coat variation (very low frequency)
+    a *= (0.965 + 0.05 * noise(w, h, max(64, w / 3), 2, seed))[..., None]
+    # chipped edges: irregular bites along the border, dark steel with a rust halo
+    edge = np.minimum(np.minimum(xx, w - 1 - xx), np.minimum(yy, h - 1 - yy)) / u
+    n = noise(w, h, 10 * u, 3, seed + 1)
+    chip = np.clip((n * 22 * wear - edge) / 2.0, 0, 1)
+    halo = np.clip((n * 22 * wear + 3 - edge) / 3.0, 0, 1) - chip
+    steel = np.array([0.16, 0.14, 0.13]); rust = np.array([0.42, 0.22, 0.1])
+    a = a * (1 - halo[..., None] * 0.55) + rust * halo[..., None] * 0.55
+    a = a * (1 - chip[..., None]) + steel * chip[..., None]
+    # a few small chips inside the field
+    for k in range(int(2 * wear)):
+        cx, cy, rad = r.uniform(0.08, 0.92) * w, r.uniform(0.15, 0.85) * h, r.uniform(1.5, 3.5) * u
+        m = np.clip((rad - np.hypot((xx - cx) * (0.8 + 0.4 * n), yy - cy)) / (1.2 * u), 0, 1)[..., None]
+        a = a * (1 - m) + steel * m
+    # rivets in the corners and the rust that bleeds down from them
+    if rivets:
+        inset = max(10 * u, 0.045 * min(w, h))
+        for (cx, cy) in ((inset, inset), (w - inset, inset), (inset, h - inset), (w - inset, h - inset)):
+            if r.random() < 0.15: continue
+            rad = 3.4 * u
+            d = np.hypot(xx - cx, yy - cy)
+            run = (np.abs(xx - cx - np.sin(yy / (9 * u) + cx) * 1.5 * u) < rad * (0.9 - (yy - cy) / (90 * u)).clip(0, 1)) & (yy > cy)
+            bleed = run * np.clip(1 - (yy - cy) / (r.uniform(40, 110) * u), 0, 1) * 0.6
+            ring = np.clip((rad * 1.9 - d) / (1.5 * u), 0, 1) * 0.5
+            a = a * (1 - (bleed + ring)[..., None]) + rust * (bleed + ring)[..., None]
+            hd = np.clip((rad - d) / (0.8 * u), 0, 1)[..., None]
+            head = (0.5 + 0.25 * np.clip((cy - yy) / rad, -1, 1))[..., None] * np.array([0.55, 0.52, 0.48])
+            a = a * (1 - hd) + head * hd
+    # scratches: thin, a few, mostly bright (paint through to primer) some dark
+    sc = Image.new("L", (w, h), 0); ds = ImageDraw.Draw(sc)
+    for k in range(int(10 * wear) + 3):
+        x0, y0 = r.uniform(0, w), r.uniform(0, h); ang = r.uniform(-0.5, 0.5) + (0 if r.random() < 0.7 else 1.4)
+        ln = r.uniform(15, 80) * u
+        ds.line([(x0, y0), (x0 + math.cos(ang) * ln, y0 + math.sin(ang) * ln)], fill=int(r.uniform(90, 200)), width=max(1, int(u * 0.8)))
+    scm = np.asarray(sc.filter(ImageFilter.GaussianBlur(0.4 * u)), np.float32)[..., None] / 255
+    a = a * (1 - scm * 0.6) + np.array([0.7, 0.68, 0.64]) * scm * 0.6
+    # grime settled along the bottom edge and under the top lip
+    g = np.clip(1 - (h - yy) / (26 * u), 0, 1) * 0.35 + np.clip(1 - yy / (10 * u), 0, 1) * 0.15
+    g = g * (0.6 + 0.4 * noise(w, h, 24 * u, 2, seed + 5))
+    a = a * (1 - g[..., None])
+    a += (r.random((h, w, 1)).astype(np.float32) - 0.5) * 0.015
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+
+
+def sign_scale(w, target=1024):
+    return max(1, int(math.ceil(target / w)))
+
+
 def sign(name, text, w, h, bg, fg, font=FONT_B, sub=None, fade=0.45, border=True):
+    S = sign_scale(w, 2048 if w >= 2048 else 1024); w, h = w * S, h * S
     img = Image.new("RGB", (w, h), bg)
     d = ImageDraw.Draw(img)
     if border:
-        d.rectangle([6, 6, w - 7, h - 7], outline=fg, width=4)
-    size = int(h * (0.52 if sub else 0.62))
+        bi = int(max(6 * S, h * 0.05))
+        d.rectangle([bi, bi, w - 1 - bi, h - 1 - bi], outline=fg, width=max(4, int(h * 0.022)))
+    size = int(h * (0.5 if sub else 0.6))
     f = ImageFont.truetype(font, size)
-    while d.textlength(text, font=f) > w * 0.9:
+    while d.textlength(text, font=f) > w * 0.86:
         size -= 2
         f = ImageFont.truetype(font, size)
     tw = d.textlength(text, font=f)
-    y = h * (0.12 if sub else 0.17)
+    # centre the glyphs' real ink box (no baseline guessing)
+    bb = d.textbbox((0, 0), text, font=f)
+    zone_top, zone_bot = (h * 0.1, h * 0.66) if sub else (0, h)
+    y = (zone_top + zone_bot) / 2 - (bb[1] + bb[3]) / 2
     d.text(((w - tw) / 2, y), text, font=f, fill=fg)
     if sub:
         fs = ImageFont.truetype(FONT_R, int(h * 0.2))
-        sw = d.textlength(sub, font=fs)
-        d.text(((w - sw) / 2, h * 0.7), sub, font=fs, fill=fg)
-    save(faded_paint(img, fade, hash(name) % 100), name)
+        while d.textlength(sub, font=fs) > w * 0.8: fs = ImageFont.truetype(FONT_R, fs.size - 2)
+        sb = d.textbbox((0, 0), sub, font=fs)
+        d.text(((w - d.textlength(sub, font=fs)) / 2, h * 0.8 - (sb[1] + sb[3]) / 2), sub, font=fs, fill=fg)
+    save(enamel(img, abs(hash(name)) % 1000, wear=fade, rivets=border), name)
 
 
 def signs():
-    sign("sign_nii.png", "НИИ «ЗАРЯ»", 2048, 256, (122, 28, 22), (226, 214, 190), FONT_SERIF, None, 0.5)
-    sign("sign_checkpoint.png", "ПРОХОДНАЯ", 1024, 192, (40, 52, 70), (220, 214, 196), FONT_B, None, 0.4)
-    sign("sign_noentry.png", "ПОСТОРОННИМ ВХОД ВОСПРЕЩЁН", 1024, 160, (220, 214, 200), (150, 30, 24), FONT_B, None, 0.55)
-    sign("sign_kiosk.png", "ГАЗЕТЫ  ЖУРНАЛЫ", 1024, 128, (34, 70, 110), (230, 225, 210), FONT_B, None, 0.5, border=False)
+    sign("sign_nii.png", "«ЗАРЯ» ИТИ", 2048, 256, (122, 28, 22), (226, 214, 190), FONT_SERIF, None, 0.5)
+    sign("sign_checkpoint.png", "НАЗОРАТ ПУНКТИ", 1024, 192, (40, 52, 70), (220, 214, 196), FONT_B, None, 0.4)
+    sign("sign_noentry.png", "БЕГОНАЛАРГА КИРИШ ТАҚИҚЛАНАДИ", 1024, 160, (220, 214, 200), (150, 30, 24), FONT_B, None, 0.55)
+    sign("sign_kiosk.png", "ГАЗЕТАЛАР  ЖУРНАЛЛАР", 1024, 128, (34, 70, 110), (230, 225, 210), FONT_B, None, 0.5, border=False)
     sign("sign_phone.png", "ТЕЛЕФОН", 512, 128, (170, 40, 30), (235, 230, 215), FONT_B, None, 0.45, border=False)
-    sign("sign_bread.png", "ХЛЕБ  МОЛОКО", 1024, 160, (230, 225, 210), (40, 60, 120), FONT_B, None, 0.5, border=False)
-    sign("sign_street.png", "ул. ЗАВОДСКАЯ", 768, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
+    sign("sign_bread.png", "НОН  СУТ", 1024, 160, (230, 225, 210), (40, 60, 120), FONT_B, None, 0.5, border=False)
+    sign("sign_street.png", "ЗАВОД КЎЧАСИ", 768, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
     sign("sign_house.png", "17", 256, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
     # bus stop plate: yellow with A
-    img = Image.new("RGB", (512, 512), (214, 170, 40))
+    W = 1024
+    img = Image.new("RGB", (W, W), (214, 170, 40))
     d = ImageDraw.Draw(img)
-    d.rectangle([14, 14, 497, 497], outline=(30, 30, 30), width=10)
-    f = ImageFont.truetype(FONT_B, 360)
-    tw = d.textlength("А", font=f)
-    d.text(((512 - tw) / 2, 40), "А", font=f, fill=(30, 30, 30))
-    save(faded_paint(img, 0.35, 21), "sign_busstop.png")
+    d.rectangle([40, 40, W - 41, W - 41], outline=(30, 30, 30), width=20)
+    f = ImageFont.truetype(FONT_B, 720)
+    bb = d.textbbox((0, 0), "А", font=f)
+    d.text(((W - (bb[2] - bb[0])) / 2 - bb[0], (W - (bb[3] - bb[1])) / 2 - bb[1]), "А", font=f, fill=(30, 30, 30))
+    save(enamel(img, 21, 0.35), "sign_busstop.png")
     # slogan banner on the factory hall
-    sign("sign_slogan.png", "СЛАВА ТРУДУ", 2048, 256, (120, 30, 24), (220, 205, 170), FONT_SERIF, None, 0.6, border=False)
+    sign("sign_slogan.png", "МЕҲНАТГА ШАРАФ", 2048, 256, (120, 30, 24), (220, 205, 170), FONT_SERIF, None, 0.6, border=False)
 
 
 # ---------------- paper notices (alpha, torn) ----------------
@@ -236,7 +308,7 @@ def notices():
     w, h = 1024, 512
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    titles = ["ОБЪЯВЛЕНИЕ", "ПРОДАЮ", "ВНИМАНИЕ", "ПРОПАЛА СОБАКА", "РАСПИСАНИЕ", "КУПЛЮ"]
+    titles = ["ЭЪЛОН", "СОТИЛАДИ", "ДИҚҚАТ", "ИТ ЙЎҚОЛДИ", "ЖАДВАЛ", "СОТИБ ОЛАМАН"]
     fr = ImageFont.truetype(FONT_R, 14)
     ft = ImageFont.truetype(FONT_B, 22)
     for i in range(8):
@@ -546,59 +618,87 @@ def kiosk_goods():
 
 # ---------------- round 3: posters, warning signs, timetable, mural, silhouette, laundry ----------------
 def poster(name, title, sub, bg, fg, motif, seed):
-    w, h = 384, 512
+    """A printed paper poster pasted on a wall: flat ink on paper, a slight misregistration, two fold creases,
+    torn corners (alpha), sun-faded inks and a water line along the bottom."""
+    S = 2
+    w, h = 384 * S, 512 * S
     img = Image.new("RGB", (w, h), bg); d = ImageDraw.Draw(img)
-    # motif: simple constructivist shapes (original)
     if motif == "gear":
-        cx, cy, r = w // 2, int(h * 0.42), 110
+        cx, cy, r = w // 2, int(h * 0.42), 110 * S
         for i in range(12):
-            a = i * math.pi / 6
-            d.rectangle([cx + math.cos(a) * r - 16, cy + math.sin(a) * r - 16, cx + math.cos(a) * r + 16, cy + math.sin(a) * r + 16], fill=fg)
-        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fg); d.ellipse([cx - 45, cy - 45, cx + 45, cy + 45], fill=bg)
+            a_ = i * math.pi / 6
+            d.rectangle([cx + math.cos(a_) * r - 16 * S, cy + math.sin(a_) * r - 16 * S, cx + math.cos(a_) * r + 16 * S, cy + math.sin(a_) * r + 16 * S], fill=fg)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fg); d.ellipse([cx - 45 * S, cy - 45 * S, cx + 45 * S, cy + 45 * S], fill=bg)
     elif motif == "bolt":
         d.polygon([(w * 0.55, h * 0.12), (w * 0.3, h * 0.48), (w * 0.5, h * 0.48), (w * 0.38, h * 0.75), (w * 0.72, h * 0.36), (w * 0.52, h * 0.36)], fill=fg)
     elif motif == "eye":
         d.ellipse([w * 0.15, h * 0.28, w * 0.85, h * 0.56], fill=fg); d.ellipse([w * 0.38, h * 0.32, w * 0.62, h * 0.52], fill=bg)
         d.ellipse([w * 0.45, h * 0.37, w * 0.55, h * 0.47], fill=fg)
     d.rectangle([0, int(h * 0.74), w, h], fill=fg)
-    f = ImageFont.truetype(FONT_B, 40)
-    while d.textlength(title, font=f) > w * 0.9: f = ImageFont.truetype(FONT_B, f.size - 2)
-    d.text(((w - d.textlength(title, font=f)) / 2, h * 0.77), title, font=f, fill=bg)
-    fs = ImageFont.truetype(FONT_R, 22)
-    while d.textlength(sub, font=fs) > w * 0.9: fs = ImageFont.truetype(FONT_R, fs.size - 1)
-    d.text(((w - d.textlength(sub, font=fs)) / 2, h * 0.88), sub, font=fs, fill=bg)
-    a = np.asarray(faded_paint(img, 0.55, seed), np.float32) / 255
-    # torn corner + water stains (alpha for the torn corner)
+    f = ImageFont.truetype(FONT_B, 44 * S)
+    while d.textlength(title, font=f) > w * 0.86: f = ImageFont.truetype(FONT_B, f.size - 2)
+    bb = d.textbbox((0, 0), title, font=f)
+    d.text(((w - d.textlength(title, font=f)) / 2, h * 0.815 - (bb[1] + bb[3]) / 2), title, font=f, fill=bg)
+    fs = ImageFont.truetype(FONT_R, 24 * S)
+    while d.textlength(sub, font=fs) > w * 0.86: fs = ImageFont.truetype(FONT_R, fs.size - 1)
+    sb = d.textbbox((0, 0), sub, font=fs)
+    d.text(((w - d.textlength(sub, font=fs)) / 2, h * 0.91 - (sb[1] + sb[3]) / 2), sub, font=fs, fill=bg)
+    a = np.asarray(img, np.float32) / 255
+    r = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    # inks fade toward the paper colour; paper itself yellows
+    paper = np.array([0.86, 0.83, 0.74])
+    a = a * 0.78 + paper * 0.22
+    a *= (0.97 + 0.04 * noise(w, h, 200, 2, seed))[..., None]
+    # paper fibre
+    a += ((noise(w, h, 3, 2, seed + 1) - 0.5) * 0.05)[..., None]
+    # folds: one vertical, one horizontal crease (light ridge + dark valley), slightly wavy
+    for vert, pos in ((True, w * r.uniform(0.47, 0.53)), (False, h * r.uniform(0.47, 0.53))):
+        coord = xx if vert else yy
+        other = yy if vert else xx
+        c = pos + np.sin(other / (60 * S) + seed) * 1.2 * S
+        dd = coord - c
+        a += (np.exp(-((dd + 1.5 * S) / (1.4 * S)) ** 2) * 0.08 - np.exp(-((dd - 1.2 * S) / (1.6 * S)) ** 2) * 0.12)[..., None]
+        a *= (1 - np.exp(-(dd / (10 * S)) ** 2) * 0.05)[..., None]   # ink rubbed off along the fold
+    # water line along the bottom and a damp stain
+    wl = np.clip(1 - (h - yy) / (70 * S), 0, 1) * (0.6 + 0.4 * noise(w, h, 30 * S, 3, seed + 2))
+    a = a * (1 - wl[..., None] * 0.35) + np.array([0.45, 0.38, 0.26]) * wl[..., None] * 0.2
+    # torn corners and a torn edge (alpha)
     al = np.ones((h, w), np.float32)
-    yy, xx = np.mgrid[0:h, 0:w]
-    al[(xx > w - 90 + (yy * 0.6)) & (yy < 90)] = 0
-    al[(xx < 60 - yy * 0.4) & (yy > h - 120)] = 0
-    st = streaks(w, h, 25, seed + 3, (2, 8), (0.2, 0.8))
-    a = a * (1 - st[..., None] * 0.5)
-    save(rgba(a, al), name)
+    jag = noise(w, h, 6 * S, 3, seed + 3) * 18 * S
+    al[(xx > w - 95 * S + yy * 0.7 + jag) & (yy < 95 * S)] = 0
+    al[(xx < 60 * S - yy * 0.8 - jag * 0.4) & (yy < 70 * S)] = 0          # top-left corner torn away (text stays whole)
+    al[(yy < 6 * S + jag * 0.25)] = 0
+    # a white paper rim where it tore (torn paper shows its lighter core)
+    from scipy.ndimage import binary_erosion
+    core = binary_erosion(al > 0.5, iterations=int(3 * S))
+    rim = (al > 0.5) & ~core
+    a[rim] = a[rim] * 0.3 + np.array([0.92, 0.9, 0.84]) * 0.7
+    save(rgba(np.clip(a, 0, 1), al), name)
 
 
 def round3():
-    poster("poster_a.png", "БЕРЕГИ ЭНЕРГИЮ", "КАЖДЫЙ КИЛОВАТТ — ЗАВОДУ", (170, 45, 35), (235, 220, 190), "bolt", 61)
-    poster("poster_b.png", "ТРУД И ТОЧНОСТЬ", "НИИ «ЗАРЯ» — К НОВЫМ РУБЕЖАМ", (225, 210, 175), (150, 40, 30), "gear", 62)
-    poster("poster_c.png", "БУДЬ БДИТЕЛЕН", "ПОСТОРОННИМ — НЕ ГОВОРИ", (40, 45, 50), (215, 190, 120), "eye", 63)
-    sign("sign_ostorozhno.png", "ОСТОРОЖНО", 512, 160, (210, 170, 40), (25, 22, 18), sub="ОПАСНАЯ ЗОНА", fade=0.6)
+    poster("poster_a.png", "ЭНЕРГИЯНИ ТЕЖАНГ", "ҲАР КИЛОВАТТ — ЗАВОДГА", (170, 45, 35), (235, 220, 190), "bolt", 61)
+    poster("poster_b.png", "МЕҲНАТ ВА АНИҚЛИК", "«ЗАРЯ» ИТИ — ЯНГИ МАРРАЛАР САРИ", (225, 210, 175), (150, 40, 30), "gear", 62)
+    poster("poster_c.png", "ҲУШЁР БЎЛ", "БЕГОНАГА — ГАПИРМА", (40, 45, 50), (215, 190, 120), "eye", 63)
+    sign("sign_ostorozhno.png", "ЭҲТИЁТ БЎЛИНГ", 512, 160, (210, 170, 40), (25, 22, 18), sub="ХАВФЛИ ҲУДУД", fade=0.6)
     # radiation warning: yellow plate with a black trefoil and text
-    w, h = 512, 512
+    S = 2
+    w, h = 512 * S, 512 * S
     img = Image.new("RGB", (w, h), (215, 175, 40)); d = ImageDraw.Draw(img)
-    d.rectangle([8, 8, w - 9, h - 9], outline=(25, 22, 18), width=8)
-    cx, cy = w // 2, 200
+    d.rectangle([16 * S, 16 * S, w - 1 - 16 * S, h - 1 - 16 * S], outline=(25, 22, 18), width=8 * S)
+    cx, cy = w // 2, 200 * S
     for k in range(3):
         a0 = -90 + k * 120 - 30
-        d.pieslice([cx - 150, cy - 150, cx + 150, cy + 150], a0, a0 + 60, fill=(25, 22, 18))
-    d.ellipse([cx - 52, cy - 52, cx + 52, cy + 52], fill=(215, 175, 40)); d.ellipse([cx - 32, cy - 32, cx + 32, cy + 32], fill=(25, 22, 18))
-    f = ImageFont.truetype(FONT_B, 46); t = "РАДИАЦИОННАЯ"; d.text(((w - d.textlength(t, font=f)) / 2, 380), t, font=f, fill=(25, 22, 18))
-    t = "ОПАСНОСТЬ"; d.text(((w - d.textlength(t, font=f)) / 2, 432), t, font=f, fill=(25, 22, 18))
-    save(faded_paint(img, 0.55, 64), "sign_radiation.png")
+        d.pieslice([cx - 150 * S, cy - 150 * S, cx + 150 * S, cy + 150 * S], a0, a0 + 60, fill=(25, 22, 18))
+    d.ellipse([cx - 52 * S, cy - 52 * S, cx + 52 * S, cy + 52 * S], fill=(215, 175, 40)); d.ellipse([cx - 32 * S, cy - 32 * S, cx + 32 * S, cy + 32 * S], fill=(25, 22, 18))
+    f = ImageFont.truetype(FONT_B, 52 * S); t = "РАДИАЦИЯ"; d.text(((w - d.textlength(t, font=f)) / 2, 372 * S), t, font=f, fill=(25, 22, 18))
+    t = "ХАВФИ"; d.text(((w - d.textlength(t, font=f)) / 2, 426 * S), t, font=f, fill=(25, 22, 18))
+    save(enamel(img, 64, 0.55), "sign_radiation.png")
     # timetable: blank grid, scratched "UNIT-7"
     w, h = 384, 512
     img = Image.new("RGB", (w, h), (205, 200, 185)); d = ImageDraw.Draw(img)
-    f = ImageFont.truetype(FONT_B, 36); t = "РАСПИСАНИЕ"; d.text(((w - d.textlength(t, font=f)) / 2, 18), t, font=f, fill=(40, 40, 40))
+    f = ImageFont.truetype(FONT_B, 36); t = "ЖАДВАЛ"; d.text(((w - d.textlength(t, font=f)) / 2, 18), t, font=f, fill=(40, 40, 40))
     for y in range(80, h - 20, 34): d.line([(20, y), (w - 20, y)], fill=(120, 115, 105), width=2)
     d.line([(w // 3, 80), (w // 3, h - 20)], fill=(120, 115, 105), width=2)
     sc = Image.new("L", (w, h), 0); ds = ImageDraw.Draw(sc)
@@ -714,15 +814,15 @@ def round3b():
     w, h = 384, 512
     img = Image.new("RGB", (w, h), (225, 222, 210)); d = ImageDraw.Draw(img)
     fb = ImageFont.truetype(FONT_B, 30); t = "EVAKUATSIYA"; d.text(((w - d.textlength(t, font=fb)) / 2, 24), t, font=fb, fill=(150, 20, 15))
-    fm = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 17)
-    textlines(d, 24, 80, w, ["BARCHA AHOLIGA!", "14-mart 2040, 06:00", "Avtobuslar bekatlardan", "har soatda jo'naydi.", "", "ZARYA-UY qurilmalarini", "O'ZINGIZ BILAN OLMANG.", "Savollariga", "JAVOB BERMANG.", "", "ВСЕМ ЖИТЕЛЯМ!", "Приборы «ЗАРЯ-УЙ»", "НЕ БРАТЬ. НЕ ОТВЕЧАТЬ.", "", "Toshkent shahar hokimligi"], fm, (30, 30, 30))
+    fm = ImageFont.truetype(FONT_TYPE, 18)
+    textlines(d, 24, 80, w, ["BARCHA AHOLIGA!", "14-mart 2040, 06:00", "Avtobuslar bekatlardan", "har soatda jo'naydi.", "", "ZARYA-UY qurilmalarini", "O'ZINGIZ BILAN OLMANG.", "Savollariga", "JAVOB BERMANG.", "", "Toshkent shahar hokimligi"], fm, (30, 30, 30))
     a = np.asarray(img, np.float32) / 255 * (0.8 + 0.25 * noise(w, h, 64, 4, 82))[..., None]
     save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "notice_evac.png")
     # handwritten note (we only have a sans font: use oblique, uneven baseline)
     w, h = 320, 384
     img = Image.new("RGB", (w, h), (215, 212, 190)); d = ImageDraw.Draw(img)
     for y in range(40, h, 30): d.line([(10, y), (w - 10, y)], fill=(160, 175, 200), width=1)
-    fo = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Oblique.ttf", 22)
+    fo = ImageFont.truetype(FONT_HAND, 27)
     y = 14
     for ln in ["Oyijon,", "u hamma joyda.", "Ovozimni o'rganib", "oldi. Telefonda", "men gapirsam ham", "ishonmang.", "Go'shakni", "ko'tarmang."]:
         d.text((16 + int(r.integers(-3, 4)), y), ln, font=fo, fill=(25, 35, 90)); y += 30
@@ -742,12 +842,13 @@ def round3b():
     al = np.clip(al + drips * 0.8, 0, 1) * (0.75 + 0.25 * noise(w, h, 8, 2, 84))
     save(rgba(np.ones((h, w, 3)) * np.array([0.55, 0.05, 0.04]), al), "graffiti_javob.png")
     # road sign at the gate (blue Soviet direction sign)
-    w, h = 768, 256
+    S = 2
+    w, h = 768 * S, 256 * S
     img = Image.new("RGB", (w, h), (30, 70, 140)); d = ImageDraw.Draw(img)
-    d.rectangle([8, 8, w - 9, h - 9], outline=(230, 230, 230), width=6)
-    f = ImageFont.truetype(FONT_B, 84); t = "ТОШКЕНТ"; d.text(((w - d.textlength(t, font=f)) / 2, 22), t, font=f, fill=(235, 235, 235))
-    f2 = ImageFont.truetype(FONT_B, 40); t = "НИИ «ЗАРЯ»  ←   ЦЕНТР  →"; d.text(((w - d.textlength(t, font=f2)) / 2, 150), t, font=f2, fill=(235, 235, 235))
-    save(faded_paint(img, 0.5, 85), "sign_city.png")
+    d.rectangle([14 * S, 14 * S, w - 1 - 14 * S, h - 1 - 14 * S], outline=(230, 230, 230), width=6 * S)
+    f = ImageFont.truetype(FONT_B, 92 * S); t = "ТОШКЕНТ"; d.text(((w - d.textlength(t, font=f)) / 2, 26 * S), t, font=f, fill=(235, 235, 235))
+    f2 = ImageFont.truetype(FONT_B, 44 * S); t = "«ЗАРЯ» ИТИ  ←   МАРКАЗ  →"; d.text(((w - d.textlength(t, font=f2)) / 2, 160 * S), t, font=f2, fill=(235, 235, 235))
+    save(enamel(img, 85, 0.5), "sign_city.png")
     # Uzbek geometric mosaic panel (end walls / bus stop): 8-point stars, cotton bolls, turquoise and cobalt
     w, h = 512, 768
     img = Image.new("RGB", (w, h), (205, 195, 170)); d = ImageDraw.Draw(img)
@@ -829,6 +930,65 @@ def dot_display(text, name, w=512, h=96, col=(1.0, 0.6, 0.1)):
     save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), name)
 
 
+def led_screen(text, path, cols=128, rows=26, cell=8, col=(1.0, 0.62, 0.18), glitch=0, seed=0):
+    """An amber LED-matrix line for the bus cabin screen (Resources/Street): text on a coarse dot grid."""
+    m = Image.new("L", (cols, rows), 0); d = ImageDraw.Draw(m)
+    FW = "/usr/share/fonts/opentype/urw-base35/NimbusSans-Bold.otf"      # full-width bold: reads on a coarse grid
+    f = ImageFont.truetype(FW, 20)
+    while d.textlength(text, font=f) > cols - 6: f = ImageFont.truetype(FW, f.size - 1)
+    bb = d.textbbox((0, 0), text, font=f)
+    d.text(((cols - (bb[2] - bb[0])) / 2 - bb[0], (rows - (bb[3] - bb[1])) / 2 - bb[1]), text, font=f, fill=255)
+    g = (np.asarray(m, np.float32) / 255 > 0.45).astype(np.float32)
+    r = np.random.default_rng(seed)
+    if glitch:
+        for k in range(glitch):                  # torn rows slid sideways, a few dead and stuck pixels
+            y0 = int(r.integers(0, rows - 3)); hh = int(r.integers(1, 4)); dx = int(r.integers(-14, 15))
+            g[y0:y0 + hh] = np.roll(g[y0:y0 + hh], dx, axis=1)
+        g = np.clip(g + (r.random(g.shape) > 0.985) - (r.random(g.shape) > 0.9) * g * 0.6, 0, 1)
+    W, H = cols * cell, rows * cell
+    big = np.asarray(Image.fromarray((g * 255).astype(np.uint8)).resize((W, H), Image.NEAREST), np.float32) / 255
+    yy, xx = np.mgrid[0:H, 0:W]
+    c = (cell - 1) / 2.0
+    dot = np.clip(1.0 - (((xx % cell) - c) ** 2 + ((yy % cell) - c) ** 2) / (c * c * 0.75), 0, 1) ** 0.6
+    a = np.zeros((H, W, 3), np.float32)
+    for i in range(3): a[..., i] = (big * 0.95 + 0.045) * dot * col[i]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(path); print("wrote", path)
+
+
+def panjara():
+    """Tashkent cast-concrete lattice (panjara): a grid of 8-point stars in square frames; holes are alpha 0 (cutout)."""
+    W = 512; C = 128
+    m = Image.new("L", (W, W), 0); d = ImageDraw.Draw(m)
+    for gy in range(0, W + 1, C):
+        d.line([(0, gy), (W, gy)], fill=255, width=16)
+        d.line([(gy, 0), (gy, W)], fill=255, width=16)
+    for cy in range(C // 2, W, C):
+        for cx in range(C // 2, W, C):
+            r = C * 0.36
+            sq1 = [(cx - r, cy - r), (cx + r, cy - r), (cx + r, cy + r), (cx - r, cy + r)]
+            sq2 = [(cx, cy - r * 1.41), (cx + r * 1.41, cy), (cx, cy + r * 1.41), (cx - r * 1.41, cy)]
+            d.polygon(sq1, outline=255, width=11); d.polygon(sq2, outline=255, width=11)
+            d.ellipse([cx - 13, cy - 13, cx + 13, cy + 13], fill=255)
+            for (ax, ay) in ((cx - C / 2, cy - C / 2), (cx + C / 2, cy - C / 2), (cx - C / 2, cy + C / 2), (cx + C / 2, cy + C / 2)):
+                d.line([(ax, ay), (cx + (ax - cx) * 0.55, cy + (ay - cy) * 0.55)], fill=255, width=9)   # ties to the frame corners
+    al = np.asarray(m.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255
+    base = np.array([0.66, 0.64, 0.6])
+    n = noise(W, W, 40, 4, 401)[..., None]
+    a = base * (0.82 + 0.25 * n)
+    yy = np.mgrid[0:W, 0:W][0][..., None] / W
+    a *= 1.0 - 0.25 * yy * noise(W, W, 18, 3, 402)[..., None]          # damp and grime toward the bottom
+    a += (np.random.default_rng(403).random((W, W, 1)) - 0.5) * 0.05
+    save(rgba(np.clip(a, 0, 1), np.clip((al - 0.35) * 3, 0, 1)), "panjara.png")
+
+
+def bus_screens():
+    R = os.path.join(ROOT, "Assets/NightBuild/Resources/Street")
+    led_screen("KEYINGI BEKAT: UY", os.path.join(R, "bus_screen_next.png"))
+    led_screen("> MENI O'CHIRASANMI?", os.path.join(R, "bus_screen_q.png"))
+    led_screen("> MENI O'CHIRASANMI?", os.path.join(R, "bus_screen_glitch.png"), glitch=9, seed=5)
+
+
 def round3d():
     # the driverless bus: the next-stop display, a faded side livery, cracked-glass decal
     dot_display("> KEYINGI: UY", "bus_next.png")
@@ -860,6 +1020,27 @@ def round3d():
     save(rgba(np.ones((h, w, 3)) * 0.85, al * 0.9), "glass_crack.png")
 
 
+def warn_window():
+    """Hand-painted warning on a cracked ground-floor window: DERAZALARGA QARAMA (do not look at the windows)."""
+    w, h = 1024, 512
+    r = np.random.default_rng(301)
+    m = Image.new("L", (w, h), 0); d = ImageDraw.Draw(m)
+    f = ImageFont.truetype(FONT_B, 170)
+    for ln, y in (("DERAZALARGA", 40), ("QARAMA!", 250)):
+        ff = f
+        while d.textlength(ln, font=ff) > w - 120: ff = ImageFont.truetype(FONT_B, ff.size - 4)
+        x = (w - d.textlength(ln, font=ff)) / 2
+        for k in range(3):   # a brush, not a printer: a few offset passes
+            d.text((x + r.integers(-3, 4), y + r.integers(-3, 4)), ln, font=ff, fill=255)
+    al = np.asarray(m.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
+    drips = np.zeros_like(al)
+    for k in range(70):
+        x = int(r.integers(60, w - 60)); y0 = int(r.integers(150, 470)); ln = int(r.integers(12, 70))
+        if al[min(y0, h - 1), x] > 0.5: drips[y0:y0 + ln, max(0, x - 2):x + 2] = 1
+    al = np.clip(al + drips * 0.85, 0, 1) * (0.7 + 0.3 * noise(w, h, 10, 2, 302))
+    save(rgba(np.ones((h, w, 3)) * np.array([0.86, 0.84, 0.78]), al * 0.95), "warn_windows.png")
+
+
 if __name__ == "__main__":
     birch(); leaves(); fence_panel(); signs(); notices(); curtains(); glazing(); fx(); misc()
     grime(); mosaic(); beams(); curtains2(); kiosk_goods()
@@ -867,3 +1048,6 @@ if __name__ == "__main__":
     round3b()
     round3c()
     round3d()
+    warn_window()
+    bus_screens()
+    panjara()

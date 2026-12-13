@@ -21,6 +21,7 @@ namespace NightBuild.EditorTools
             public Transform bus, busDoorL, busDoorR, standPoint, robotSeat, robotMirror;
             public Transform busBody, busSeatPoint, busDoorOut, busDoorIn, busAisle, busPole; public Renderer busFace, busDisplay;
             public Vector3 busStart, busStop;
+            public GameObject busDoorCrack; public Light busSweep;
             public Light[] busHead, busInterior; public Renderer[] busLamps; public NBWindowReflection busReflection, busPartition;
             // epilogue
             public Camera cctv; public Volume cctvVol; public List<GameObject> windowRobots = new List<GameObject>();
@@ -255,7 +256,7 @@ namespace NightBuild.EditorTools
                 // 2. a torn later issue at the bus stop
                 var np2 = Card("NewspaperAtStop", lg, mNews2, 0.4f, 0.55f, new Vector3(WalkInR + 0.4f, 0.145f, BusZ - 1.6f), 25f);
                 np2.transform.rotation = Quaternion.Euler(90f, 25f, 0f);
-                AddRead(np2, "news_late", true, Tx("newspaper_late.png"), "...men yerto'lada edim. Hech narsani eshitmabman.", rustle, 2.4f);
+                AddRead(np2, "news_late", true, Tx("newspaper_late.png"), null, rustle, 2.4f);
                 // 3. evacuation notices: on the bus sign pole (fluttering) and on the factory fence by the gate
                 var n1 = Card("Notice_Evac", lg, mNotice, 0.42f, 0.56f, new Vector3(RoadHalf + CurbW + 0.4f, 1.25f, BusZ - 3.25f), 0f);
                 n1.isStatic = false; var sw = n1.AddComponent<NBWindSway>(); sw.axis = Vector3.up; sw.amplitude = 4f; sw.period = 1.3f; sw.jitter = 6f;
@@ -823,7 +824,7 @@ namespace NightBuild.EditorTools
             string pp = NBStreetKit.Root + "/ST_PostCctv.asset";
             if (AssetDatabase.LoadAssetAtPath<VolumeProfile>(pp) != null) AssetDatabase.DeleteAsset(pp);
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            var ca = prof.Add<ColorAdjustments>(true); ca.saturation.Override(-100f); ca.contrast.Override(32f); ca.postExposure.Override(2.7f);
+            var ca = prof.Add<ColorAdjustments>(true); ca.saturation.Override(-100f); ca.contrast.Override(26f); ca.postExposure.Override(2.3f);
             var ld = prof.Add<LensDistortion>(true); ld.intensity.Override(-0.42f); ld.scale.Override(0.92f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Large02); fg.intensity.Override(0.85f); fg.response.Override(0.5f);
             var vg = prof.Add<Vignette>(true); vg.intensity.Override(0.45f);
@@ -835,11 +836,11 @@ namespace NightBuild.EditorTools
             vol.isGlobal = true; vol.priority = 10f; vol.weight = 0f; vol.sharedProfile = prof;
             s.cctvVol = vol;
             // a lit window with a ZARYA robot silhouette for many windows of every block (all hidden until the epilogue)
-            var litM = NBStreetKit.MatTex("ST_WinRobotLit", null, Vector2.one, new Color(0.2f, 0.18f, 0.15f), 0.3f, null, new Color(1f, 0.85f, 0.65f) * 3.4f);
-            var silM = NBStreetKit.Decal("ST_RobotSil", Tx("silhouette.png"), new Color(0.01f, 0.01f, 0.01f, 1f), 0.05f);
+            // a dim warm-grey room with a ZARYA-UY standing at the glass, facing out (Tools/street/win_robot.py)
+            var wt = Tx("win_robot.png");
+            var litM = NBStreetKit.MatTex("ST_WinRobotLit", wt, Vector2.one, new Color(0.25f, 0.23f, 0.2f), 0.6f, null, Color.white * 0.42f, wt);
             var wb = new NBMeshB();
             wb.Quad(0, new Vector3(0.6f, 0, 0), new Vector3(-0.6f, 0, 0), new Vector3(-0.6f, 1.35f, 0), new Vector3(0.6f, 1.35f, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector3.back);
-            wb.Quad(1, new Vector3(0.3f, 0, -0.01f), new Vector3(-0.3f, 0, -0.01f), new Vector3(-0.3f, 1.25f, -0.01f), new Vector3(0.3f, 1.25f, -0.01f), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), Vector3.back);
             var wmesh = NBStreetKit.Save(wb.Build("WindowRobot"));
             var grp = NBStreetKit.Group("WindowRobots", root).transform;
             var order = new List<GameObject>();
@@ -853,7 +854,7 @@ namespace NightBuild.EditorTools
                         float lx = (bay + 0.5f) * NBStreetParts.BayW, ly = NBStreetParts.Plinth + fl * NBStreetParts.FloorH + 0.65f;
                         var go = new GameObject("WindowRobot"); go.transform.SetParent(grp, false);
                         go.transform.position = t.TransformPoint(new Vector3(lx, ly, -0.05f)); go.transform.rotation = t.rotation;
-                        go.AddComponent<MeshFilter>().sharedMesh = wmesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { litM, silM };
+                        go.AddComponent<MeshFilter>().sharedMesh = wmesh; var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = new[] { litM };
                         r.shadowCastingMode = ShadowCastingMode.Off;
                         order.Add(go);
                     }
@@ -896,8 +897,11 @@ namespace NightBuild.EditorTools
             e.busArrive = Pick("Ambience/nb_os_bus2040_arrive.ogg"); e.busDepart = Pick("Ambience/nb_os_bus2040_depart.ogg"); e.busKneel = Pick("Ambience/nb_os_bus2040_kneel.ogg");
             e.busDoorOpen = Pick("Ambience/nb_os_bus2040_door_open.ogg"); e.busDoorClose = Pick("Ambience/nb_os_bus2040_door_close.ogg");
             e.busInterior = Pick("Ambience/nb_src_bus2040_interior.ogg"); e.busChime = Pick("Ambience/nb_os_bus2040_chime.ogg");
-            e.partition = s.busPartition;
+            e.partition = s.busPartition; e.doorCrack = s.busDoorCrack; e.streetSweep = s.busSweep;
+            BuildChase(e, gameRoot);
             e.cctvCam = s.cctv; e.cctvVolume = s.cctvVol; e.windowRobots = s.windowRobots.ToArray();
+            // robots off: the epilogue's windows are plain warm rooms behind tulle (no figure)
+            e.windowEmpty = NBStreetKit.MatTex("ST_WinEmptyLit", Tx("curtain_tulle.png"), Vector2.one, new Color(0.22f, 0.2f, 0.17f), 0.4f, null, new Color(1f, 0.72f, 0.45f) * 1.25f, Tx("curtain_tulle.png"));
             game.endingSeq = e;
             var audio = Object.FindFirstObjectByType<NBStreetAudio>();
             if (audio != null) { audio.geiger = Pick("Ambience/nb_src_geiger.ogg"); audio.geigerSpots = System.Array.FindAll(s.geigerSpots, t => t != null); }
