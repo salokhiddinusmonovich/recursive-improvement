@@ -233,6 +233,7 @@ namespace NightBuild
             if (inside && !game.HoldingBreath) { LockerFinds++; r = 1; }
             else r = -1;
             Debug.Log($"NBBRAIN peek {peekLocker?.name} inside={inside} breath={(game != null && game.HoldingBreath)} -> {(r > 0 ? "FOUND" : "leaves")}");
+            if (peekLocker != null) peekedAt[peekLocker] = Time.time;   // don't open the same locker again for a while (it looped on one)
             searchI++; peekLocker = null; Enter(S.Search);
             return r;
         }
@@ -253,7 +254,7 @@ namespace NightBuild
             if (game != null)
             {
                 var lockers = new List<Transform>(game.Lockers);
-                lockers.RemoveAll(l => Vector3.Distance(l.position, around) > 18f && !(HideCount.TryGetValue(l.name, out var c0) && c0 >= 2));
+                lockers.RemoveAll(l => RecentlyPeeked(l) || Vector3.Distance(l.position, around) > 18f && !(HideCount.TryGetValue(l.name, out var c0) && c0 >= 2));
                 lockers.Sort((a, b) =>
                 {
                     HideCount.TryGetValue(a.name, out var ca); HideCount.TryGetValue(b.name, out var cb);
@@ -274,10 +275,12 @@ namespace NightBuild
             }
         }
 
+        readonly Dictionary<Transform, float> peekedAt = new Dictionary<Transform, float>();
+        bool RecentlyPeeked(Transform l) => peekedAt.TryGetValue(l, out var t) && Time.time - t < 45f;
         Transform LockerAt(Vector3 p)
         {
             if (game == null) return null;
-            foreach (var l in game.Lockers) { var f = l.Find("Front"); if (f != null && Flat(f.position, p) < 0.3f) return l; }
+            foreach (var l in game.Lockers) { if (RecentlyPeeked(l)) continue; var f = l.Find("Front"); if (f != null && Flat(f.position, p) < 0.3f) return l; }
             return null;
         }
 

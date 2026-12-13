@@ -222,12 +222,12 @@ namespace NightBuild
             {
                 Prompt = NBLoc.T(Breath > 0.05f ? "i_leave_breath" : "i_leave");
                 bool hold = (NBInput.Held(NBKey.Space) || BotHoldBreath) && Breath > 0f;
-                HoldingBreath = hold;
+                if (hold != HoldingBreath && player.foley != null) player.foley.HoldBreath(hold); HoldingBreath = hold;
                 Breath = Mathf.Clamp01(Breath + (hold ? -Time.deltaTime / 6f : Time.deltaTime / 10f));
                 if (!BotHoldBreath && NBInput.Pressed(NBKey.E)) Unhide();
                 return;
             }
-            HoldingBreath = false; Breath = Mathf.Clamp01(Breath + Time.deltaTime / 10f);
+            if (HoldingBreath && player.foley != null) player.foley.HoldBreath(false); HoldingBreath = false; Breath = Mathf.Clamp01(Breath + Time.deltaTime / 10f);
             // checkpoints
             foreach (var c in checkpoints) if (Vector3.Distance(p, c.position) < 2.2f && Vector3.Distance(Checkpoint, c.position) > 0.1f) { Checkpoint = c.position; Debug.Log("NBINSTGAME checkpoint " + c.name); }
 

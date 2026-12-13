@@ -376,6 +376,7 @@ namespace NightBuild
         public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
         float unseenFor, unseenFor0, grace; bool wasClosed;
         // "it is alive": the first-presence beat, twitches while watched, a movement log for the tests
+        float telegraphT = 4f, buildingT = 25f;
         float huntT, twitchT = 3f, presenceDone, distLog, seenLogT, unseenLogT, lastMin; bool presence;
         public const float FreezeRange = 22f;   // beyond this you can't really read it: it keeps walking
 
@@ -520,6 +521,16 @@ namespace NightBuild
                 Debug.Log($"NBHUNT minute {Mathf.RoundToInt(huntT / 60f)}: moved={distLog:0.0}m seen={seenLogT:0}s unseen={unseenLogT:0}s state={State}");
                 lastMin = huntT; distLog = 0f; seenLogT = unseenLogT = 0f;
             }
+            // the building itself: a groan, a pipe knock, a far thud, on random timers
+            buildingT -= dt;
+            if (buildingT <= 0f)
+            {
+                buildingT = Random.Range(35f, 80f);
+                string[] kinds = { "Ambience/nb_os_building_groan_", "Ambience/nb_os_pipe_knock_", "Ambience/nb_os_distant_thud_" };
+                int k = Random.Range(0, 3);
+                var bc = NBSoundtrack.Pick(kinds[k], k == 0 ? 4 : 3);
+                if (bc != null) NBSoundtrack.Play3D(bc, you + Quaternion.Euler(0, Random.Range(0f, 360f), 0) * Vector3.forward * Random.Range(8f, 18f) + Vector3.up * 2f, 0.5f, 1f, 40f, 4f);
+            }
             if (!presence && huntT > 24f) { presence = true; FirstPresence(me, you); me = robot.transform.position; d = Flat(me, you); }
             if (brain != null) brain.Sense(dt, me, you, d, Seen);
             if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) { if (brain != null) brain.OnBlink(); BlinkJump(me, you, d); }
@@ -550,7 +561,9 @@ namespace NightBuild
                 if (twitchT <= 0f)
                 {
                     twitchT = Random.Range(3.5f, 7f);
-                    NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.3f, Random.Range(1.2f, 1.6f));
+                    var tw = NBSoundtrack.Pick("Robot/nb_robot_twitch_", 4);
+                    if (tw != null) NBSoundtrack.Play3D(tw, robot.HeadPos, 0.55f, Random.Range(0.95f, 1.05f), 18f, 1f);
+                    else NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.3f, Random.Range(1.2f, 1.6f));
                     robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(Flatten(you - me), Vector3.up), 0.12f);
                     Debug.Log($"NBHUNT watched twitch d={d:0.0}");
                 }
@@ -594,6 +607,15 @@ namespace NightBuild
                     speed = State == "chase" ? (d > 5f ? runSpeed : nearSpeed) : walkSpeed * 1.6f;
             }
             if (!Moving) { Moving = true; Debug.Log($"NBHUNT move d={d:0.0} {State}"); }
+            // audio telegraphs: close and searching, you hear it breathe through its vents; now and then its arm drags along the wall
+            telegraphT -= dt;
+            if (telegraphT <= 0f)
+            {
+                telegraphT = Random.Range(3f, 6f);
+                bool searching = State == "search" || State == "investigate" || State == "peek";
+                if (searching && d < 7f) { var bc = NBSoundtrack.Pick("Robot/nb_robot_breath_close_", 3); if (bc != null) NBSoundtrack.Play3D(bc, robot.HeadPos, 0.6f, Random.Range(0.95f, 1.05f), 10f, 1f); }
+                else if (d < 16f && Random.value < 0.35f) { var sc = NBSoundtrack.Pick("Robot/nb_robot_scrape_wall_", 3); if (sc != null) NBSoundtrack.Play3D(sc, robot.transform.position + Vector3.up, 0.5f, 1f, 22f, 2f); }
+            }
 
             // stop-motion: it only updates every few frames, so it jumps from pose to pose
             stepTimer += dt;

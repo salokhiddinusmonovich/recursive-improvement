@@ -9,6 +9,8 @@ namespace NightBuild
         /// Third-party credits that must be shown in game (licences that require attribution).
         public const string ThirdParty =
             "Tovushlar: \"Oculus Audio Pack 01\" — Oculus VR, LLC (CC BY 4.0)\n" +
+            "Xor: VocalSet — Wilkins, Seetharaman, Wahl, Pardo, 2018 (CC BY 4.0)\n" +
+            "Aks-sado: \"Spokane Woman's Club\", OpenAIR (CC BY)\n" +
             "Animatsiyalar: Quaternius Universal Animation Library (CC0)\n" +
             "Teksturalar va buyumlar: Poly Haven, ambientCG (CC0)\n" +
             "Ko'z kuzatuvi: MediaPipe Unity Plugin (MIT), Google MediaPipe (Apache 2.0)\n" +

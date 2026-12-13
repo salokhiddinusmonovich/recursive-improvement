@@ -929,6 +929,7 @@ namespace NightBuild.EditorTools
             camData.antialiasing = AntialiasingMode.TemporalAntiAliasing;   // calms the specular sparkle on metal edges
             camData.antialiasingQuality = AntialiasingQuality.High;
             var player = playerGo.AddComponent<NBPlayer>();
+            NBFoleySetup.EnsureOnPlayer(playerGo);   // audio v2: real per-surface steps, cloth, breathing
             player.cam = cam;
 
             // ---------- robot + pose path ----------

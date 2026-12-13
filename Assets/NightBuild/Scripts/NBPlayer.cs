@@ -48,8 +48,10 @@ namespace NightBuild
         Transform lookTarget; float focusSpeed = 5f;
         NBSpring3 lookSpring; bool lookSpringOn; NBSpring1 eyeSpring; bool eyeInit;
 
+        public NBFoley foley;
         void Awake()
         {
+            foley = GetComponent<NBFoley>();
             Instance = this;
             cc = GetComponent<CharacterController>();
             if (cam == null) cam = GetComponentInChildren<Camera>();
@@ -62,7 +64,7 @@ namespace NightBuild
             stepClip = Resources.Load<AudioClip>("Audio/Recorded/nb_rec_step_concrete_01");   // recorded, not the old procedural click
         }
 
-        public void Shake(float amount) { shake = Mathf.Max(shake, amount); }
+        public void Shake(float amount) { shake = Mathf.Max(shake, amount); if (amount >= 0.5f && foley != null) foley.Scared(4f); }
 
         // ---- cinematic camera: FOV punch, lens pulses, forced looks ----
         float baseFov = -1f, punch, punchVel, fxPulse;
@@ -152,7 +154,7 @@ namespace NightBuild
         /// Turns collisions off while hiding in tight spots.
         public void SetCollision(bool on) { cc.enabled = on; }
         /// A footstep for scripted walks (Teleport moves don't make any).
-        public void ScriptStep() { if (feet != null && stepClip != null) { feet.pitch = Random.Range(0.85f, 1.1f); feet.PlayOneShot(stepClip, 0.3f); } }
+        public void ScriptStep() { if (foley != null) { foley.StepNow(); return; } if (feet != null && stepClip != null) { feet.pitch = Random.Range(0.85f, 1.1f); feet.PlayOneShot(stepClip, 0.3f); } }
 
         void Update()
         {
@@ -193,7 +195,7 @@ namespace NightBuild
                 Vector3 target = (transform.right * move.x + transform.forward * move.y) * sp;
                 float acc = target.sqrMagnitude > planarVel.sqrMagnitude ? 10f : 14f;
                 planarVel = Vector3.MoveTowards(planarVel, target, acc * dt * Mathf.Max(1f, sp));
-                if (cc.enabled && cc.isGrounded && NBInput.JumpPressed() && !Crouching) { verticalVel = 4.2f; landDip = -0.03f; }
+                if (cc.enabled && cc.isGrounded && NBInput.JumpPressed() && !Crouching) { verticalVel = 4.2f; landDip = -0.03f; if (foley != null) foley.OnJump(); }
                 EyeOffset = Mathf.MoveTowards(EyeOffset, Crouching ? -0.62f : 0f, dt * 3.2f);
                 cc.height = Crouching ? 1.1f : 1.8f; cc.center = new Vector3(0, cc.height / 2f, 0);
                 leanNow = Mathf.MoveTowards(leanNow, NBInput.LeanAxis(), dt * 4f);
@@ -214,12 +216,14 @@ namespace NightBuild
             {
                 landDip = -Mathf.Clamp(wasAirTime * 0.25f, 0.04f, 0.12f);   // landing: the camera dips and settles
                 if (wasAirTime > 0.25f) NBBrain.Hear(transform.position, 7f + wasAirTime * 10f, "landing");
-                if (feet != null && stepClip != null) { feet.pitch = 0.7f; feet.PlayOneShot(stepClip, 0.45f); }
+                if (foley != null) foley.OnLand(wasAirTime * 9.81f);
+                else if (feet != null && stepClip != null) { feet.pitch = 0.7f; feet.PlayOneShot(stepClip, 0.45f); }
             }
             if (grounded) wasAirTime = 0f;
             wasGrounded = grounded;
             wish.y = verticalVel;
             if (cc.enabled) cc.Move(wish * dt);
+            if (foley != null) foley.Tick(cc.enabled ? cc.velocity : Vector3.zero, cc.enabled && cc.isGrounded, ActionControls ? Sprinting : NBInput.Held(NBKey.Shift), Crouching, ActionControls ? Stamina : 1f);
             landDip = Mathf.MoveTowards(landDip, 0f, dt * 0.35f);
             UpdateBreath(dt);
 
@@ -233,6 +237,7 @@ namespace NightBuild
                 if (stepT > (ActionControls ? Mathf.Lerp(0.62f, 1.15f, moving / runSpeed) : 0.75f))
                 {
                     stepT = 0f;
+                    if (foley != null) goto stepped;   // NBFoley plays the real per-surface steps from Tick
                     bool metal = Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 1f) && hit.collider.name.IndexOf("Metal", System.StringComparison.OrdinalIgnoreCase) >= 0;
                     // recorded steps (concrete / metal), a different take each time, pitch within 5 %
                     if (stepsConcrete == null)
@@ -246,6 +251,7 @@ namespace NightBuild
                         feet.pitch = Random.Range(0.95f, 1.05f);
                         feet.PlayOneShot(c, Crouching ? 0.12f : Sprinting ? 0.38f : 0.25f);
                     }
+                    stepped:;
                 }
             }
             else bobT = Mathf.Lerp(bobT, Mathf.Round(bobT / Mathf.PI) * Mathf.PI, dt * 4f);
