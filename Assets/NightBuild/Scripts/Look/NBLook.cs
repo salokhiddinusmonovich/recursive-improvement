@@ -56,7 +56,7 @@ namespace NightBuild
             public bool volumetric = true; public int hazeSteps = 40; public float hazeDistance = 30f;
             public bool smaa = true;
             // global trims for quick sweeps (-nbLookCfg json with only these keys)
-            public float exposureAdd = 0f, ambientMul = 0.6f, fogMul = 1f, liftAdd = 0f, satAdd = 0f, hazeMul = 1f, lightMul = 1f;
+            public float exposureAdd = 0.25f, ambientMul = 1.4f, fogMul = 1f, liftAdd = 0f, satAdd = 0f, hazeMul = 1f, lightMul = 1f;
             public string label = "default";
         }
 
@@ -130,7 +130,7 @@ namespace NightBuild
                 new LightRule { match = "KeysLamp", mul = 0.4f },   // the keys cue lit a drawer hot white from nowhere
                 new LightRule { match = "CCTVGlow", mul = 0.35f },   // was a white halo on the wall above the monitors
                 new LightRule { match = "LampGlow", mul = 0.35f },   // point light hugging the note wall: the blown white patch
-                new LightRule { match = "LampSpot", mul = 0.6f, haze = 0.25f, bounce = 0f },   // the note wall blew out white (glare): capped                  // workshop lamp: its bounce is LampBounce_Chair
+                new LightRule { match = "LampSpot", mul = 0.45f, haze = 0.25f, bounce = 0f },   // the note wall blew out white (glare): capped                  // workshop lamp: its bounce is LampBounce_Chair
                 new LightRule { match = "ShelfBulb", haze = 0.3f },
             };
             return c;
