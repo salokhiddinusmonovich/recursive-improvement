@@ -30,7 +30,7 @@ namespace NightBuild
                 Vector3 side = Vector3.Cross(Vector3.up, (f.position - startPos)).normalized; if (side.sqrMagnitude < 0.5f) side = Vector3.right;
                 Vector3 lp = f.position + side * 0.14f + Vector3.up * 0.1f;
                 if (Physics.Raycast(lp, Vector3.down, out var lh, 0.4f, ~(1 << 2), QueryTriggerInteraction.Ignore)) lp = lh.point; else lp = f.position;
-                var lampGo = ChemLight("FuseLandmark_" + f.name, lp, Random.Range(0f, 360f), 0.6f, 2.6f);
+                var lampGo = ChemLight("FuseLandmark_" + f.name, lp, Random.Range(0f, 360f), 0.12f, 0.7f);   // the stick itself glows; its light never paints the furniture red
                 // the sound guide: a faulty buzz you can walk toward
                 if (buzzClip != null)
                 {
@@ -76,12 +76,24 @@ namespace NightBuild
                     // a cracked red chem-light lying on the floor: the glow has a visible source
                     Vector3 at = Vector3.Lerp(p0, p1, d / len);
                     if (Physics.Raycast(at + Vector3.up * 0.5f, Vector3.down, out var fh, 1.5f, ~(1 << 2), QueryTriggerInteraction.Ignore)) at = fh.point;
-                    trail.Add(ChemLight("TrailLamp", at, Random.Range(0f, 360f), 0.25f, 1.6f));
+                    if (NearFurniture(at)) continue;   // on open floor only: a red pool on a desk or shelf reads as a bug
+                    trail.Add(ChemLight("TrailLamp", at, Random.Range(0f, 360f), 0.22f, 1.4f));
                     acc = d;
                 }
                 acc = Mathf.Max(0f, acc + 7f - len) % 7f;
             }
             Debug.Log($"NBFUSEGUIDE trail {trail.Count} lamps to {trailTo}");
+        }
+        static bool NearFurniture(Vector3 floor)
+        {
+            foreach (var c in Physics.OverlapSphere(floor + Vector3.up * 0.45f, 0.6f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+            {
+                if (c is CharacterController || !c.gameObject.isStatic) continue;             // the player, the robot, loose things
+                var bb = c.bounds; if (bb.size.x > 3f && bb.size.z > 3f) continue;           // floors / big slabs
+                if (bb.size.y > 2.4f && (bb.size.x > 1.6f || bb.size.z > 1.6f)) continue;      // walls
+                if (bb.max.y > floor.y + 0.25f) return true;                                    // a desk, shelf, crate...
+            }
+            return false;
         }
         static Material chemMat, capMat;
         /// A 15 cm red chem-light stick lying on a surface, with its own small light (the source is visibly the object).
