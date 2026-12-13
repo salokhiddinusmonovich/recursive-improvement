@@ -23,10 +23,14 @@ namespace NightBuild
         static readonly float[] CardDist = { 22f, 35f, 0f, 0f, 0f };   // fog cards beyond this are hidden (0 = all)
 
         /// the game's tier 0..4; 3 when NBPerf is not in this build
+        /// the bench's override when the game's NBPerf is not in this build (-1: none)
+        public static int ForceTier = -1;
+
         public static int Tier
         {
             get
             {
+                if (ForceTier >= 0) return ForceTier;
                 if (!looked)
                 {
                     looked = true;
