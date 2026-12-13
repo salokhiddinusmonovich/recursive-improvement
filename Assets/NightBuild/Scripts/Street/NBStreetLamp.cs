@@ -12,6 +12,7 @@ namespace NightBuild
         public Light lightSrc;
         public Renderer[] lens;          // emissive parts (MaterialPropertyBlock drives _EmissionColor)
         public Renderer beam;            // fake cone/halo (transparent, additive)
+        public Renderer[] beams;         // more fog glow cards (big halo, light cone) faded with the lamp
         public AudioSource buzz;
         public Mode mode = Mode.Steady;
         public Color emission = new Color(1f, 0.55f, 0.18f) * 3f;
@@ -24,7 +25,7 @@ namespace NightBuild
 
         float baseIntensity, beamAlpha = -1f, level = 1f, seed, buzzVol, nextCrackle;
         MaterialPropertyBlock mpb;
-        Color beamColor;
+        Color beamColor; Color[] beamsColor;
         Coroutine killing;
         static readonly int EmId = Shader.PropertyToID("_EmissionColor");
         static readonly int BaseId = Shader.PropertyToID("_BaseColor");
@@ -36,6 +37,11 @@ namespace NightBuild
             if (lightSrc != null) baseIntensity = lightSrc.intensity;
             if (beam != null && beam.sharedMaterial != null && beam.sharedMaterial.HasProperty(BaseId))
             { beamColor = beam.sharedMaterial.GetColor(BaseId); beamAlpha = beamColor.a; }
+            if (beams != null)
+            {
+                beamsColor = new Color[beams.Length];
+                for (int i = 0; i < beams.Length; i++) if (beams[i] != null && beams[i].sharedMaterial != null) beamsColor[i] = beams[i].sharedMaterial.GetColor(BaseId);
+            }
             if (buzz != null) buzzVol = buzz.volume;
             if (mode == Mode.Dead) { level = 0f; }
             Apply(level);
@@ -98,6 +104,16 @@ namespace NightBuild
                 mpb.SetColor(BaseId, c);
                 beam.SetPropertyBlock(mpb);
             }
+            if (beams != null && beamsColor != null)
+                for (int i = 0; i < beams.Length; i++)
+                {
+                    var r = beams[i]; if (r == null) continue;
+                    r.enabled = k > 0.02f;
+                    r.GetPropertyBlock(mpb);
+                    var c = beamsColor[i]; c.a *= k;
+                    mpb.SetColor(BaseId, c);
+                    r.SetPropertyBlock(mpb);
+                }
             if (buzz != null) buzz.volume = buzzVol * Mathf.Clamp01(k * 1.2f);
         }
 

@@ -171,18 +171,28 @@ namespace NightBuild.EditorTools
         {
             Directory.CreateDirectory(GenDir); Directory.CreateDirectory(TexDir); Directory.CreateDirectory(GenDir + "/Mats");
             if (AssetDatabase.LoadMainAssetAtPath(meshAssetPath) != null) AssetDatabase.DeleteAsset(meshAssetPath);
-            meshContainer = null; mats.Clear(); MeshCount = 0;
+            foreach (var guid in AssetDatabase.FindAssets("StreetMeshes_ t:Mesh", new[] { GenDir }))
+            { var ap = AssetDatabase.GUIDToAssetPath(guid); if (Path.GetFileName(ap).StartsWith("StreetMeshes_")) AssetDatabase.DeleteAsset(ap); }
+            meshContainer = null; mats.Clear(); MeshCount = 0; containerIndex = 0; containerBytes = 0;
         }
+
+        // generated meshes are split over several container assets (each well under GitHub's 100 MB file limit)
+        const long ContainerBudget = 20L * 1024 * 1024;
+        static int containerIndex; static long containerBytes;
 
         /// Stores a generated mesh as a sub-asset of one container (keeps the scene file small).
         public static Mesh Save(Mesh m)
         {
+            // rough size of the text-serialized mesh: hex vertex data (~2 chars/byte) + indices
+            long est = (long)m.vertexCount * 56 * 2 + (long)m.triangles.Length * 2 * 2 + 4096;
+            if (meshContainer != null && containerBytes + est > ContainerBudget) meshContainer = null;
             if (meshContainer == null)
             {
-                var holder = new Mesh { name = "StreetMeshes" };
-                AssetDatabase.CreateAsset(holder, meshAssetPath);
-                meshContainer = holder;
+                var holder = new Mesh { name = "StreetMeshes_" + containerIndex };
+                AssetDatabase.CreateAsset(holder, $"{GenDir}/StreetMeshes_{containerIndex:00}.asset");
+                meshContainer = holder; containerIndex++; containerBytes = 0;
             }
+            containerBytes += est;
             m.name = m.name + "_" + (MeshCount++);
             AssetDatabase.AddObjectToAsset(m, meshContainer);
             return m;
@@ -315,6 +325,40 @@ namespace NightBuild.EditorTools
             if (emission.HasValue) { m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; EditorUtility.SetDirty(m); }
             mats[name] = m;
             return m;
+        }
+
+        /// Lit, alpha-blended overlay (grime, drips, rust streaks, mosaic dirt): sits a few mm off a surface.
+        public static Material Decal(string name, Texture2D tex, Color tint, float smooth = 0.05f)
+        {
+            if (mats.TryGetValue(name, out var cached)) return cached;
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            m.SetColor("_BaseColor", tint);
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+            m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
+            m.SetFloat("_EnvironmentReflections", 0f); m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f); m.SetFloat("_Cull", 2f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.renderQueue = (int)RenderQueue.Transparent - 50;
+            m.SetShaderPassEnabled("ShadowCaster", false);
+            m.SetShaderPassEnabled("DepthOnly", false);
+            m.enableInstancing = true;
+            string p = $"{GenDir}/Mats/{name}.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(p) != null) AssetDatabase.DeleteAsset(p);
+            AssetDatabase.CreateAsset(m, p);
+            mats[name] = m;
+            return m;
+        }
+
+        /// Turns environment (reflection probe) reflections on for a wet surface.
+        public static void WetReflections(Material m, float strength = 1f)
+        {
+            if (m == null) return;
+            m.SetFloat("_EnvironmentReflections", 1f); m.DisableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(m);
         }
 
         /// Transparent unlit (fog cards, light cones). additive=true for light.

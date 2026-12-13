@@ -15,7 +15,8 @@ namespace NightBuild.EditorTools
             mDoor, mPlinth, mRoof, mConcrete, mConcreteDark, mRust, mRustRed, mSteelDark, mBrick, mBrickWhite, mWood, mBark, mBarkPoplar,
             mWhitewash, mTwig, mLeaf, mLens, mBulb, mFence, mGarageDoor, mCorrugated, mAsphalt, mAsphaltPatch, mPavers, mCurb, mLawn,
             mLeavesGround, mMud, mYard, mGravel, mPuddle, mLeafDecal, mCone, mFog, mWire, mPaper, mGlazing, mPaintBlue, mPaintRed, mPaintCream,
-            mGlow, mTvGlass;
+            mGlow, mTvGlass, mDrip, mRustStreak, mGrimeTop, mGrimeBottom, mDamp, mMosaic, mKioskGoods, mGlassClear,
+            mTulle, mDrape, mPaperWin, mDumpster, mHalo, mBeam;
         public static Material[] mLit;   // warm curtains (emissive)
         public static Material mCurtainDim;
 
@@ -36,6 +37,23 @@ namespace NightBuild.EditorTools
             if (imp != null && (!imp.alphaIsTransparency || imp.wrapMode != TextureWrapMode.Clamp))
             { imp.alphaIsTransparency = true; imp.wrapMode = TextureWrapMode.Clamp; imp.SaveAndReimport(); }
             return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+
+        static Texture2D TAW(string file)
+        {
+            string p = $"{NBStreetKit.Root}/Tex/{file}";
+            var imp = AssetImporter.GetAtPath(p) as TextureImporter;
+            if (imp != null && (!imp.alphaIsTransparency || imp.wrapMode != TextureWrapMode.Repeat))
+            { imp.alphaIsTransparency = true; imp.wrapMode = TextureWrapMode.Repeat; imp.SaveAndReimport(); }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+        }
+
+        /// A decal quad on a wall facing -Z (in the given builder space): x0..x1, y0..y1 at z, UV 0..uMax x 0..1.
+        static void WallDecal(NBMeshB b, int sub, float x0, float x1, float y0, float y1, float z, float uMax = 1f)
+        {
+            b.Quad(sub, new Vector3(x1, y0, z), new Vector3(x0, y0, z), new Vector3(x0, y1, z), new Vector3(x1, y1, z), 0f);
+            int n = b.uv.Count;
+            b.uv[n - 4] = new Vector2(uMax, 0); b.uv[n - 3] = new Vector2(0, 0); b.uv[n - 2] = new Vector2(0, 1); b.uv[n - 1] = new Vector2(uMax, 1);
         }
 
         public static void MakeMaterials()
@@ -75,7 +93,8 @@ namespace NightBuild.EditorTools
             mFence = NBStreetKit.MatTex("ST_FencePanel", T("fence_panel.png"), Vector2.one, new Color(0.82f, 0.8f, 0.76f), 0.08f, TN("fence_panel_nor.png"));
             mGarageDoor = NBStreetKit.MatTex("ST_GarageDoor", T("garage_door.png"), Vector2.one, Color.white, 0.25f);
             mCorrugated = NBStreetKit.Mat("ST_Corrugated", S("rusty_corrugated_iron", "corrugated_iron_02"), 2.0f, new Color(0.7f, 0.68f, 0.66f), 0.25f, 0.2f);
-            mAsphalt = NBStreetKit.Mat("ST_Asphalt", S("road_damaged", "asphalt_02", "asphalt_04"), 5.0f, new Color(0.85f, 0.85f, 0.85f), 0.42f, 0f, 1.2f);
+            mAsphalt = NBStreetKit.Mat("ST_Asphalt", S("road_damaged", "asphalt_02", "asphalt_04"), 5.0f, new Color(0.8f, 0.8f, 0.8f), 0.55f, 0f, 1.2f);
+            NBStreetKit.WetReflections(mAsphalt);
             mAsphaltPatch = NBStreetKit.Mat("ST_AsphaltPatch", S("asphalt_04", "tarred_gravel", "asphalt_02"), 2.5f, new Color(0.42f, 0.42f, 0.42f), 0.38f);
             mPavers = NBStreetKit.Mat("ST_Pavers", S("square_concrete_pavers", "concrete_pavement", "checkered_pavement_tiles"), 2.0f, new Color(0.62f, 0.61f, 0.58f), 0.18f);
             mCurb = NBStreetKit.Mat("ST_Curb", S("concrete_wall_008", "cracked_concrete"), 1.0f, new Color(0.78f, 0.77f, 0.74f), 0.1f);
@@ -84,7 +103,8 @@ namespace NightBuild.EditorTools
             mMud = NBStreetKit.Mat("ST_Mud", S("brown_mud", "gravel_road"), 2.5f, new Color(0.5f, 0.47f, 0.43f), 0.35f);
             mYard = NBStreetKit.Mat("ST_Yard", S("concrete_pavement", "cracked_concrete"), 4.0f, new Color(0.6f, 0.59f, 0.56f), 0.15f);
             mGravel = NBStreetKit.Mat("ST_Gravel", S("gravel_road", "brown_mud"), 3.0f, new Color(0.55f, 0.53f, 0.5f), 0.12f);
-            mPuddle = NBStreetKit.MatTex("ST_Puddle", TA("puddle.png"), Vector2.one, new Color(1f, 1f, 1f, 1f), 0.86f, null, null, null, true);
+            mPuddle = NBStreetKit.Decal("ST_Puddle", TA("puddle.png"), new Color(2.2f, 2.1f, 2.0f, 0.9f), 0.96f);
+            NBStreetKit.WetReflections(mPuddle);
             mLeafDecal = NBStreetKit.MatTex("ST_LeafDecal", TA("leaf_scatter.png"), Vector2.one, new Color(0.85f, 0.8f, 0.72f), 0.2f, null, null, null, true);
             mCone = NBStreetKit.Unlit("ST_LightCone", null, new Color(1f, 0.6f, 0.28f, 0.012f), true);
             mFog = NBStreetKit.Unlit("ST_FogCard", TA("fog_card.png"), new Color(0.36f, 0.36f, 0.37f, 0.10f), false);
@@ -102,13 +122,28 @@ namespace NightBuild.EditorTools
                 NBStreetKit.MatTex("ST_LitC", T("curtain_orange.png"), Vector2.one, new Color(0.3f, 0.18f, 0.1f), 0.5f, null, Color.white * 1.2f, T("curtain_orange.png")),
             };
             mCurtainDim = NBStreetKit.MatTex("ST_CurtainDim", T("curtain_dim.png"), Vector2.one, new Color(0.18f, 0.17f, 0.16f), 0.5f);
+            mDrip = NBStreetKit.Decal("ST_DripSill", TA("drip_sill.png"), Color.white);
+            mRustStreak = NBStreetKit.Decal("ST_RustStreak", TA("rust_streak.png"), Color.white);
+            mGrimeTop = NBStreetKit.Decal("ST_GrimeTop", TAW("grime_top.png"), Color.white);
+            mGrimeBottom = NBStreetKit.Decal("ST_GrimeBottom", TAW("grime_bottom.png"), Color.white);
+            mDamp = NBStreetKit.Decal("ST_Damp", TAW("damp_stains.png"), Color.white);
+            mMosaic = NBStreetKit.MatTex("ST_Mosaic", T("mosaic.png"), Vector2.one, new Color(0.9f, 0.9f, 0.88f), 0.35f);
+            mKioskGoods = NBStreetKit.MatTex("ST_KioskGoods", T("kiosk_goods.png"), Vector2.one, new Color(0.8f, 0.8f, 0.8f), 0.2f);
+            mGlassClear = NBStreetKit.Decal("ST_GlassClear", null, new Color(0.06f, 0.07f, 0.075f, 0.38f), 0.92f);
+            mTulle = NBStreetKit.MatTex("ST_Tulle", T("curtain_tulle.png"), Vector2.one, new Color(0.22f, 0.21f, 0.2f), 0.5f);
+            mDrape = NBStreetKit.MatTex("ST_Drape", T("curtain_drape.png"), Vector2.one, new Color(0.25f, 0.23f, 0.2f), 0.4f);
+            mPaperWin = NBStreetKit.MatTex("ST_PaperWindow", T("window_paper.png"), Vector2.one, new Color(0.4f, 0.38f, 0.34f), 0.2f);
+            mDumpster = NBStreetKit.Mat("ST_DumpsterGreen", S("rusty_painted_metal"), 1.2f, new Color(0.30f, 0.40f, 0.30f), 0.3f, 0.15f);
+            mHalo = NBStreetKit.Unlit("ST_Halo", TA("halo.png"), new Color(1f, 0.6f, 0.3f, 0.06f), true);
+            mBeam = NBStreetKit.Unlit("ST_Beam", TA("beam.png"), new Color(1f, 0.6f, 0.3f, 0.055f), true);
             mTvGlass = NBStreetKit.MatTex("ST_TV", null, Vector2.one, new Color(0.05f, 0.07f, 0.1f), 0.6f, null, new Color(0.35f, 0.5f, 0.9f) * 0.9f);
         }
 
         // ======================= khrushchevka =======================
         public const float FloorH = 2.7f, Plinth = 0.9f, BayW = 3.2f;
         // submesh ids
-        const int SWall = 0, SSeam = 1, SFrame = 2, SGlass = 3, SSill = 4, SSlab = 5, SBalc = 6, SBalcGlass = 7, SDoor = 8, SPlinth = 9, SRoof = 10, SStair = 11, SLit0 = 12, SCurtain = 15, SBulb = 16, STv = 17;
+        const int SWall = 0, SSeam = 1, SFrame = 2, SGlass = 3, SSill = 4, SSlab = 5, SBalc = 6, SBalcGlass = 7, SDoor = 8, SPlinth = 9, SRoof = 10, SStair = 11, SLit0 = 12, SCurtain = 15, SBulb = 16, STv = 17,
+            SDrip = 18, SGrimeTop = 19, SGrimeBot = 20, SDamp = 21, STulle = 22, SDrape = 23, SPaperW = 24, SRustS = 25, SPipe = 26;
 
         public class BlockInfo
         {
@@ -172,6 +207,8 @@ namespace NightBuild.EditorTools
                     PlinthPiece(b, cx - 0.65f, cx + 0.65f, -0.3f, 0.3f, 0f);
                 }
                 else PlinthPiece(b, x0, x1, -0.3f, Plinth, 0f);
+                if (!ent) WallDecal(b, SGrimeBot, x0, x1, 0.0f, 1.55f, -0.018f, BayW / 4f);
+                else { WallDecal(b, SGrimeBot, x0, cx - 0.66f, 0.3f, 1.4f, -0.018f, 0.4f); WallDecal(b, SGrimeBot, cx + 0.66f, x1, 0.3f, 1.4f, -0.018f, 0.4f); }
 
                 for (int hI = 0; hI < holes.Count; hI++)
                 {
@@ -202,12 +239,24 @@ namespace NightBuild.EditorTools
                     if (ent) glass = SStair;
                     else if (lit.TryGetValue((bay, fl), out int ls)) glass = ls;
                     else if ((bay, fl) == tvWin) { glass = STv; info.tvWindows.Add(new Vector3(h.center.x, h.center.y, 0.1f)); }
-                    else if (r.NextDouble() < 0.28) glass = SCurtain;
+                    else
+                    {
+                        double cv = r.NextDouble();
+                        if (cv < 0.14) glass = SCurtain; else if (cv < 0.27) glass = STulle; else if (cv < 0.35) glass = SDrape; else if (cv < 0.375) glass = SPaperW;
+                    }
                     WindowFill(b, h, 0.14f, glass, r);
+                    // dirty water runs down from the sill
+                    if (r.NextDouble() < 0.75) WallDecal(b, SDrip, h.xMin - 0.08f, h.xMax + 0.08f, h.yMin - 0.05f - (0.9f + (float)r.NextDouble() * 0.9f), h.yMin - 0.04f, -0.016f);
                     // galvanised sill
                     b.Box(SSill, new Vector3(h.xMin - 0.04f, h.yMin - 0.04f, -0.12f), new Vector3(h.xMax + 0.04f, h.yMin, 0.14f));
                     // balcony
-                    if (!ent && balc.Contains(bay) && fl > 0) Balcony(b, h, cx, Plinth + fl * FloorH, r);
+                    if (!ent && balc.Contains(bay) && fl > 0)
+                    {
+                        Balcony(b, h, cx, Plinth + fl * FloorH, r);
+                        float sy = Plinth + fl * FloorH - 0.21f;
+                        WallDecal(b, SRustS, cx - 1.35f, cx - 0.2f, sy - 1.3f, sy, -0.017f);
+                        WallDecal(b, SRustS, cx + 0.2f, cx + 1.35f, sy - 1.1f, sy, -0.017f);
+                    }
                 }
             }
             // horizontal + vertical panel seams on the front
@@ -219,7 +268,24 @@ namespace NightBuild.EditorTools
             for (int bay = 0; bay <= bays; bay++)
             {
                 float x = bay * BayW;
-                b.Box(SSeam, new Vector3(x - 0.02f, Plinth, -0.012f), new Vector3(x + 0.02f, top, 0.0f));
+                b.Box(SSeam, new Vector3(x - 0.03f, Plinth, -0.02f), new Vector3(x + 0.03f, top, 0.0f));
+            }
+            // soot and wet streaks hanging from the parapet
+            WallDecal(b, SGrimeTop, 0f, L, top - 0.42f, top, -0.019f, L / 4f);
+            // drainpipes (galvanised, rusty joints): at both ends and between sections, with a funnel and an outlet elbow
+            {
+                var pipeX = new List<float> { 0.35f, L - 0.35f };
+                for (int s2 = 1; s2 < sections; s2++) pipeX.Add(s2 * L / sections + 0.12f);
+                foreach (float px in pipeX)
+                {
+                    const float pz = -0.16f, pr = 0.06f;
+                    b.Box(SPipe, new Vector3(px - 0.16f, top + 0.05f, pz - 0.14f), new Vector3(px + 0.16f, top + 0.32f, pz + 0.14f));   // funnel at the gutter
+                    b.Tube(SPipe, new Vector3(px, top + 0.05f, pz), new Vector3(px, 0.45f, pz), pr, pr, 8);
+                    for (float jy = top - 1.2f; jy > 1f; jy -= 1.5f) b.Tube(SPipe, new Vector3(px, jy, pz), new Vector3(px, jy + 0.1f, pz), pr + 0.012f, pr + 0.012f, 8);
+                    for (float jy = top - 0.6f; jy > 1f; jy -= 2.7f) b.Box(SSill, new Vector3(px - 0.012f, jy, pz), new Vector3(px + 0.012f, jy + 0.03f, 0f));   // wall brackets
+                    b.Tube(SPipe, new Vector3(px, 0.45f, pz), new Vector3(px, 0.18f, pz - 0.3f), pr, pr * 1.1f, 8);              // outlet elbow
+                    WallDecal(b, SRustS, px - 0.35f, px + 0.35f, 0.2f, 1.6f, -0.02f);
+                }
             }
 
             // --- back facade (simple: windows, no balconies), facing +Z at z = D ---
@@ -236,7 +302,7 @@ namespace NightBuild.EditorTools
                     foreach (var h in holes)
                     {
                         Reveal(b, h, 0f, 0.2f, SSeam);
-                        WindowFill(b, h, 0.14f, r.NextDouble() < 0.06 ? SLit0 + r.Next(3) : (r.NextDouble() < 0.3 ? SCurtain : SGlass), r);
+                        { double cv = r.NextDouble(); WindowFill(b, h, 0.14f, cv < 0.05 ? SLit0 + r.Next(3) : cv < 0.2 ? SCurtain : cv < 0.32 ? STulle : cv < 0.38 ? SDrape : SGlass, r); }
                         b.Box(SSill, new Vector3(h.xMin - 0.04f, h.yMin - 0.04f, -0.12f), new Vector3(h.xMax + 0.04f, h.yMin, 0.14f));
                     }
                 }
@@ -254,7 +320,16 @@ namespace NightBuild.EditorTools
                 b.QuadW(SPlinth, p0, p1, p1 + Vector3.up * (Plinth + 0.3f), p0 + Vector3.up * (Plinth + 0.3f), 1f);
                 float o = left ? -0.012f : 0.012f;
                 for (int f = 0; f <= floors; f++) { float y = Plinth + f * FloorH; b.Box(SSeam, new Vector3(Mathf.Min(x, x + o), y - 0.02f, 0), new Vector3(Mathf.Max(x, x + o), y + 0.02f, D)); }
-                for (float z = 2.8f; z < D; z += 2.8f) b.Box(SSeam, new Vector3(Mathf.Min(x, x + o), Plinth, z - 0.02f), new Vector3(Mathf.Max(x, x + o), top, z + 0.02f));
+                for (float z = 2.8f; z < D; z += 2.8f) b.Box(SSeam, new Vector3(Mathf.Min(x, x + o), Plinth, z - 0.03f), new Vector3(Mathf.Max(x, x + o), top, z + 0.03f));
+                float od = left ? -0.02f : 0.02f;
+                Vector3 e0 = new Vector3(x + od, 0f, left ? D : 0), e1 = new Vector3(x + od, 0f, left ? 0 : D);
+                // big damp patches, soot from the roof and splash grime near the ground
+                b.Quad(SDamp, e0 + Vector3.up * Plinth, e1 + Vector3.up * Plinth, e1 + Vector3.up * top, e0 + Vector3.up * top, 0f);
+                { int n = b.uv.Count; float u0 = (float)r.NextDouble(); b.uv[n - 4] = new Vector2(u0, 0); b.uv[n - 3] = new Vector2(u0 + D / 7f, 0); b.uv[n - 2] = new Vector2(u0 + D / 7f, (top - Plinth) / 7f); b.uv[n - 1] = new Vector2(u0, (top - Plinth) / 7f); }
+                b.Quad(SGrimeTop, e0 + Vector3.up * (top - 1.6f), e1 + Vector3.up * (top - 1.6f), e1 + Vector3.up * top, e0 + Vector3.up * top, 0f);
+                { int n = b.uv.Count; b.uv[n - 4] = new Vector2(0, 0); b.uv[n - 3] = new Vector2(D / 4f, 0); b.uv[n - 2] = new Vector2(D / 4f, 1); b.uv[n - 1] = new Vector2(0, 1); }
+                b.Quad(SGrimeBot, e0, e1, e1 + Vector3.up * 1.6f, e0 + Vector3.up * 1.6f, 0f);
+                { int n = b.uv.Count; b.uv[n - 4] = new Vector2(0, 0); b.uv[n - 3] = new Vector2(D / 4f, 0); b.uv[n - 2] = new Vector2(D / 4f, 1); b.uv[n - 1] = new Vector2(0, 1); }
             }
             // --- roof: slab, parapet cap, a few vent stacks and antennas ---
             b.Box(SRoof, new Vector3(0.0f, top, 0.0f), new Vector3(L, top + 0.15f, D));
@@ -276,7 +351,9 @@ namespace NightBuild.EditorTools
                 }
             }
 
-            var mats = new Material[18];
+            var mats = new Material[27];
+            mats[SDrip] = mDrip; mats[SGrimeTop] = mGrimeTop; mats[SGrimeBot] = mGrimeBottom; mats[SDamp] = mDamp; mats[STulle] = mTulle; mats[SDrape] = mDrape;
+            mats[SPaperW] = mPaperWin; mats[SRustS] = mRustStreak; mats[SPipe] = mSill;
             mats[SWall] = wall; mats[SSeam] = mSeam; mats[SFrame] = mFrame; mats[SGlass] = mGlass; mats[SSill] = mSill; mats[SSlab] = mSlab;
             mats[SBalc] = mBalcMetal; mats[SBalcGlass] = mBalcGlass; mats[SDoor] = mDoor; mats[SPlinth] = mPlinth; mats[SRoof] = mRoof; mats[SStair] = mGlassStair;
             mats[SLit0] = mLit[0]; mats[SLit0 + 1] = mLit[1]; mats[SLit0 + 2] = mLit[2]; mats[SCurtain] = mCurtainDim; mats[SBulb] = mBulb; mats[STv] = mTvGlass;
@@ -707,36 +784,79 @@ namespace NightBuild.EditorTools
             return go;
         }
 
-        /// Soviet concrete bus pavilion with a bench. Local: opening faces -Z, centred on x = 0.
+        /// Soviet concrete bus pavilion: thick slab walls on a plinth, tiled mosaic inside the back wall, a cantilevered roof slab
+        /// with a fascia, a bench with a missing slat, torn notices, rust and soot streaks. Local: opening faces -Z, centred on x = 0.
         public static GameObject BusPavilion(string name, Transform parent)
         {
             var b = new NBMeshB();
-            float W = 4.2f, D = 1.8f, H = 2.55f, t = 0.14f;
-            b.Box(0, new Vector3(-W / 2, -0.3f, D - t), new Vector3(W / 2, H, D));              // back wall
-            b.Box(0, new Vector3(-W / 2, -0.3f, 0.25f), new Vector3(-W / 2 + t, H, D));         // sides
-            b.Box(0, new Vector3(W / 2 - t, -0.3f, 0.25f), new Vector3(W / 2, H, D));
-            b.Box(1, new Vector3(-W / 2 - 0.25f, H, -0.35f), new Vector3(W / 2 + 0.25f, H + 0.2f, D + 0.15f), 1f, true); // roof slab
-            b.Box(1, new Vector3(-W / 2 - 0.1f, -0.3f, -0.6f), new Vector3(W / 2 + 0.1f, 0.14f, D + 0.1f), 1f);         // floor slab, buried
-            // bench: steel legs + wooden slats
+            float W = 4.4f, D = 1.9f, H = 2.6f, t = 0.16f;
+            const int SC = 0, SSlab2 = 1, SSteel = 2, SWood = 3, SPaper = 4, SMos = 5, SRst = 6, SGt = 7, SGb = 8, SFrm = 9;
+            // back wall with a 6 cm mosaic bed proud of the inner face, framed by a concrete border
+            b.Box(SC, new Vector3(-W / 2, -0.3f, D - t), new Vector3(W / 2, H, D));
+            b.Quad(SMos, new Vector3(W / 2 - t - 0.1f, 0.35f, D - t - 0.012f), new Vector3(-W / 2 + t + 0.1f, 0.35f, D - t - 0.012f), new Vector3(-W / 2 + t + 0.1f, H - 0.12f, D - t - 0.012f), new Vector3(W / 2 - t - 0.1f, H - 0.12f, D - t - 0.012f), 0f);
+            SetUV01(b);
+            b.Box(SFrm, new Vector3(-W / 2 + t, 0.28f, D - t - 0.04f), new Vector3(W / 2 - t, 0.36f, D - t));
+            b.Box(SFrm, new Vector3(-W / 2 + t, H - 0.12f, D - t - 0.04f), new Vector3(W / 2 - t, H - 0.04f, D - t));
+            // side walls: trapezoid slabs (wider at the top) with a round "window" hole cut as a frame of boxes
+            foreach (int sd in new[] { -1, 1 })
+            {
+                float x0 = sd < 0 ? -W / 2 : W / 2 - t, x1 = x0 + t;
+                b.Box(SC, new Vector3(x0, -0.3f, 0.55f), new Vector3(x1, 0.9f, D));            // lower
+                b.Box(SC, new Vector3(x0, 1.75f, 0.1f), new Vector3(x1, H, D));               // upper, sticks out further
+                b.Box(SC, new Vector3(x0, 0.9f, 0.55f), new Vector3(x1, 1.75f, 0.85f));        // post between the opening
+                b.Box(SC, new Vector3(x0, 0.9f, D - 0.35f), new Vector3(x1, 1.75f, D));
+                // outer face soot/rust streaks from the roof
+                float ox = sd < 0 ? x0 - 0.01f : x1 + 0.01f;
+                Vector3 a0 = new Vector3(ox, H - 1.5f, sd < 0 ? D : 0.1f), a1 = new Vector3(ox, H - 1.5f, sd < 0 ? 0.1f : D);
+                b.Quad(SRst, a0, a1, a1 + Vector3.up * 1.5f, a0 + Vector3.up * 1.5f, 0f);
+                { int n = b.uv.Count; b.uv[n - 4] = new Vector2(0, 0); b.uv[n - 3] = new Vector2(1.4f, 0); b.uv[n - 2] = new Vector2(1.4f, 1); b.uv[n - 1] = new Vector2(0, 1); }
+                Vector3 g0 = new Vector3(ox, 0f, sd < 0 ? D : 0.55f), g1 = new Vector3(ox, 0f, sd < 0 ? 0.55f : D);
+                b.Quad(SGb, g0, g1, g1 + Vector3.up * 0.9f, g0 + Vector3.up * 0.9f, 0f);
+                { int n = b.uv.Count; b.uv[n - 4] = new Vector2(0, 0); b.uv[n - 3] = new Vector2(0.4f, 0); b.uv[n - 2] = new Vector2(0.4f, 1); b.uv[n - 1] = new Vector2(0, 1); }
+            }
+            // roof: a thick slab cantilevered forward, a fascia band, drip edge
+            b.Box(SSlab2, new Vector3(-W / 2 - 0.3f, H, -0.55f), new Vector3(W / 2 + 0.3f, H + 0.18f, D + 0.15f), 1f, true);
+            b.Box(SSlab2, new Vector3(-W / 2 - 0.32f, H - 0.12f, -0.6f), new Vector3(W / 2 + 0.32f, H + 0.24f, -0.5f), 1f, true);
+            WallDecal(b, SRst, -W / 2 - 0.3f, W / 2 + 0.3f, H - 0.12f - 0.01f, H + 0.22f, -0.61f, 2.4f);
+            // soot band hanging from the roof on the back wall outside (+Z face) and on the inside above the mosaic
+            b.Quad(SGt, new Vector3(-W / 2, H - 1.2f, D + 0.01f), new Vector3(W / 2, H - 1.2f, D + 0.01f), new Vector3(W / 2, H, D + 0.01f), new Vector3(-W / 2, H, D + 0.01f), 0f);
+            { int n = b.uv.Count; b.uv[n - 4] = new Vector2(0, 0); b.uv[n - 3] = new Vector2(1.1f, 0); b.uv[n - 2] = new Vector2(1.1f, 1); b.uv[n - 1] = new Vector2(0, 1); }
+            WallDecal(b, SGt, -W / 2 + t, W / 2 - t, H - 0.9f, H - 0.04f, D - t - 0.02f, 1.1f);
+            WallDecal(b, SGb, -W / 2 + t, W / 2 - t, 0.14f, 0.9f, D - t - 0.02f, 1.1f);
+            // floor slab (buried) and a kerb step
+            b.Box(SSlab2, new Vector3(-W / 2 - 0.15f, -0.3f, -0.7f), new Vector3(W / 2 + 0.15f, 0.14f, D + 0.12f), 1f);
+            // bench: steel frame + wooden slats, one slat missing, one cracked
             for (int i = 0; i < 3; i++)
             {
-                float x = -1.4f + i * 1.4f;
-                b.Box(2, new Vector3(x - 0.03f, 0.14f, D - 0.62f), new Vector3(x + 0.03f, 0.46f, D - 0.58f));
-                b.Box(2, new Vector3(x - 0.03f, 0.14f, D - 0.24f), new Vector3(x + 0.03f, 0.46f, D - 0.2f));
-                b.Box(2, new Vector3(x - 0.03f, 0.43f, D - 0.62f), new Vector3(x + 0.03f, 0.46f, D - t));
+                float x = -1.5f + i * 1.5f;
+                b.Box(SSteel, new Vector3(x - 0.03f, 0.14f, D - 0.64f), new Vector3(x + 0.03f, 0.46f, D - 0.6f));
+                b.Box(SSteel, new Vector3(x - 0.03f, 0.14f, D - t - 0.08f), new Vector3(x + 0.03f, 0.46f, D - t - 0.04f));
+                b.Box(SSteel, new Vector3(x - 0.03f, 0.43f, D - 0.64f), new Vector3(x + 0.03f, 0.46f, D - t));
+                b.Box(SSteel, new Vector3(x - 0.03f, 0.46f, D - t - 0.06f), new Vector3(x + 0.03f, 0.95f, D - t - 0.02f));
             }
-            for (int s = 0; s < 4; s++) b.Box(3, new Vector3(-1.7f, 0.46f, D - 0.62f + s * 0.11f), new Vector3(1.7f, 0.5f, D - 0.62f + s * 0.11f + 0.08f));
-            // a missing slat gap is implied; torn notices on the inner back wall and outside of a side
-            b.Quad(4, new Vector3(1.2f, 1.0f, D - t - 0.005f), new Vector3(-0.6f, 1.0f, D - t - 0.005f), new Vector3(-0.6f, 1.9f, D - t - 0.005f), new Vector3(1.2f, 1.9f, D - t - 0.005f), 0f);
+            for (int s2 = 0; s2 < 4; s2++)
+            {
+                if (s2 == 2) { b.Box(SWood, new Vector3(-1.75f, 0.46f, D - 0.64f + s2 * 0.115f), new Vector3(-0.2f, 0.5f, D - 0.64f + s2 * 0.115f + 0.08f)); continue; }  // half a slat left
+                b.Box(SWood, new Vector3(-1.75f, 0.46f, D - 0.64f + s2 * 0.115f), new Vector3(1.75f, 0.5f, D - 0.64f + s2 * 0.115f + 0.08f));
+            }
+            b.BoxR(SWood, new Vector3(0.9f, 0.16f, D - 0.4f), new Vector3(0.7f, 0.03f, 0.08f), new Vector3(0, 25f, 4f));   // the broken slat on the floor
+            for (int s2 = 0; s2 < 2; s2++) b.Box(SWood, new Vector3(-1.75f, 0.62f + s2 * 0.16f, D - t - 0.1f), new Vector3(1.75f, 0.72f + s2 * 0.16f, D - t - 0.06f));
+            // torn notices over the mosaic and on the outside of a side wall, a timetable frame
+            b.Quad(SPaper, new Vector3(-0.9f, 1.05f, D - t - 0.02f), new Vector3(-1.75f, 1.05f, D - t - 0.02f), new Vector3(-1.75f, 1.75f, D - t - 0.02f), new Vector3(-0.9f, 1.75f, D - t - 0.02f), 0f);
             SetUV01(b);
-            b.Quad(4, new Vector3(-W / 2 - 0.005f, 0.9f, 0.6f), new Vector3(-W / 2 - 0.005f, 0.9f, 1.5f), new Vector3(-W / 2 - 0.005f, 1.35f, 1.5f), new Vector3(-W / 2 - 0.005f, 1.35f, 0.6f), 0f);
+            b.Quad(SPaper, new Vector3(-W / 2 - 0.012f, 1.0f, 0.95f), new Vector3(-W / 2 - 0.012f, 1.0f, 1.55f), new Vector3(-W / 2 - 0.012f, 1.6f, 1.55f), new Vector3(-W / 2 - 0.012f, 1.6f, 0.95f), 0f);
             SetUV01(b);
-            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { mPanel3, mSlab, mSteelDark, mWood, mPaper }, false);
+            b.Box(SSteel, new Vector3(1.0f, 1.2f, D - t - 0.035f), new Vector3(1.75f, 1.85f, D - t));
+            b.Quad(SPaper, new Vector3(1.72f, 1.23f, D - t - 0.04f), new Vector3(1.03f, 1.23f, D - t - 0.04f), new Vector3(1.03f, 1.82f, D - t - 0.04f), new Vector3(1.72f, 1.82f, D - t - 0.04f), 0f);
+            SetUV01(b);
+            var frame = NBStreetKit.Mat("ST_MosaicBorder", NBStreetKit.FindSet("concrete_wall_008", "cracked_concrete"), 1.0f, new Color(0.62f, 0.6f, 0.56f), 0.12f);
+            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { mPanel3, mSlab, mSteelDark, mWood, mPaper, mMosaic, mRustStreak, mGrimeTop, mGrimeBottom, frame }, false);
             go.AddComponent<BoxCollider>().center = new Vector3(0, H / 2, D - t / 2); go.GetComponent<BoxCollider>().size = new Vector3(W, H, t);
-            var c1 = go.AddComponent<BoxCollider>(); c1.center = new Vector3(-W / 2 + t / 2, H / 2, D / 2 + 0.12f); c1.size = new Vector3(t, H, D - 0.25f);
-            var c2 = go.AddComponent<BoxCollider>(); c2.center = new Vector3(W / 2 - t / 2, H / 2, D / 2 + 0.12f); c2.size = new Vector3(t, H, D - 0.25f);
-            var c3 = go.AddComponent<BoxCollider>(); c3.center = new Vector3(0, 0.0f, D / 2); c3.size = new Vector3(W, 0.28f, D + 1.2f);
-            var c4 = go.AddComponent<BoxCollider>(); c4.center = new Vector3(0, 0.48f, D - 0.4f); c4.size = new Vector3(3.4f, 0.08f, 0.45f);
+            var c1 = go.AddComponent<BoxCollider>(); c1.center = new Vector3(-W / 2 + t / 2, H / 2, D / 2 + 0.3f); c1.size = new Vector3(t, H, D - 0.55f);
+            var c2 = go.AddComponent<BoxCollider>(); c2.center = new Vector3(W / 2 - t / 2, H / 2, D / 2 + 0.3f); c2.size = new Vector3(t, H, D - 0.55f);
+            var c3 = go.AddComponent<BoxCollider>(); c3.center = new Vector3(0, 0.0f, D / 2); c3.size = new Vector3(W, 0.28f, D + 1.4f);
+            var c4 = go.AddComponent<BoxCollider>(); c4.center = new Vector3(0, 0.48f, D - 0.42f); c4.size = new Vector3(3.5f, 0.08f, 0.45f);
+            var c5 = go.AddComponent<BoxCollider>(); c5.center = new Vector3(0, H + 0.09f, D / 2 - 0.2f); c5.size = new Vector3(W + 0.6f, 0.18f, D + 0.7f);
             return go;
         }
 
@@ -834,22 +954,61 @@ namespace NightBuild.EditorTools
             return go;
         }
 
-        /// Kiosk: steel box with a glazed, grilled front and a sign band. Local: front faces -Z, standing on y = 0, centred.
+        /// Kiosk: steel box on a plinth, three framed glass panes with goods on shelves behind, a steel grille, one pane behind a
+        /// rolled-down shutter, a sign band, rust streaks and splash grime. Local: front faces -Z, standing on y = 0, centred.
         public static GameObject Kiosk(string name, Transform parent)
         {
             var b = new NBMeshB();
-            float W = 2.6f, D = 2.2f, H = 2.4f;
-            b.Box(0, new Vector3(-W / 2, -0.2f, 0), new Vector3(W / 2, 0.95f, D));          // lower body
-            b.Box(0, new Vector3(-W / 2, 0.95f, 0.15f), new Vector3(-W / 2 + 0.1f, H, D));
-            b.Box(0, new Vector3(W / 2 - 0.1f, 0.95f, 0.15f), new Vector3(W / 2, H, D));
-            b.Box(0, new Vector3(-W / 2, 0.95f, D - 0.1f), new Vector3(W / 2, H, D));
-            b.Box(4, new Vector3(-W / 2 + 0.1f, 0.95f, 0.5f), new Vector3(W / 2 - 0.1f, H - 0.05f, D - 0.1f));  // dark inside
-            b.Quad(1, new Vector3(W / 2 - 0.1f, 0.95f, 0.2f), new Vector3(-W / 2 + 0.1f, 0.95f, 0.2f), new Vector3(-W / 2 + 0.1f, H - 0.35f, 0.2f), new Vector3(W / 2 - 0.1f, H - 0.35f, 0.2f), 0f);
-            for (float x = -W / 2 + 0.2f; x < W / 2 - 0.1f; x += 0.16f) b.Box(2, new Vector3(x - 0.008f, 0.95f, 0.1f), new Vector3(x + 0.008f, H - 0.35f, 0.12f)); // grille
-            b.Box(2, new Vector3(-W / 2 + 0.1f, 1.55f, 0.1f), new Vector3(W / 2 - 0.1f, 1.57f, 0.12f));
-            b.Box(0, new Vector3(-W / 2 - 0.15f, H - 0.35f, -0.25f), new Vector3(W / 2 + 0.15f, H, D + 0.1f), 1f, true);  // roof/sign band
-            b.Box(3, new Vector3(-W / 2 + 0.1f, 0.92f, -0.2f), new Vector3(W / 2 - 0.1f, 0.96f, 0.15f));                 // little counter shelf
-            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { mPaintBlue, mGlass, mSteelDark, mSill, mConcreteDark }, false);
+            float W = 2.8f, D = 2.2f, H = 2.45f, gy0 = 0.98f, gy1 = H - 0.38f;
+            const int SBody = 0, SGl = 1, SSt = 2, SSl = 3, SIn = 4, SGoods = 5, SShut = 6, SRst = 7, SGb = 8;
+            b.Box(SBody, new Vector3(-W / 2, -0.2f, 0), new Vector3(W / 2, gy0, D));                                // lower body
+            b.Box(SBody, new Vector3(-W / 2, gy0, 0.05f), new Vector3(-W / 2 + 0.1f, H, D));
+            b.Box(SBody, new Vector3(W / 2 - 0.1f, gy0, 0.05f), new Vector3(W / 2, H, D));
+            b.Box(SBody, new Vector3(-W / 2, gy0, D - 0.1f), new Vector3(W / 2, H, D));
+            b.Box(SIn, new Vector3(-W / 2 + 0.1f, gy0, 0.62f), new Vector3(W / 2 - 0.1f, H - 0.05f, D - 0.1f));       // dark inside
+            // shelves of goods seen through the glass
+            b.Quad(SGoods, new Vector3(W / 2 - 0.12f, gy0, 0.615f), new Vector3(-W / 2 + 0.12f, gy0, 0.615f), new Vector3(-W / 2 + 0.12f, gy1, 0.615f), new Vector3(W / 2 - 0.12f, gy1, 0.615f), 0f);
+            SetUV01(b);
+            b.Box(SSl, new Vector3(-W / 2 + 0.1f, gy0, 0.2f), new Vector3(W / 2 - 0.1f, gy0 + 0.03f, 0.62f));        // inner counter
+            // three panes: frames, glass, a small serving hatch
+            float pw = (W - 0.2f) / 3f;
+            for (int p = 0; p < 3; p++)
+            {
+                float x0 = -W / 2 + 0.1f + p * pw, x1 = x0 + pw;
+                b.Box(SSt, new Vector3(x0, gy0, 0.12f), new Vector3(x0 + 0.05f, gy1, 0.2f));
+                if (p == 2)
+                {
+                    // rolled-down corrugated shutter over the right pane
+                    b.Quad(SShut, new Vector3(x1, gy0, 0.1f), new Vector3(x0 + 0.05f, gy0, 0.1f), new Vector3(x0 + 0.05f, gy1, 0.1f), new Vector3(x1, gy1, 0.1f), 0f);
+                    SetUV01(b);
+                    b.Box(SSt, new Vector3(x0, gy1 - 0.02f, 0.05f), new Vector3(x1, gy1 + 0.12f, 0.2f));                 // shutter box
+                    continue;
+                }
+                b.Quad(SGl, new Vector3(x1, gy0, 0.16f), new Vector3(x0 + 0.05f, gy0, 0.16f), new Vector3(x0 + 0.05f, gy1, 0.16f), new Vector3(x1, gy1, 0.16f), 0f);
+                b.Box(SSt, new Vector3(x0, 1.62f, 0.12f), new Vector3(x1, 1.66f, 0.2f));                                  // transom
+            }
+            b.Box(SSt, new Vector3(W / 2 - 0.15f, gy0, 0.12f), new Vector3(W / 2 - 0.1f, gy1, 0.2f));
+            b.Box(SSt, new Vector3(-W / 2 + 0.1f, gy1 - 0.04f, 0.12f), new Vector3(W / 2 - 0.1f, gy1, 0.2f));
+            b.Box(SSt, new Vector3(-W / 2 + 0.1f, gy0, 0.12f), new Vector3(W / 2 - 0.1f, gy0 + 0.04f, 0.2f));
+            b.Box(SSt, new Vector3(-0.42f, gy0 + 0.04f, 0.1f), new Vector3(0.08f, gy0 + 0.34f, 0.17f));                     // hatch frame
+            // grille over the two glass panes: verticals + two rails
+            for (float x = -W / 2 + 0.2f; x < -W / 2 + 0.1f + pw * 2f; x += 0.15f) b.Box(SSt, new Vector3(x - 0.008f, gy0, 0.04f), new Vector3(x + 0.008f, gy1, 0.06f));
+            foreach (float y in new[] { gy0 + 0.2f, 1.64f, gy1 - 0.1f }) b.Box(SSt, new Vector3(-W / 2 + 0.1f, y - 0.012f, 0.03f), new Vector3(-W / 2 + 0.1f + pw * 2f, y + 0.012f, 0.06f));
+            // roof / sign band and the little counter shelf
+            b.Box(SBody, new Vector3(-W / 2 - 0.15f, H - 0.38f, -0.28f), new Vector3(W / 2 + 0.15f, H, D + 0.1f), 1f, true);
+            b.Box(SSl, new Vector3(-W / 2 + 0.1f, gy0 - 0.04f, -0.22f), new Vector3(W / 2 - 0.1f, gy0, 0.12f));
+            // rust from the roof edge, splash grime at the bottom (front and sides)
+            WallDecal(b, SRst, -W / 2, W / 2, gy0 - 0.8f, gy0 - 0.02f, -0.012f, 1.2f);
+            WallDecal(b, SGb, -W / 2, W / 2, -0.05f, 0.7f, -0.014f, 0.7f);
+            foreach (int sd in new[] { -1, 1 })
+            {
+                float ox = sd * (W / 2 + 0.012f);
+                Vector3 a0 = new Vector3(ox, 0.9f, sd < 0 ? D : 0f), a1 = new Vector3(ox, 0.9f, sd < 0 ? 0f : D);
+                b.Quad(SRst, a0, a1, a1 + Vector3.up * (H - 0.4f - 0.9f), a0 + Vector3.up * (H - 0.4f - 0.9f), 0f);
+                { int n = b.uv.Count; b.uv[n - 4] = new Vector2(0, 0); b.uv[n - 3] = new Vector2(1f, 0); b.uv[n - 2] = new Vector2(1f, 1); b.uv[n - 1] = new Vector2(0, 1); }
+            }
+            var shutter = NBStreetKit.MatTex("ST_KioskShutter", T("garage_door.png"), new Vector2(1f, 3f), new Color(0.75f, 0.75f, 0.75f), 0.25f);
+            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { mPaintBlue, mGlassClear, mSteelDark, mSill, mConcreteDark, mKioskGoods, shutter, mRustStreak, mGrimeBottom }, false);
             var col = go.AddComponent<BoxCollider>(); col.center = new Vector3(0, H / 2, D / 2); col.size = new Vector3(W, H, D);
             return go;
         }
@@ -876,7 +1035,7 @@ namespace NightBuild.EditorTools
             b.Box(2, new Vector3(-W / 2, -0.2f, -W / 2), new Vector3(W / 2, 0.15f, W / 2));
             // the phone on the back wall
             b.Box(3, new Vector3(-0.12f, 1.3f, W / 2 - 0.16f), new Vector3(0.12f, 1.6f, W / 2 - 0.04f));
-            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { mPaintRed, mBalcGlass, mConcreteDark, mSteelDark }, false);
+            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { mPaintRed, mGlassClear, mConcreteDark, mSteelDark }, false);
             var col = go.AddComponent<BoxCollider>(); col.center = new Vector3(0, H / 2, 0); col.size = new Vector3(W, H, W);
             return go;
         }
@@ -952,20 +1111,35 @@ namespace NightBuild.EditorTools
             return go;
         }
 
-        /// Steel waste container (dumpster), local front -Z.
+        /// Steel waste container (dumpster): ribbed walls, trunnions, a lid half propped open, rust and grime. Local front -Z.
         public static GameObject Dumpster(string name, Transform parent)
         {
             var b = new NBMeshB();
             float W = 1.9f, D = 1.2f, H = 1.25f;
+            // body: slightly tapered (wider at the top) built from the box + ribs
             b.Box(0, new Vector3(-W / 2, 0.15f, -D / 2), new Vector3(W / 2, H, D / 2), 1f, true);
-            b.Box(1, new Vector3(-W / 2 + 0.06f, H - 0.02f, -D / 2 + 0.06f), new Vector3(W / 2 - 0.06f, H + 0.02f, D / 2 - 0.06f)); // dark inside top
-            b.BoxR(0, new Vector3(0, H + 0.35f, D / 2 + 0.05f), new Vector3(W, 0.04f, 0.8f), new Vector3(-70f, 0, 0)); // open lid leaning back
+            b.Box(1, new Vector3(-W / 2 + 0.05f, H - 0.03f, -D / 2 + 0.05f), new Vector3(W / 2 - 0.05f, H + 0.005f, D / 2 - 0.05f));   // dark inside top
+            for (float x = -W / 2 + 0.25f; x < W / 2 - 0.1f; x += 0.36f)
+            {
+                b.Box(0, new Vector3(x - 0.035f, 0.18f, -D / 2 - 0.04f), new Vector3(x + 0.035f, H - 0.06f, -D / 2));
+                b.Box(0, new Vector3(x - 0.035f, 0.18f, D / 2), new Vector3(x + 0.035f, H - 0.06f, D / 2 + 0.04f));
+            }
+            b.Box(0, new Vector3(-W / 2 - 0.04f, H - 0.08f, -D / 2 - 0.05f), new Vector3(W / 2 + 0.04f, H, D / 2 + 0.05f));              // top rim
+            b.Box(0, new Vector3(-W / 2 - 0.02f, 0.15f, -D / 2 - 0.03f), new Vector3(W / 2 + 0.02f, 0.25f, D / 2 + 0.03f));             // bottom rim
+            // lid: left half closed and dented, right half propped up against the wall behind
+            b.BoxR(0, new Vector3(-W / 4, H + 0.03f, 0f), new Vector3(W / 2 - 0.02f, 0.04f, D + 0.08f), new Vector3(0, 0, 1.5f));
+            b.BoxR(0, new Vector3(W / 4, H + 0.38f, D / 2 + 0.12f), new Vector3(W / 2 - 0.02f, 0.04f, D * 0.8f), new Vector3(-62f, 0, 0));
+            // trunnions for the lift and castors
+            foreach (float sx in new[] { -1f, 1f })
+                b.Tube(2, new Vector3(sx * W / 2, 0.85f, 0f), new Vector3(sx * (W / 2 + 0.1f), 0.85f, 0f), 0.05f, 0.05f, 8, 1, 1, true);
             foreach (float x in new[] { -W / 2 + 0.2f, W / 2 - 0.2f }) foreach (float z in new[] { -D / 2 + 0.15f, D / 2 - 0.15f })
                     b.Tube(2, new Vector3(x - 0.04f, 0.075f, z), new Vector3(x + 0.04f, 0.075f, z), 0.075f, 0.075f, 8, 1, 1, true);
-            b.Box(2, new Vector3(-W / 2 - 0.08f, 0.8f, -0.08f), new Vector3(-W / 2, 0.86f, 0.08f));
-            b.Box(2, new Vector3(W / 2, 0.8f, -0.08f), new Vector3(W / 2 + 0.08f, 0.86f, 0.08f));
-            var green = NBStreetKit.Mat("ST_DumpsterGreen", NBStreetKit.FindSet("rusty_painted_metal"), 1.2f, new Color(0.32f, 0.38f, 0.3f), 0.25f);
-            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { green, mConcreteDark, mSteelDark }, false);
+            // a garbage bag spilling over the closed half, rust streaks on the front, grime at the bottom
+            b.BoxR(3, new Vector3(-0.4f, H + 0.22f, -0.05f), new Vector3(0.5f, 0.35f, 0.45f), new Vector3(10f, 20f, 8f));
+            WallDecal(b, 4, -W / 2, W / 2, 0.3f, H - 0.08f, -D / 2 - 0.045f, 1.3f);
+            WallDecal(b, 5, -W / 2, W / 2, 0.15f, 0.6f, -D / 2 - 0.046f, 0.5f);
+            var bag = NBStreetKit.Mat("ST_TrashBag", null, 1f, new Color(0.03f, 0.03f, 0.035f), 0.55f);
+            var go = NBStreetKit.Obj(name, parent, b.Build(name), new[] { mDumpster, mConcreteDark, mSteelDark, bag, mRustStreak, mGrimeBottom }, false);
             var col = go.AddComponent<BoxCollider>(); col.center = new Vector3(0, H / 2, 0); col.size = new Vector3(W, H, D);
             return go;
         }

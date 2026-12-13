@@ -120,11 +120,11 @@ Material:
     m_Colors:
     - _BaseColor: {r: 0.8, g: 0.9, b: 0.85, a: 1}
     - _Color: {r: 0.8, g: 0.9, b: 0.85, a: 1}
-    - _EmissionColor: {r: 1.54, g: 2.09, b: 1.7600001, a: 2.2}
+    - _EmissionColor: {r: 0.20249999, g: 0.33749998, b: 0.2475, a: 0.45}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
---- !u!114 &766226249052004367
+--- !u!114 &1202283307653084036
 MonoBehaviour:
   m_ObjectHideFlags: 11
   m_CorrespondingSourceObject: {fileID: 0}

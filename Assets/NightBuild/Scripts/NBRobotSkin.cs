@@ -63,6 +63,12 @@ namespace NightBuild
             clipPlayable.SetTime(t);
             graph.Evaluate(0f);
         }
+        public Transform rootBone, jawBone;
+        /// When set, the head turns its face to this point after everything else (the kill: it keeps its eyes on yours).
+        public Vector3? FaceTarget; public float FaceWeight = 1f;
+        Transform headBoneT; Vector3 headFwdLocal;   // v4: Root carries the takes' root motion (the AI moves the robot itself), Jaw opens
+        Vector3 rootRestPos; Quaternion rootRestRot; bool rootRestSet;
+        public bool HasClip(string n) { if (clips == null) return false; foreach (var c in clips) if (c != null && c.name.EndsWith(n)) return true; return false; }
         AnimationClip curClip;
         float clipT, clipLen, clipSpeed = 1f, clipWeight = 1f;
         bool clipUpper, clipLoop, clipHipsRig;
@@ -92,6 +98,8 @@ namespace NightBuild
         }
 
         public void SetSpeed(float k) { clipSpeed *= k; }
+        /// Freeze the clip in place (0) or run it at a rate; never exactly 0 (the blend divides by it).
+        public float Speed { get => clipSpeed; set => clipSpeed = Mathf.Max(0.0001f, value); }
 
         /// Fade the current clip out over 0.2 s.
         public void StopClip() { if (curClip != null && stopT < 0f) stopT = 0.2f; }
@@ -169,7 +177,9 @@ namespace NightBuild
             if (ctrlRot == null || ctrlRot.Length != bones.Length) ctrlRot = new Quaternion[bones.Length];
             for (int i = 0; i < bones.Length; i++) if (bones[i] != null) ctrlRot[i] = bones[i].localRotation;
             if (hipsBone != null) ctrlHips = hipsBone.localPosition;
+            if (rootBone != null && !rootRestSet) { rootRestPos = rootBone.localPosition; rootRestRot = rootBone.localRotation; rootRestSet = true; }
             SampleClip(curClip, clipT);
+            if (rootBone != null) { rootBone.localPosition = rootRestPos; rootBone.localRotation = rootRestRot; }
             for (int i = 0; i < bones.Length; i++)
             {
                 var b = bones[i];
@@ -179,12 +189,21 @@ namespace NightBuild
                 if (clipHipsRig && (b.name == "Neck" || b.name == "Head")) { b.localRotation = ctrlRot[i]; continue; } // keep the stare
                 b.localRotation = Quaternion.Slerp(ctrlRot[i], b.localRotation, w);
             }
+            ApplyFace();
             if (hipsBone != null)
             {
                 if (clipUpper) hipsBone.localPosition = ctrlHips;
                 else if (clipHipsRig) hipsBone.localPosition = new Vector3(ctrlHips.x, Mathf.Lerp(ctrlHips.y, hipsBone.localPosition.y, w), ctrlHips.z);
                 else hipsBone.localPosition = Vector3.Lerp(ctrlHips, hipsBone.localPosition, w);
             }
+        }
+
+        void ApplyFace()
+        {
+            if (FaceTarget == null || headBoneT == null) return;
+            Vector3 cur = headBoneT.rotation * headFwdLocal;
+            Vector3 want = (FaceTarget.Value - headBoneT.position).normalized;
+            headBoneT.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(cur, want), FaceWeight) * headBoneT.rotation;
         }
 
         public void Sync()
@@ -205,6 +224,9 @@ namespace NightBuild
                 offsets[i] = Quaternion.Inverse(controls[i].rotation) * bones[i].rotation;
             hipsControl = hipsCtrl; hipsBone = hipsBn;
             if (hipsCtrl != null && hipsBn != null) hipsLocalOffset = hipsCtrl.InverseTransformPoint(hipsBn.position);
+            headBoneT = null;
+            for (int i = 0; i < bones.Length; i++) if (bones[i] != null && bones[i].name == "Head") headBoneT = bones[i];
+            if (headBoneT != null) headFwdLocal = Quaternion.Inverse(headBoneT.rotation) * transform.forward;
             neckControl = neckBone = null;
             for (int i = 0; i < controls.Length; i++)
                 if (bones[i] != null && bones[i].name == "Neck") { neckControl = controls[i]; neckBone = bones[i]; }

@@ -102,6 +102,7 @@ namespace NightBuild.EditorTools
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             BakeNav();
+            BakeReflections();
             BakeOcclusion();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -117,9 +118,9 @@ namespace NightBuild.EditorTools
         {
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.16f, 0.17f, 0.19f);
-            RenderSettings.ambientEquatorColor = new Color(0.12f, 0.12f, 0.12f);
-            RenderSettings.ambientGroundColor = new Color(0.07f, 0.065f, 0.06f);
+            RenderSettings.ambientSkyColor = new Color(0.21f, 0.215f, 0.225f);
+            RenderSettings.ambientEquatorColor = new Color(0.16f, 0.155f, 0.145f);
+            RenderSettings.ambientGroundColor = new Color(0.095f, 0.088f, 0.08f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = 0.024f;
@@ -140,7 +141,7 @@ namespace NightBuild.EditorTools
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             var ca = prof.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(1.85f); ca.contrast.Override(14f); ca.saturation.Override(-28f);
+            ca.postExposure.Override(2.35f); ca.contrast.Override(14f); ca.saturation.Override(-28f);
             ca.colorFilter.Override(new Color(0.97f, 0.98f, 1f));
             var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-6f);
             var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(1f, 1f, 1.02f, 0.012f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
@@ -202,9 +203,9 @@ namespace NightBuild.EditorTools
             }
             Obj("AsphaltPatches", g, pb, NBStreetParts.mAsphaltPatch, false);
             var pud = new NBMeshB();
-            for (int i = 0; i < 22; i++)
+            for (int i = 0; i < 40; i++)
             {
-                float z = Rr(-6f, z1 - 10f);
+                float z = i < 11 ? Rr(-3f, 3f) + new[] { 8f, 38f, 68f, 98f, 128f, 158f, 186f, 201.5f, 228f, 258f, 288f }[i] : Rr(-6f, z1 - 10f);   // one under every lamp, so the pools reflect
                 bool edge = Rf() < 0.6f;
                 float x = edge ? (Rf() < 0.5f ? -RoadHalf + Rr(0.2f, 1f) : RoadHalf - Rr(0.4f, 1.2f)) : Rr(-2.5f, 2.5f);
                 float s = Rr(0.8f, 2.6f);
@@ -229,6 +230,20 @@ namespace NightBuild.EditorTools
                 lv.uv[n - 4] = new Vector2(0, 0); lv.uv[n - 3] = new Vector2(0, vv); lv.uv[n - 2] = new Vector2(u, vv); lv.uv[n - 1] = new Vector2(u, 0);
             }
             var lvGo = Obj("LeafDrifts", g, lv, NBStreetParts.mLeafDecal, false);
+            // litter: scraps of paper and cardboard along the gutters and walks
+            var lt = new NBMeshB();
+            for (int i = 0; i < 90; i++)
+            {
+                float z = Rr(-4f, z1 - 4f); int where = rng.Next(3);
+                float x = where == 0 ? Rr(-RoadHalf + 0.05f, -RoadHalf + 0.6f) : where == 1 ? Rr(RoadHalf - 0.6f, RoadHalf - 0.05f) : (Rf() < 0.5f ? Rr(WalkInL + 0.2f, -RoadHalf - CurbW - 0.2f) : Rr(RoadHalf + CurbW + 0.2f, WalkInR - 0.2f));
+                float y = where == 2 ? 0.124f : 0.013f, sx = Rr(0.08f, 0.28f), sz = Rr(0.06f, 0.22f), a = Rr(0, 360) * Mathf.Deg2Rad;
+                Vector3 c = new Vector3(x, y, z), ux = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * sx, uz = new Vector3(-Mathf.Sin(a), 0, Mathf.Cos(a)) * sz;
+                lt.Quad(0, c - ux - uz, c - ux + uz, c + ux + uz, c + ux - uz, 0f);
+                int ln = lt.uv.Count; float u0 = Rf() * 0.8f, v0 = Rf() * 0.8f;
+                lt.uv[ln - 4] = new Vector2(u0, v0); lt.uv[ln - 3] = new Vector2(u0, v0 + 0.2f); lt.uv[ln - 2] = new Vector2(u0 + 0.2f, v0 + 0.2f); lt.uv[ln - 1] = new Vector2(u0 + 0.2f, v0);
+            }
+            var ltGo = Obj("Litter", g, lt, NBStreetParts.mPaper, false);
+            ltGo.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             lvGo.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             // broken sidewalk: missing slabs show mud
             var md = new NBMeshB();
@@ -279,7 +294,14 @@ namespace NightBuild.EditorTools
             { int gn = gq.uv.Count; gq.uv[gn - 4] = new Vector2(0, 0); gq.uv[gn - 3] = new Vector2(1, 0); gq.uv[gn - 2] = new Vector2(1, 1); gq.uv[gn - 1] = new Vector2(0, 1); }
             var glowMesh = NBStreetKit.Save(gq.Build("Glow"));
             var glowRoot = new GameObject("LampGlows").transform; glowRoot.SetParent(fx, false);
-            var gfc = glowRoot.gameObject.AddComponent<NBFogCards>(); gfc.fadeNear = 0f; gfc.fadeFar = 0.01f;
+            var gfc = glowRoot.gameObject.AddComponent<NBFogCards>(); gfc.fadeNear = 0f; gfc.fadeFar = 0.01f; gfc.fade = false;
+            // light cones: vertical cards from the head to the ground, turned to the camera around Y
+            var bq = new NBMeshB();
+            bq.Quad(0, new Vector3(-0.5f, -1f, 0), new Vector3(0.5f, -1f, 0), new Vector3(0.5f, 0f, 0), new Vector3(-0.5f, 0f, 0), 0f);
+            { int bn = bq.uv.Count; bq.uv[bn - 4] = new Vector2(0, 0); bq.uv[bn - 3] = new Vector2(1, 0); bq.uv[bn - 2] = new Vector2(1, 1); bq.uv[bn - 1] = new Vector2(0, 1); }
+            var beamMesh = NBStreetKit.Save(bq.Build("Beam"));
+            var beamRoot = new GameObject("LampBeams").transform; beamRoot.SetParent(fx, false);
+            var bfc = beamRoot.gameObject.AddComponent<NBFogCards>(); bfc.fade = false;
             var wireB = new NBMeshB();
             Vector3 prevTop = Vector3.zero; bool hasPrev = false;
             float[] zs = { 8f, 38f, 68f, 98f, 128f, 158f, 186f, BusZ + 1.5f, 228f, 258f, 288f };
@@ -309,6 +331,16 @@ namespace NightBuild.EditorTools
                 glow.AddComponent<MeshFilter>().sharedMesh = glowMesh;
                 var cr = glow.AddComponent<MeshRenderer>(); cr.sharedMaterial = NBStreetParts.mGlow; cr.shadowCastingMode = ShadowCastingMode.Off; cr.receiveShadows = false;
                 lamp.beam = cr;
+                // wide soft halo in the fog and a faint cone down to the ground
+                var halo = new GameObject("Halo"); halo.transform.SetParent(glowRoot, false);
+                halo.transform.position = lensW + Vector3.down * 0.3f; halo.transform.localScale = Vector3.one * 5.5f;
+                halo.AddComponent<MeshFilter>().sharedMesh = glowMesh;
+                var hr = halo.AddComponent<MeshRenderer>(); hr.sharedMaterial = NBStreetParts.mHalo; hr.shadowCastingMode = ShadowCastingMode.Off; hr.receiveShadows = false;
+                var bm = new GameObject("Beam"); bm.transform.SetParent(beamRoot, false);
+                bm.transform.position = lensW + Vector3.down * 0.05f; bm.transform.localScale = new Vector3(7.5f, lensW.y, 1f);
+                bm.AddComponent<MeshFilter>().sharedMesh = beamMesh;
+                var br = bm.AddComponent<MeshRenderer>(); br.sharedMaterial = NBStreetParts.mBeam; br.shadowCastingMode = ShadowCastingMode.Off; br.receiveShadows = false;
+                lamp.beams = new Renderer[] { hr, br };
                 // modes: two flicker, one dead
                 if (i == 2 || i == 5) { lamp.mode = NBStreetLamp.Mode.Flicker; lamp.flickerRate = i == 2 ? 0.8f : 1.3f; }
                 if (i == 4) lamp.mode = NBStreetLamp.Mode.Dead;
@@ -325,6 +357,29 @@ namespace NightBuild.EditorTools
             }
             NBStreetKit.Obj("LampWires", parent, wireB.Build("LampWires"), new[] { NBStreetParts.mWire }, false, true, false);
             return list;
+        }
+
+        /// Box-projected reflection probes along the street, baked once: wet asphalt and puddles pick up the lamps softly.
+        static void BakeReflections()
+        {
+            var root = new GameObject("ReflectionProbes");
+            string dir = "Assets/NightBuild/Scenes/Street"; Directory.CreateDirectory(dir);
+            int i = 0;
+            for (float z = 10f; z < StreetEnd; z += 36f, i++)
+            {
+                var go = new GameObject("Probe_" + i); go.transform.SetParent(root.transform, false);
+                go.transform.position = new Vector3(0f, 1.6f, z);
+                var p = go.AddComponent<ReflectionProbe>();
+                p.mode = UnityEngine.Rendering.ReflectionProbeMode.Baked; p.boxProjection = true;
+                p.size = new Vector3(26f, 14f, 38f); p.center = new Vector3(0f, 4f, 0f);
+                p.resolution = 128; p.hdr = true; p.intensity = 1f; p.blendDistance = 2f;
+                p.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.SolidColor; p.backgroundColor = FogColor; p.farClipPlane = 120f;
+                string path = $"{dir}/ReflectionProbe-{i}.exr";
+                bool ok = Lightmapping.BakeReflectionProbe(p, path);
+                if (ok) { AssetDatabase.ImportAsset(path); p.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path); p.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom; }
+                else Debug.LogWarning("NB street: reflection probe bake failed at z=" + z);
+            }
+            Debug.Log($"NB street: {i} reflection probes baked");
         }
 
         static Light PointLight(string name, Transform parent, Vector3 pos, Color c, float intensity, float range)
@@ -405,6 +460,52 @@ namespace NightBuild.EditorTools
             var avGo = NBStreetKit.Obj("AviationLight", ch.transform, av.Build("AviationLight"), new[] { NBStreetKit.MatTex("ST_AvRed", null, Vector2.one, new Color(0.3f, 0.02f, 0.02f), 0.5f, null, new Color(1f, 0.06f, 0.03f) * 6f) }, false, false, false);
             avGo.isStatic = false;
             var fl = avGo.AddComponent<NBEmissiveFlicker>(); fl.kind = NBEmissiveFlicker.Kind.Blink; fl.color = new Color(1f, 0.06f, 0.03f); fl.intensity = 6f;
+            // more factory mass looming in the fog: a third hall, a water tower, a second chimney, a gantry crane
+            Hall(f, new Vector3(-62f, 0f, -34f), new Vector3(26f, 14f, 13f));
+            Hall(f, new Vector3(-90f, 0f, -66f), new Vector3(26f, 22f, 34f));
+            {
+                var wt = new NBMeshB();
+                // lattice legs + a cylindrical tank with a conical roof (classic Soviet water tower)
+                for (int i = 0; i < 4; i++)
+                {
+                    float a = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f;
+                    Vector3 foot = new Vector3(Mathf.Cos(a) * 3.6f, -0.3f, Mathf.Sin(a) * 3.6f), head = new Vector3(Mathf.Cos(a) * 2.4f, 20f, Mathf.Sin(a) * 2.4f);
+                    wt.Tube(1, foot, head, 0.22f, 0.18f, 6);
+                }
+                for (float y = 3f; y < 20f; y += 4.2f)
+                    for (int i = 0; i < 4; i++)
+                    {
+                        float a0 = i * Mathf.PI * 0.5f + Mathf.PI * 0.25f, a1 = a0 + Mathf.PI * 0.5f, rr = Mathf.Lerp(3.6f, 2.4f, y / 20f);
+                        wt.Tube(1, new Vector3(Mathf.Cos(a0) * rr, y, Mathf.Sin(a0) * rr), new Vector3(Mathf.Cos(a1) * rr, y, Mathf.Sin(a1) * rr), 0.08f, 0.08f, 4);
+                        wt.Tube(1, new Vector3(Mathf.Cos(a0) * rr, y, Mathf.Sin(a0) * rr), new Vector3(Mathf.Cos(a1) * rr, y + 4.2f, Mathf.Sin(a1) * rr), 0.05f, 0.05f, 4);
+                    }
+                wt.Tube(0, new Vector3(0, 20f, 0), new Vector3(0, 26.5f, 0), 4.4f, 4.4f, 20, 2f, 1f, true);
+                wt.Tube(0, new Vector3(0, 26.5f, 0), new Vector3(0, 29f, 0), 4.5f, 0.3f, 20, 2f, 1f, true);
+                wt.Tube(1, new Vector3(0, -0.3f, 0), new Vector3(0, 20f, 0), 0.35f, 0.35f, 8);
+                var wtm = NBStreetKit.Mat("ST_TankRust", NBStreetKit.FindSet("rusty_metal_shutter", "rusty_painted_metal"), 2.0f, new Color(0.55f, 0.5f, 0.46f), 0.2f, 0.2f);
+                var wtg = NBStreetKit.Obj("WaterTower", f, wt.Build("WaterTower"), new[] { wtm, NBStreetParts.mSteelDark }, true);
+                wtg.transform.position = new Vector3(-16f, 0f, -30f);
+                var ch2 = NBStreetKit.Obj("Chimney2", f, NBStreetParts.Chimney(44f, 2.0f, 1.1f), new[] { NBStreetParts.mBrick, NBStreetParts.mConcreteDark }, true);
+                ch2.transform.position = new Vector3(6f, 0f, -60f);
+                // gantry crane over the yard between the halls
+                var gc = new NBMeshB();
+                foreach (float gz in new[] { -26f, -40f })
+                {
+                    gc.Box(0, new Vector3(-32f, -0.3f, gz - 0.4f), new Vector3(-31.2f, 11f, gz + 0.4f));
+                    gc.Box(0, new Vector3(-21f, -0.3f, gz - 0.4f), new Vector3(-20.2f, 11f, gz + 0.4f));
+                    gc.Box(0, new Vector3(-32.4f, 11f, gz - 0.6f), new Vector3(-19.8f, 12.2f, gz + 0.6f));
+                }
+                gc.Box(0, new Vector3(-27f, 12.2f, -40.5f), new Vector3(-25.6f, 13.2f, -25.5f));
+                gc.Tube(0, new Vector3(-26.3f, 12.2f, -33f), new Vector3(-26.3f, 6.5f, -33f), 0.03f, 0.03f, 4);
+                NBStreetKit.Obj("GantryCrane", f, gc.Build("GantryCrane"), new[] { NBStreetParts.mRustRed }, true);
+            }
+            // the first view through the gate: a warm bulkhead lamp on each gate pillar, light spilling onto the threshold
+            foreach (float gx in new[] { -4.9f, 4.9f })
+            {
+                PointLight("GatePillarLamp", f, new Vector3(gx, 3.0f, 0.75f), new Color(1f, 0.7f, 0.42f), 4f, 8f);
+                var gb = new NBMeshB(); gb.Box(0, new Vector3(gx - 0.1f, 2.92f, 0.55f), new Vector3(gx + 0.1f, 3.12f, 0.7f));
+                NBStreetKit.Obj("GatePillarBulb", f, gb.Build("GatePillarBulb"), new[] { NBStreetParts.mBulb }, false, true, false);
+            }
             // floodlight on the hall wall lighting the yard (gives the spawn some light)
             var flood = new GameObject("YardFlood"); flood.transform.SetParent(f, false);
             flood.transform.position = new Vector3(-10f, 7.5f, -38.5f);
@@ -501,8 +602,8 @@ namespace NightBuild.EditorTools
                 Vector3 lw = go.transform.TransformPoint(lensL);
                 var sl = new GameObject("Light"); sl.transform.SetParent(go.transform, false); sl.transform.position = lw;
                 sl.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
-                var L = sl.AddComponent<Light>(); L.type = LightType.Spot; L.spotAngle = 120f; L.range = 17f; L.intensity = 90f; L.color = new Color(0.78f, 0.9f, 0.82f);
-                lensGo.GetComponent<MeshRenderer>().sharedMaterial = NBStreetKit.MatTex("ST_LensMercury", null, Vector2.one, new Color(0.8f, 0.9f, 0.85f), 0.4f, null, new Color(0.7f, 0.95f, 0.8f) * 2.2f);
+                var L = sl.AddComponent<Light>(); L.type = LightType.Spot; L.spotAngle = 120f; L.range = 17f; L.intensity = 38f; L.color = new Color(0.784f, 0.878f, 0.816f);
+                lensGo.GetComponent<MeshRenderer>().sharedMaterial = NBStreetKit.MatTex("ST_LensMercury", null, Vector2.one, new Color(0.8f, 0.9f, 0.85f), 0.4f, null, new Color(0.45f, 0.75f, 0.55f) * 0.45f);
             }
             // covered cars and an old car in the courtyards / by the kerb
             Car(props, new Vector3(-9.8f, 0.08f, 60f), 180f, new Color(0.55f, 0.52f, 0.4f), 1);
@@ -568,17 +669,17 @@ namespace NightBuild.EditorTools
             Obj("GarageApron", parent, ap, NBStreetParts.mGravel, true);
             // empty lot z 140..190 with a transformer booth
             var tb = NBStreetParts.Booth("TransformerBooth", parent, new Vector3(3.2f, 3.4f, 3.0f), NBStreetParts.mBrick, NBStreetParts.mSteelDark, 0, true);
-            tb.transform.position = new Vector3(x0 + 6f, 0f, 168f); tb.transform.rotation = Quaternion.Euler(0, -90f, 0);
+            tb.transform.position = new Vector3(x0 + 6f, 0f, 168f); tb.transform.rotation = Quaternion.Euler(0, 90f, 0);
             // kiosk and phone booth before the stop
-            var k = NBStreetParts.Kiosk("Kiosk", props); k.transform.position = new Vector3(WalkInR + 1.6f, 0.08f, 186f); k.transform.rotation = Quaternion.Euler(0, -90f, 0); groundProps.Add(k.transform);
+            var k = NBStreetParts.Kiosk("Kiosk", props); k.transform.position = new Vector3(WalkInR + 1.6f, 0.08f, 186f); k.transform.rotation = Quaternion.Euler(0, 90f, 0); groundProps.Add(k.transform);
             var ks = NBStreetParts.SignPlate("Sign_Kiosk", k.transform, AssetDatabase.LoadAssetAtPath<Texture2D>(NBStreetKit.Root + "/Tex/sign_kiosk.png"), 2.5f, 0.3f, 0.02f);
-            ks.transform.localPosition = new Vector3(0f, 2.22f, -0.27f); ks.transform.localRotation = Quaternion.identity;
-            var ph = NBStreetParts.PhoneBooth("PhoneBooth", props); ph.transform.position = new Vector3(WalkInR + 0.9f, 0.08f, 192.5f); ph.transform.rotation = Quaternion.Euler(0, -90f, 0); groundProps.Add(ph.transform);
+            ks.transform.localPosition = new Vector3(0f, 2.26f, -0.30f); ks.transform.localRotation = Quaternion.identity;
+            var ph = NBStreetParts.PhoneBooth("PhoneBooth", props); ph.transform.position = new Vector3(WalkInR + 0.9f, 0.08f, 192.5f); ph.transform.rotation = Quaternion.Euler(0, 90f, 0); groundProps.Add(ph.transform);
             var pss = NBStreetParts.SignPlate("Sign_Phone", ph.transform, AssetDatabase.LoadAssetAtPath<Texture2D>(NBStreetKit.Root + "/Tex/sign_phone.png"), 0.9f, 0.22f, 0.02f);
             pss.transform.localPosition = new Vector3(0, 2.22f, -0.53f); pss.transform.localRotation = Quaternion.identity;
             // bus pavilion at BusZ, opening toward the road (-X)
             var bp = NBStreetParts.BusPavilion("BusPavilion", props);
-            bp.transform.position = new Vector3(WalkInR + 0.6f, 0.08f, BusZ); bp.transform.rotation = Quaternion.Euler(0, -90f, 0);
+            bp.transform.position = new Vector3(WalkInR + 0.6f, 0.08f, BusZ); bp.transform.rotation = Quaternion.Euler(0, 90f, 0);
             groundProps.Add(bp.transform);
             // concrete pad from the walk to the pavilion
             var pad = new NBMeshB(); pad.Box(0, new Vector3(WalkInR - 0.1f, -0.2f, BusZ - 2.6f), new Vector3(WalkInR + 2.9f, 0.13f, BusZ + 2.6f), 1f);
@@ -782,6 +883,7 @@ namespace NightBuild.EditorTools
             eye.transform.localPosition = new Vector3(-0.04f, 0.06f, 0.14f);
             var el = eye.AddComponent<Light>(); el.type = LightType.Point; el.color = new Color(1f, 0.08f, 0.04f); el.intensity = 0.5f; el.range = 0.9f; el.shadows = LightShadows.None;
             sr.eye = eye.transform; sr.eyeLight = el;
+            { var rs = go.GetComponentsInChildren<Renderer>(); if (rs.Length > 0) { var bb = rs[0].bounds; foreach (var rr in rs) bb.Encapsulate(rr.bounds); Debug.Log($"NB street: robot model={model} height={bb.size.y:0.00} m renderers={rs.Length}"); } }
             var agent = go.AddComponent<NavMeshAgent>(); agent.radius = 0.35f; agent.height = 1.9f; agent.speed = 1.6f; agent.angularSpeed = 240f; agent.enabled = false;
             var src = go.AddComponent<AudioSource>(); src.spatialBlend = 1f; src.minDistance = 2f; src.maxDistance = 50f; src.dopplerLevel = 0f;
             sr.voice = src;
@@ -972,6 +1074,7 @@ namespace NightBuild.EditorTools
                 bool dead = l.mode == NBStreetLamp.Mode.Dead;
                 if (l.lightSrc != null) { l.lightSrc.enabled = !dead; l.lightSrc.shadows = LightShadows.None; }
                 if (l.beam != null) l.beam.enabled = !dead;
+                if (l.beams != null) foreach (var br in l.beams) if (br != null) br.enabled = !dead;
                 if (dead && l.lens != null) foreach (var r in l.lens) { var mpb = new MaterialPropertyBlock(); mpb.SetColor("_EmissionColor", Color.black); r.SetPropertyBlock(mpb); }
             }
             // nearest lamps get shadows like in game
@@ -1000,6 +1103,8 @@ namespace NightBuild.EditorTools
                 ("06_look_back", new Vector3(5.0f, 1.74f, 197f), new Vector3(1.5f, 1.8f, 150f), new Vector3(1.6f, 0f, 185.4f)),
                 ("07_courtyard", new Vector3(-8f, 1.74f, 79f), new Vector3(-30f, 1.5f, 86f), null),
                 ("08_gate_back", new Vector3(1.0f, 1.74f, 26f), new Vector3(0f, 3f, -5f), null),
+                ("09_bus_stop_close", new Vector3(3.3f, 1.66f, 197.6f), new Vector3(7.4f, 1.25f, BusZ + 0.4f), null),
+                ("10_robot_lamp", new Vector3(-1.6f, 1.7f, 83f), new Vector3(1.5f, 1.25f, 97.4f), new Vector3(1.5f, 0f, 97.4f)),
             };
             foreach (var s in shots)
             {
@@ -1007,6 +1112,9 @@ namespace NightBuild.EditorTools
                 Shadows(s.pos);
                 go.transform.position = s.pos;
                 go.transform.rotation = Quaternion.LookRotation(s.look - s.pos);
+                // the editor doesn't run NBFogCards: turn the cards to this camera by hand
+                foreach (var fc in Object.FindObjectsByType<NBFogCards>(FindObjectsSortMode.None))
+                    foreach (Transform c in fc.transform) { Vector3 d = c.position - s.pos; d.y = 0; if (d.sqrMagnitude > 0.0001f) c.rotation = Quaternion.LookRotation(d.normalized, Vector3.up); }
                 Render(cam, $"{outDir}/{s.name}.png");
             }
             // a rough cost estimate: visible renderers / lights per shot are in the log

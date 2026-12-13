@@ -387,5 +387,163 @@ def misc():
     save(im, "garage_door.png")
 
 
+# ---------------- round 2: grime decals, mosaic, beams, more curtains, kiosk goods ----------------
+def rgba(img_rgb01, a01):
+    h, w = a01.shape
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = (np.clip(img_rgb01, 0, 1) * 255).astype(np.uint8)
+    out[..., 3] = (np.clip(a01, 0, 1) * 255).astype(np.uint8)
+    return Image.fromarray(out)
+
+
+def streaks(w, h, n, seed, width=(2, 9), length=(0.3, 1.0), top_strength=1.0):
+    """Vertical drip streaks hanging from the top edge (alpha 0..1)."""
+    r = np.random.default_rng(seed)
+    a = np.zeros((h, w), np.float32)
+    yy = np.arange(h, dtype=np.float32)
+    for _ in range(n):
+        x = r.uniform(0, w); wd = r.uniform(*width); L = r.uniform(*length) * h; s = r.uniform(0.3, 1.0)
+        prof = np.clip(1 - yy / L, 0, 1) ** r.uniform(0.6, 1.6) * s
+        xs = np.arange(w, dtype=np.float32)
+        wob = np.sin(yy / r.uniform(20, 60) + r.uniform(0, 6)) * r.uniform(0, 2.5)
+        col = np.exp(-((xs[None, :] - x - wob[:, None]) ** 2) / (2 * wd * wd))
+        a = np.maximum(a, col * prof[:, None])
+    n2 = noise(w, h, 32, 4, seed + 1)
+    return np.clip(a * (0.6 + n2 * 0.8) * top_strength, 0, 1)
+
+
+def grime():
+    # drip streaks under a window sill: 1.5 m wide x 1.6 m tall
+    w, h = 256, 272
+    a = streaks(w, h, 40, 101, (1.5, 7), (0.25, 1.0))
+    a = np.maximum(a, np.clip(1 - np.arange(h)[:, None] / (h * 0.12), 0, 1) * 0.6 * noise(w, h, 24, 3, 5))
+    save(rgba(np.ones((h, w, 3)) * np.array([0.10, 0.09, 0.075]), a * 0.85), "drip_sill.png")
+    # rust streaks (under balconies, roof edges of pavilion/kiosk)
+    a = streaks(w, h, 30, 202, (2, 10), (0.3, 1.0))
+    save(rgba(np.ones((h, w, 3)) * np.array([0.30, 0.15, 0.07]), a * 0.8), "rust_streak.png")
+    # grime band (tileable along X): dark top band under the parapet + streaks; and a ground splash band
+    w, h = 512, 128
+    a = streaks(w, h, 70, 303, (2, 12), (0.2, 1.0))
+    a = np.maximum(a, np.clip(1 - np.arange(h)[:, None] / (h * 0.25), 0, 1)[..., 0:1].repeat(w, 1) * 0.7 if False else np.clip(1 - np.arange(h)[:, None] / (h * 0.25), 0, 1) * 0.7)
+    save(rgba(np.ones((h, w, 3)) * np.array([0.09, 0.085, 0.075]), a * 0.9), "grime_top.png")
+    a = streaks(w, h, 60, 404, (2, 14), (0.2, 0.9))[::-1]
+    a = np.maximum(a, np.clip(1 - (h - 1 - np.arange(h))[:, None] / (h * 0.35), 0, 1) * 0.8 * (0.5 + noise(w, h, 24, 3, 9)))
+    save(rgba(np.ones((h, w, 3)) * np.array([0.12, 0.10, 0.08]), a * 0.85), "grime_bottom.png")
+    # big blotchy stains for panels (dampness), tileable 512
+    w = h = 512
+    n = noise(w, h, 160, 5, 505)
+    a = np.clip((n - 0.52) * 3.0, 0, 1) * 0.55
+    save(rgba(np.ones((h, w, 3)) * np.array([0.12, 0.115, 0.10]), a), "damp_stains.png")
+
+
+def mosaic():
+    """Original tile mosaic for the bus stop back wall: a stylised sun over waves and a bird, small tiles, faded, missing pieces."""
+    W, H, T = 1024, 512, 10   # 4 m x 2 m; tile ~4 cm
+    r = np.random.default_rng(77)
+    img = Image.new("RGB", (W, H), (60, 58, 54))
+    d = ImageDraw.Draw(img)
+    pal = {"sky": (70, 105, 135), "sky2": (95, 130, 150), "sun": (205, 150, 60), "sun2": (190, 95, 45),
+           "wave": (40, 85, 110), "wave2": (130, 160, 165), "bird": (225, 220, 205), "ground": (150, 115, 70)}
+    cx, cy = W * 0.68, H * 0.38
+    for ty in range(0, H, T):
+        for tx in range(0, W, T):
+            x, y = tx + T / 2, ty + T / 2
+            dist = math.hypot(x - cx, y - cy)
+            ang = math.atan2(y - cy, x - cx)
+            wave = H * 0.62 + math.sin(x / 70.0) * 18 + math.sin(x / 23.0) * 6
+            if dist < 85: c = pal["sun"] if dist < 60 else pal["sun2"]
+            elif dist < 200 and (int((ang + math.pi) / (math.pi / 12)) % 2 == 0) and y < wave: c = pal["sun2"] if dist < 120 else pal["sky2"]
+            elif y < wave: c = pal["sky"] if (y / H + r.random() * 0.08) < 0.35 else pal["sky2"]
+            elif y < wave + 40: c = pal["wave2"] if int((x + y * 0.5) / 40) % 2 == 0 else pal["wave"]
+            elif y < H * 0.86: c = pal["wave"]
+            else: c = pal["ground"]
+            # bird: a simple chevron
+            bx, by = W * 0.3, H * 0.28
+            if abs((y - by) + abs(x - bx) * 0.45) < 7 and abs(x - bx) < 90: c = pal["bird"]
+            j = r.normal(0, 10, 3)
+            c = tuple(int(np.clip(c[k] + j[k], 0, 255)) for k in range(3))
+            if r.random() < 0.035: c = (52, 50, 47)   # missing tile shows the mortar bed
+            d.rectangle([tx + 1, ty + 1, tx + T - 2, ty + T - 2], fill=c)
+    a = np.asarray(img, np.float32) / 255
+    # fade, grime and streaks
+    a = a * 0.75 + 0.12
+    a *= (0.75 + 0.35 * noise(W, H, 128, 4, 78))[..., None]
+    st = streaks(W, H, 80, 79, (2, 10), (0.2, 0.9))
+    a = a * (1 - st[..., None] * 0.6) + np.array([0.08, 0.06, 0.04]) * st[..., None] * 0.6
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "mosaic.png")
+
+
+def beams():
+    # soft light cone billboard: narrow at the top (lamp), wide and faint at the bottom
+    w, h = 256, 512
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    t = yy / h                                  # 0 top .. 1 bottom
+    half = 0.06 + t * 0.44                      # half width (fraction of w)
+    xr = np.abs(xx / w - 0.5) / half
+    a = np.clip(1 - xr, 0, 1) ** 1.6 * (1 - t) ** 1.3 * np.clip(t * 12, 0, 1)
+    a *= 0.85 + 0.15 * noise(w, h, 64, 3, 88)
+    img = np.zeros((h, w, 4), np.uint8); img[..., :3] = 255; img[..., 3] = (np.clip(a, 0, 1) * 255).astype(np.uint8)
+    save(Image.fromarray(img), "beam.png")
+    # wide halo (fog glow around the head)
+    w = h = 128
+    yy, xx = np.mgrid[0:h, 0:w]
+    rr = np.sqrt((xx - 64) ** 2 + (yy - 64) ** 2) / 64
+    a = np.clip(1 - rr, 0, 1) ** 2.4
+    img = np.zeros((h, w, 4), np.uint8); img[..., :3] = 255; img[..., 3] = (a * 255).astype(np.uint8)
+    save(Image.fromarray(img), "halo.png")
+
+
+def curtains2():
+    w, h = 256, 256
+    x = np.arange(w, dtype=np.float32); yy = np.arange(h, dtype=np.float32)[:, None]
+    # dim tulle with a lace border, dark room behind
+    img = np.ones((h, w, 3), np.float32) * np.array([0.30, 0.29, 0.27])
+    lace = (np.sin(x[None, :] * 0.7) * np.sin(yy * 0.7) > 0.5) * 0.25
+    img *= (0.7 + lace)[..., None]
+    img *= (0.8 + 0.2 * np.sin(x / w * 2 * math.pi * 14))[None, :, None]
+    img[: h // 8] *= 1.3
+    save(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)), "curtain_tulle.png")
+    # closed heavy drapes (dark brown/green), slightly parted
+    img = np.ones((h, w, 3), np.float32) * np.array([0.20, 0.17, 0.12])
+    img *= (0.7 + 0.3 * np.sin(x / w * 2 * math.pi * 7 + np.sin(x / 9) * 0.5))[None, :, None]
+    gap = np.exp(-((x - w * 0.45) ** 2) / 40.0)
+    img *= (1 - gap * 0.7)[None, :, None]
+    save(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)), "curtain_drape.png")
+    # newspaper taped over the glass (abandoned flat)
+    im = Image.new("RGB", (w, h), (120, 115, 100)); d = ImageDraw.Draw(im)
+    r = np.random.default_rng(31)
+    for y in range(8, h, 7):
+        for x0 in range(6, w - 30, int(r.integers(30, 70))):
+            d.line([(x0, y), (x0 + int(r.integers(14, 40)), y)], fill=(70, 66, 58), width=2)
+    a = np.asarray(im, np.float32) / 255 * (0.7 + 0.3 * noise(w, h, 64, 3, 32))[..., None]
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "window_paper.png")
+
+
+def kiosk_goods():
+    """Shelves seen through the kiosk glass: bottles, packets, jars (abstract shapes, no brands)."""
+    w, h = 512, 256
+    im = Image.new("RGB", (w, h), (18, 17, 16)); d = ImageDraw.Draw(im)
+    r = np.random.default_rng(41)
+    cols = [(120, 40, 30), (40, 70, 110), (160, 140, 60), (70, 100, 60), (170, 160, 150), (110, 70, 40)]
+    for sy in (80, 160, 240):
+        d.rectangle([0, sy, w, sy + 6], fill=(60, 56, 50))
+        x = 4
+        while x < w - 20:
+            kind = r.integers(3); c = cols[r.integers(len(cols))]
+            if kind == 0:   # bottle
+                bw = int(r.integers(10, 16)); bh = int(r.integers(40, 62))
+                d.rectangle([x, sy - bh + 12, x + bw, sy], fill=c); d.rectangle([x + bw // 3, sy - bh, x + 2 * bw // 3, sy - bh + 12], fill=c)
+            elif kind == 1:  # packet
+                bw = int(r.integers(22, 40)); bh = int(r.integers(30, 55))
+                d.rectangle([x, sy - bh, x + bw, sy], fill=c); d.rectangle([x + 3, sy - bh + 6, x + bw - 3, sy - bh + 14], fill=(200, 190, 170))
+            else:            # jar
+                bw = int(r.integers(18, 26)); bh = int(r.integers(22, 34))
+                d.ellipse([x, sy - bh, x + bw, sy], fill=c)
+            x += bw + int(r.integers(2, 8))
+    a = np.asarray(im, np.float32) / 255 * 0.8
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "kiosk_goods.png")
+
+
 if __name__ == "__main__":
     birch(); leaves(); fence_panel(); signs(); notices(); curtains(); glazing(); fx(); misc()
+    grime(); mosaic(); beams(); curtains2(); kiosk_goods()
