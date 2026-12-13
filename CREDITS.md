@@ -59,6 +59,7 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 - First-person hand actions (pick up, button/fuse, key, robot eye install) are retargeted from motion capture by `Tools/fpclips/bake.py`:
   - Universal Animation Library 1 and 2 by Quaternius (quaternius.com), CC0 1.0: PickUp_Table, Interact, Fixing_Kneeling, Walk_Carry_Loop, Chest_Open.
   - Mixamo (mixamo.com) animations by Adobe, used under the Mixamo terms (royalty-free in games; raw files not redistributed, so the baked data is kept out of git): Picking Up Object, Button Pushing, Pulling Lever, Opening A Lid, Putting Down, Box Idle, Working On Device, Texting While Standing (tablet hold).
+  - First-person arms: "First Person arms" by DJMaesen (@bumstrum), https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987, licensed CC BY 4.0. Textures resized and the roughness map converted; rig driven by NBEngineer.
 
 ## Voices
 

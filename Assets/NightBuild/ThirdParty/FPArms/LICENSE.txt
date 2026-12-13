@@ -1,0 +1,4 @@
+"First Person arms" by DJMaesen (@bumstrum) on Sketchfab
+https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987
+License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Changes: textures resized to 1024, roughness converted to a smoothness map; rig driven by NBEngineer.

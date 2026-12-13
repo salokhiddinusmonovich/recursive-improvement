@@ -118,10 +118,10 @@ namespace NightBuild
         {
             string l = n.ToLowerInvariant();
             if (l.Contains("thumb")) return 4;
-            if (l.Contains("index")) return 0;
+            if (l.Contains("index") || l.Contains("point")) return 0;   // "L_point1" (Sketchfab FP arms)
             if (l.Contains("middle")) return 1;
             if (l.Contains("ring")) return 2;
-            if (l.Contains("pinky") || l.Contains("little") || l.Contains("small")) return 3;
+            if (l.Contains("pink") || l.Contains("little") || l.Contains("small")) return 3;
             var m = System.Text.RegularExpressions.Regex.Match(l, @"finger_?([0-4])");   // 3ds Max biped: Finger0 = thumb
             if (m.Success) { int k = m.Groups[1].Value[0] - '0'; return k == 0 ? 4 : k - 1; }
             return -1;
@@ -165,7 +165,8 @@ namespace NightBuild
                 {
                     var l = chains[sd, k];
                     l.Sort((a, b) => Depth(a).CompareTo(Depth(b)));
-                    // keep only a parent->child chain of 3 (skip metacarpals/ends if more)
+                    // keep only a parent->child chain of 3 (drop tip end bones first, then metacarpals)
+                    while (l.Count > 3 && l[l.Count - 1].childCount == 0) l.RemoveAt(l.Count - 1);
                     while (l.Count > 3 && k != 4 && l[0].childCount > 0 && FingerOf(l[0].parent.name) == k) l.RemoveAt(0);
                     if (l.Count > 3) l.RemoveRange(0, l.Count - 3);
                     for (int i = 0; i < l.Count; i++) l[i].name = $"{fn[k]}_0{i + 1}{sides[sd]}";

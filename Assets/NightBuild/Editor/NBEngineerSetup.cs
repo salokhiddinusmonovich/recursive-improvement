@@ -54,9 +54,46 @@ namespace NightBuild.EditorTools
                         AssetDatabase.CreateAsset(m, mp); mats[i] = m;
                     }
                 r.sharedMaterials = mats;
+                var own = ArmsMaterial();
+                if (own != null) { mats = r.sharedMaterials; for (int i = 0; i < mats.Length; i++) mats[i] = own; r.sharedMaterials = mats; }
             }
             Debug.Log("NB: first-person arms attached from " + path);
             return inst.transform;
+        }
+
+        // the Sketchfab arms ship their texture paths pointing at the author's disk: build the material from the folder's own maps
+        static Material ArmsMaterial()
+        {
+            Texture2D T(string n, bool normal)
+            {
+                foreach (var ext in new[] { ".jpg", ".png" })
+                {
+                    string p = $"{ArmsDir}/{n}{ext}";
+                    if (AssetImporter.GetAtPath(p) is TextureImporter ti)
+                    {
+                        var want = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+                        bool lin = n.Contains("AO") || n.Contains("Smooth");
+                        if (ti.textureType != want || (lin && ti.sRGBTexture)) { ti.textureType = want; if (lin) ti.sRGBTexture = false; ti.SaveAndReimport(); }
+                        return AssetDatabase.LoadAssetAtPath<Texture2D>(p);
+                    }
+                }
+                return null;
+            }
+            var col = T("armColor", false);
+            if (col == null) return null;
+            string mp = $"{ArmsDir}/NB_FPArms.mat";
+            var m = AssetDatabase.LoadAssetAtPath<Material>(mp);
+            if (m == null) { m = new Material(Shader.Find("Universal Render Pipeline/Lit")); AssetDatabase.CreateAsset(m, mp); }
+            m.SetTexture("_BaseMap", col); m.SetColor("_BaseColor", new Color(0.92f, 0.92f, 0.92f));
+            var nrm = T("armNormal", true);
+            if (nrm != null) { m.SetTexture("_BumpMap", nrm); m.SetFloat("_BumpScale", 1f); m.EnableKeyword("_NORMALMAP"); }
+            var ao = T("armAO", false);
+            if (ao != null) { m.SetTexture("_OcclusionMap", ao); m.SetFloat("_OcclusionStrength", 0.8f); m.EnableKeyword("_OCCLUSIONMAP"); }
+            var ms = T("armMetalSmooth", false);
+            if (ms != null) { m.SetTexture("_MetallicGlossMap", ms); m.EnableKeyword("_METALLICSPECGLOSSMAP"); }
+            m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", 0.55f);   // matte: leather sheen only, no glare
+            EditorUtility.SetDirty(m);
+            return m;
         }
 
         static Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>($"{Dir}/Textures/{n}.png");
