@@ -23,7 +23,7 @@ namespace NightBuild.EditorTools
         const float RoomW = 5f, RoomD = 6f, RoomH = 2.7f;
 
         static readonly Vector3 PlayerStart = new Vector3(-0.8f, 0f, 1.75f);   // the desk corner sits 1.3 m west of the east wall: depth to the right like the film
-        static readonly Vector3 ChairPos = new Vector3(0.42f, 0f, 2.58f);   // the film: right beside the desk, its back to the note wall, facing out into the room   // beside the desk, in the lamp's light, facing the engineer
+        static readonly Vector3 ChairPos = new Vector3(0.55f, 0f, 2.58f);   // the film: right beside the desk, its back to the note wall, facing out into the room   // beside the desk, in the lamp's light, facing the engineer
 
         // yaw that turns the Poly Haven desk's drawer side toward the room (glTF front is +Z)
         const float DeskYaw = 180f;
@@ -327,11 +327,17 @@ namespace NightBuild.EditorTools
 
             // ---------- desk (north wall) ----------
             var desk = Group("Desk").transform;
-            desk.position = new Vector3(-0.7f, 0, 2.6f);
+            desk.position = new Vector3(-0.8f, 0, 2.6f);
             var deskModel = NBPolyHaven.Place("small_wooden_table_01", desk, new Vector3(0, 0, -0.07f), DeskYaw, 0.76f) ?? NBPolyHaven.Place("WoodenTable_03", desk, new Vector3(0, 0, -0.07f), DeskYaw, 0.76f);   // a plain light-wood table with legs, like the film
             if (deskModel != null)
             {
                 deskModel.transform.localPosition = new Vector3(0, 0, -0.07f);
+                // the film's desk is long: stretch it along the wall to ~1.9 m (the worn wood takes it)
+                var db0 = WorldBounds(deskModel);
+                float len = Mathf.Max(db0.size.x, 0.01f);
+                var dls = deskModel.transform.localScale;
+                if (db0.size.x >= db0.size.z) dls.x *= 1.9f / len; else dls.z *= 1.9f / Mathf.Max(db0.size.z, 0.01f);
+                deskModel.transform.localScale = dls;
                 NBPolyHaven.AddMeshColliders(deskModel);
             }
             else
@@ -341,30 +347,62 @@ namespace NightBuild.EditorTools
                     Box("Leg", desk, p + new Vector3(0, 0.355f, 0), new Vector3(0.06f, 0.71f, 0.06f), woodDark);
                 Box("Shelf", desk, new Vector3(0, 0.15f, 0.05f), new Vector3(1.6f, 0.03f, 0.6f), woodDark);
             }
-            // clutter on desk
-            // a green self-healing cutting mat flat on the desk, under the laptop's left half (grid printed on it)
-            Box("CuttingMat", desk, new Vector3(-0.22f, 0.762f, 0.02f), new Vector3(0.6f, 0.003f, 0.45f), CuttingMatMat(), false, false, new Vector3(0, -3, 0));
-            if (NBGen.Place("GenProps", "Mug", desk, new Vector3(0.36f, 0.76f, -0.12f), 210f, 0.085f, 0f, "Mug") == null)
-                Prim(PrimitiveType.Cylinder, "Mug", desk, new Vector3(0.35f, 0.81f, -0.15f), new Vector3(0.08f, 0.05f, 0.08f), paintGrey, default, false, false);
-            // real tools at real size, turned the way they were put down
-            NBPolyHaven.Place("Drill_01", desk, new Vector3(-0.5f, 0.76f, 0.2f), 128f, 0.21f, 0f, "DeskDrill");   // standing on its battery, back of the desk
-            NBPolyHaven.Place("screwdrivers_02", desk, new Vector3(-0.46f, 0.76f, -0.2f), 71f, 0f, 0.19f, "Screwdrivers");
-            PlaceTool("pliers", desk, new Vector3(-0.3f, 0.76f, -0.24f), 152f, 0.17f, "DeskPliers");
-            NBPolyHaven.Place("retro_multimeter", desk, new Vector3(0.12f, 0.76f, 0.22f), 197f, 0.15f, 0f, "Multimeter");
-            NBPolyHaven.Place("measuring_tape_01", desk, new Vector3(0.52f, 0.76f, 0.1f), 23f, 0f, 0.07f, "DeskTape");
+            // the desk, dressed like the film's, left to right (ReferenceFrames/DESK_AND_LAYOUT.md); x is along the desk, +z toward the wall
             {
+                var beige = Mat("PSUBeige", new Color(0.62f, 0.58f, 0.5f), 0f, 0.3f);
+                var panel = Mat("PanelBlack", new Color(0.04f, 0.04f, 0.045f), 0f, 0.35f);
+                var scopeGrey = Mat("ScopeGrey", new Color(0.36f, 0.37f, 0.37f), 0f, 0.3f);
+                var lcd = EmissiveMat("ScopeScreen", new Color(0.05f, 0.12f, 0.06f), new Color(0.15f, 0.55f, 0.25f) * 0.5f);
+                var red7 = EmissiveMat("PSUDigits", new Color(0.15f, 0.02f, 0.02f), new Color(1f, 0.12f, 0.05f) * 0.6f);
                 var paperD = Mat("Paper", new Color(0.82f, 0.81f, 0.77f), 0f, 0.1f);
                 var servoD = Mat("ServoBlack", new Color(0.05f, 0.05f, 0.055f), 0f, 0.35f);
-                Box("DeskPaper1", desk, new Vector3(0.05f, 0.761f, -0.22f), new Vector3(0.21f, 0.001f, 0.297f), paperD, false, false, new Vector3(0, 74f, 0));
-                Box("DeskPaper2", desk, new Vector3(0.12f, 0.762f, -0.2f), new Vector3(0.21f, 0.001f, 0.297f), paperD, false, false, new Vector3(0, 98f, 0));
-                Box("DeskServo1", desk, new Vector3(-0.08f, 0.785f, 0.22f), new Vector3(0.04f, 0.04f, 0.022f), servoD, false, false, new Vector3(0, 33f, 0));
-                Box("DeskServo2", desk, new Vector3(0.0f, 0.776f, 0.25f), new Vector3(0.04f, 0.022f, 0.04f), servoD, false, false, new Vector3(0, -21f, 0));
+                // 1. bench power supply, far left against the wall
+                var psu = Group("PowerSupply", desk).transform; psu.localPosition = new Vector3(-0.8f, 0.76f, 0.1f); psu.localRotation = Quaternion.Euler(0, 6f, 0);
+                Box("Case", psu, new Vector3(0, 0.07f, 0), new Vector3(0.24f, 0.14f, 0.22f), beige, false, false);
+                Box("Front", psu, new Vector3(0, 0.07f, -0.111f), new Vector3(0.22f, 0.12f, 0.004f), panel, false, false);
+                Box("DigitsV", psu, new Vector3(-0.05f, 0.1f, -0.114f), new Vector3(0.07f, 0.025f, 0.002f), red7, false, false);
+                Box("DigitsA", psu, new Vector3(0.05f, 0.1f, -0.114f), new Vector3(0.07f, 0.025f, 0.002f), red7, false, false);
+                // 2. old oscilloscope in front of it
+                var sc = Group("Oscilloscope", desk).transform; sc.localPosition = new Vector3(-0.58f, 0.76f, -0.08f); sc.localRotation = Quaternion.Euler(0, 14f, 0);
+                Box("Case", sc, new Vector3(0, 0.085f, 0), new Vector3(0.3f, 0.17f, 0.26f), scopeGrey, false, false);
+                Box("Bezel", sc, new Vector3(-0.04f, 0.09f, -0.131f), new Vector3(0.17f, 0.12f, 0.004f), panel, false, false);
+                Box("Screen", sc, new Vector3(-0.04f, 0.095f, -0.134f), new Vector3(0.13f, 0.09f, 0.002f), lcd, false, false);
+                for (int i = 0; i < 6; i++) Prim(PrimitiveType.Cylinder, "Knob" + i, sc, new Vector3(0.08f + (i % 2) * 0.04f, 0.04f + (i / 2) * 0.045f, -0.134f), new Vector3(0.018f, 0.006f, 0.018f), panel, new Vector3(90, 0, 0), false, false);
+                // 3. spray cans and bottles
+                NBPolyHaven.Place("spray_paint_bottles", desk, new Vector3(-0.36f, 0.76f, 0.14f), 23f, 0.19f, 0f, "SprayCans");   // cans ~19 cm tall
+                // 4. the yellow drill lying on its side, a roll of tape by it
+                NBPolyHaven.Place("Drill_01", desk, new Vector3(-0.3f, 0.76f, -0.12f), 62f, 0f, 0.24f, "DeskDrill");   // the model already lies on its side
+                NBPolyHaven.Place("measuring_tape_01", desk, new Vector3(-0.17f, 0.76f, 0.12f), 23f, 0f, 0.07f, "DeskTape");
+                // 5. the green cutting mat in the middle, screwdrivers and parts on it
+                Box("CuttingMat", desk, new Vector3(0.05f, 0.762f, 0.0f), new Vector3(0.6f, 0.003f, 0.45f), CuttingMatMat(), false, false, new Vector3(0, -3, 0));
+                NBPolyHaven.Place("screwdrivers_02", desk, new Vector3(0.0f, 0.764f, 0.06f), 71f, 0f, 0.19f, "Screwdrivers");
+                Box("MatServo1", desk, new Vector3(0.16f, 0.785f, 0.1f), new Vector3(0.04f, 0.04f, 0.022f), servoD, false, false, new Vector3(0, 33f, 0));
+                Box("MatServo2", desk, new Vector3(0.2f, 0.776f, -0.04f), new Vector3(0.04f, 0.022f, 0.04f), servoD, false, false, new Vector3(0, -21f, 0));
+                Box("MatBracket", desk, new Vector3(-0.1f, 0.768f, -0.08f), new Vector3(0.12f, 0.006f, 0.03f), Mat("ArmAlu", new Color(0.55f, 0.56f, 0.58f), 0.7f, 0.3f), false, false, new Vector3(0, 57f, 0));
+                // 6. schematics at the front edge with the pliers on top
+                Box("Schematic1", desk, new Vector3(0.12f, 0.765f, -0.24f), new Vector3(0.297f, 0.001f, 0.21f), paperD, false, false, new Vector3(0, 8f, 0));
+                Box("Schematic2", desk, new Vector3(0.3f, 0.766f, -0.22f), new Vector3(0.297f, 0.001f, 0.21f), paperD, false, false, new Vector3(0, -11f, 0));
+                PlaceTool("pliers", desk, new Vector3(0.2f, 0.767f, -0.25f), 152f, 0.17f, "DeskPliers");
+                // 7. a few loose sticky notes
+                var nc = new[] { new Color(0.95f, 0.88f, 0.45f), new Color(0.95f, 0.6f, 0.7f), new Color(0.6f, 0.85f, 0.95f) };
+                for (int i = 0; i < 4; i++) Box("DeskNote" + i, desk, new Vector3(-0.15f + i * 0.17f, 0.7615f, -0.29f + (i % 2) * 0.03f), new Vector3(0.075f, 0.001f, 0.075f), Mat("DeskNote" + (i % 3), nc[i % 3], 0f, 0.1f), false, false, new Vector3(0, i * 23f - 20f, 0));
+                // 9. the mug by the wall, 11. two servos by the laptop, 10. the rocker power-switch box on the front-right corner
+                if (NBGen.Place("GenProps", "Mug", desk, new Vector3(0.48f, 0.76f, 0.15f), 210f, 0.085f, 0f, "Mug") == null)
+                    Prim(PrimitiveType.Cylinder, "Mug", desk, new Vector3(0.48f, 0.81f, 0.15f), new Vector3(0.08f, 0.05f, 0.08f), paintGrey, default, false, false);
+                Box("LapServo1", desk, new Vector3(0.42f, 0.78f, -0.05f), new Vector3(0.04f, 0.04f, 0.022f), servoD, false, false, new Vector3(0, 71f, 0));
+                Box("LapServo2", desk, new Vector3(0.45f, 0.775f, 0.02f), new Vector3(0.04f, 0.022f, 0.04f), servoD, false, false, new Vector3(0, 12f, 0));
+                var sw = Group("SwitchBox", desk).transform; sw.localPosition = new Vector3(0.86f, 0.76f, -0.24f); sw.localRotation = Quaternion.Euler(0, -18f, 0);
+                Box("Body", sw, new Vector3(0, 0.03f, 0), new Vector3(0.1f, 0.06f, 0.08f), panel, false, false);
+                Box("Rocker", sw, new Vector3(0, 0.064f, 0), new Vector3(0.03f, 0.01f, 0.02f), Mat("RockerRed", new Color(0.5f, 0.06f, 0.04f), 0f, 0.3f), false, false, new Vector3(12f, 0, 0));
             }
+            // under the desk: an open shelf with a box and a yellow bin (on the floor here: the snap would lift them onto the top)
+            NBPolyHaven.Place("cardboard_box_01", rt, desk.position + new Vector3(-0.5f, 0f, 0.05f), 8f, 0f, 0.4f, "UnderDeskBox");
+            Box("YellowBin", rt, desk.position + new Vector3(0.1f, 0.11f, 0.05f), new Vector3(0.38f, 0.22f, 0.28f), Mat("BinYellow", new Color(0.75f, 0.6f, 0.08f), 0f, 0.3f), false, false, new Vector3(0, -6f, 0));
 
             if (deskModel != null) SnapOntoTable(desk, deskModel);
             // ---------- laptop ----------
             var laptop = Group("Laptop").transform;
-            laptop.position = new Vector3(-0.8f, 0.76f, 2.47f);  // near the front edge, where you'd actually type
+            laptop.position = new Vector3(-0.08f, 0.76f, 2.5f);  // the film: at the desk's right end, by the robot
             // the modern dark laptop built in Blender (Tools: AssetJobs/laptop); falls back to the Poly Haven one
             var genLaptop = NBGen.Place("GenLaptop", "GenLaptop", laptop, new Vector3(0, 0, 0.02f), 0f, 0f, 0f, "GenLaptop");
             Renderer genScreen = null;
@@ -434,7 +472,7 @@ namespace NightBuild.EditorTools
 
             // ---------- desk lamp ----------
             var lamp = Group("DeskLamp").transform;
-            lamp.position = new Vector3(-0.14f, 0.76f, 2.74f);   // clamped at the desk's back-right corner, reaching toward the robot   // close to the stool: the shade looms big in the top-left like the film
+            lamp.position = new Vector3(0.0f, 0.76f, 2.74f);   // clamped at the desk's back-right corner, reaching toward the robot   // close to the stool: the shade looms big in the top-left like the film
             Vector3 aim = new Vector3(0.3f, 1.2f, 2.9f);   // the head faces the note wall and UNIT-7: the wall floods white, like the film   // the pool floods the note wall and the desk; UNIT-7 sits at its edge like the film   // the pool takes in the desk corner and UNIT-7 in its chair   // between the keyboard and UNIT-7: both sit in the one pool of light
             Vector3 headP = new Vector3(-0.15f, 0.55f, -0.2f);
             float bulbOffset = 0.07f, bulbSize = 0.05f;

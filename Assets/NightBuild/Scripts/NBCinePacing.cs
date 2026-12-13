@@ -25,7 +25,7 @@ namespace NightBuild
         static readonly Vector3 BenchTop = new Vector3(-0.8f, 0.79f, -2.62f);      // the photoscan bench under the pegboard
         static readonly Vector3 ShelfBox = new Vector3(-2.02f, 1.03f, 0.55f);      // west shelving, middle shelf
         static readonly Vector3 FoldTop = new Vector3(1.22f, 0.755f, -0.55f);      // the white folding table
-        static readonly Vector3 Socket = new Vector3(0.35f, 0.32f, 2.985f);        // wall socket behind the desk, by the robot
+        static readonly Vector3 Socket = new Vector3(0.25f, 0.95f, 2.985f);        // wall socket on the note wall just above the desk, like the film
 
         GameObject MakeCable(Vector3 at)
         {
