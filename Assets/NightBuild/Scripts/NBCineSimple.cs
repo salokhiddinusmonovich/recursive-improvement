@@ -870,39 +870,93 @@ namespace NightBuild
         /// each time they come back it is closer. Cut to black: "3 SOAT OLDIN".
         IEnumerator ColdOpen(Vector3 seat, Vector3 filmView)
         {
+            // Sound-led 17 s hook. Black and a dying tube; a dressed corridor lit by ONE flickering tube; every time the
+            // tube dies and comes back UNIT-7 is closer, in a new still pose, never seen moving; then one lunge and black.
             NBStorySimple.Beat = "0_coldopen";
             Vector3 rp = robot.transform.position; Quaternion rr = robot.transform.rotation;
-            Vector3 eye0 = new Vector3(13.5f, 1.58f, -1.95f), eye1 = new Vector3(15.3f, 1.55f, -1.95f);
-            Vector3[] spots = { new Vector3(29f, 0f, -1.95f), new Vector3(23.5f, 0f, -1.75f), new Vector3(18.6f, 0f, -2.05f) };
-            float floorY = Physics.Raycast(spots[0] + Vector3.up, Vector3.down, out var fh, 3f, ~0, QueryTriggerInteraction.Ignore) ? fh.point.y : 0f;
-            for (int i = 0; i < spots.Length; i++) spots[i].y = floorY;
+            Vector3 eye = new Vector3(13.6f, 1.6f, -1.85f);
+            float floorY = Physics.Raycast(new Vector3(20f, 1f, -1.95f), Vector3.down, out var fh, 3f, ~0, QueryTriggerInteraction.Ignore) ? fh.point.y : 0f;
+            Vector3 far = new Vector3(25.5f, floorY, -2.0f), mid = new Vector3(19.2f, floorY, -1.65f), near = new Vector3(15.75f, floorY, -1.95f);
             player.SetCollision(false);
             Card = " "; CardAlpha = 1f;
-            PlaceRobot(spots[0], eye0); SetEyes(1f);
-            var lamp = new GameObject("ColdOpenLamp").AddComponent<Light>(); lamp.type = LightType.Spot; lamp.spotAngle = 70f; lamp.range = 5f; lamp.intensity = 3f; lamp.color = new Color(1f, 0.86f, 0.62f);
-            lamp.transform.position = spots[0] + Vector3.up * 3f; lamp.transform.rotation = Quaternion.LookRotation(Vector3.down); lamp.shadows = LightShadows.Soft;
-            float T = 15f; int stage = 0;
-            for (float t = 0; t < T; t += Time.deltaTime)
+            robot.transform.position = new Vector3(0f, -50f, 0f);   // not there yet
+            SetEyes(0f);
+            // only our tube lights this stretch: the corridor's own lamps go dark for the shot and come back after
+            var dimmed = new System.Collections.Generic.List<Light>();
+            foreach (var L in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (L.enabled && L.type != LightType.Directional && Mathf.Abs(L.transform.position.z + 1.95f) < 3f && L.transform.position.x > 6f && L.transform.position.x < 34f && L.transform.position.y > -1f)
+                { L.enabled = false; dimmed.Add(L); }
+            var dress = new GameObject("ColdOpenDressing").transform;
+            ColdOpenDress(dress, floorY);
+            var tube = new GameObject("ColdOpenTube").AddComponent<Light>(); tube.type = LightType.Point; tube.range = 9f; tube.color = new Color(0.86f, 0.95f, 1f); tube.shadows = LightShadows.Soft;
+            tube.transform.position = new Vector3(18.4f, floorY + 2.85f, -1.95f);
+            var fill = new GameObject("ColdOpenFill").AddComponent<Light>(); fill.type = LightType.Point; fill.range = 16f; fill.intensity = 0.25f; fill.color = new Color(0.45f, 0.58f, 0.8f); fill.shadows = LightShadows.None;
+            fill.transform.position = new Vector3(20f, floorY + 2.2f, -1.95f);
+            var buzz = NBSoundtrack.Play3D(NBSoundtrack.Clip("Ambience/nb_src_fluorescent_tube"), tube.transform.position, 0.5f, 1f, 14f, 1f);
+            if (buzz != null) buzz.loop = true;
+            float tubeOn = 1f;
+            System.Action<float> Tube = v => { tubeOn = v; tube.intensity = 2.4f * v; if (buzz != null) buzz.volume = 0.5f * v; };
+            Tube(0f);
+            Vector3 Drift(float t) => eye + new Vector3(0f, Mathf.Sin(t * 0.9f) * 0.008f + Mathf.Sin(t * 2.3f) * 0.002f, Mathf.Sin(t * 0.55f) * 0.012f);
+            Vector3 aim = new Vector3(24f, floorY + 1.35f, -1.95f);
+            // 0-3 s: black. a far servo tick at 1.8 s
+            for (float t = 0; t < 3f; t += Time.deltaTime) { CardAlpha = 1f; CamAt(Drift(t), aim); if (t > 1.8f && t - Time.deltaTime <= 1.8f) NBSoundtrack.Play3D(NBSoundtrack.Pick("Robot/nb_robot_servo_short_", 4), far, 0.25f, 0.9f, 30f, 2f); yield return null; }
+            // 3-7 s: the tube stutters on; the camera drifts like someone who just stopped walking
+            float[] stutter = { 3.0f, 3.12f, 3.25f, 3.5f, 3.6f };
+            int si = 0;
+            for (float t = 3f; t < 7f; t += Time.deltaTime)
             {
-                if (t < 1.4f) CardAlpha = 1f - t / 1.4f; else if (Card == " " && CardAlpha > 0f) { CardAlpha = 0f; Card = null; }
-                float k = t / T;
-                Vector3 e = Vector3.Lerp(eye0, eye1, k * k * (3f - 2f * k)) + new Vector3(0f, Mathf.Sin(t * 1.3f) * 0.006f, Mathf.Sin(t * 0.7f) * 0.01f);
-                CamAt(e, robot.HeadPos - Vector3.up * 0.1f);
-                if (stage == 0 && t > 6.5f) { stage = 1; night.ForceBlackout(0.55f); }
-                if (stage == 1 && t > 6.8f) { stage = 2; PlaceRobot(spots[1], e); lamp.transform.position = spots[1] + Vector3.up * 3f; robot.PlayServo(0.35f); }
-                if (stage == 2 && t > 11.5f) { stage = 3; night.ForceBlackout(0.4f); }
-                if (stage == 3 && t > 11.7f) { stage = 4; PlaceRobot(spots[2], e); lamp.transform.position = spots[2] + Vector3.up * 3f; robot.PlayGlitch(0.3f); }
+                CardAlpha = Mathf.Clamp01(1f - (t - 3f) / 0.8f); if (CardAlpha <= 0f) Card = null;
+                while (si < stutter.Length && t >= stutter[si]) { si++; Tube(si % 2 == 1 ? 1f : 0.15f); if (si == 1) NBSoundtrack.Play3D(NBSoundtrack.Pick("Ambience/nb_os_lamp_flicker_", 3), tube.transform.position, 0.5f, 1f, 14f, 1f); }
+                if (si >= stutter.Length) Tube(0.9f + Mathf.PerlinNoise(t * 7f, 0f) * 0.12f);
+                CamAt(Drift(t), aim);
                 yield return null;
             }
-            // its head ticks toward you; then nothing
-            robot.PlayServo(0.6f);
-            yield return HeadTo(Quaternion.Euler(robot.Body.HeadPitchBase - 6f, 0f, robot.Body.HeadTiltBase + 16f), 0.12f, false);
-            yield return new WaitForSeconds(0.9f);
+            // three outages. each comes back to a new still pose, closer; the silences get longer
+            var stages = new[] { (at: 7.0f, off: 0.3f, pos: far, pose: NBPose.Stand, tilt: 0f), (at: 10.2f, off: 0.45f, pos: mid, pose: NBPose.Lean, tilt: 22f), (at: 13.6f, off: 0.6f, pos: near, pose: NBPose.Stand, tilt: -14f) };
+            float tt = 7f;
+            foreach (var st in stages)
+            {
+                for (; tt < st.at; tt += Time.deltaTime) { Tube(0.92f + Mathf.PerlinNoise(tt * 6f, 1f) * 0.1f); CamAt(Drift(tt), aim); yield return null; }
+                Tube(0f); NBSoundtrack.Play3D(NBSoundtrack.Clip("Ambience/nb_os_lamp_pop"), tube.transform.position, 0.45f, 1f, 14f, 1f);
+                PlaceRobot(st.pos, eye);
+                robot.Body.ApplyPose(st.pose, 1f);
+                robot.Body.neck.localRotation = Quaternion.Euler(6f, 0f, st.tilt);
+                SetEyes(1f);
+                for (float o = 0; o < st.off; o += Time.deltaTime) { tt += Time.deltaTime; CamAt(Drift(tt), aim); yield return null; }
+                Tube(1f);
+                NBSoundtrack.Play3D(NBSoundtrack.Pick("Robot/nb_robot_servo_short_", 4), robot.HeadPos, 0.4f, 0.95f, 25f, 1f);
+                aim = Vector3.Lerp(aim, robot.HeadPos - Vector3.up * 0.05f, 0.6f);
+            }
+            for (; tt < 15.2f; tt += Time.deltaTime) { CamAt(Drift(tt), Vector3.Lerp(aim, robot.HeadPos, Mathf.Clamp01((tt - 13.6f) / 1.2f))); yield return null; }
+            // 15.2 s: the hard dark beat, then the single lunge (1 s), the sting at stream-safe level, cut to black
+            Tube(0f); if (buzz != null) buzz.Stop();
+            yield return new WaitForSeconds(0.5f);
+            Vector3 lungeFrom = robot.transform.position, toEye = new Vector3(eye.x, floorY, eye.z);
+            Vector3 lungeTo = toEye + (lungeFrom - toEye).normalized * 0.62f;   // the face stops ~0.45 m from the lens
+            Tube(1f); tube.intensity = 3.2f;
+            var sting = new GameObject("ColdOpenSting").AddComponent<AudioSource>(); sting.spatialBlend = 0f; sting.priority = 0;
+            sting.clip = NBSoundtrack.Clip("Scare/nb_scare_kill"); sting.volume = 0.7f * NBScreamer.StingVolume * NBSoundtrack.SfxVolume; if (sting.clip != null) sting.Play();
+            NBScreamer.MarkSting();
+            robot.Body.ApplyPose(NBPose.Reach, 1f);
+            for (float t = 0; t < 0.45f; t += Time.deltaTime)
+            {
+                float k = 1f - Mathf.Pow(1f - t / 0.45f, 3f);
+                robot.transform.position = Vector3.Lerp(lungeFrom, lungeTo, k);
+                CamAt(eye + Random.insideUnitSphere * 0.01f * k, robot.HeadPos);
+                yield return null;
+            }
+            player.Punch(1f);
+            yield return new WaitForSeconds(0.25f);
             Card = " "; CardAlpha = 1f;   // hard cut to black
-            Destroy(lamp.gameObject);
-            yield return new WaitForSeconds(1.0f);
-            Card = "3 SOAT OLDIN"; 
-            for (float t = 0; t < 2.6f; t += Time.deltaTime) { CardAlpha = 1f; yield return null; }
+            Destroy(tube.gameObject); Destroy(fill.gameObject); Destroy(dress.gameObject); if (buzz != null) Destroy(buzz.gameObject); Destroy(sting.gameObject, 4f);
+            foreach (var L in dimmed) if (L != null) L.enabled = true;
+            yield return new WaitForSeconds(0.9f);
+            Card = "RECURSIVE IMPROVEMENT";
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { CardAlpha = 1f; yield return null; }
+            Card = " "; yield return new WaitForSeconds(0.5f);
+            Card = "3 SOAT OLDIN";
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { CardAlpha = 1f; yield return null; }
             Card = " ";
             robot.transform.SetPositionAndRotation(rp, rr);
             robot.SnapTo(0);
@@ -912,6 +966,41 @@ namespace NightBuild
             player.Teleport(seat, YawTo(seat, filmView), 8f);
             player.EyeOffset = -0.36f; player.SnapEye();
             Debug.Log("NBCINE coldopen done");
+        }
+
+        /// Cold-open set dressing (runtime, removed after the shot): floor paper, a fallen chair, cables, a wet patch.
+        static void ColdOpenDress(Transform root, float y)
+        {
+            var rnd = new System.Random(77);
+            var paper = NBMat.Lit(new Color(0.62f, 0.6f, 0.52f), 0f, 0.05f);
+            var dark = NBMat.Lit(new Color(0.07f, 0.07f, 0.075f), 0.4f, 0.35f);
+            var wood = NBMat.Lit(new Color(0.28f, 0.2f, 0.13f), 0f, 0.25f);
+            var wet = NBMat.Lit(new Color(0.05f, 0.055f, 0.06f), 0f, 0.92f);
+            GameObject B(string n, Vector3 p, Vector3 sc, Material m, Vector3 eul)
+            {
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(g.GetComponent<Collider>()); g.name = n;
+                g.transform.SetParent(root, false); g.transform.position = p; g.transform.localScale = sc; g.transform.rotation = Quaternion.Euler(eul);
+                g.GetComponent<Renderer>().sharedMaterial = m; return g;
+            }
+            for (int i = 0; i < 14; i++)
+            {
+                float x = 14.5f + (float)rnd.NextDouble() * 12f, z = -3.0f + (float)rnd.NextDouble() * 2.1f;
+                B("Paper" + i, new Vector3(x, y + 0.0015f + i * 0.0012f, z), new Vector3(0.21f, 0.001f, 0.297f), paper, new Vector3((float)rnd.NextDouble() * 4f, (float)rnd.NextDouble() * 360f, 0f));
+            }
+            B("WetPatch", new Vector3(17.2f, y + 0.0008f, -1.7f), new Vector3(1.6f, 0.0005f, 0.9f), wet, new Vector3(0f, 12f, 0f));
+            // a fallen chair on its side by the left wall
+            var ch = new GameObject("FallenChair").transform; ch.SetParent(root, false); ch.position = new Vector3(16.6f, y + 0.22f, -2.85f); ch.rotation = Quaternion.Euler(0f, 35f, 88f);
+            B("Seat", ch.position, new Vector3(0.42f, 0.03f, 0.42f), wood, ch.eulerAngles).transform.SetParent(ch, true);
+            foreach (var o in new[] { new Vector3(-0.18f, -0.22f, -0.18f), new Vector3(0.18f, -0.22f, -0.18f), new Vector3(-0.18f, -0.22f, 0.18f), new Vector3(0.18f, -0.22f, 0.18f) })
+                B("Leg", ch.TransformPoint(o), new Vector3(0.025f, 0.44f, 0.025f), dark, ch.eulerAngles).transform.SetParent(ch, true);
+            B("Back", ch.TransformPoint(new Vector3(0f, 0.25f, 0.2f)), new Vector3(0.42f, 0.5f, 0.03f), wood, ch.eulerAngles).transform.SetParent(ch, true);
+            // two cables snaking along the floor
+            for (int c = 0; c < 2; c++)
+                for (int i = 0; i < 18; i++)
+                {
+                    float x = 15f + i * 0.55f, z = -2.9f + c * 1.9f + Mathf.Sin(i * 0.8f + c) * 0.12f;
+                    B("Cable", new Vector3(x, y + 0.012f, z), new Vector3(0.58f, 0.022f, 0.022f), dark, new Vector3(0f, Mathf.Cos(i * 0.8f + c) * 12f, 0f));
+                }
         }
 
         /// The first wrongness: you look away; when you look back, its head is turned toward you. Nobody touched it.

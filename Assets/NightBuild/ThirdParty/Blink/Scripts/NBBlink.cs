@@ -61,7 +61,7 @@ namespace NightBuild
         /// <summary>Eyes reopened after a long closure; argument = total closed seconds.</summary>
         public static event Action<float> OnLongCloseEnd;
 
-        internal static readonly NBBlinkCore Core = new NBBlinkCore();
+        public static readonly NBBlinkCore Core = new NBBlinkCore();
         internal static Texture TestTexture;
         internal static bool SyntheticMode;
 
@@ -181,7 +181,10 @@ namespace NightBuild
         public float OpenFraction = 0.72f;      // hysteresis band 0.60..0.72 of baseline
         public float ClosedEarFraction = 0.35f; // EAR considered "fully closed" for EyeOpen01 mapping
         public float MinBlinkSeconds = 0.06f;
-        public float MaxBlinkSeconds = 0.40f;
+        public float MaxBlinkSeconds = 0.50f;   // guide: 60-500 ms is a blink, longer is "eyes closed"
+        public float MaxCloseSpeedSeconds = 0.15f;   // a real lid drops >0.9 -> <0.6 of baseline within 150 ms; looking down is slower
+        public float RefractorySeconds = 0.15f;
+        public int SlowCloses { get; private set; }  // rejected: looking down at the keyboard / squinting
         public float FaceLostSeconds = 0.5f;
         public bool TreatFaceLossAsClosed = false;
         public float DefaultBaseline = 0.28f;   // used until calibrated
@@ -247,7 +250,14 @@ namespace NightBuild
                 }
 
                 float closeThr = Baseline * CloseFraction, openThr = Baseline * OpenFraction;
-                if (!Closed && ear < closeThr) { Closed = true; ClosedLong = false; _closedSince = t; }
+                if (ear > Baseline * 0.9f) _lastHigh = t;
+                if (!Closed && ear < closeThr)
+                {
+                    // speed gate: a slow lowering of the lids is looking down / squinting, never a blink
+                    if (t - _lastHigh > MaxCloseSpeedSeconds || t - _reopenedAt < RefractorySeconds) { if (!_slow) { _slow = true; SlowCloses++; } }
+                    else { Closed = true; ClosedLong = false; _closedSince = t; }
+                }
+                if (_slow && ear > openThr) _slow = false;
                 else if (Closed && ear > openThr) Reopen(t);
 
                 float closedEar = Baseline * ClosedEarFraction;
@@ -283,8 +293,10 @@ namespace NightBuild
             LastEar = -1f;
         }
 
+        double _lastHigh = double.NegativeInfinity, _reopenedAt = double.NegativeInfinity; bool _slow;
         void Reopen(double t)
         {
+            _reopenedAt = t;
             float dur = (float)(t - _closedSince);
             bool wasLong = ClosedLong;
             Closed = ClosedLong = false;

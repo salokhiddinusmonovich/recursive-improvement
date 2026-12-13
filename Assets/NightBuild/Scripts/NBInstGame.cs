@@ -15,6 +15,8 @@ namespace NightBuild
         public static bool BusyAtPanel;   // hands in the breaker, back to the room
         public bool GateOpen { get; private set; }     // the gate motor has power (3 fuses in)
         public bool HasKeys { get; private set; }      // the guard's key ring
+        public Transform KeyRingT => keyRing;
+        float keyJingleT;
         public Transform KeyRing => keyRing;
         public bool Done { get; private set; }
         public bool Hidden { get; private set; }
@@ -149,6 +151,7 @@ namespace NightBuild
             SetupSigns();
             StartCoroutine(Flicker());
             var pf = player.transform.forward; pf.y = 0f;
+            NBWindowMood.Ensure();
             gameObject.AddComponent<NBFuseGuide>().Init(fuses, player, breaker, player.transform.position, pf.sqrMagnitude > 0.01f ? pf.normalized : Vector3.forward);
             // nothing poking into walls: slide dressing props, lockers and extinguishers out (exact collider penetration)
             foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
@@ -276,6 +279,17 @@ namespace NightBuild
                     var front = l.Find("Front");
                     if (front != null && Vector3.Distance(p, front.position) < 1.0f) { Prompt = NBLoc.T("i_hide"); if (NBInput.Pressed(NBKey.E)) Hide(l); break; }
                 }
+            // the guard's keys: once the power is back, a jingle and a glint when you come within 8 m
+            if (GateOpen && !HasKeys && keyRing != null && keyRing.gameObject.activeSelf)
+            {
+                float kd = Vector3.Distance(player.transform.position, keyRing.position);
+                keyJingleT -= Time.deltaTime;
+                if (kd < 8f && keyJingleT <= 0f) { keyJingleT = 6f; NBSoundtrack.Play3D(NBSoundtrack.Clip("Recorded/nb_rec_metal_clang_01"), keyRing.position, 0.22f, 2.4f, 10f, 1f); }
+                if (keyGlint == null) { keyGlint = new GameObject("KeyGlint").AddComponent<Light>(); keyGlint.type = LightType.Point; keyGlint.range = 0.5f; keyGlint.color = new Color(1f, 0.9f, 0.6f); keyGlint.shadows = LightShadows.None; keyGlint.transform.position = keyRing.position + Vector3.up * 0.08f; }
+                var cmT = player.cam.transform; Vector3 tk = keyRing.position - cmT.position;
+                keyGlint.intensity = (night != null && night.LampOn && tk.magnitude < 9f && Vector3.Dot(cmT.forward, tk.normalized) > 0.97f) ? 2.5f : 0f;
+            }
+            else if (keyGlint != null) Destroy(keyGlint.gameObject);
             // the guard's keys
             if ((Prompt == null || NBHunt.Auto) && !HasKeys && keyRing != null && Near(keyRing.position, 2.4f))
             {
@@ -344,6 +358,7 @@ namespace NightBuild
         }
 
         bool escaping;
+        Light keyGlint;
         void TakeKeys()
         {
             var rbt = NBNightManager.Instance != null ? NBNightManager.Instance.robot : null; bool robotNear = rbt != null && Vector3.Distance(rbt.transform.position, player.transform.position) < 15f;
@@ -462,6 +477,9 @@ namespace NightBuild
                 f.cam = camT.gameObject.AddComponent<Camera>();
                 f.cam.targetTexture = f.rt; f.cam.fieldOfView = 92f; f.cam.nearClipPlane = 0.1f; f.cam.farClipPlane = 40f; f.cam.enabled = false;
                 f.cam.cullingMask = ~0; f.cam.allowHDR = false; f.cam.allowMSAA = false;
+                // a fresh render texture holds garbage until its first render (it showed up as a WHITE screen): clear it dark, then render once
+                f.rt.Create(); var prevRT = RenderTexture.active; RenderTexture.active = f.rt; GL.Clear(true, true, new Color(0.02f, 0.03f, 0.03f)); RenderTexture.active = prevRT;
+                f.cam.Render();
                 f.mat = new Material(sh); f.mat.mainTexture = f.rt; if (f.mat.HasProperty("_BaseMap")) f.mat.SetTexture("_BaseMap", f.rt);
                 if (scr != null) { scr.GetComponent<Renderer>().material = f.mat; sum += scr.position; ns++; }
                 // the housing pans with the camera; a red LED on its nose blinks

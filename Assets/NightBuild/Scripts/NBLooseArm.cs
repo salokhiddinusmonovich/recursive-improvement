@@ -51,6 +51,52 @@ namespace NightBuild
             Shoulder.SetParent(transform, true);
             Shoulder.rotation = Quaternion.FromToRotation(Along, layDir) * Shoulder.rotation;
             Shoulder.position += layPoint + Vector3.up * 0.035f - Mid;
+            RestOnBench();
+        }
+
+        readonly List<GameObject> cradle = new List<GameObject>();
+        /// It must LIE on the bench, not hover: drop it until its lowest point touches, then measure the gap under it in
+        /// 10 slices along its length and put two wooden cradle blocks where the bend leaves it in the air.
+        void RestOnBench()
+        {
+            foreach (var c in cradle) if (c != null) Destroy(c); cradle.Clear();
+            const int N = 10;
+            var minY = new float[N]; for (int i = 0; i < N; i++) minY[i] = float.PositiveInfinity;
+            Vector3 a = Shoulder.position, dir = Along; float len = wrist != null ? Vector3.Distance(Shoulder.position, wrist.position) * 1.25f : 0.6f;
+            float lowest = float.PositiveInfinity;
+            foreach (var r in rigid)
+            {
+                var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null) continue;
+                var tr = r.transform; var v = mf.sharedMesh.vertices;
+                for (int i = 0; i < v.Length; i += 3)
+                {
+                    Vector3 w = tr.TransformPoint(v[i]);
+                    lowest = Mathf.Min(lowest, w.y);
+                    int b = Mathf.Clamp(Mathf.FloorToInt(Vector3.Dot(w - a, dir) / len * N), 0, N - 1);
+                    minY[b] = Mathf.Min(minY[b], w.y);
+                }
+            }
+            if (float.IsInfinity(lowest)) return;
+            float top = Physics.Raycast(Mid + Vector3.up * 0.5f, Vector3.down, out var h, 2f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? h.point.y : lowest;
+            Shoulder.position += Vector3.up * (top - lowest + 0.001f);
+            float lift = top - lowest + 0.001f;
+            int gaps = 0;
+            for (int i = 0; i < N; i++) if (!float.IsInfinity(minY[i]) && minY[i] + lift - top > 0.01f) gaps++;
+            var wood = NBMat.Lit(new Color(0.33f, 0.24f, 0.15f), 0f, 0.2f);
+            foreach (float f in new[] { 0.3f, 0.72f })
+            {
+                int b = Mathf.Clamp(Mathf.RoundToInt(f * (N - 1)), 0, N - 1);
+                if (float.IsInfinity(minY[b])) continue;
+                float gap = minY[b] + lift - top;
+                if (gap < 0.01f) continue;
+                var blk = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(blk.GetComponent<Collider>()); blk.name = "ArmCradle";
+                Vector3 p = a + Vector3.up * lift + dir * (len * (b + 0.5f) / N); p.y = top + gap * 0.5f;
+                blk.transform.position = p; blk.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(dir, Vector3.up).normalized);
+                blk.transform.localScale = new Vector3(0.09f, gap, 0.05f);
+                blk.GetComponent<Renderer>().sharedMaterial = wood;
+                cradle.Add(blk);
+            }
+            Debug.Log($"NBLOOSEARM rest: lifted {lift:0.000} m, slices with >1 cm gap {gaps}/{N}, cradle blocks {cradle.Count}");
         }
 
         /// Keep only the triangles that belong to the arm chain (arm=true) or only the others (arm=false).
@@ -118,10 +164,11 @@ namespace NightBuild
             Shoulder.rotation = Quaternion.FromToRotation(Along, Vector3.left) * Shoulder.rotation;
             Shoulder.rotation = Quaternion.AngleAxis(180f, Along) * Shoulder.rotation;   // palm up
             Shoulder.position += at + Vector3.up * 0.035f - Mid;
+            RestOnBench();
         }
 
         public void Show() { foreach (var r in rigid) if (r != null) r.enabled = true; }
 
-        public void Hide() { foreach (var r in rigid) if (r != null) r.enabled = false; foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = false; }
+        public void Hide() { foreach (var c in cradle) if (c != null) c.SetActive(false); foreach (var r in rigid) if (r != null) r.enabled = false; foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = false; }
     }
 }
