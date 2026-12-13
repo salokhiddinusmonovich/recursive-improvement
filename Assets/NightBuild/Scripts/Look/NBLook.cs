@@ -84,10 +84,10 @@ namespace NightBuild
                     exposure = 0.8f, temperature = -10f, ambient = 0.022f, fog = new Color(0.07f, 0.075f, 0.085f), fogDensity = 0.05f, haze = 0.2f },
                 // server hall: cold blue LED light (film R-B -10..-38), still desaturated
                 new Zone { name = "Servers", x0 = 54, z0 = -9, x1 = 72, z1 = 5, y0 = -1.5f, y1 = 8, feather = 2.5f,
-                    exposure = 0.75f, contrast = 24f, saturation = -18f, temperature = -22f, tint = -2f, ambient = 0.012f, ambientTint = new Color(0.9f, 0.95f, 1.08f),
+                    exposure = 0.75f, contrast = 26f, saturation = -32f, temperature = -12f, tint = -1f, ambient = 0.012f, ambientTint = new Color(0.9f, 0.95f, 1.08f),
                     fog = new Color(0.025f, 0.033f, 0.048f), fogDensity = 0.03f, haze = 0.14f },
                 new Zone { name = "Stairwell", x0 = 4, z0 = -23.3f, x1 = 12, z1 = -20.7f, y0 = -4.5f, y1 = 3.5f, feather = 1.5f,
-                    exposure = 0.75f, saturation = -42f, temperature = -6f, ambient = 0.016f, ambientTint = new Color(0.95f, 0.98f, 1.04f), fog = new Color(0.035f, 0.036f, 0.04f), fogDensity = 0.03f, haze = 0.12f },
+                    exposure = 0.75f, saturation = -45f, temperature = -12f, ambient = 0.016f, ambientTint = new Color(0.95f, 0.98f, 1.04f), fog = new Color(0.035f, 0.036f, 0.04f), fogDensity = 0.03f, haze = 0.12f },
                 // basement: warm tungsten pools in cold darkness (R-B +8..+15)
                 new Zone { name = "Basement", y0 = -12f, y1 = -2.2f, feather = 1.2f,
                     exposure = 0.75f, saturation = -30f, temperature = 0f, ambient = 0.014f, ambientTint = new Color(0.95f, 0.97f, 1.05f),
@@ -96,11 +96,11 @@ namespace NightBuild
             c.lights = new[]
             {
                 new LightRule { match = "Bounce_", mul = 0f },                                   // replaced by per-pool bounce
-                new LightRule { match = "EmergencyLight", mul = 1.6f, color = new Color(1f, 0.74f, 0.6f), haze = 0.8f },
+                new LightRule { match = "EmergencyLight", mul = 1.6f, color = new Color(0.98f, 0.86f, 0.78f), haze = 0.8f },
                 new LightRule { match = "TunnelBulb", mul = 1.1f, color = new Color(1f, 0.8f, 0.6f), haze = 0.6f },
                 new LightRule { match = "BreakerLight", color = new Color(1f, 0.82f, 0.62f), haze = 0.6f },
-                new LightRule { match = "ServerLight", color = new Color(0.58f, 0.72f, 1f), haze = 0.5f },
-                new LightRule { match = "AisleFill", color = new Color(0.62f, 0.68f, 0.78f) },
+                new LightRule { match = "ServerLight", mul = 1.15f, color = new Color(0.72f, 0.82f, 1f), haze = 0.5f },
+                new LightRule { match = "AisleFill", mul = 0.35f, color = new Color(0.7f, 0.74f, 0.8f) },   // a flood: flattened the floor; pools come from the strips
                 new LightRule { match = "NestLight", haze = 0.8f },
                 new LightRule { match = "MoonShaft", mul = 1.2f, color = new Color(0.62f, 0.7f, 0.9f), haze = 2.5f, bounce = 0.1f },
                 new LightRule { match = "YardMoon", color = new Color(0.62f, 0.7f, 0.9f), haze = 1.5f },
