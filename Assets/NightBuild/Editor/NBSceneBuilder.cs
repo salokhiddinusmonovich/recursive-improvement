@@ -57,7 +57,7 @@ namespace NightBuild.EditorTools
         public static void BuildFromCommandLine()
         {
             int code = 0;
-            try { PreferMp3Voices(); try { NBMotionBake.Bake(); } catch (System.Exception e) { Debug.LogException(e); } Build(); }
+            try { PreferMp3Voices(); try { NBMotionBake.Bake(); NBMotionBake.BakeMixamo(); } catch (System.Exception e) { Debug.LogException(e); } Build(); }
             catch (System.Exception e) { Debug.LogException(e); code = 1; }
             EditorApplication.Exit(code);
         }
@@ -337,7 +337,12 @@ namespace NightBuild.EditorTools
             Box("Grime_N", rt, new Vector3(0, 0.3f, RoomD / 2 - 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
             Box("Grime_S", rt, new Vector3(0, 0.3f, -RoomD / 2 + 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
             Box("Grime_W", rt, new Vector3(-RoomW / 2 + 0.005f, 0.3f, 0), new Vector3(0.01f, 0.6f, RoomD), wallLow, false);
-            Box("Grime_E", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, 0), new Vector3(0.01f, 0.6f, RoomD), wallLow, false);
+            // east band stops at the doorway (z -2.45..-1.45): it used to run straight across the opening as a dark slab
+            Box("Grime_E", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, (-1.45f + RoomD / 2) / 2f), new Vector3(0.01f, 0.6f, RoomD / 2 + 1.45f), wallLow, false);
+            Box("Grime_ES", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, (-RoomD / 2 - 2.45f) / 2f), new Vector3(0.01f, 0.6f, RoomD / 2 - 2.45f), wallLow, false);
+            // the storage corner had no key light: one caged bulb over the shelves (a practical, warm pool)
+            MakeLight("ShelfBulb", rt, LightType.Point, new Vector3(-1.9f, 2.35f, 0.7f), new Color(1f, 0.78f, 0.5f), 0.9f, 3.2f, LightShadows.Soft);
+            { var cage = Prim(PrimitiveType.Sphere, "ShelfBulbGlass", rt, new Vector3(-1.9f, 2.42f, 0.7f), Vector3.one * 0.07f, Mat("BulbGlow", new Color(1f, 0.85f, 0.6f), 0f, 0.6f), default, false); }
             // cinderblock mortar lines (thin dark strips)
             var mortar = Mat("Mortar", new Color(0.3f, 0.29f, 0.27f), 0f, 0.05f);
             for (float y = 0.8f; y < 0f; y += 0.2f)   // off: the film's room is plain plaster (these read as stripes/planks)
@@ -461,15 +466,35 @@ namespace NightBuild.EditorTools
                 var sw = Group("SwitchBox", desk).transform; sw.localPosition = new Vector3(0.86f, 0.76f, -0.24f); sw.localRotation = Quaternion.Euler(0, -18f, 0);
                 Box("Body", sw, new Vector3(0, 0.03f, 0), new Vector3(0.1f, 0.06f, 0.08f), panel, false, false);
                 Box("Rocker", sw, new Vector3(0, 0.064f, 0), new Vector3(0.03f, 0.01f, 0.02f), Mat("RockerBlack", new Color(0.03f, 0.03f, 0.03f), 0f, 0.35f), false, false, new Vector3(12f, 0, 0));
-                var swLbl = new GameObject("Label_QUVVAT"); swLbl.transform.SetParent(sw, false);
-                swLbl.transform.localPosition = new Vector3(0, 0.035f, -0.0405f); swLbl.transform.localScale = Vector3.one * 0.0016f;
-                var swTm = swLbl.AddComponent<TextMesh>(); swTm.text = "QUVVAT"; swTm.fontSize = 48; swTm.anchor = TextAnchor.MiddleCenter; swTm.color = new Color(0.75f, 0.72f, 0.62f); swTm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); swLbl.GetComponent<MeshRenderer>().sharedMaterial = swTm.font.material;
+                // a strip of marked masking tape on the box front (baked texture, not floating text)
+                var swLbl = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(swLbl.GetComponent<Collider>()); swLbl.name = "Label_QUVVAT"; swLbl.transform.SetParent(sw, false);
+                swLbl.transform.localPosition = new Vector3(0, 0.038f, -0.0408f); swLbl.transform.localScale = new Vector3(0.07f, 0.022f, 1f);
+                { var lt = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/NightBuild/Resources/Signs/NB_Label_quvvat.png"); var lm = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "NB_Label_quvvat" }; if (lt != null) lm.SetTexture("_BaseMap", lt); lm.SetFloat("_Smoothness", 0.1f); swLbl.GetComponent<MeshRenderer>().sharedMaterial = SaveMat(lm, "NB_Label_quvvat"); }
             }
             // under the desk: an open shelf with a box and a yellow bin (on the floor here: the snap would lift them onto the top)
             NBPolyHaven.Place("cardboard_box_01", rt, desk.position + new Vector3(-0.5f, 0f, 0.05f), 8f, 0f, 0.4f, "UnderDeskBox");
             Box("YellowBin", rt, desk.position + new Vector3(0.1f, 0.11f, 0.05f), new Vector3(0.38f, 0.22f, 0.28f), Mat("BinYellow", new Color(0.75f, 0.6f, 0.08f), 0f, 0.3f), false, false, new Vector3(0, -6f, 0));
 
             if (deskModel != null) SnapOntoTable(desk, deskModel);
+            // the QUVVAT switch box hung half off the table edge: keep it fully on the top, 3 cm in from every edge
+            {
+                var swT = desk.Find("SwitchBox");
+                if (swT != null && deskModel != null)
+                {
+                    Bounds tb = new Bounds(deskModel.transform.position, Vector3.zero); bool any = false;
+                    foreach (var r in deskModel.GetComponentsInChildren<Renderer>()) { if (!any) { tb = r.bounds; any = true; } else tb.Encapsulate(r.bounds); }
+                    Bounds sb = new Bounds(swT.position, Vector3.zero); bool sAny = false;
+                    foreach (var r in swT.GetComponentsInChildren<MeshRenderer>()) { if (!sAny) { sb = r.bounds; sAny = true; } else sb.Encapsulate(r.bounds); }
+                    if (any && sAny)
+                    {
+                        Vector3 shift = Vector3.zero; const float m = 0.03f;
+                        if (sb.max.x > tb.max.x - m) shift.x = tb.max.x - m - sb.max.x; if (sb.min.x < tb.min.x + m) shift.x = tb.min.x + m - sb.min.x;
+                        if (sb.max.z > tb.max.z - m) shift.z = tb.max.z - m - sb.max.z; if (sb.min.z < tb.min.z + m) shift.z = tb.min.z + m - sb.min.z;
+                        swT.position += shift;
+                        Debug.Log($"NB: switch box kept on the desk, shift {shift}");
+                    }
+                }
+            }
             // ---------- laptop ----------
             var laptop = Group("Laptop").transform;
             laptop.position = new Vector3(-0.08f, 0.76f, 2.5f);  // the film: at the desk's right end, by the robot
@@ -754,7 +779,7 @@ namespace NightBuild.EditorTools
                 if (m2 != null) { NBPolyHaven.AddMeshColliders(m2); FillModelShelves(m2, sh2, cardboard, paintRed, paintBlue, paintGrey); }
                 // the rest of the room is shelving too: crammed, dark, boxes and coils that barely read
                 var extra = new (string n, Vector3 p, float r)[] {
-                    ("ShelvesSouthA", new Vector3(-1.3f, 0, -2.78f), 0f), ("ShelvesSouthB", new Vector3(1.15f, 0, -2.78f), 0f),
+                    ("ShelvesSouthA", new Vector3(-1.3f, 0, -2.75f), 0f), ("ShelvesSouthB", new Vector3(1.15f, 0, -2.75f), 0f),   // 3 cm off the wall: the audit found the frame and a crate 1.5-2.3 cm inside it
                     ("ShelvesWestB", new Vector3(-2.22f, 0, -1.55f), 90f), ("ShelvesEastB", new Vector3(2.2f, 0, -0.1f), -90f) };
                 foreach (var e in extra)
                 {
@@ -1124,7 +1149,10 @@ namespace NightBuild.EditorTools
         static void SnapOntoTable(Transform desk, GameObject table)
         {
             var tb = WorldBounds(table);
-            int checkedN = 0, fixedN = 0;
+            int checkedN = 0, fixedN = 0, stacked = 0;
+            Physics.SyncTransforms();
+            var tcols = table.GetComponentsInChildren<Collider>(true);   // the real surface (a worn top is not flat: its bounds sit ~1 cm above the middle)
+            var flats = new List<Bounds>();   // flat things already placed (mat, papers, notes): later items stack on them, never coplanar
             foreach (Transform t in desk)
             {
                 if (t.gameObject == table || t.GetComponentInChildren<Renderer>() == null || table.transform.IsChildOf(t)) continue;
@@ -1134,11 +1162,35 @@ namespace NightBuild.EditorTools
                 if (b.min.x < tb.min.x + m) move.x = tb.min.x + m - b.min.x; else if (b.max.x > tb.max.x - m) move.x = tb.max.x - m - b.max.x;
                 if (b.min.z < tb.min.z + m) move.z = tb.min.z + m - b.min.z; else if (b.max.z > tb.max.z - m) move.z = tb.max.z - m - b.max.z;
                 move.y = tb.max.y - b.min.y;
+                // resting height: on top of every flat item already placed under this footprint (+0.8 mm), not on the bare table
+                {
+                    var fb = b; fb.center += new Vector3(move.x, 0f, move.z);
+                    float top = TopUnder(tcols, fb, tb.max.y);
+                    float rest = top;
+                    foreach (var f in flats)
+                        if (fb.min.x < f.max.x && fb.max.x > f.min.x && fb.min.z < f.max.z && fb.max.z > f.min.z) rest = Mathf.Max(rest, f.max.y + 0.0008f);
+                    if (rest > top + 0.0001f) stacked++;
+                    move.y = rest - b.min.y;
+                    if (b.size.y < 0.012f) { fb.center += Vector3.up * move.y; flats.Add(fb); }
+                }
                 checkedN++;
                 if (move.sqrMagnitude > 0.003f * 0.003f) { fixedN++; Debug.Log($"NBSNAP {t.name} moved {move.x:0.000} {move.y:0.000} {move.z:0.000}"); }
                 t.position += move;
             }
-            Debug.Log($"NBSNAPSUM {desk.name}: checked {checkedN}, fixed {fixedN}");
+            Debug.Log($"NBSNAPSUM {desk.name}: checked {checkedN}, fixed {fixedN}, stacked {stacked}");
+        }
+
+        /// Highest point of the table's colliders under a footprint (5 rays); the bounds top if nothing is hit.
+        static float TopUnder(Collider[] cols, Bounds fb, float fallback)
+        {
+            if (cols == null || cols.Length == 0) return fallback;
+            float best = float.NegativeInfinity; var sz = fb.size;
+            Vector3[] pts = { fb.center, new Vector3(fb.min.x + sz.x * 0.2f, 0, fb.min.z + sz.z * 0.2f), new Vector3(fb.max.x - sz.x * 0.2f, 0, fb.min.z + sz.z * 0.2f),
+                              new Vector3(fb.min.x + sz.x * 0.2f, 0, fb.max.z - sz.z * 0.2f), new Vector3(fb.max.x - sz.x * 0.2f, 0, fb.max.z - sz.z * 0.2f) };
+            foreach (var p in pts)
+                foreach (var c in cols)
+                    if (c.Raycast(new Ray(new Vector3(p.x, fallback + 0.3f, p.z), Vector3.down), out var h, 0.6f)) best = Mathf.Max(best, h.point.y);
+            return float.IsNegativeInfinity(best) ? fallback : best;
         }
 
         /// Props lying loose in the scene on some table: put each one's bottom on the table top and keep it inside the edges.
@@ -1146,6 +1198,7 @@ namespace NightBuild.EditorTools
         {
             if (table == null) return;
             var tb = WorldBounds(table); int checkedN = 0, fixedN = 0;
+            Physics.SyncTransforms(); var tcols = table.GetComponentsInChildren<Collider>(true);
             foreach (var t in Object.FindObjectsByType<Transform>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 if (!pick(t.name) || t.GetComponentInChildren<Renderer>() == null) continue;
@@ -1154,7 +1207,8 @@ namespace NightBuild.EditorTools
                 Vector3 move = Vector3.zero; float m = 0.015f;
                 if (b.min.x < tb.min.x + m) move.x = tb.min.x + m - b.min.x; else if (b.max.x > tb.max.x - m) move.x = tb.max.x - m - b.max.x;
                 if (b.min.z < tb.min.z + m) move.z = tb.min.z + m - b.min.z; else if (b.max.z > tb.max.z - m) move.z = tb.max.z - m - b.max.z;
-                move.y = tb.max.y - b.min.y;
+                var fb = b; fb.center += new Vector3(move.x, 0f, move.z);
+                move.y = TopUnder(tcols, fb, tb.max.y) - b.min.y;
                 checkedN++;
                 if (move.sqrMagnitude > 0.003f * 0.003f) { fixedN++; Debug.Log($"NBSNAP {t.name} moved {move.x:0.000} {move.y:0.000} {move.z:0.000}"); }
                 t.position += move;
@@ -1196,6 +1250,27 @@ namespace NightBuild.EditorTools
                     var pbb = WorldBounds(pb);
                     if (pbb.size.z > pbb.size.x) { pb.transform.rotation = Quaternion.Euler(0, 90, 0) * pb.transform.rotation; pbb = WorldBounds(pb); }
                     pb.transform.position += new Vector3(-0.8f - pbb.center.x, 0f, (-RoomD / 2 + 0.006f) - pbb.min.z);
+                }
+                // the hooks were empty: hang real tools on them, flat against the board (each tool's underside on the board face)
+                if (pb != null)
+                {
+                    var bb = WorldBounds(pb);
+                    float fz = bb.max.z + 0.004f;
+                    var hung = new (string slug, float x, float y, float roll, float len)[] {
+                        ("adjustable_wrench", -0.32f, 0.15f, 90f, 0.24f), ("pliers", -0.12f, 0.2f, 85f, 0.18f),
+                        ("adjustable_wrench", 0.1f, 0.12f, 95f, 0.2f), ("pliers", 0.3f, 0.22f, 92f, 0.16f) };
+                    int hn = 0;
+                    foreach (var tl in hung)
+                    {
+                        var g = PlaceTool(tl.slug, clutter, Vector3.zero, 0f, tl.len, "PegTool" + hn++);
+                        if (g == null) continue;
+                        g.transform.rotation = Quaternion.Euler(0f, 0f, tl.roll) * Quaternion.Euler(90f, 0f, 0f);
+                        g.transform.position = new Vector3(bb.center.x + tl.x, bb.center.y + tl.y, fz);
+                        var tb2 = WorldBounds(g); g.transform.position += new Vector3(0f, 0f, fz - tb2.min.z);   // back face exactly on the board
+                    }
+                    // a coil of wire on a hook
+                    var coil = Prim(PrimitiveType.Cylinder, "PegWireCoil", clutter, new Vector3(bb.center.x - 0.05f, bb.center.y - 0.18f, fz + 0.012f), new Vector3(0.16f, 0.012f, 0.16f), Mat("WireCoil", new Color(0.55f, 0.18f, 0.08f), 0.5f, 0.45f), new Vector3(90f, 0f, 0f), false, false);
+                    Debug.Log($"NB: pegboard tools hung {hn} + coil");
                 }
                 // the film's pegboard is white: lighten the board itself (the biggest material), keep the tools' colours
                 if (pb != null)
@@ -1302,7 +1377,7 @@ namespace NightBuild.EditorTools
                 NBGen.Place("GenProps", "CableCoil_B", rt, tp + new Vector3(-0.1f, ty, 0.05f), 40f, 0f, 0.3f, "FTCoil");
                 var paper = Mat("Paper", new Color(0.82f, 0.81f, 0.77f), 0f, 0.1f);
                 for (int i = 0; i < 3; i++)
-                    Box("FTPaper" + i, rt, tp + new Vector3((float)rnd2.NextDouble() * 0.4f - 0.2f, ty + 0.001f + i * 0.0005f, (float)rnd2.NextDouble() * 1.2f - 0.6f), new Vector3(0.21f, 0.001f, 0.297f), paper, false, false, new Vector3(0, (float)rnd2.NextDouble() * 360f, 0));
+                    Box("FTPaper" + i, rt, tp + new Vector3((float)rnd2.NextDouble() * 0.4f - 0.2f, ty + 0.001f + i * 0.0012f, (float)rnd2.NextDouble() * 1.2f - 0.6f), new Vector3(0.21f, 0.001f, 0.297f), paper, false, false, new Vector3(0, (float)rnd2.NextDouble() * 360f, 0));
                 // a few loose sheets on the floor
                 for (int i = 0; i < 5; i++)
                     Box("FloorPaper" + i, rt, new Vector3((float)rnd2.NextDouble() * 3.6f - 1.8f, 0.002f, (float)rnd2.NextDouble() * 3.5f - 2.4f), new Vector3(0.21f, 0.001f, 0.297f), paper, false, false, new Vector3(0, (float)rnd2.NextDouble() * 360f, 0));

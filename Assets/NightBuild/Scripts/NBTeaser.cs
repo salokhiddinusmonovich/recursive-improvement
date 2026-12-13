@@ -271,6 +271,27 @@ namespace NightBuild
                 NBAudit.Run("hunt_start", Vector3.zero, 600f);
                 Application.Quit(); yield break;
             }
+            // -nbShots "name:x,y,z>lx,ly,lz;..." : player-eye stills at given feet positions looking at given points, then quit
+            {
+                var a = System.Environment.GetCommandLineArgs(); int si = System.Array.IndexOf(a, "-nbShots");
+                if (si >= 0 && si + 1 < a.Length)
+                {
+                    for (int af = 0; af < 30; af++) yield return null;
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    foreach (var shot in a[si + 1].Split(';'))
+                    {
+                        var nm = shot.Split(':'); if (nm.Length != 2) continue;
+                        var pr = nm[1].Split('>'); var p0 = pr[0].Split(','); var p1 = pr[1].Split(',');
+                        Vector3 at = new Vector3(float.Parse(p0[0], inv), float.Parse(p0[1], inv), float.Parse(p0[2], inv));
+                        Vector3 lk = new Vector3(float.Parse(p1[0], inv), float.Parse(p1[1], inv), float.Parse(p1[2], inv));
+                        P.Teleport(at, Yaw(at + Vector3.up * 1.6f, lk), PitchTo(at, lk));
+                        for (int i = 0; i < 40; i++) yield return null;
+                        Grab(Path.Combine(dir, "shot_" + nm[0] + ".jpg"));
+                        Debug.Log("NBHT shot " + nm[0]);
+                    }
+                    Application.Quit(); yield break;
+                }
+            }
             Debug.Log($"NBHT hunt_start frame={frame}");
             Vector3 spot = new Vector3(-1.3f, 0f, -1.3f);
             float yAway = 0f;

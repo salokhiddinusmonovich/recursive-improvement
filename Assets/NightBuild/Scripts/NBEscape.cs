@@ -115,7 +115,7 @@ namespace NightBuild
             {
                 if (robot == null) return;
                 robotSpeed = Mathf.MoveTowards(robotSpeed, 5.4f, Time.deltaTime * 9f);   // it accelerates, it doesn't pop to speed
-                if (skin != null) skin.Speed = Mathf.Max(0.35f, robotSpeed / 2.25f);    // stride matched to ground speed: no foot sliding
+                if (skin != null) skin.Speed = Mathf.Max(0.35f, robotSpeed / skin.NaturalSpeed("Chase_Run"));    // stride matched to ground speed: no foot sliding
                 Vector3 p = robot.position; p.z = Mathf.Max(G.z + 0.6f, p.z - robotSpeed * Time.deltaTime); robot.position = p;
                 if (eye != null) eye.intensity = Mathf.MoveTowards(eye.intensity, 2.5f + Mathf.Sin(Time.time * 40f) * 0.6f, Time.deltaTime * 20f);
                 if (Time.frameCount % 17 == 0) S3("Robot/nb_robot_run_0" + Random.Range(1, 5), robot.position, 0.9f);
@@ -191,9 +191,13 @@ namespace NightBuild
                 f.GetComponent<Renderer>().sharedMaterial = fm;
             }
             float[] hits = { 0.25f, 0.85f, 1.35f, 2.05f };
-            int hi = 0;
+            int hi = 0, wind = 0;
+            if (robot != null) { robot.position = new Vector3(G.x, 0f, G.z + 0.6f); robot.rotation = Quaternion.Euler(0, 180f, 0); }
             for (float t = 0; t < 3.0f; t += Time.deltaTime)
             {
+                // each blow is animated behind the doors: wind up 0.3 s before, the arm swing lands on the impact sound
+                if (wind < hits.Length && t >= hits[wind] - 0.3f) { wind++; if (skin != null) skin.PlayClip("Lunge_Scare", 0.45f, true); }
+                if (robot != null) robot.position = new Vector3(G.x, 0f, G.z + 0.6f + (hi > 0 ? Mathf.Exp(-(t - hits[hi - 1]) * 6f) * 0.08f : 0f));
                 if (hi < hits.Length && t >= hits[hi])
                 {
                     hi++;

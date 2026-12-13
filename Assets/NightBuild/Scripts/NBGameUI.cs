@@ -113,7 +113,7 @@ namespace NightBuild
                 var cs = new GUIStyle(sCenter); cs.wordWrap = true; cs.fontSize = Mathf.RoundToInt(26 * k);
                 cs.normal.textColor = new Color(0.92f, 0.9f, 0.86f, cine.CardAlpha);
                 GUI.Label(new Rect(W * 0.15f, H * 0.35f, W * 0.7f, H * 0.3f), cine.Card, cs);
-                GUI.Label(new Rect(0, H - 40 * k, W, 30 * k), NBLoc.T("ui_skip"), sHint);
+                if (Time.timeSinceLevelLoad > 2f) GUI.Label(new Rect(0, H - 40 * k, W, 30 * k), NBLoc.T("ui_skip"), sHint);   // never on the first black
             }
             if (cine != null && !string.IsNullOrEmpty(cine.Subtitle))
             {

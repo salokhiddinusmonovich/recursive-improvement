@@ -165,8 +165,9 @@ namespace NightBuild.EditorTools
                     float sd = (instPosterN % 2 == 0) ? 1f : -1f;
                     Vector3 nrm = alongX ? new Vector3(0, 0, sd) : new Vector3(sd, 0, 0);
                     float mid = (a + b) * 0.5f;
-                    Vector3 at = (alongX ? new Vector3(mid, y0 + 1.55f, c) : new Vector3(c, y0 + 1.55f, mid)) + nrm * 0.105f;
-                    InstLabel(p, name + "_Poster" + i, at, nrm, InstPosters[instPosterN % InstPosters.Length].Replace("\\n", "\n"), 0.0135f, new Vector2(0.5f, 0.68f), instPoster, new Color(0.45f, 0.06f, 0.04f));
+                    Vector3 at = (alongX ? new Vector3(mid, y0 + 1.55f, c) : new Vector3(c, y0 + 1.55f, mid)) + nrm * 0.104f;
+                    // a printed, worn poster: one baked texture (Tools/signs/make_signs.py), 4 mm off the wall, slight tilt
+                    InstSign(p, name + "_Poster" + i, at, nrm, "NB_Sign_" + InstPosters[instPosterN % InstPosters.Length], new Vector2(0.42f, 0.578f), ((instPosterN * 37) % 5 - 2) * 0.8f);
                 }
                 if (h > band) InstSeg(name + "_hi" + i, p, alongX, c, a, b, y0 + band, y0 + h, hi);
             }
@@ -176,7 +177,8 @@ namespace NightBuild.EditorTools
         static void InstWall(string name, Transform p, bool alongX, float c, float a0, float a1, float y0, float h, Material lo, Material hi, params InstGap[] gaps)
         {
             var list = new List<InstGap>(gaps); list.Sort((u, v) => u.a.CompareTo(v.a));
-            float s = a0 - 0.1f; int k = 0;
+            // ends reach 2 mm short of the crossing wall's face: at 0.1 the end cap lay exactly in that face and flickered
+            float s = a0 - 0.098f; int k = 0;
             foreach (var g in list)
             {
                 InstSolid(name + "_" + k, p, alongX, c, s, g.a, y0, h, lo, hi);
@@ -188,7 +190,7 @@ namespace NightBuild.EditorTools
                 if (g.leaf != 0) InstLeaf(name + "_Door" + k, p, alongX, c, g, y0);
                 s = g.b; k++;
             }
-            InstSolid(name + "_" + k, p, alongX, c, s, a1 + 0.1f, y0, h, lo, hi);
+            InstSolid(name + "_" + k, p, alongX, c, s, a1 + 0.098f, y0, h, lo, hi);
         }
         static void InstWX(string n, Transform p, float z, float x0, float x1, float y0, float h, Material lo, Material hi, params InstGap[] g) => InstWall(n, p, true, z, x0, x1, y0, h, lo, hi, g);
         static void InstWZ(string n, Transform p, float x, float z0, float z1, float y0, float h, Material lo, Material hi, params InstGap[] g) => InstWall(n, p, false, x, z0, z1, y0, h, lo, hi, g);
@@ -216,9 +218,29 @@ namespace NightBuild.EditorTools
             if (instInk == null) instInk = InkMat(f, ink);
             var mr = tg.GetComponent<MeshRenderer>(); mr.sharedMaterial = ink == Color.black ? instInk : InkMat(f, ink); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
-        static readonly string[] InstPosters = {
-            "ТЕХНИКА\nБЕЗОПАСНОСТИ\n— ЗАКОН —", "НИИ «ЗАРЯ»\nОТДЕЛ\nКИБЕРНЕТИКИ", "НЕ КУРИТЬ", "ВЫХОД\nТОЛЬКО\nПО ПРОПУСКАМ",
-            "ПЛАН\nПЯТИЛЕТКИ\nВЫПОЛНИМ!", "ОСТОРОЖНО!\nВЫСОКОЕ\nНАПРЯЖЕНИЕ", "ПОСТОРОННИМ\nВХОД\nВОСПРЕЩЁН", "БЕРЕГИ\nЭЛЕКТРО-\nЭНЕРГИЮ" };
+        // Uzbek: Cyrillic on the Soviet-era posters, Latin on the 2040s notes; "smoke" appears once in the cycle
+        static readonly string[] InstPosters = { "tb", "dept", "night", "pass", "plan", "volt", "route", "keep", "save", "smoke" };
+        static readonly Dictionary<string, Material> signMats = new Dictionary<string, Material>();
+        static Material SignMat(string tex)
+        {
+            if (signMats.TryGetValue(tex, out var m)) return m;
+            var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/NightBuild/Textures/Signs/" + tex + ".png");
+            if (t == null) { Debug.LogWarning("NBINST missing sign texture " + tex); return null; }
+            m = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = tex };
+            m.SetTexture("_BaseMap", t); m.SetColor("_BaseColor", new Color(0.82f, 0.8f, 0.76f)); m.SetFloat("_Smoothness", 0.08f); m.SetFloat("_Metallic", 0f);
+            m = SaveMat(m, tex); signMats[tex] = m; return m;
+        }
+        /// A sign as one textured card (the text is printed IN the texture, never a floating TextMesh), lifted off the wall.
+        static void InstSign(Transform p, string name, Vector3 pos, Vector3 normal, string tex, Vector2 size, float tilt)
+        {
+            var m = SignMat(tex); if (m == null) return;
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.name = name; q.transform.SetParent(p, false);
+            q.transform.position = pos; q.transform.rotation = Quaternion.LookRotation(-normal, Vector3.up) * Quaternion.Euler(0, 0, tilt);
+            q.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var mr = q.GetComponent<MeshRenderer>(); mr.sharedMaterial = m; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            q.isStatic = true;
+        }
         static int instPosterN;
 
         /// wooden door frame: jambs tucked into the wall ends (opening stays full width), header over the top
@@ -226,17 +248,18 @@ namespace NightBuild.EditorTools
         {
             Vector3 S(float len, float hh) => alongX ? new Vector3(len, hh, 0.28f) : new Vector3(0.28f, hh, len);
             Vector3 P(float a, float y) => alongX ? new Vector3(a, y, c) : new Vector3(c, y, a);
-            Box(name + "_J0", p, P(g.a - 0.04f, y0 + g.h * 0.5f), S(0.08f, g.h), instWood, false);
-            Box(name + "_J1", p, P(g.b + 0.04f, y0 + g.h * 0.5f), S(0.08f, g.h), instWood, false);
-            Box(name + "_H", p, P((g.a + g.b) * 0.5f, y0 + g.h + 0.04f), S(g.b - g.a + 0.16f, 0.08f), instWood, false);
+            // 4 mm proud of every wall face it touches (jamb faces vs the wall ends, header bottom vs the lintel bottom were coplanar: flicker)
+            Box(name + "_J0", p, P(g.a - 0.036f, y0 + g.h * 0.5f - 0.002f), S(0.08f, g.h - 0.004f), instWood, false);
+            Box(name + "_J1", p, P(g.b + 0.036f, y0 + g.h * 0.5f - 0.002f), S(0.08f, g.h - 0.004f), instWood, false);
+            Box(name + "_H", p, P((g.a + g.b) * 0.5f, y0 + g.h + 0.036f), S(g.b - g.a + 0.16f, 0.08f), instWood, false);
             // a room plate beside the door, both faces of the wall (Soviet enamel plate: diegetic Russian)
             if (instPlate == null) { instPlate = Mat("InstPlate", new Color(0.72f, 0.7f, 0.62f), 0.1f, 0.45f); }
             string no = (y0 < -2f ? "П-" : "") + (++instRoomNo);
             foreach (float sd in new[] { -1f, 1f })
             {
                 Vector3 nrm = alongX ? new Vector3(0, 0, sd) : new Vector3(sd, 0, 0);
-                Vector3 at = P(g.a - 0.32f, y0 + 1.62f) + nrm * 0.105f;
-                InstLabel(p, name + "_RoomPlate", at, nrm, no, 0.011f, new Vector2(0.2f, 0.11f), instPlate, Color.black);
+                Vector3 at = P(g.a - 0.32f, y0 + 1.62f) + nrm * 0.104f;
+                InstSign(p, name + "_RoomPlate", at, nrm, "NB_Plate_" + no.Replace("-", "_"), new Vector2(0.2f, 0.11f), 0f);
             }
         }
 
@@ -452,7 +475,7 @@ namespace NightBuild.EditorTools
             var q = Quaternion.LookRotation(target - pos);
             var cam = Group("CCTVCam_" + n, p).transform; cam.localPosition = pos; cam.localRotation = q;
             var h = Group("CCTVHousing_" + n, p).transform; h.localPosition = pos; h.localRotation = q;   // sibling, sits behind the camera point
-            Box("Body", h, new Vector3(0, 0, -0.17f), new Vector3(0.12f, 0.1f, 0.26f), instBeige, false);
+            Box("Body", h, new Vector3(0, 0, -0.135f), new Vector3(0.12f, 0.1f, 0.19f), instBeige, false);   // short enough not to sink into the wall behind
             Box("Lens", h, new Vector3(0, 0, -0.025f), new Vector3(0.06f, 0.06f, 0.03f), instDarkMetal, false);
         }
 
@@ -586,6 +609,32 @@ namespace NightBuild.EditorTools
             var lab = Box("Label", g, new Vector3(0, 0.6f, 0.0752f), new Vector3(0.09f, 0.12f, 0.001f), Mat("InstExtLabel", new Color(0.62f, 0.58f, 0.48f), 0f, 0.1f), false);
         }
 
+        /// Wall-mounted prop: find the wall it is meant to hang on (nearest face around it) and set its back 4 mm off it,
+        /// whichever side of the model the pivot is on (the audit found boxes 4-9 cm inside the plaster).
+        static void FlushToWall(GameObject m, float gap)
+        {
+            Physics.SyncTransforms();
+            var rs = m.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return;
+            var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+            float best = 9f; Vector3 bestN = Vector3.zero, bestP = Vector3.zero;
+            foreach (var d in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+            {
+                // cast from outside back toward the centre: finds the face even when the prop is already half inside the wall
+                Vector3 o = bb.center - d * 1.0f;
+                foreach (var h in Physics.RaycastAll(o, d, 1.6f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (h.transform.IsChildOf(m.transform) || Mathf.Abs(h.normal.y) > 0.2f || Vector3.Dot(h.normal, -d) < 0.9f) continue;
+                    var sz = h.collider.bounds.size; if ((sz.x > 1.4f ? 1 : 0) + (sz.y > 1.4f ? 1 : 0) + (sz.z > 1.4f ? 1 : 0) < 2) continue;   // walls only
+                    float dist = Mathf.Abs(Vector3.Dot(h.point - bb.center, h.normal));
+                    if (dist < best) { best = dist; bestN = h.normal; bestP = h.point; }
+                }
+            }
+            if (best > 0.6f) return;
+            float ext = Mathf.Abs(Vector3.Dot(bb.extents, new Vector3(Mathf.Abs(bestN.x), Mathf.Abs(bestN.y), Mathf.Abs(bestN.z))));
+            float want = ext + gap, now = Vector3.Dot(bb.center - bestP, bestN);
+            m.transform.position += bestN * (want - now);
+        }
+
         static void InstDressing(Transform root, System.Random rnd)
         {
             var g = Group("Dressing", root).transform;
@@ -604,13 +653,14 @@ namespace NightBuild.EditorTools
                 }
                 var b = NBPolyHaven.LocalBounds(m.transform, m);
                 bool wall = slug.Contains("clock") || slug.Contains("alarm") || slug.Contains("extinguisher") || slug.Contains("power_box") || slug.Contains("gas_mask") || slug.Contains("caged");
+                if (wall) FlushToWall(m, 0.004f);
                 if (b.size.y > 0.5f && !wall)
                 { var bc = m.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = b.size; }   // floor props block the robot and the player
             }
             for (int i = 0; i < 8; i++)
             {
                 float x0 = 10f + 4f * i;
-                P("wooden_bookshelf_worn", new Vector3(x0 + 0.33f, 0, 13.9f), 90f, 1.85f);
+                P("wooden_bookshelf_worn", new Vector3(x0 + 0.37f, 0, 13.87f), 90f, 1.85f);   // 1 cm off both walls
                 P("wall_clock", new Vector3(x0 + 3f, 2.05f, 10.66f), 0f, 0.3f);
                 if (i % 2 == 1) P("clipboard", new Vector3(x0 + 2.0f, 0.752f, 13.4f), InstR(rnd, -30, 30), 0f, 0.3f);
                 if (i == 1 || i == 5) P("vintage_microscope", new Vector3(x0 + 1.9f, 0.752f, 13.75f), 160f, 0.38f);
@@ -620,14 +670,14 @@ namespace NightBuild.EditorTools
             // corridors: clocks, alarms, extinguishers, power boxes
             foreach (float x in new[] { 14f, 30f, 46f }) { P("wall_clock", new Vector3(x, 2.1f, -0.7f), 180f, 0.32f); P("fire_alarm", new Vector3(x + 3f, 1.4f, -0.7f), 180f, 0.15f); }
             foreach (float x in new[] { 20f, 38f, 50f }) InstExtinguisher(g, new Vector3(x, 0f, -0.86f), 180f);
-            foreach (float x in new[] { 12f, 28f, 52f }) P("power_box_01", new Vector3(x, 1.3f, -3.2f), 0f, 0.5f);
+            foreach (float x in new[] { 12f, 28f, 52f }) P("power_box_01", new Vector3(x, 1.3f, -3.15f), 0f, 0.5f);
             P("utility_box_01", new Vector3(6f, 0f, -3.0f), 0f, 1.12f);
             // security post
             P("russian_food_cans_01", new Vector3(26.0f, 0.752f, 4.1f), 30f, 0.085f);
             P("old_gas_mask", new Vector3(22.15f, 1.0f, 6.5f), 90f, 0f, 0.3f);
             P("standing_chalkboard_01", new Vector3(23f, 0f, 1.0f), 45f, 1.5f);
             // archive
-            for (int k = 0; k < 3; k++) P("wooden_bookshelf_worn", new Vector3(31.2f + k * 1.5f, 0f, 7.6f), 180f, 2.0f);
+            foreach (float bx in new[] { 31.0f, 35.3f, 36.9f }) P("wooden_bookshelf_worn", new Vector3(bx, 0f, 7.6f), 180f, 2.0f);   // the door (x 33) stays clear
             P("old_military_crate", new Vector3(36.4f, 0f, 5.0f), 80f, 0f, 1.6f);
             var keys = Group("InstKeyRing", g).transform; keys.position = new Vector3(36.4f, 0.4f, 5.0f);   // snapped onto the crate at runtime
             var ringM = Mat("InstKeySteel", new Color(0.55f, 0.52f, 0.45f), 0.55f, 0.85f);
@@ -670,7 +720,8 @@ namespace NightBuild.EditorTools
 
             // ---------- 1. main corridor: x 2.8..54, z -3.25..-0.65 ----------
             var mc = InstRoom(root, "MainCorridor", 2.8f, -3.25f, 54f, -0.65f, 0f, H, instTerrazzo, instCeil);
-            Box("DoorSill", mc, new Vector3(2.65f, -0.04f, -1.95f), new Vector3(0.4f, 0.1f, 1.0f), instTerrazzo);   // fills the workshop wall thickness
+            // fills exactly the workshop wall thickness (x 2.5..2.8), top flush with both floors: no raised square in the doorway
+            Box("DoorSill", mc, new Vector3(2.65f, -0.05f, -1.95f), new Vector3(0.3f, 0.1f, 1.0f), instWood);
             InstWZ("MC_W", mc, 2.8f, -3.25f, -0.65f, 0f, H, D, W, InstOpen(-2.45f, -1.45f, 2.2f));                   // matches the workshop doorway
             InstWX("MC_N", mc, -0.65f, 2.8f, 54f, 0f, H, D, W, InstOpen(8f, 10.6f), InstDoor(24.2f, 1), InstOpen(41.4f, 44f));
             InstWX("MC_S", mc, -3.25f, 2.8f, 54f, 0f, H, D, W, InstOpen(16f, 18.6f), InstOpen(36f, 38.6f));
@@ -730,7 +781,7 @@ namespace NightBuild.EditorTools
                 InstCRTMonitor(desk, new Vector3(0.1f, 0.75f, -0.02f), 0f);
                 InstPapers(desk, new Vector3(-0.35f, 0.75f, 0.05f), 0.15f, 3, rnd);
                 InstChair(o, new Vector3(x0 + 2.4f + InstR(rnd, -0.2f, 0.2f), 0, 12.85f), InstR(rnd, -25f, 25f));
-                InstCabinet(o, new Vector3(x0 + 3.55f, 0, 11.15f), -90f);
+                InstCabinet(o, new Vector3(x0 + 3.6f, 0, 14.05f), -90f);   // back corner: by the door it blocked the shortcut between offices
                 InstPapers(o, new Vector3(x0 + 1.8f, 0f, 12f), 0.9f, 4, rnd);
                 InstWindowN(o, x0 + 2f, 14.5f);
                 InstTube(o, new Vector3(x0 + 2f, TY, 12.4f), true, officeLights[i] - '0');
@@ -911,7 +962,7 @@ namespace NightBuild.EditorTools
             InstHighBay(ah, 35f, -24f, 1, true);
             InstHighBay(ah, 27f, -27f, 0, false);
             InstHighBay(ah, 27f, -7f, 0, false);
-            Box("ExitSign", ah, new Vector3(27f, 4.4f, -29.86f), new Vector3(1f, 0.3f, 0.06f), instExitGreen, false);
+            Box("ExitSign", ah, new Vector3(27f, 4.4f, -29.76f), new Vector3(1f, 0.3f, 0.06f), instExitGreen, false);
             InstLight("ExitSignGlow", ah, new Vector3(27f, 4.1f, -29.4f), new Color(0.3f, 1f, 0.45f), 0.6f, 5f);
             InstLocker(ah, new Vector3(22f, 0, -5.35f), 180f);
             InstLocker(ah, new Vector3(22.65f, 0, -5.35f), 180f);
@@ -1016,13 +1067,13 @@ namespace NightBuild.EditorTools
                 float top = -0.2f * (i + 1), xb = 10.65f - 0.35f * i, xa = xb - 0.35f;
                 Box("Step_" + i, st, new Vector3((xa + xb) * 0.5f, (top - 4f) * 0.5f, -22f), new Vector3(0.35f, top + 4f, 2.6f), instTerrazzo);
             }
-            InstWX("ST_N", st, -20.7f, 4f, 12f, -4f, 7f, D, W);
-            InstWX("ST_S", st, -23.3f, 4f, 12f, -4f, 7f, D, W);
+            InstWX("ST_N", st, -20.7f, 4f, 11.9f, -4f, 7f, D, W);
+            InstWX("ST_S", st, -23.3f, 4f, 11.9f, -4f, 7f, D, W);
             InstSeg("ST_WTop", st, false, 4f, -23.3f, -20.7f, -1f, 3f, W);   // above the basement opening
             Box("Ceil_Stairwell", st, new Vector3(8f, 3.05f, -22f), new Vector3(8f, 0.1f, 2.6f), instCeil);
             foreach (float z in new[] { -23.12f, -20.88f })
             {
-                Rod("Handrail", st, new Vector3(12f, 0.9f, z), new Vector3(10.65f, 0.9f, z), 0.025f, instMetal);
+                Rod("Handrail", st, new Vector3(11.5f, 0.9f, z), new Vector3(10.65f, 0.9f, z), 0.025f, instMetal);   // stops before the hall doorway
                 Rod("Handrail", st, new Vector3(10.65f, 0.9f, z), new Vector3(4f, -3.1f, z), 0.025f, instMetal);
             }
             InstBulb(st, new Vector3(8f, 2.75f, -22f), 1);

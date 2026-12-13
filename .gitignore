@@ -26,3 +26,7 @@ __pycache__/
 VoiceSource/
 Tools/.venv_whisper/
 Backup/
+/Assets/NightBuild/ThirdParty/MixamoLocal/
+/Assets/NightBuild/ThirdParty/MixamoLocal.meta
+/Assets/NightBuild/Resources/NB_MotionMx.asset
+/Assets/NightBuild/Resources/NB_MotionMx.asset.meta

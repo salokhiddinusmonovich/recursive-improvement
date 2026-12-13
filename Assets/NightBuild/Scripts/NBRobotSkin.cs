@@ -371,8 +371,10 @@ namespace NightBuild
             clipT = best; clipSpeed = 0.0001f;
         }
 
+        public float JawExtra;   // degrees added on top of the take (fast-scare jaw chatter)
         void ApplyFace()
         {
+            if (jawBone != null && JawExtra != 0f) jawBone.localRotation *= Quaternion.Euler(JawExtra, 0f, 0f);
             if (FaceTarget == null || headBoneT == null) return;
             Vector3 cur = headBoneT.rotation * headFwdLocal;
             Vector3 want = (FaceTarget.Value - headBoneT.position).normalized;
