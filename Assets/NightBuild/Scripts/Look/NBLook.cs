@@ -518,6 +518,8 @@ namespace NightBuild
             if (C.smaa) { ad.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; ad.antialiasingQuality = AntialiasingQuality.High; }
             ad.stopNaN = true;
             ad.dithering = true;   // no banding in the dark gradients and fog
+            // the corridors are ~52 m long: a 50 m far plane cut their ends off (things 'vanish' as you walk)
+            if (cam.farClipPlane < 120f) cam.farClipPlane = 120f;
         }
 
         // ------------------------------------------------------------------ test tour
