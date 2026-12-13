@@ -343,6 +343,7 @@ namespace NightBuild
             Vector3 fwd = Vector3.ProjectOnPlane(robot.transform.forward, Vector3.up).normalized;
             // cut to a close-up of the empty socket; no hands, just the work's sound
             Vector3 eyeSide = Vector3.Cross(Vector3.up, fwd).normalized;
+            if (FPAssembly) { yield return FPEyeInstall(); goto eyeIn; }   // real hands: the lens travels in, two clicks, it wakes (Scripts/FP)
             player.SetCollision(false);
             // lean in to its face, at its eye level (no cut)
             yield return SmoothCam(EyePos + fwd * 0.5f + eyeSide * 0.12f + Vector3.up * 0.02f, EyePos, 1.1f);
@@ -369,6 +370,7 @@ namespace NightBuild
             SetEyes(1f);
             for (int i = 0; i < 3; i++) { SetEyes(0.92f); yield return new WaitForSeconds(0.07f); SetEyes(1f); yield return new WaitForSeconds(0.16f); }   // focusing
             yield return new WaitForSeconds(0.4f);
+            eyeIn:
             // cut back to him standing in front of it; the head follows from now on
             // straighten up and step back, still looking at it: eye level, not over the top of it
             Vector3 standEye = robot.transform.position + fwd * 1.0f; standEye.y = player.transform.position.y;
@@ -405,7 +407,8 @@ namespace NightBuild
                 uneaseOn = false;
                 BeginSimple();
                 headFollow = true;
-                if (Short) yield return ArmOneCut(spare, robotArm); else yield return ArmCuts(spare, robotArm);
+                if (FPAssembly) yield return FPArmAttach(spare, robotArm);   // real hands: carried, seated, bolted (Scripts/FP)
+                else if (Short) yield return ArmOneCut(spare, robotArm); else yield return ArmCuts(spare, robotArm);
                 player.Zoom = 0f;
             }
             else BeginSimple();

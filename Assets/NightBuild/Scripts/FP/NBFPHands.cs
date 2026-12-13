@@ -16,8 +16,8 @@ namespace NightBuild
         public static NBFPHands Ensure()
         {
             if (Instance != null) return Instance;
-            var go = new GameObject("NB_FPHands"); DontDestroyOnLoad(go);
-            return go.AddComponent<NBFPHands>();
+            var host = NBPlayer.Instance != null ? NBPlayer.Instance.gameObject : new GameObject("NB_FPHands");
+            return host.GetComponent<NBFPHands>() ?? host.AddComponent<NBFPHands>();
         }
 
         // ---------------- finger poses (degrees of curl per finger: index, middle, ring, pinky, thumb; spread) ----------------
@@ -73,7 +73,9 @@ namespace NightBuild
         public Vector3 CamPoint(Vector3 local) { var c = Cam; if (c == null) return local; return c.position + LagRot * local; }
         public Vector3 CamDir(Vector3 local) => (LagRot * local).normalized;
 
-        void Update()
+        // LateUpdate, before NBEngineer (order -50): the camera has already moved this frame, so hands held
+        // in view and props in the hand sit exactly where the arm IK puts them (no one-frame lag, no jitter)
+        void LateUpdate()
         {
             var c = Cam; if (c == null) return;
             float dt = Time.deltaTime;
@@ -93,8 +95,25 @@ namespace NightBuild
                 if (lagAng > 3f) lagRot = Quaternion.RotateTowards(c.rotation, lagRot, 3f);
             }
             LagRot = lagRot;
+            NBTablet.Pose(dt);   // props that hands follow move first
             Tick(L, dt); Tick(R, dt);
+            for (int i = carried.Count - 1; i >= 0; i--)
+            {
+                var a = carried[i];
+                if (a.prop == null || a.hand.owner != a.owner) { carried.RemoveAt(i); continue; }
+                a.t += dt;
+                float k = Mathf.SmoothStep(0f, 1f, a.blend <= 0f ? 1f : a.t / a.blend);
+                Quaternion want = HandRot(a.hand) * a.localRot;
+                Vector3 wantPos = a.hand.Grip + HandRot(a.hand) * a.handOffset - want * a.localGrip;
+                a.prop.SetPositionAndRotation(Vector3.Lerp(a.p0, wantPos, k), Quaternion.Slerp(a.r0, want, k));
+            }
         }
+
+        /// The hand's frame as a rotation: +Z along the fingers, +Y out of the BACK of the hand.
+        public static Quaternion HandRot(Hand h) => Quaternion.LookRotation(h.Along, -h.Palm);
+
+        class Carried { public Transform prop; public Hand hand; public int owner; public Vector3 localGrip, handOffset, p0; public Quaternion localRot, r0; public float blend, t; }
+        readonly System.Collections.Generic.List<Carried> carried = new System.Collections.Generic.List<Carried>();
 
         static float Ease(float t) { t = Mathf.Clamp01(t); return t < 0.5f ? 4f * t * t * t : 1f - Mathf.Pow(-2f * t + 2f, 3f) / 2f; }   // in-out cubic
 
@@ -199,23 +218,16 @@ namespace NightBuild
         public static IEnumerator Wait(float s) { for (float t = 0; t < s; t += Time.deltaTime) yield return null; }
 
         // ---------------- props in the hand ----------------
-        /// Moves a prop so that its grip socket sits in the hand, blending from where it is over `blend`
-        /// (keeps its world pose at the grab frame, then eases in: never a snap).
-        public IEnumerator Carry(Transform prop, Hand h, int owner, Vector3 localGrip, Quaternion localRotInHand, float blend, Func<bool> until)
+        /// The prop rides in the hand: its grip socket (localGrip, localRot in the hand frame) eases from where it is
+        /// into the hand over `blend` (keeps its world pose at the grab frame, then eases: never a snap). handOffset: where in the hand frame
+        /// (z = along the fingers, -y = palm side) the grip socket sits, e.g. the finger tips for a pinch.
+        /// It stays until Detach or until another action takes the hand.
+        public void Attach(Transform prop, Hand h, int owner, Vector3 localGrip, Quaternion localRot, Vector3 handOffset, float blend)
         {
-            if (prop == null) yield break;
-            Vector3 p0 = prop.position; Quaternion r0 = prop.rotation;
-            float t = 0f;
-            while (prop != null && h.owner == owner && (until == null || !until()))
-            {
-                t += Time.deltaTime;
-                float k = Mathf.SmoothStep(0f, 1f, blend <= 0f ? 1f : t / blend);
-                Quaternion handRot = Quaternion.LookRotation(h.Along, -h.Palm);
-                Quaternion want = handRot * localRotInHand;
-                Vector3 wantPos = h.Grip - want * localGrip;
-                prop.SetPositionAndRotation(Vector3.Lerp(p0, wantPos, k), Quaternion.Slerp(r0, want, k));
-                yield return null;
-            }
+            if (prop == null) return;
+            Detach(prop);
+            carried.Add(new Carried { prop = prop, hand = h, owner = owner, localGrip = localGrip, localRot = localRot, handOffset = handOffset, blend = blend, p0 = prop.position, r0 = prop.rotation });
         }
+        public void Detach(Transform prop) { carried.RemoveAll(c => c.prop == prop || c.prop == null); }
     }
 }

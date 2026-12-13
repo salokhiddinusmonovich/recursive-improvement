@@ -74,6 +74,7 @@ namespace NightBuild
             Instance = this;
             player = GetComponent<NBPlayer>();
             cc = GetComponent<CharacterController>();
+            if (GetComponent<NBFPHands>() == null) gameObject.AddComponent<NBFPHands>();   // authored FP hands live on the player too
         }
 
         /// Forget all motion history (teleports, hard cuts).
