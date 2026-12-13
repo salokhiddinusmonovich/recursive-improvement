@@ -956,6 +956,29 @@ def led_screen(text, path, cols=128, rows=26, cell=8, col=(1.0, 0.62, 0.18), gli
     Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).save(path); print("wrote", path)
 
 
+def win_lit():
+    """A lit flat window seen from the street at night: dark frame and mullion, warm lamp light behind two curtains
+    drawn to the sides, a brighter core where the ceiling lamp is. Clean shapes so it survives CCTV grain."""
+    W, H = 256, 320
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    cx, cy = W * 0.5, H * 0.32
+    glow = np.exp(-(((xx - cx) / (W * 0.55)) ** 2 + ((yy - cy) / (H * 0.5)) ** 2))
+    base = np.array([1.0, 0.72, 0.42]) * (0.45 + 0.55 * glow[..., None])
+    img = base.copy()
+    # curtains: darker warm fabric on both sides with soft vertical folds
+    folds = 0.82 + 0.18 * np.sin(xx / 7.0)[..., None]
+    for x0, x1 in ((0, W * 0.27), (W * 0.73, W)):
+        m = ((xx >= x0) & (xx < x1))[..., None]
+        img = np.where(m, base * 0.55 * folds, img)
+    # frame, mullion, transom (dark)
+    fr = 14
+    dark = np.array([0.05, 0.045, 0.04])
+    m = (xx < fr) | (xx >= W - fr) | (yy < fr) | (yy >= H - fr) | (np.abs(xx - W * 0.5) < 5) | (np.abs(yy - H * 0.3) < 4)
+    img = np.where(m[..., None], dark, img)
+    img += (np.random.default_rng(7).random((H, W, 1)) - 0.5) * 0.02
+    save(Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)), "win_lit.png")
+
+
 def panjara():
     """Tashkent cast-concrete lattice (panjara): a grid of 8-point stars in square frames; holes are alpha 0 (cutout)."""
     W = 512; C = 128
@@ -1051,3 +1074,4 @@ if __name__ == "__main__":
     warn_window()
     bus_screens()
     panjara()
+    win_lit()

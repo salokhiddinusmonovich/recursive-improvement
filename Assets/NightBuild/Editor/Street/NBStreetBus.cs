@@ -36,7 +36,11 @@ namespace NightBuild.EditorTools
                 PrefabUtility.UnpackPrefabInstance(inst, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                 inst.name = "BusModel"; inst.transform.SetParent(bodyT, false);
                 // worn, unlit cabin: grimy seats and floor, dull poles
-                Retint(inst, "Bus", ("Seat", new Color(0.5f, 0.48f, 0.5f)), ("Floor", new Color(0.55f, 0.52f, 0.48f)), ("Pole", new Color(0.55f, 0.5f, 0.42f)), ("Lining", new Color(0.62f, 0.6f, 0.58f)));
+                Retint(inst, "Bus", ("Seat", new Color(0.5f, 0.48f, 0.5f)), ("Floor", new Color(0.55f, 0.52f, 0.48f)), ("Pole", new Color(0.55f, 0.5f, 0.42f)), ("Lining", new Color(0.62f, 0.6f, 0.58f)), ("Glass", Color.white));
+                // the side glass mirrored the cabin's ceiling lamp as one hard white disc ("a moon"): soften the highlight
+                foreach (var gr in inst.GetComponentsInChildren<Renderer>(true))
+                    foreach (var gm in gr.sharedMaterials)
+                        if (gm != null && gm.name.Contains("Glass")) { if (gm.HasProperty("_Smoothness")) gm.SetFloat("_Smoothness", 0.42f); if (gm.HasProperty("_SpecularHighlights")) gm.SetFloat("_SpecularHighlights", 0f); gm.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); }
                 inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity;
                 var mk = inst.transform.Find("Marker_DoorFront");
                 if (mk != null)
@@ -48,6 +52,7 @@ namespace NightBuild.EditorTools
                     Debug.Log($"NB street: bus model door/front marker at {bodyT.InverseTransformPoint(mk.position)}");
                     Object.DestroyImmediate(mk.gameObject);
                 }
+                CoverPoles(inst);
                 var wheels = inst.transform.Find("BusWheels");
                 if (wheels != null) wheels.SetParent(bus, true);   // the wheels stay level while the body sways
             }
@@ -222,5 +227,40 @@ namespace NightBuild.EditorTools
             bus.position = s.busStop;
             s.bus = bus;
         }
-    }
+    
+        /// The model's grab poles come out of Blender as capsules whose ends taper to a point over a sixth of their length
+        /// (spears). Sleeve each one with a uniform cylinder a hair thicker, floor to ceiling, with mounting flanges.
+        /// Positions are bus2040.py's (the model's own frame, so this is parented to the model).
+        static void CoverPoles(GameObject inst)
+        {
+            const float HW = 1.275f, FL = 0.38f, ZB = -6f, ZF = 6f, D0 = 1.95f, D1 = 3.2f;
+            Material pole = null;
+            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials) if (m != null && m.name.Contains("Pole")) { pole = m; break; }
+            if (pole == null) pole = NBStreetKit.MatTex("ST_BusPole", null, Vector2.one, new Color(0.55f, 0.45f, 0.08f), 0.5f);
+            var b = new NBMeshB();
+            void Pole(Vector3 a, Vector3 c, float r, bool flanges)
+            {
+                b.Tube(0, a, c, r, r, 14, 1f, 1f, true);
+                b.Tube(0, c, a, r, r, 14, 1f, 1f, true);          // second pass only for the bottom cap; sides overlap
+                if (flanges)
+                {
+                    Vector3 d = (c - a).normalized;
+                    b.Tube(0, a, a + d * 0.035f, r * 1.9f, r * 1.9f, 14, 1f, 1f, true);
+                    b.Tube(0, c, c - d * 0.035f, r * 1.9f, r * 1.9f, 14, 1f, 1f, true);
+                }
+            }
+            foreach (float pz in new[] { -3.5f, -1.0f, 1.65f, 3.6f }) Pole(new Vector3(0.12f, FL, pz), new Vector3(0.12f, 2.54f, pz), 0.023f, true);
+            for (float z = ZB + 0.8f; z < ZF - 1.8f; z += 0.85f)
+                if (z < D0 - 0.6f) Pole(new Vector3(HW - 1.0f, FL, z + 0.2f), new Vector3(HW - 1.0f, 2.54f, z + 0.2f), 0.023f, true);
+            foreach (float pz in new[] { D0 + 0.08f, D1 - 0.08f })
+            {
+                Pole(new Vector3(HW - 0.5f, FL + 0.1f, pz), new Vector3(HW - 0.5f, 2.3f, pz), 0.025f, true);
+                Pole(new Vector3(HW - 0.5f, 2.3f, pz), new Vector3(HW - 0.2f, 2.42f, pz), 0.023f, false);
+            }
+            foreach (float x in new[] { -0.45f, 0.62f }) Pole(new Vector3(x, 2.28f, ZB + 0.5f), new Vector3(x, 2.28f, ZF - 0.8f), 0.019f, false);
+            var go = NBStreetKit.Obj("BusPoles", inst.transform, b.Build("BusPoles"), new[] { pole }, false, false, false);
+            go.transform.localPosition = Vector3.zero; go.transform.localRotation = Quaternion.identity; go.transform.localScale = Vector3.one;
+        }
+}
 }
