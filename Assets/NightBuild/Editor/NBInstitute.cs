@@ -60,8 +60,8 @@ namespace NightBuild.EditorTools
             instLocker = Mat("InstLocker", new Color(0.32f, 0.38f, 0.36f), 0.5f, 0.35f);
             instHousing = Mat("InstHousing", new Color(0.7f, 0.7f, 0.66f), 0.3f, 0.4f);
             instTubeDead = Mat("InstTubeDead", new Color(0.42f, 0.42f, 0.4f), 0f, 0.6f);
-            instTubeOn = EmissiveMat("InstTubeOn", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 5f);
-            instTubeFlicker = EmissiveMat("InstTubeFlicker", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 5f);
+            instTubeOn = EmissiveMat("InstTubeOn", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 2.2f);
+            instTubeFlicker = EmissiveMat("InstTubeFlicker", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 2.2f);
             instBeige = Mat("InstBeige", new Color(0.66f, 0.62f, 0.52f), 0f, 0.4f);
             instCRT = EmissiveMat("InstCRTScreen", new Color(0.04f, 0.06f, 0.05f), new Color(0.25f, 0.4f, 0.3f));
             instCCTV = EmissiveMat("InstCCTVScreen", new Color(0.03f, 0.04f, 0.05f), new Color(0.12f, 0.15f, 0.17f));
@@ -80,8 +80,8 @@ namespace NightBuild.EditorTools
             instCardboard = Mat("InstCardboard", new Color(0.48f, 0.36f, 0.22f), 0f, 0.15f);
             instRackOrange = Mat("InstRackOrange", new Color(0.55f, 0.25f, 0.06f), 0.3f, 0.4f);
             instRobot = Mat("InstRobotShell", new Color(0.55f, 0.56f, 0.55f), 0.6f, 0.45f);
-            instBulbOn = EmissiveMat("InstBulbWarm", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 6f);
-            instBulbFlicker = EmissiveMat("InstBulbFlicker", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 6f);
+            instBulbOn = EmissiveMat("InstBulbWarm", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 2.5f);
+            instBulbFlicker = EmissiveMat("InstBulbFlicker", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 2.5f);
             instBulbDead = Mat("InstBulbDead", new Color(0.3f, 0.28f, 0.25f), 0f, 0.8f);
             instPipe = Mat("InstPipe", new Color(0.3f, 0.32f, 0.3f), 0.6f, 0.35f);
             instRust = Mat("InstPipeRust", new Color(0.35f, 0.18f, 0.1f), 0.3f, 0.25f);
@@ -90,8 +90,8 @@ namespace NightBuild.EditorTools
             instExitGreen = EmissiveMat("InstExitSign", new Color(0.05f, 0.3f, 0.1f), new Color(0.1f, 1.2f, 0.3f));
             instNightGlass = EmissiveMat("InstNightGlass", new Color(0.02f, 0.03f, 0.05f), new Color(0.015f, 0.025f, 0.05f));
             instRadiator = Mat("InstRadiator", new Color(0.6f, 0.6f, 0.56f), 0.3f, 0.4f);
-            instHighBayOn = EmissiveMat("InstHighBayOn", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 6f);
-            instHighBayFlicker = EmissiveMat("InstHighBayFlicker", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 6f);
+            instHighBayOn = EmissiveMat("InstHighBayOn", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 2.5f);
+            instHighBayFlicker = EmissiveMat("InstHighBayFlicker", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 2.5f);
             instNestCore = EmissiveMat("InstNestGlow", new Color(0.05f, 0.1f, 0.25f), new Color(0.2f, 0.5f, 1.8f) * 2.5f);
             instFuseBody = Mat("InstFuseBody", new Color(0.85f, 0.82f, 0.72f), 0f, 0.6f);
             instFuseCap = Mat("InstFuseCap", new Color(0.75f, 0.7f, 0.5f), 0.9f, 0.7f);
@@ -112,7 +112,13 @@ namespace NightBuild.EditorTools
             var sh = LightShadows.None;
             if (shadow && instShadows < 4) { sh = LightShadows.Soft; instShadows++; }
             instLights++;
-            return MakeLight(name, p, LightType.Point, pos, c, intensity, Mathf.Min(range, 14f), sh);
+            // ceiling fixtures light the room below: a wide downward cone (walls and floor), not a sphere into the ceiling
+            bool ceiling = name.Contains("Tube") || name.Contains("Bulb") || name.Contains("HighBay") || name.StartsWith("FlickerLight") || name.Contains("Server") || name.Contains("Nest") || name.Contains("Breaker");
+            if (!ceiling) return MakeLight(name, p, LightType.Point, pos, c, intensity, Mathf.Min(range, 14f), sh);
+            var l = MakeLight(name, p, LightType.Spot, pos - Vector3.up * 0.06f, c, intensity * 1.6f, Mathf.Min(range * 1.35f, 16f), sh);
+            l.spotAngle = 150f; l.innerSpotAngle = 70f;
+            l.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            return l;
         }
 
         static void InstFloor(string name, Transform p, float x0, float z0, float x1, float z1, float y, Material m, float tile)
@@ -693,8 +699,11 @@ namespace NightBuild.EditorTools
             foreach (var bp in blue)
             {
                 Box("BlueLamp", sh, bp + Vector3.up * 0.1f, new Vector3(0.25f, 0.05f, 1.2f), instBlueLamp, false);
-                InstLight("ServerLight", sh, bp - Vector3.up * 0.1f, InstBlue, 5f, 6f);
+                InstLight("ServerLight", sh, bp - Vector3.up * 0.1f, InstBlue, 13f, 8f);
             }
+            // readable aisles: soft cool fills between the racks (no shadows), so the floor and rack fronts read
+            foreach (var fp in new[] { new Vector3(58f, 2.6f, -3f), new Vector3(64f, 2.6f, -3f), new Vector3(70f, 2.6f, -2f), new Vector3(61f, 2.6f, 3f) })
+                InstLight("AisleFill", sh, fp, new Color(0.55f, 0.65f, 0.8f), 2.2f, 9f);
             // the robot's cable nest, NE corner x 68..72, z 1..5
             var nest = Group("CableNest", sh).transform;
             var cm = new[] { instCableBlack, instCableGrey, instCableRed, instCableBlack };
@@ -840,13 +849,19 @@ namespace NightBuild.EditorTools
             Box("DockLintel", ah, new Vector3(27f, 6.2f, -30f), new Vector3(5.6f, 0.4f, 0.5f), instDarkMetal, false);
             Box("DockPostL", ah, new Vector3(24.3f, 3f, -30f), new Vector3(0.4f, 6f, 0.5f), instDarkMetal, false);
             Box("DockPostR", ah, new Vector3(29.7f, 3f, -30f), new Vector3(0.4f, 6f, 0.5f), instDarkMetal, false);
+            // a sodium work lamp over the dock doors (inside) so the cinematic reads: doors, bar, gap
+            var dockLamp = MakeLight("DockLamp", ah, LightType.Spot, new Vector3(27f, 5.6f, -28.4f), new Color(1f, 0.62f, 0.3f), 18f, 12f, LightShadows.None);
+            dockLamp.spotAngle = 110f; dockLamp.innerSpotAngle = 60f; dockLamp.transform.rotation = Quaternion.LookRotation(new Vector3(0, -1f, -0.45f));
+            Box("DockLampBox", ah, new Vector3(27f, 5.75f, -28.4f), new Vector3(0.5f, 0.15f, 0.35f), instSodium, false);
             Box("DockStripes", ah, new Vector3(27f, 0.005f, -29.2f), new Vector3(5f, 0.01f, 1.2f), instYellow, false);
             var yd = InstRoom(root, "Yard", 21f, -40f, 33f, -30f, 0f, 7f, instConcFloor, null);
             InstWX("YD_S", yd, -40f, 21f, 33f, 0f, 7f, instBaseLo, instBaseHi);
             InstWZ("YD_W", yd, 21f, -40f, -30f, 0f, 7f, instBaseLo, instBaseHi);
             InstWZ("YD_E", yd, 33f, -40f, -30f, 0f, 7f, instBaseLo, instBaseHi);
             Box("SodiumLamp", yd, new Vector3(27f, 5.6f, -39.7f), new Vector3(0.5f, 0.15f, 0.35f), instSodium, false);
-            InstLight("YardLamp", yd, new Vector3(27f, 5.3f, -39.2f), new Color(1f, 0.6f, 0.25f), 6f, 14f);
+            InstLight("YardLamp", yd, new Vector3(27f, 5.3f, -39.2f), new Color(1f, 0.6f, 0.25f), 12f, 14f);
+            var yardDoor = MakeLight("YardDoorLamp", yd, LightType.Spot, new Vector3(27f, 5.8f, -31.6f), new Color(0.75f, 0.8f, 0.95f), 16f, 10f, LightShadows.None);
+            yardDoor.spotAngle = 100f; yardDoor.transform.rotation = Quaternion.LookRotation(new Vector3(0, -1f, 0.3f));
             var moon = MakeLight("YardMoon", yd, LightType.Spot, new Vector3(27f, 9f, -36f), new Color(0.5f, 0.6f, 0.9f), 30f, 20f, LightShadows.None);
             moon.spotAngle = 70f; moon.transform.rotation = Quaternion.LookRotation(new Vector3(0, -1f, 0.35f));
             // a steel crowbar leaning by the doors on the yard side (the cinematic picks it up)
@@ -942,7 +957,12 @@ namespace NightBuild.EditorTools
             Box("Lever", brk, new Vector3(0.95f, -0.2f, 0.06f), new Vector3(0.06f, 0.35f, 0.06f), instRed, false);
             Box("LeverBase", brk, new Vector3(0.95f, -0.35f, 0.02f), new Vector3(0.16f, 0.12f, 0.05f), instDarkMetal, false);
             Prim(PrimitiveType.Cylinder, "Gauge", brk, new Vector3(-0.8f, 0.6f, 0.01f), new Vector3(0.16f, 0.01f, 0.16f), instBeige, new Vector3(90, 0, 0), false);
-            InstLight("BreakerLight", br, new Vector3(18f, -1.4f, -35f), InstWarm, 8f, 6f, true);
+            InstLight("BreakerLight", br, new Vector3(18f, -1.4f, -35f), InstWarm, 14f, 8f, true);
+            // caged bulbs every ~7 m down the tunnels: pools on the floor, dark between, never black
+            Vector3[] tb = { new Vector3(2.5f, -1.5f, -23f), new Vector3(2.5f, -1.5f, -30f), new Vector3(2.5f, -1.5f, -37f), new Vector3(6f, -1.5f, -42.5f), new Vector3(13f, -1.5f, -42.5f),
+                             new Vector3(20f, -1.5f, -42.5f), new Vector3(27f, -1.5f, -42.5f), new Vector3(32.5f, -1.5f, -38f), new Vector3(32.5f, -1.5f, -31f), new Vector3(8f, -1.5f, -27.5f),
+                             new Vector3(15f, -1.5f, -27.5f), new Vector3(22f, -1.5f, -27.5f), new Vector3(28f, -1.5f, -27.5f), new Vector3(8f, -1.5f, -34.5f) };
+            for (int i = 0; i < tb.Length; i++) InstLight("TunnelBulb_" + i, bs, tb[i], new Color(1f, 0.72f, 0.45f), 7f, 7f);
             InstLocker(br, new Vector3(14.35f, BY, -32f), 90f);
             // pump room: tanks and a pump block
             for (int i = 0; i < 2; i++)
@@ -963,7 +983,7 @@ namespace NightBuild.EditorTools
                 (new Vector3(14f, 3f, -28f), 0.3f), (new Vector3(56f, 2.2f, -20f), 0.25f), (new Vector3(60f, 3f, -7.5f), 0.25f),
                 (new Vector3(20f, -2f, -42.5f), 0.2f), (new Vector3(32.5f, -2f, -34f), 0.2f) };
             int fb = 0;
-            foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 0.5f, 9f);   // a whisper of bounce: the blacks stay black
+            foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 1.4f, 10f);   // a whisper of bounce: the blacks stay black
             InstPracticals(root);
             InstDressing(root, rnd);
 

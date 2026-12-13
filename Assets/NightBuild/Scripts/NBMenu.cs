@@ -224,8 +224,28 @@ namespace NightBuild
                 if (Item(new Rect(x, y + row * n++, W * 0.4f, 48 * k), NBLoc.T("mn_quit"), "quit")) Application.Quit();
                 if (Event.current.type == EventType.KeyDown && (Event.current.keyCode == KeyCode.Return || Event.current.keyCode == KeyCode.KeypadEnter)) playT = 0f;
             }
-            GUI.Label(new Rect(x, H - 80 * k, W, 26 * k), NBLoc.T("ui_devby", NBCredits.Developer), sSmall);
-            GUI.Label(new Rect(x, H - 52 * k, W, 26 * k), NBCredits.Contact, sSmall);
+            DevCredit(x, H, k);
+        }
+
+        GUIStyle sDev;
+        /// The developer line: off-white bold text with a dark shadow on a 60% black panel, so it reads on any background.
+        void DevCredit(float x, float H, float k)
+        {
+            if (sDev == null) sDev = new GUIStyle(sSmall) { fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft, wordWrap = false };
+            sDev.fontSize = Mathf.RoundToInt(26 * k);
+            string a = NBLoc.T("ui_devby", NBCredits.Developer), b = NBCredits.Contact;
+            float w = Mathf.Max(sDev.CalcSize(new GUIContent(a)).x, sDev.CalcSize(new GUIContent(b)).x) + 36 * k;
+            var panel = new Rect(x - 18 * k, H - 112 * k, w, 92 * k);
+            Fill(panel, new Color(0f, 0f, 0f, 0.76f));
+            var off = new Color(0.91f, 0.894f, 0.855f);   // #E8E4DA
+            void L(Rect r, string t)
+            {
+                sDev.normal.textColor = new Color(0, 0, 0, 0.9f);
+                GUI.Label(new Rect(r.x + 2 * k, r.y + 2 * k, r.width, r.height), t, sDev);
+                sDev.normal.textColor = off; GUI.Label(r, t, sDev);
+            }
+            L(new Rect(x, H - 106 * k, w, 38 * k), a);
+            L(new Rect(x, H - 66 * k, w, 38 * k), b);
         }
 
         float Slider(float x, float y, float W, float k, string label, float v, string id)
@@ -278,7 +298,9 @@ namespace NightBuild
             }
             n++;
             if (Item(new Rect(x, y + row * n++, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) { PlayerPrefs.Save(); screen = Screen_.Main; }
-            GUI.Label(new Rect(x, H - 60 * k, W * 0.8f, 30 * k), NBLoc.T("ui_controls"), sSmall);
+            Fill(new Rect(x - 14 * k, H - 66 * k, W * 0.8f, 40 * k), new Color(0f, 0f, 0f, 0.76f));
+            var sc = new GUIStyle(sSmall); sc.normal.textColor = new Color(0.91f, 0.894f, 0.855f);
+            GUI.Label(new Rect(x, H - 60 * k, W * 0.8f, 30 * k), NBLoc.T("ui_controls"), sc);
         }
 
         void DrawCredits(float W, float H, float k)
@@ -286,6 +308,8 @@ namespace NightBuild
             float x = W * 0.08f, y = H * 0.25f;
             GUI.Label(new Rect(x, y - 80 * k, W, 60 * k), NBLoc.T("mn_credits"), sTitle);
             var body = new GUIStyle(sLabel) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+            body.normal.textColor = new Color(0.91f, 0.894f, 0.855f);
+            Fill(new Rect(x - 24 * k, y - 100 * k, W * 0.5f + 48 * k, H * 0.5f + 120 * k), new Color(0f, 0f, 0f, 0.76f));
             GUI.Label(new Rect(x, y, W * 0.5f, H * 0.5f), NBCredits.GameTitle + "\n\n" + NBLoc.T("ui_devby", NBCredits.Developer) + "\n" + NBCredits.Contact
                 + "\n\n" + NBCredits.ThirdParty + "\nVoices: ElevenLabs", body);
             if (Item(new Rect(x, H * 0.8f, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) screen = Screen_.Main;

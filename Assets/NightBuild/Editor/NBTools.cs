@@ -30,7 +30,7 @@ namespace NightBuild.EditorTools
                 scenes = File.Exists("Assets/NightBuild/Scenes/Street.unity") ? new[] { ScenePath, "Assets/NightBuild/Scenes/Street.unity" } : new[] { ScenePath },
                 locationPathName = OutDir() + "/RecursiveImprovement.x86_64",
                 target = BuildTarget.StandaloneLinux64,
-                options = BuildOptions.None
+                options = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbClean") >= 0 ? BuildOptions.CleanBuildCache : BuildOptions.None
             };
             var report = BuildPipeline.BuildPlayer(opts);
             var s = report.summary;

@@ -414,16 +414,23 @@ namespace NightBuild
                 if (!Application.HasUserAuthorization(UserAuthorization.WebCam)) { Fail("Webcam permission denied"); yield break; }
                 var devices = WebCamTexture.devices;
                 if (devices.Length == 0) { Fail("No webcam found"); yield break; }
-                string name = devices[0].name;
-                foreach (var d in devices)
+                // Linux laptops often list the same camera twice (/dev/video0 = picture, /dev/video1 = metadata) under one name,
+                // and opening it by name can land on the metadata node. Try the default device first, then each name; keep the first that streams.
+                var tries = new System.Collections.Generic.List<string> { null };
+                if (!string.IsNullOrEmpty(preferredDeviceName)) foreach (var d in devices) if (d.name.Contains(preferredDeviceName) && !tries.Contains(d.name)) tries.Insert(0, d.name);
+                foreach (var d in devices) if (!tries.Contains(d.name)) tries.Add(d.name);
+                foreach (var name in tries)
                 {
-                    if (!string.IsNullOrEmpty(preferredDeviceName) && d.name.Contains(preferredDeviceName)) { name = d.name; break; }
-                    if (d.isFrontFacing) name = d.name;
+                    _cam = name == null ? new WebCamTexture(requestWidth, requestHeight, requestFps) : new WebCamTexture(name, requestWidth, requestHeight, requestFps);
+                    _cam.Play();
+                    float t0 = Time.realtimeSinceStartup;
+                    while (_cam.width <= 16 && Time.realtimeSinceStartup - t0 < 3.5f) yield return null;
+                    Debug.Log($"[NBBlink] webcam try '{name ?? "default"}' -> {_cam.width}x{_cam.height} playing={_cam.isPlaying}");
+                    if (_cam.width > 16 && _cam.isPlaying) break;
+                    _cam.Stop(); UnityEngine.Object.Destroy(_cam); _cam = null;
+                    yield return null;
                 }
-                _cam = new WebCamTexture(name, requestWidth, requestHeight, requestFps);
-                _cam.Play();
-                float t0 = Time.realtimeSinceStartup;
-                while (_cam.width <= 16 && Time.realtimeSinceStartup - t0 < 5f) yield return null;
+                if (_cam == null) { Fail("Webcam did not start"); yield break; }
                 if (_cam.width <= 16 || !_cam.isPlaying) { Fail("Webcam did not start"); yield break; }
             }
             if (!NBBlink.Enabled && NBBlink.TestTexture == null) { StopCapture(); yield break; } // opted out meanwhile

@@ -169,10 +169,20 @@ namespace NightBuild
             return best != null ? best.position : from + Vector3.right * 10f;
         }
 
+        /// A patrol point well away from you (25-45 m), where it starts after the blackout.
+        public Vector3 FarPatrol(Vector3 from)
+        {
+            Vector3 best = RandomPatrol(); float bd = -1f;
+            foreach (var p in patrol) { float d = Vector3.Distance(p.position, from); if (d > 18f && d < 45f && d > bd) { bd = d; best = p.position; } }
+            return best;
+        }
+
         public Vector3 RandomPatrol() => patrol.Count > 0 ? patrol[Random.Range(0, patrol.Count)].position : Vector3.zero;
 
         Color workshopAmbient;
-        UnityEngine.Rendering.Volume crush;
+        UnityEngine.Rendering.Volume crush; UnityEngine.Rendering.Universal.LiftGammaGain crushLgg;
+        public static float SweepAmb = -1f, SweepLift = -1f;   // the light-sweep test overrides these
+        public static float InstAmb = 0.06f, InstLift = 0.003f;
         void UpdateAmbient(Vector3 p)
         {
             if (crush == null)
@@ -180,15 +190,19 @@ namespace NightBuild
                 // the institute's blacks go to film level (p5 ~7): a global volume that only weighs in outside the workshop
                 var prof = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
                 var lgg = prof.Add<UnityEngine.Rendering.Universal.LiftGammaGain>(true);
-                lgg.lift.Override(new Vector4(1f, 1f, 1f, -0.045f));
-                lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.02f));
+                lgg.lift.Override(new Vector4(1f, 1f, 1f, 0f));   // the darkest areas sit at film black (~6-9), never 0
+                lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0f)); crushLgg = lgg;
                 var go = new GameObject("NBInstituteGrade"); crush = go.AddComponent<UnityEngine.Rendering.Volume>();
                 crush.isGlobal = true; crush.priority = 50f; crush.sharedProfile = prof; crush.weight = 0f;
             }
             // the workshop keeps its film-matched fill; the institute gets none: light comes from its practicals only
             bool inWorkshop = p.x < 2.7f && p.y > -2f;
-            Color want = inWorkshop ? workshopAmbient : new Color(0.008f, 0.009f, 0.012f);
-            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, want, Time.deltaTime * 3f);
+            float amb = SweepAmb >= 0f ? SweepAmb : InstAmb, lift = SweepLift >= 0f ? SweepLift : InstLift;
+            crushLgg.lift.Override(new Vector4(1f, 1f, 1f, lift));
+            Color want = inWorkshop ? workshopAmbient : new Color(amb, amb * 1.06f, amb * 1.27f);   // gaps read dark grey, never pure black
+            RenderSettings.ambientLight = SweepAmb >= 0f ? want : Color.Lerp(RenderSettings.ambientLight, want, Time.deltaTime * 3f);
+            // URP lights from the ambient probe, not ambientLight: rebuild it, or nothing changes at runtime
+            var shp = new UnityEngine.Rendering.SphericalHarmonicsL2(); shp.AddAmbientLight(RenderSettings.ambientLight); RenderSettings.ambientProbe = shp;
             crush.weight = Mathf.MoveTowards(crush.weight, inWorkshop ? 0f : 1f, Time.deltaTime * 1.5f);
         }
 
@@ -200,6 +214,7 @@ namespace NightBuild
             Prompt = null;
 
             UpdateTerminals();
+            if (UpdateDesk()) { UpdateCctv(p); return; }
             if (Hidden)
             {
                 Prompt = NBLoc.T(Breath > 0.05f ? "i_leave_breath" : "i_leave");
@@ -225,6 +240,12 @@ namespace NightBuild
                 Prompt = NBLoc.T("i_insert");
                 if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) StartCoroutine(Insert());
             }
+            // the security desk
+            if (Prompt == null && !NBHunt.Auto && NearDesk(p))
+            {
+                Prompt = NBLoc.T("i_cctv");
+                if (NBInput.Pressed(NBKey.E)) StartCoroutine(SitDesk());
+            }
             // lockers
             if (Prompt == null)
                 foreach (var l in lockers)
@@ -233,7 +254,7 @@ namespace NightBuild
                     if (front != null && Vector3.Distance(p, front.position) < 1.0f) { Prompt = NBLoc.T("i_hide"); if (NBInput.Pressed(NBKey.E)) Hide(l); break; }
                 }
             // the guard's keys
-            if (Prompt == null && !HasKeys && keyRing != null && Near(keyRing.position, 1.9f))
+            if ((Prompt == null || NBHunt.Auto) && !HasKeys && keyRing != null && Near(keyRing.position, 2.4f))
             {
                 Prompt = NBLoc.T("i_take_keys");
                 if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) TakeKeys();
@@ -376,40 +397,225 @@ namespace NightBuild
         }
 
         // ---------------- CCTV ----------------
+        // Every wall camera renders a real feed (320x240, B&W fisheye, grain, timestamp). The monitors at the security post
+        // show them; at the desk [E] puts one full screen, 1-6 / arrows switch. UNIT-7 is not frozen by a feed: it only
+        // freezes when YOU see it, so it keeps coming while you watch. Each camera pans slowly on a servo it can hear.
+        class Feed { public Camera cam; public RenderTexture rt; public Material mat; public Transform pivot, housing, led; public Material ledMat; public string name; public Quaternion rest; public float phase, lastRender = -9f; public int lastDir; }
+        readonly List<Feed> feeds = new List<Feed>();
+        static readonly string[] feedNames = { "KORIDOR", "ARXIV", "SEX", "OMBOR", "SERVER", "YERTO'LA", "HOVLI", "ZINA" };
+        Vector3 deskSeat, deskLook; bool deskReady;
+        public bool AtDesk { get; private set; }
+        int deskFeed; float deskAlpha, deskStatic, stareT = -1f; bool stareDone; Material deskMat;
+        Vector3 deskFeet0; float deskYaw0, deskPitch0;
+
         void SetupCctv(Transform root)
         {
+            var sh = Shader.Find("NightBuild/CCTV");
+            if (sh == null) sh = Shader.Find("Universal Render Pipeline/Unlit");
+            Vector3 sum = Vector3.zero; int ns = 0;
             for (int i = 1; i <= 8; i++)
             {
                 var camT = Find(root, "CCTVCam_" + i); var scr = Find(root, "CCTVScreen_" + i);
-                if (camT == null || scr == null) continue;
-                var rt = new RenderTexture(256, 192, 16) { name = "CCTV_" + i };
-                var cam = camT.gameObject.AddComponent<Camera>();
-                cam.targetTexture = rt; cam.fieldOfView = 78f; cam.nearClipPlane = 0.1f; cam.farClipPlane = 35f; cam.enabled = false;
-                cam.cullingMask = ~0;
-                var r = scr.GetComponent<Renderer>();
-                var sh = Shader.Find("NightBuild/CCTV");
-                if (sh == null) sh = Shader.Find("Universal Render Pipeline/Unlit");
-                var m = new Material(sh); m.mainTexture = rt; if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", rt);
-                r.material = m;
-                cctv.Add((cam, rt));
+                if (camT == null) continue;
+                var f = new Feed { name = $"KAM {i} - {feedNames[i - 1]}", phase = i * 1.7f };
+                f.rt = new RenderTexture(320, 240, 16) { name = "CCTV_" + i };
+                f.cam = camT.gameObject.AddComponent<Camera>();
+                f.cam.targetTexture = f.rt; f.cam.fieldOfView = 92f; f.cam.nearClipPlane = 0.1f; f.cam.farClipPlane = 40f; f.cam.enabled = false;
+                f.cam.cullingMask = ~0; f.cam.allowHDR = false; f.cam.allowMSAA = false;
+                f.mat = new Material(sh); f.mat.mainTexture = f.rt; if (f.mat.HasProperty("_BaseMap")) f.mat.SetTexture("_BaseMap", f.rt);
+                if (scr != null) { scr.GetComponent<Renderer>().material = f.mat; sum += scr.position; ns++; }
+                // the housing pans with the camera; a red LED on its nose blinks
+                f.housing = Find(root, "CCTVHousing_" + i);
+                f.pivot = camT; f.rest = camT.rotation;
+                if (f.housing != null)
+                {
+                    var body = f.housing.Find("Body");
+                    var led = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(led.GetComponent<Collider>());
+                    led.name = "LED"; led.transform.SetParent(f.housing, false);
+                    led.transform.localPosition = new Vector3(0.04f, 0.04f, -0.03f); led.transform.localScale = Vector3.one * 0.018f;
+                    if (body != null)
+                    {
+                        f.ledMat = new Material(body.GetComponent<Renderer>().sharedMaterial);
+                        f.ledMat.SetColor("_BaseColor", new Color(0.25f, 0.02f, 0.02f)); f.ledMat.EnableKeyword("_EMISSION");
+                        led.GetComponent<Renderer>().material = f.ledMat;
+                    }
+                    f.led = led.transform;
+                }
+                feeds.Add(f);
+                cctv.Add((f.cam, f.rt));
+            }
+            deskMat = new Material(sh);
+            if (ns > 0)
+            {
+                // the screens face -x: sit 1.1 m in front of the middle of the bank
+                deskLook = sum / ns; deskSeat = deskLook + new Vector3(-1.15f, 0f, 0f); deskReady = true;
             }
         }
 
         static Transform Find(Transform root, string n) { foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == n) return t; return null; }
 
         public bool WatchingCctv { get; private set; }
+        float feedClock; int feedTurn;
 
         void UpdateCctv(Vector3 p)
         {
             WatchingCctv = false;
-            if (cctv.Count == 0 || secPost == null) return;
-            bool near = Vector3.Distance(Flat(p), Flat(secPost.position)) < 6f;
-            if (!near) return;
-            // one camera a frame: the monitors refresh at a choppy, believable rate
-            var c = cctv[cctvTurn++ % cctv.Count];
-            c.cam.Render();
+            if (feeds.Count == 0) return;
+            float now = Time.time;
+            // servo pan +-22 deg over ~16 s; a tick at each end the robot can hear; LED blinks once a second
+            for (int i = 0; i < feeds.Count; i++)
+            {
+                var f = feeds[i];
+                float a = Mathf.Sin(now * 0.39f + f.phase);
+                var q = Quaternion.AngleAxis(a * 22f, Vector3.up) * f.rest;
+                f.pivot.rotation = q; if (f.housing != null) f.housing.rotation = q;
+                int dir = Mathf.Cos(now * 0.39f + f.phase) > 0 ? 1 : -1;
+                if (dir != f.lastDir && f.lastDir != 0)
+                {
+                    NBSoundtrack.Play3D(NBSoundtrack.Clip("Robot/nb_robot_servo_short_02"), f.pivot.position, 0.18f, 1.9f, 9f, 0.6f);
+                    NBBrain.Hear(f.pivot.position, 5f, "camera servo");
+                }
+                f.lastDir = dir;
+                if (f.ledMat != null) f.ledMat.SetColor("_EmissionColor", (Mathf.Repeat(now + f.phase, 1f) < 0.18f ? new Color(1f, 0.05f, 0.03f) * 6f : Color.black));
+            }
+            bool near = secPost != null && Vector3.Distance(Flat(p), Flat(deskLook)) < 7f;
+            if (!near && !AtDesk) return;
+            // the active desk feed every frame; the rest round-robin at ~5 fps each
+            if (AtDesk) { feeds[deskFeed].cam.Render(); feeds[deskFeed].lastRender = now; }
+            feedClock += Time.deltaTime;
+            float step = 1f / (5f * feeds.Count);
+            int guard = 0;
+            while (feedClock >= step && guard++ < feeds.Count)
+            {
+                feedClock -= step;
+                var f = feeds[feedTurn++ % feeds.Count];
+                if (AtDesk && f == feeds[deskFeed]) continue;
+                f.cam.Render(); f.lastRender = now;
+            }
             var cam = player.cam.transform;
-            WatchingCctv = Vector3.Dot(cam.forward, (secPost.position - cam.position).normalized) > 0.3f;
+            WatchingCctv = AtDesk || Vector3.Dot(cam.forward, (deskLook - cam.position).normalized) > 0.3f;
         }
+
+        bool NearDesk(Vector3 p)
+        {
+            if (!deskReady) return false;
+            var cam = player.cam.transform;
+            return Vector3.Distance(Flat(p), Flat(deskSeat)) < 1.4f && Vector3.Dot(Flat(cam.forward).normalized, Vector3.right) > 0.5f;
+        }
+
+        /// Returns true while the desk owns the input.
+        bool UpdateDesk()
+        {
+            if (!AtDesk) return false;
+            if (night == null) night = FindFirstObjectByType<NBNightManager>();
+            if (hunt.Dead || (night != null && night.InCutscene)) { AtDesk = false; deskAlpha = 0f; player.InputLocked = false; return false; }   // it got you
+            Prompt = null;
+            if (deskAlpha < 1f) return true;
+            int k = NBInput.CctvKey();
+            if (k != -99)
+            {
+                int to = k >= 0 ? k : (deskFeed + k + feeds.Count) % feeds.Count;
+                if (to < feeds.Count && to != deskFeed) { deskFeed = to; deskStatic = 1f; Click(0.5f); Debug.Log("NBINSTGAME cctv " + feeds[deskFeed].name); }
+            }
+            deskStatic = Mathf.MoveTowards(deskStatic, 0f, Time.deltaTime * 5f);
+            StareScare();
+            if (NBInput.Pressed(NBKey.E) || NBInput.Pressed(NBKey.Escape)) StartCoroutine(LeaveDesk());
+            return true;
+        }
+        NBNightManager night;
+
+        IEnumerator SitDesk()
+        {
+            AtDesk = true; deskAlpha = 0f; player.InputLocked = true; player.ClearFocus();
+            deskFeet0 = player.transform.position; deskYaw0 = player.Yaw; deskPitch0 = player.Pitch;
+            Vector3 seat = new Vector3(deskSeat.x, deskFeet0.y, deskSeat.z);
+            float yaw1 = deskYaw0 + Mathf.DeltaAngle(deskYaw0, 90f);   // facing +x, the screens
+            Click(0.35f);
+            for (float t = 0; t < 0.9f; t += Time.deltaTime)
+            {
+                float u = Mathf.SmoothStep(0, 1, t / 0.9f);
+                player.Teleport(Vector3.Lerp(deskFeet0, seat, u), Mathf.Lerp(deskYaw0, yaw1, u), Mathf.Lerp(deskPitch0, 12f, u));
+                if (!AtDesk) yield break;
+                yield return null;
+            }
+            for (float t = 0; t < 0.35f; t += Time.deltaTime) { deskAlpha = t / 0.35f; if (!AtDesk) yield break; yield return null; }
+            deskAlpha = 1f; deskStatic = 1f;
+            Debug.Log("NBINSTGAME cctv desk " + feeds[deskFeed].name);
+        }
+
+        IEnumerator LeaveDesk()
+        {
+            for (float t = 0; t < 0.25f; t += Time.deltaTime) { deskAlpha = 1f - t / 0.25f; yield return null; }
+            deskAlpha = 0f; AtDesk = false; player.InputLocked = false;
+            Debug.Log("NBINSTGAME cctv leave");
+        }
+
+        /// Once a game: it is on the feed, it stops, turns its face up into the lens... static... and it is gone.
+        void StareScare()
+        {
+            var hunter = NBHunter.Current; if (hunter == null) return;
+            var f = feeds[deskFeed];
+            var rob = hunter.GetComponent<NBRobot>(); if (rob == null) return;
+            Vector3 hp = rob.HeadPos;
+            if (stareT < 0f)
+            {
+                if (stareDone || f.lastRender < Time.time - 0.1f) return;
+                Vector3 vp = f.cam.WorldToViewportPoint(hp);
+                if (vp.z < 1.5f || vp.z > 11f || vp.x < 0.2f || vp.x > 0.8f || vp.y < 0.15f || vp.y > 0.9f) return;
+                if (Physics.Linecast(f.cam.transform.position, hp, ~(1 << 2), QueryTriggerInteraction.Ignore) && Vector3.Distance(f.cam.transform.position, hp) > 2f)
+                {
+                    if (Physics.Linecast(f.cam.transform.position, hp, out var hh, ~(1 << 2), QueryTriggerInteraction.Ignore) && !hh.transform.IsChildOf(rob.transform)) return;
+                }
+                stareT = 0f; hunter.Active = false;
+                Debug.Log("NBINSTGAME cctv stare " + f.name);
+            }
+            stareT += Time.deltaTime;
+            var skin = rob.GetComponentInChildren<NBRobotSkin>();
+            if (skin != null) { skin.Speed = 0f; skin.FaceTarget = f.cam.transform.position; skin.FaceWeight = 1f; }
+            if (stareT > 2.2f && stareT - Time.deltaTime <= 2.2f) { deskStatic = 1f; NBHuntAudio.Duck(0.2f, 0.05f); }
+            if (stareT > 2.35f)
+            {
+                // gone: it went somewhere you can't see
+                Transform far = null; float fd = 0f;
+                foreach (var pp in patrol) { float d = Vector3.Distance(pp.position, player.transform.position); if (d > fd && d < 45f) { fd = d; far = pp; } }
+                if (skin != null) skin.FaceTarget = null;
+                if (far != null) hunter.ResetTo(far.position);
+                hunter.Active = true; stareT = -1f; stareDone = true; deskStatic = 1.2f;
+                NBHuntAudio.Unduck(1.2f);
+            }
+        }
+
+        void OnGUI()
+        {
+            if (deskAlpha <= 0f || feeds.Count == 0) return;
+            GUI.depth = -20;
+            float W = Screen.width, H = Screen.height, k = H / 1080f;
+            var f = feeds[deskFeed];
+            GUI.color = new Color(0, 0, 0, deskAlpha); GUI.DrawTexture(new Rect(0, 0, W, H), Texture2D.whiteTexture); GUI.color = Color.white;
+            if (Event.current.type == EventType.Repaint)
+            {
+                deskMat.mainTexture = f.rt; deskMat.SetFloat("_Static", Mathf.Clamp01(deskStatic) * deskAlpha + (1f - deskAlpha));
+                float h = H, w = h * 4f / 3f; if (w > W) { w = W; h = w * 0.75f; }
+                Graphics.DrawTexture(new Rect((W - w) / 2, (H - h) / 2, w, h), f.rt, deskMat);
+            }
+            if (deskStyle == null) deskStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            var font = Resources.Load<Font>("NBMono"); if (font != null) deskStyle.font = font;
+            deskStyle.fontSize = Mathf.RoundToInt(30 * k);
+            float sec = 12 * 60 + Time.timeSinceLevelLoad;
+            string stamp = $"2040-11-17  03:{(int)(sec / 60) % 60:00}:{(int)sec % 60:00}";
+            float x0 = Mathf.Max(0, (W - H * 4f / 3f) / 2) + 40 * k;
+            void Txt(Rect r, string s, Color c)
+            {
+                deskStyle.normal.textColor = new Color(0, 0, 0, 0.8f * deskAlpha); GUI.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), s, deskStyle);
+                deskStyle.normal.textColor = new Color(c.r, c.g, c.b, deskAlpha); GUI.Label(r, s, deskStyle);
+            }
+            Txt(new Rect(x0, 30 * k, 900 * k, 44 * k), f.name, new Color(0.9f, 0.92f, 0.88f));
+            Txt(new Rect(W - x0 - 470 * k, 30 * k, 470 * k, 44 * k), stamp, new Color(0.9f, 0.92f, 0.88f));
+            if (Mathf.Repeat(Time.time, 1f) < 0.6f) Txt(new Rect(x0, 80 * k, 200 * k, 44 * k), "● REC", new Color(0.95f, 0.15f, 0.1f));
+            deskStyle.fontSize = Mathf.RoundToInt(22 * k);
+            Txt(new Rect(x0, H - 70 * k, 1200 * k, 40 * k), NBLoc.T("i_cctv_help"), new Color(0.75f, 0.78f, 0.74f));
+            if (deskStatic > 0.6f) { deskStyle.fontSize = Mathf.RoundToInt(40 * k); Txt(new Rect(W / 2 - 160 * k, H / 2 - 25 * k, 400 * k, 60 * k), NBLoc.T("i_cctv_lost"), Color.white); }
+        }
+        GUIStyle deskStyle;
     }
 }

@@ -11,6 +11,7 @@ namespace NightBuild
     {
         /// The hunt replaces the seated story. Start the game with -nbOldStory to get the old one back.
         public static bool On = true;
+        public static bool NoIntro = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbNoIntro") >= 0;
         public static bool Auto;          // offscreen test: the run plays itself
         public static NBHunt Instance { get; private set; }
 
@@ -57,8 +58,22 @@ namespace NightBuild
             // 2. the camera: optional, local only. Close your eyes and it moves.
             yield return CameraSetup();
 
+            // 3. the revival: you bring it to life piece by piece (power, eye, arm, voice), then the lights die
+            bool intro = !NoIntro && NBInstGame.Present && FindFirstObjectByType<NBCinematics>() != null;
+            if (intro)
+            {
+                var cine = FindFirstObjectByType<NBCinematics>();
+                NBStorySimple.On = true; NBStorySimple.IntroOnly = true; NBStorySimple.Auto = Auto;
+                night.InCutscene = false; player.InputLocked = false;
+                Debug.Log("NBHUNT intro start");
+                yield return cine.SimpleStory();
+                Debug.Log("NBHUNT intro done");
+                NBStorySimple.On = false;
+                night.InCutscene = true; player.InputLocked = true;
+            }
             // 2. it wakes: the lamp stutters, it gets up and its head finds you
             var body = robot.Body;
+            if (!intro) {
             Vector3 rh = robot.HeadPos;
             player.FocusOn(robot.Body.head, 3f);
             yield return new WaitForSeconds(1.2f);
@@ -70,6 +85,7 @@ namespace NightBuild
             NBRobotSkin.TryStop(robot);
             body.ApplyPose(NBPose.Stand, 1f);
             player.ClearFocus();
+            }
 
             // 3. go
             hunter = robot.gameObject.AddComponent<NBHunter>();
@@ -79,6 +95,7 @@ namespace NightBuild
             player.InputLocked = false;
             game = NBInstGame.Present ? gameObject.AddComponent<NBInstGame>() : null;
             if (game != null) { game.Init(this, player); hunter.EnableBrain(); }
+            if (intro && game != null) { body.ApplyPose(NBPose.Stand, 1f); hunter.ResetTo(game.FarPatrol(player.transform.position)); }
             // no floating first-person fist: the torch beam is the only sign of your hands
             if (NBEngineer.Instance != null) foreach (var er in NBEngineer.Instance.GetComponentsInChildren<Renderer>(true)) er.enabled = false;
             objective = game != null ? game.Objective() : NBLoc.T("h_obj_door");
@@ -616,6 +633,10 @@ namespace NightBuild
             return j;
         }
 
+        /// The kill, built from the reference breakdown (ATTACK_AND_CORRIDOR_REFS.md), 1.5 s in all:
+        /// 0.25 s of dead silence -> the camera snaps to it (0.12 s ease-out) -> its eye lens on the camera axis 0.55 m away,
+        /// always at eye level -> the jaw unhinges, the arms grab, the camera is lifted ~15 cm and pulled in ->
+        /// the lunge lands on the sting with a 0.15 s hard shake -> a hard cut to black, then "U SENI TUTDI".
         IEnumerator Kill()
         {
             killing = true; Active = true;
@@ -628,85 +649,93 @@ namespace NightBuild
             Vector3 toR = robot.HeadPos - eye; toR.y = 0f;
             bool behind = Vector3.Angle(Vector3.ProjectOnPlane(cam.transform.forward, Vector3.up), toR) > 100f;
             Debug.Log("NBHUNT kill " + (behind ? "behind" : "front"));
-            NBHuntAudio.Duck(0.04f, 0.08f);
 
-            // the kill mark: 0.62 m in front of your eyes, its face at eye height, facing you
-            Vector3 face = -toR.normalized;                              // from robot toward player
-            Vector3 mark = eye - face * 0.62f;
+            // 1) silence: everything drops out for a beat
+            NBHuntAudio.Duck(0.0f, 0.05f);
+            if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.AfterDeath();
+            Vector3 face = -toR.normalized;                               // from the robot toward the player
             var skin = robot.GetComponentInChildren<NBRobotSkin>(); if (skin != null) { skin.StopClip(); skin.Speed = 1f; }
-            bool take = skin != null && skin.HasClip("Attack_JawOpen") && skin.PlayClip("Attack_JawOpen", 0.95f, true);
             if (motion != null) motion.Stop();
             robot.Body.ApplyPose(NBPose.Stand, 1f);
             robot.transform.rotation = Quaternion.LookRotation(face, Vector3.up);
-            float headY = robot.HeadPos.y - robot.transform.position.y;
-            robot.transform.position = new Vector3(mark.x, eye.y - headY - 0.02f, mark.z) ;
-            Vector3 headAt = robot.HeadPos - Vector3.up * 0.08f;
-
-            // the camera snaps onto its face (whips round if it came from behind), a stumble back
-            float yaw0 = player.Yaw, pitch0 = player.Pitch;
-            var look = Quaternion.LookRotation(headAt - eye).eulerAngles;
-            float yaw1 = yaw0 + Mathf.DeltaAngle(yaw0, look.y), pitch1 = Mathf.DeltaAngle(0, look.x);
-            float snap = behind ? 0.22f : 0.15f;
-            Vector3 feet0 = player.transform.position;
-            Vector3 right = Vector3.Cross(Vector3.up, face);
-            jaw = BuildJaw(robot.HeadPos, face, right);
-            if (take && skin.jawBone != null)
-                foreach (var jr in jaw.root.GetComponentsInChildren<Renderer>()) jr.enabled = false;   // the model has its own jaw now: keep only the throat glow
-            eyeGlow = new GameObject("EyeFlare").AddComponent<Light>();
-            eyeGlow.type = LightType.Point; eyeGlow.color = new Color(1f, 0.08f, 0.04f); eyeGlow.range = 0.35f; eyeGlow.intensity = 0f;
-            eyeGlow.transform.position = robot.HeadPos - Vector3.up * 0.08f + face * 0.16f;
-            var b = robot.Body;
-            // the eyes stay locked on its real head (the attack take rears up, then drops low into the lunge)
             Transform headT = skin != null && skin.jawBone != null ? skin.jawBone.parent : robot.Body.head;
-            if (take) { skin.FaceTarget = cam.transform.position; skin.FaceWeight = 0.85f; }
-            for (float t = 0; t < 0.5f; t += Time.deltaTime)
+            // the kill mark: its eye on the camera axis, 0.55 m away, at eye height
+            Vector3 flatFwd = Vector3.ProjectOnPlane(-face, Vector3.up).normalized;
+            void Place(float dist, Vector3 camPos)
             {
-                float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / snap), 3f);   // ease-out
-                Track(headT, ref yaw1, ref pitch1);
-                player.Teleport(feet0 + face * 0.12f * Mathf.SmoothStep(0, 1, t / 0.5f), Mathf.Lerp(yaw0, yaw1, k), Mathf.Lerp(pitch0, pitch1, k));
-                player.Roll = Mathf.Lerp(0f, -7f, Mathf.SmoothStep(0, 1, t / 0.4f));
-                // arms come up into the frame edges, head tilts, the eye flares red
-                float a = Mathf.SmoothStep(0, 1, t / 0.35f);
-                b.shoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -42f, a), 0, Mathf.Lerp(-3f, -34f, a));
-                b.shoulderR.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -42f, a), 0, Mathf.Lerp(3f, 34f, a));
-                b.elbowL.localRotation = Quaternion.Euler(Mathf.Lerp(0, -45f, a), 0, 0);
-                b.elbowR.localRotation = Quaternion.Euler(Mathf.Lerp(0, -45f, a), 0, 0);
-                b.head.localRotation = Quaternion.Euler(-6f * a, 0, 18f * a);
-                b.neck.localRotation = Quaternion.identity;
-                eyeGlow.intensity = a * 1.6f;
-                if (take && t > snap) HoldHead(headT, 0.6f);
+                Vector3 want = camPos + flatFwd * dist;
+                Vector3 hp = headT != null ? headT.position : robot.HeadPos;
+                robot.transform.position += want - hp;
+            }
+            Place(0.55f, eye);
+            yield return new WaitForSeconds(0.25f);
+
+            // 2) the snap: the camera whips onto its face (ease-out 0.12 s; 0.2 s if it came from behind)
+            float yaw0 = player.Yaw, pitch0 = player.Pitch;
+            float yaw1 = yaw0 + Mathf.DeltaAngle(yaw0, Quaternion.LookRotation(flatFwd).eulerAngles.y), pitch1 = 0f;
+            float snap = behind ? 0.2f : 0.12f;
+            Vector3 feet0 = player.transform.position;
+            bool take = skin != null && skin.HasClip("Attack_JawOpen") && skin.PlayClip("Attack_JawOpen", 1.15f, true);
+            if (skin != null) { skin.FaceTarget = eye; skin.FaceWeight = 1f; }
+            jaw = BuildJaw(robot.HeadPos, face, Vector3.Cross(Vector3.up, face));
+            if (take && skin.jawBone != null) foreach (var jr in jaw.root.GetComponentsInChildren<Renderer>()) jr.enabled = false;
+            eyeGlow = new GameObject("EyeFlare").AddComponent<Light>();
+            eyeGlow.type = LightType.Point; eyeGlow.color = new Color(1f, 0.08f, 0.04f); eyeGlow.range = 0.6f; eyeGlow.intensity = 0f;
+            if (headT != null) { eyeGlow.transform.SetParent(headT, false); eyeGlow.transform.localPosition = Vector3.zero; }
+            NBSoundtrack.Play3D(NBSoundtrack.Clip("Robot/nb_robot_servo_short_02"), robot.HeadPos, 1f, 1.2f, 10f, 0.5f);
+            var b = robot.Body;
+            for (float t = 0; t < snap; t += Time.deltaTime)
+            {
+                float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / snap), 3f);
+                player.Teleport(feet0, Mathf.Lerp(yaw0, yaw1, k), Mathf.Lerp(pitch0, pitch1, k));
+                Place(0.55f, cam.transform.position);
                 yield return null;
             }
 
-            // the hit: jaw snaps open wide, the sting, it lunges into the lens
+            // 3) the grab: the jaw unhinges, arms come into the frame edges, the camera is lifted and pulled toward it
+            for (float t = 0; t < 0.62f; t += Time.deltaTime)
+            {
+                float u = Mathf.Clamp01(t / 0.62f), e = u * u * (3f - 2f * u);
+                Vector3 lift = Vector3.up * 0.15f * e + flatFwd * 0.08f * e;
+                player.Teleport(feet0 + lift, yaw1 + Mathf.Sin(t * 31f) * 0.6f * e, pitch1 - 3f * e);
+                player.Roll = -5f * e;
+                Place(0.55f - 0.08f * e, cam.transform.position);   // stays locked on the axis while the camera rises
+                float a = Mathf.SmoothStep(0, 1, t / 0.3f);
+                b.shoulderL.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -55f, a), 0, Mathf.Lerp(-3f, -30f, a));
+                b.shoulderR.localRotation = Quaternion.Euler(Mathf.Lerp(0f, -55f, a), 0, Mathf.Lerp(3f, 30f, a));
+                b.elbowL.localRotation = Quaternion.Euler(Mathf.Lerp(0, -60f, a), 0, 0);
+                b.elbowR.localRotation = Quaternion.Euler(Mathf.Lerp(0, -60f, a), 0, 0);
+                if (!take && jaw != null) jaw.hinge.localRotation = Quaternion.Euler(55f * e, 0, 0);
+                eyeGlow.intensity = 2.5f * a;
+                if (skin != null) skin.FaceTarget = cam.transform.position;
+                player.Shake(0.15f);
+                yield return null;
+            }
+
+            // 4) the lunge lands on the sting: into the lens, a hard 0.15 s shake
             if (NBSoundtrack.Instance != null) { NBSoundtrack.Instance.Kill(); NBSoundtrack.Play3D(NBSoundtrack.Clip("Robot/nb_robot_jaw_open"), robot.HeadPos, 1f, 1f, 10f, 1f); }
             else NBHuntAudio.PlayKill();
-            player.Punch(1f); player.Shake(0.9f); night.Spike(1f);
-            robot.PlayGlitch(0.9f);
-            Vector3 r0 = robot.transform.position;
-            for (float t = 0; t < 0.45f; t += Time.deltaTime)
+            player.Punch(1f); night.Spike(1f);
+            robot.PlayGlitch(0.6f);
+            Vector3 camHold = player.transform.position;
+            for (float t = 0; t < 0.3f; t += Time.deltaTime)
             {
-                float o = Mathf.Clamp01(t / 0.08f);
-                jaw.hinge.localRotation = Quaternion.Euler(70f * (1f - Mathf.Pow(1f - o, 3f)) + Random.Range(-3f, 3f), 0, 0);
-                jaw.glow.intensity = 2.5f * o;
-                float l = Mathf.Clamp01((t - 0.08f) / 0.3f);
-                HoldHead(headT, Mathf.Lerp(0.6f, 0.24f, l * l));   // its face comes at the lens, centred, at eye height
-                Track(headT, ref yaw1, ref pitch1);
-                player.Teleport(player.transform.position, Mathf.LerpAngle(player.Yaw, yaw1, 0.5f), Mathf.Lerp(player.Pitch, pitch1, 0.5f));
-                b.head.localRotation = Quaternion.Euler(-6f - 14f * l, Random.Range(-4f, 4f), 18f - 10f * l);   // chin up: the open mouth comes at the lens
-                b.shoulderL.localRotation = Quaternion.Euler(-42f - 8f * l, 0, -34f + 14f * l);
-                b.shoulderR.localRotation = Quaternion.Euler(-42f - 8f * l, 0, 34f - 14f * l);
-                player.Shake(0.9f);
+                float l = Mathf.Clamp01(t / 0.18f); l = 1f - (1f - l) * (1f - l);
+                Place(Mathf.Lerp(0.47f, 0.27f, l), cam.transform.position);
+                if (jaw != null && !take) jaw.hinge.localRotation = Quaternion.Euler(75f, 0, 0);
+                if (t < 0.15f) player.Shake(1.4f);
+                if (skin != null) skin.FaceTarget = cam.transform.position;
                 yield return null;
             }
-            // cut to black, the death screen
+
+            // 5) hard cut to black, inside 0.2 s of the hit
             hunt.Dead = true;
+            Debug.Log("NBHUNT kill cut");
             if (skin != null) skin.FaceTarget = null;
             cam.nearClipPlane = oldNear;
             player.Roll = 0f;
             yield return new WaitForSeconds(0.9f);
             NBHuntAudio.Unduck(1.5f);
-            if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.AfterDeath();
             hunt.DeathText = NBLoc.T("h_caught");
         }
     }

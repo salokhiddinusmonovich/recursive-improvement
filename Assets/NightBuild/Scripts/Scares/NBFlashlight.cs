@@ -23,7 +23,7 @@ namespace NightBuild
         Transform haze; ParticleSystem dust; Material hazeMat;
 
         NBNightManager night;
-        float baseIntensity = 7f, flickerT, shieldCooldown;
+        float baseIntensity = 4.2f, flickerT, shieldCooldown;
         AudioClip click;
 
         void Awake() { Instance = this; }
@@ -46,7 +46,7 @@ namespace NightBuild
             Beam.color = new Color(1f, 0.95f, 0.86f);      // warm-neutral LED
             Beam.range = range;
             Beam.spotAngle = 45f;
-            Beam.innerSpotAngle = 25f;
+            Beam.innerSpotAngle = 34f;
             Beam.cookie = Cookie();
             MakeHaze(g.transform);
             if (haze != null) haze.gameObject.SetActive(false);

@@ -91,7 +91,7 @@ namespace NightBuild
             fxVol = go.AddComponent<Volume>();
             fxVol.isGlobal = true; fxVol.priority = 50f; fxVol.weight = 0f;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            fxCA = prof.Add<ChromaticAberration>(true); fxCA.intensity.Override(1f);
+            fxCA = prof.Add<ChromaticAberration>(true); fxCA.intensity.Override(0.15f);
             fxLD = prof.Add<LensDistortion>(true); fxLD.intensity.Override(-0.35f); fxLD.scale.Override(1.0f);
             fxMB = prof.Add<MotionBlur>(true); fxMB.intensity.Override(0f); fxMB.active = false; // no smear on your own hands
             fxVig = prof.Add<Vignette>(true); fxVig.intensity.Override(0.55f); fxVig.color.Override(new Color(0.12f, 0f, 0f));
@@ -113,7 +113,7 @@ namespace NightBuild
             float fear = NBNightManager.Instance != null ? NBNightManager.Instance.Fear : 0f;
             zoomNow = Mathf.MoveTowards(zoomNow, Zoom, dt * 2.5f);
             cam.fieldOfView = Mathf.Lerp(baseFov, 40f, Mathf.SmoothStep(0f, 1f, zoomNow)) - punch * 14f - fear * 2f + sprintFov * 6f;
-            fxVol.weight = Mathf.Clamp01(fxPulse + fear * 0.25f);
+            fxVol.weight = Mathf.Clamp01(fxPulse + fear * 0.08f);
             fxLD.intensity.value = -0.45f * fxPulse;
         }
 

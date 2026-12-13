@@ -57,6 +57,17 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.huntRun = true;
                 }
+                else if (a[i] == "-nbSmoke")
+                {
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.smoke = true;
+                }
+                else if (a[i] == "-nbStreet")
+                {
+                    NBHunt.Auto = true;
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.streetRun = true;
+                }
                 else if (a[i] == "-nbTeaser2")
                 {
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
@@ -74,6 +85,19 @@ namespace NightBuild
             if (play) { yield return PlayRun(); yield break; }
             if (story) { yield return StoryRun(); yield break; }
             if (huntRun) { yield return HuntRun(); yield break; }
+            if (smoke)
+            {
+                int n = UnityEngine.SceneManagement.SceneManager.sceneCountInBuildSettings;
+                for (int si = 0; si < n; si++)
+                {
+                    var op = UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(si);
+                    while (op != null && !op.isDone) yield return null;
+                    for (int fr = 0; fr < 90; fr++) yield return null;
+                    Debug.Log($"NBSMOKE scene {si} '{UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}' ok roots={UnityEngine.SceneManagement.SceneManager.GetActiveScene().rootCount}");
+                }
+                Debug.Log("NBSMOKE done"); Application.Quit(); yield break;
+            }
+            if (streetRun) { Directory.CreateDirectory(dir); Time.captureFramerate = 30; yield return null; NBFinale.Begin(); yield return StreetTest(dir); yield break; }
             if (eng) { yield return EngShots(); yield break; }
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 30;
@@ -177,7 +201,7 @@ namespace NightBuild
             Application.Quit();
         }
 
-        public bool huntRun;
+        public bool huntRun, streetRun, smoke;
         /// Offscreen hunt test: stare at it (it must freeze), look away (it must come), let it catch you (the kill), retry, walk out.
         IEnumerator HuntRun()
         {
@@ -190,7 +214,13 @@ namespace NightBuild
             typeof(NBNightManager).GetMethod("StartNight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
             NBHunter h = null;
             float t0 = Time.time;
-            while ((h = robot.GetComponent<NBHunter>()) == null || !h.Active) { if (Time.time - t0 > 30f) break; yield return null; }
+            int introF0 = frame; string lastBeat = null;
+            while ((h = robot.GetComponent<NBHunter>()) == null || !h.Active)
+            {
+                if (NBStorySimple.Beat != lastBeat) { lastBeat = NBStorySimple.Beat; Debug.Log($"NBHT intro beat={lastBeat} frame={frame}"); }
+                if (Time.time - t0 > 600f) break; yield return null;
+            }
+            Debug.Log($"NBHT intro_frames={introF0}-{frame}");
             Debug.Log($"NBHT hunt_start frame={frame}");
             Vector3 spot = new Vector3(-1.3f, 0f, -1.3f);
             float yAway = 0f;
@@ -239,6 +269,7 @@ namespace NightBuild
                 robot.transform.position = new Vector3(-2f, 0f, -2.4f);
                 (Vector3 at, Vector3 look, string n)[] views =
                 {
+                    (new Vector3(-0.6f, 0, 1.3f), new Vector3(-0.6f, 1.45f, 3f), "photos"),
                     (new Vector3(3.6f, 0, -1.95f), new Vector3(30f, 1.4f, -1.95f), "corridor"),
                     (new Vector3(25.9f, 0, 3.5f), new Vector3(27.3f, 1.45f, 3.5f), "cctv"),
                     (new Vector3(12f, 0, 12f), new Vector3(13f, 0.9f, 14f), "office"),
@@ -247,6 +278,24 @@ namespace NightBuild
                     (new Vector3(11.5f, 0, -22f), new Vector3(5f, -3f, -22f), "stairs"),
                     (new Vector3(2.5f, -4f, -36f), new Vector3(2.5f, -3f, -24f), "tunnel"),
                 };
+                if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbLightSweep") >= 0)
+                {
+                    (float amb, float lift)[] sets = { (0.03f, 0f), (0.06f, 0f), (0.10f, 0f), (0.06f, 0.005f), (0.06f, 0.01f), (0.10f, 0.008f) };
+                    var all = new List<(Vector3, Vector3, string)>(views);
+                    all.Add((new Vector3(4f, -4f, -26f), new Vector3(14f, -3.2f, -27f), "basement"));
+                    foreach (var st in sets)
+                    {
+                        NBInstGame.SweepAmb = st.amb; NBInstGame.SweepLift = st.lift;
+                        foreach (var v in all)
+                        {
+                            P.Teleport(v.Item1, Yaw(v.Item1 + Vector3.up * 1.6f, v.Item2), PitchTo(v.Item1, v.Item2));
+                            for (int i = 0; i < 30; i++) yield return null;
+                            Grab(Path.Combine(dir, $"sweep_{st.amb:0.000}_{st.lift:0.000}_{v.Item3}.jpg"));
+                        }
+                        Debug.Log($"NBHT sweep {st.amb} {st.lift}");
+                    }
+                    Application.Quit(); yield break;
+                }
                 foreach (var v in views)
                 {
                     P.Teleport(v.at, Yaw(v.at + Vector3.up * 1.6f, v.look), PitchTo(v.at, v.look));
@@ -324,8 +373,11 @@ namespace NightBuild
                 var kr = g.KeyRing;
                 if (kr != null)
                 {
-                    Vector3 kp = kr.position + new Vector3(-1.2f, 0, 0);
-                    if (UnityEngine.AI.NavMesh.SamplePosition(new Vector3(kp.x, 0, kp.z), out var knh, 2f, UnityEngine.AI.NavMesh.AllAreas)) kp = knh.position;
+                    Vector3 kp = kr.position; float kbest = 99f;
+                    foreach (var off in new[] { Vector3.left, Vector3.right, Vector3.forward, Vector3.back })
+                        if (UnityEngine.AI.NavMesh.SamplePosition(new Vector3(kr.position.x, 0, kr.position.z) + off * 1.0f, out var knh, 1.5f, UnityEngine.AI.NavMesh.AllAreas))
+                        { float dd = Vector3.Distance(new Vector3(knh.position.x, 0, knh.position.z), new Vector3(kr.position.x, 0, kr.position.z)); if (dd < kbest) { kbest = dd; kp = knh.position; } }
+                    Debug.Log($"NBHT keys at {kr.position} bot {kp} d={kbest:0.00}");
                     P.Teleport(kp, Yaw(kp, kr.position), PitchTo(kp, kr.position));
                     for (int i = 0; i < 60 && !g.HasKeys; i++) yield return null;
                     Debug.Log($"NBHT inst keys={g.HasKeys}");

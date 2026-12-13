@@ -13,12 +13,12 @@ namespace NightBuild
             // (position, wall facing into the room, tilt)
             var spots = new (Vector3 p, Vector3 n, float tilt)[]
             {
-                (new Vector3(-1.15f, 1.55f, 2.983f), Vector3.back, -6f),
-                (new Vector3(-0.75f, 1.22f, 2.983f), Vector3.back, 4f),
-                (new Vector3(-0.25f, 1.68f, 2.983f), Vector3.back, -3f),
-                (new Vector3(0.35f, 1.3f, 2.983f), Vector3.back, 7f),
-                (new Vector3(-1.6f, 1.75f, 2.983f), Vector3.back, 5f),
-                (new Vector3(0.05f, 1.15f, 2.983f), Vector3.back, -5f),
+                (new Vector3(-1.15f, 1.55f, 2.966f), Vector3.back, -6f),
+                (new Vector3(-0.75f, 1.22f, 2.966f), Vector3.back, 4f),
+                (new Vector3(-0.25f, 1.68f, 2.966f), Vector3.back, -3f),
+                (new Vector3(0.35f, 1.3f, 2.966f), Vector3.back, 7f),
+                (new Vector3(-1.6f, 1.75f, 2.966f), Vector3.back, 5f),
+                (new Vector3(0.05f, 1.15f, 2.966f), Vector3.back, -5f),
             };
             for (int i = 0; i < spots.Length; i++)
             {

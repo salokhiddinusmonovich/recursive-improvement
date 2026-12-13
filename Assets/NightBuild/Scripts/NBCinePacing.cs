@@ -180,15 +180,17 @@ namespace NightBuild
         /// After power-on: the boot. Lines crawl on the laptop, then nothing at all for a long while.
         IEnumerator Boot()
         {
-            string[] lines = { "> boot unit-7 ... ok", "> motor bus: 23/23", "> neural core: loading", "> neural core: 41%", "> neural core: 100%" };
+            string[] lines = { "unit-7 yuklanmoqda ... ok", "motor shina: 23/23", "neyron yadro: yuklanmoqda", "neyron yadro: 41%", "neyron yadro: 100%" };
+            var term = NBLaptopTerm.Ensure(night);
             foreach (var l in lines)
             {
-                yield return TypeLine(l, false);
+                yield return term.Out(l);
                 Click(night.laptop.position, 0.15f, 2.2f);
                 yield return new WaitForSeconds(Random.Range(1.6f, 2.6f));
                 if (Random.value < 0.6f) robot.PlayServo(0.12f);
             }
             Subtitle = null;
+            term.Awake_ = true;
             yield return new WaitForSeconds(6f);   // silence: the fan, the lamp
         }
 
@@ -201,6 +203,7 @@ namespace NightBuild
             BeginSimple();
             player.FocusOn(night.laptopScreen != null ? night.laptopScreen : night.laptop);
             yield return new WaitForSeconds(0.8f);
+            { var term = NBLaptopTerm.Ensure(night); player.Zoom = 0.45f; yield return term.Run("ko'z.kalibrlash", NBStorySimple.Auto); yield return term.Out("ko'z: kalibrlash ... jonli tasvir"); player.Zoom = 0f; term.Show(false); }
             var rend = night.ScreenRenderer;
             var camGo = new GameObject("EyeFeedCam"); var cam = camGo.AddComponent<Camera>();
             var rt = new RenderTexture(320, 180, 16); cam.targetTexture = rt; cam.fieldOfView = 70f; cam.nearClipPlane = 0.05f;
@@ -218,6 +221,7 @@ namespace NightBuild
             }
             if (sm != null) { sm.SetTexture("_BaseMap", oldBase); if (sm.HasProperty("_EmissionMap")) sm.SetTexture("_EmissionMap", oldEm); }
             cam.targetTexture = null; Destroy(camGo); rt.Release();
+            NBLaptopTerm.Ensure(night).Show(true);
             player.Shake(0.12f);
             player.ClearFocus();
             EndSimple();

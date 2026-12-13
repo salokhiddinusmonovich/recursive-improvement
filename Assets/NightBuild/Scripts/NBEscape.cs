@@ -106,7 +106,7 @@ namespace NightBuild
                 robot.position = hallFar; robot.rotation = Quaternion.Euler(0, 180f, 0);
                 if (skin != null) skin.PlayClip("Chase_Run", -1f, false, 1f, true);
                 eye = new GameObject("EscapeEyeFlare").AddComponent<Light>();
-                eye.type = LightType.Point; eye.color = new Color(1f, 0.1f, 0.05f); eye.range = 3.5f; eye.intensity = 0f;
+                eye.type = LightType.Point; eye.color = new Color(1f, 0.1f, 0.05f); eye.range = 2.2f; eye.intensity = 0f;
                 var head = skin != null && skin.jawBone != null ? skin.jawBone.parent : robot;
                 eye.transform.SetParent(head, false); eye.transform.localPosition = Vector3.forward * 0.12f;
             }
@@ -117,7 +117,7 @@ namespace NightBuild
                 robotSpeed = Mathf.MoveTowards(robotSpeed, 5.4f, Time.deltaTime * 9f);   // it accelerates, it doesn't pop to speed
                 if (skin != null) skin.Speed = Mathf.Max(0.35f, robotSpeed / 2.25f);    // stride matched to ground speed: no foot sliding
                 Vector3 p = robot.position; p.z = Mathf.Max(G.z + 0.6f, p.z - robotSpeed * Time.deltaTime); robot.position = p;
-                if (eye != null) eye.intensity = Mathf.MoveTowards(eye.intensity, 7f + Mathf.Sin(Time.time * 40f) * 1.5f, Time.deltaTime * 20f);
+                if (eye != null) eye.intensity = Mathf.MoveTowards(eye.intensity, 2.5f + Mathf.Sin(Time.time * 40f) * 0.6f, Time.deltaTime * 20f);
                 if (Time.frameCount % 17 == 0) S3("Robot/nb_robot_run_0" + Random.Range(1, 5), robot.position, 0.9f);
             };
             yield return Move(new Shot(cur.pos, 0f, 3f), 0.75f, EaseOutBack, runRobot);

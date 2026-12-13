@@ -867,17 +867,17 @@ namespace NightBuild.EditorTools
                 ca.colorFilter.Override(new Color(1f, 1f, 0.99f));   // neutral, no blue
                 var v = p.Add<Vignette>(false); v.intensity.Override(0.16f); v.smoothness.Override(0.5f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.12f); fg.response.Override(0.8f);
-                var b = p.Add<Bloom>(false); b.threshold.Override(2.5f); b.intensity.Override(0.03f);   // no glow halos b.scatter.Override(0.65f);
-                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.04f);
+                var b = p.Add<Bloom>(false); b.threshold.Override(4f); b.intensity.Override(0f);   // no glow halos b.scatter.Override(0.65f);
+                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0f);   // off: no RGB fringing
                 var lgg = p.Add<LiftGammaGain>(false); lgg.lift.Override(new Vector4(1f, 1f, 1f, 0.002f)); lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.1f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.28f));   // film: blacks ~7, the lit wall tops out ~205, not clipped   // crushed blacks // lift blacks a touch so shapes read
                 var smh = p.Add<ShadowsMidtonesHighlights>(false); smh.shadows.Override(new Vector4(1f, 1f, 1f, 0f));
             });
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
             {
                 var v = p.Add<Vignette>(false); v.intensity.Override(0.3f); v.color.Override(new Color(0.03f, 0.02f, 0.02f)); v.smoothness.Override(0.6f);
-                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.45f);
-                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Medium2); fg.intensity.Override(0.4f);
-                var ld = p.Add<LensDistortion>(false); ld.intensity.Override(-0.15f);
+                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.05f);
+                var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.15f);
+                var ld = p.Add<LensDistortion>(false); ld.intensity.Override(-0.05f);
                 var ca = p.Add<ColorAdjustments>(false); ca.saturation.Override(-25f);
             });
             var post = Group("PostFX").transform;

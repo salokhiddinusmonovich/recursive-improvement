@@ -10,6 +10,7 @@ namespace NightBuild
         public static bool On = true;
         public static bool Promised;
         public static bool Auto, AutoLate;   // offscreen recording: the story plays itself
+        public static bool IntroOnly;         // the hunt's opening: power, eye, arm, voice, then the breaker and the blackout
         public static string Beat;
     }
 
@@ -284,7 +285,7 @@ namespace NightBuild
             yield return new WaitForSeconds(0.4f);
             if (eng != null) eng.Arms = NBEngineer.ArmPose.Type;
             yield return Speak("p_comeon", 0.3f);
-            yield return TypeLine("> power unit-7 --on", true);
+            { var term = NBLaptopTerm.Ensure(night); player.Zoom = 0.45f; yield return term.Run("unit7.boot", NBStorySimple.Auto); player.Zoom = 0f; }
             night.PlayBeep();
             Subtitle = null;
             // it twitches once, hard, and freezes
@@ -439,6 +440,7 @@ namespace NightBuild
             EndSimple();
             armOn = true;
             yield return Typed("t3", 1.8f);
+            yield return ArmTest(lapView);
             yield return TapRhythm(lapT.position + new Vector3(0.45f, 0f, 0.05f));
             objective = null;
             uneaseOn = true;
@@ -480,6 +482,7 @@ namespace NightBuild
             player.EyeOffset = 0f; player.SetCollision(true);
             Look(EyePos, 4f);
             yield return FadeTo(0f, 0.3f);
+            yield return VoiceUpload(lapT);
             // three seconds of nothing. then his own voice comes out of it
             NBTension.DeadAir(4f);
             yield return new WaitForSeconds(3f);
@@ -492,6 +495,7 @@ namespace NightBuild
             yield return Speak("p_myvoice", 0.4f);
             EndSimple();
             yield return Typed("t4", 1.6f);
+            if (NBStorySimple.IntroOnly) { yield return new WaitForSeconds(2.5f); yield return IntroToHunt(); yield break; }
             yield return new WaitForSeconds(7f);   // nothing. room tone.
 
             // ---- 5: it moves when you don't look ----
@@ -748,6 +752,166 @@ namespace NightBuild
         }
 
         // ---------------- endings ----------------
+        /// qo'l.test: a slider on the laptop moves the new arm for real... then it grabs on its own, once.
+        IEnumerator ArmTest(Vector3 lapView)
+        {
+            objective = NBLoc.T("obj_check");
+            night.PlayBeep();
+            yield return WaitUse(() => lapView, 1.6f, "act_check", 0.8f);
+            objective = null;
+            BeginSimple();
+            var term = NBLaptopTerm.Ensure(night);
+            player.FocusOn(night.laptopScreen != null ? night.laptopScreen : night.laptop);
+            player.Zoom = 0.45f;
+            yield return term.Run("qo'l.test", NBStorySimple.Auto);
+            var b = robot.Body;
+            Quaternion s0 = b.shoulderL != null ? b.shoulderL.localRotation : Quaternion.identity, e0 = b.elbowL != null ? b.elbowL.localRotation : Quaternion.identity;
+            float v = 0f;
+            yield return term.Out("chap qo'l: servo 1-4 ... OK");
+            yield return term.Out("[A]/[D] yoki strelkalar — qo'lni yurgizish");
+            player.Zoom = 0f; player.ClearFocus();
+            Vector3 armAt = b.shoulderL != null ? b.shoulderL.position : EyePos;
+            for (float t = 0; t < 6f; t += Time.deltaTime)
+            {
+                float input = 0f;
+                if (NBStorySimple.Auto) v = 0.5f - 0.5f * Mathf.Cos(t * 1.6f);
+                else
+                {
+                    var kb = UnityEngine.InputSystem.Keyboard.current;
+                    if (kb != null) { if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) input += 1f; if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) input -= 1f; }
+                    v = Mathf.Clamp01(v + input * Time.deltaTime * 0.6f);
+                }
+                int n = Mathf.RoundToInt(v * 12f);
+                term.Overlay = "CHAP QO'L  [" + new string('#', n) + new string('-', 12 - n) + "]  " + Mathf.RoundToInt(v * 90f) + "°";
+                if (b.shoulderL != null) b.shoulderL.localRotation = s0 * Quaternion.Euler(-v * 75f, 0, 0);
+                if (b.elbowL != null) b.elbowL.localRotation = e0 * Quaternion.Euler(-v * 40f, 0, 0);
+                if (Mathf.Abs(input) > 0f || NBStorySimple.Auto) { if (Random.value < 0.08f) robot.PlayServo(0.05f); }
+                Look(Vector3.Lerp(lapView, armAt, Mathf.Clamp01(t / 1.2f) * 0.7f), 2.5f);
+                yield return null;
+            }
+            // it takes over: the slider runs on its own, the hand closes hard
+            term.Overlay = "<color=#ff5a4a>BOSHQARUV: UNIT-7</color>";
+            robot.PlayServo(0.6f); player.Shake(0.12f);
+            Look(armAt, 4f);
+            for (float t = 0; t < 0.5f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 0.5f);
+                if (b.shoulderL != null) b.shoulderL.localRotation = s0 * Quaternion.Euler(-Mathf.Lerp(v * 75f, 95f, k), 0, 0);
+                for (int i = 0; i < b.fingers.Count; i++) b.fingers[i].localRotation = Quaternion.Euler(-Mathf.Lerp(b.FingerCurl, 95f, k), 0, 0);
+                yield return null;
+            }
+            Click(armAt, 0.9f, 0.7f);
+            yield return new WaitForSeconds(1.4f);
+            for (float t = 0; t < 0.9f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 0.9f);
+                if (b.shoulderL != null) b.shoulderL.localRotation = Quaternion.Slerp(s0 * Quaternion.Euler(-95f, 0, 0), s0, k);
+                if (b.elbowL != null) b.elbowL.localRotation = Quaternion.Slerp(b.elbowL.localRotation, e0, k);
+                for (int i = 0; i < b.fingers.Count; i++) b.fingers[i].localRotation = Quaternion.Euler(-Mathf.Lerp(95f, b.FingerCurl, k), 0, 0);
+                yield return null;
+            }
+            term.Overlay = null;
+            yield return term.Out("qo'l.test: tugadi", "#7fd88f");
+            EndSimple();
+        }
+
+        /// ovoz.yuklash: a waveform crawls on the screen, then the voice module wakes.
+        IEnumerator VoiceUpload(Transform lapT)
+        {
+            var term = NBLaptopTerm.Ensure(night);
+            yield return FadeTo(1f, 0.25f);
+            Vector3 lapView = night.laptopScreen != null ? night.laptopScreen.position : lapT.position;
+            CamAt(lapT.position + new Vector3(0.02f, 0.42f, -0.48f), lapView);
+            yield return FadeTo(0f, 0.25f);
+            player.Zoom = 0.4f;
+            yield return term.Run("ovoz.yuklash", NBStorySimple.Auto);
+            yield return term.Out("ovoz namunasi: operator (mikrofon)  ... ");
+            string bars = " ▁▂▃▄▅▆▇█";
+            for (float t = 0; t < 3.2f; t += Time.deltaTime)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < 40; i++) sb.Append(bars[Mathf.Clamp((int)((Mathf.PerlinNoise(i * 0.35f, t * 6f) * 1.2f) * 8f), 0, 8)]);
+                term.Overlay = sb.ToString() + "  " + Mathf.RoundToInt(Mathf.Clamp01(t / 3f) * 100f) + "%";
+                yield return null;
+            }
+            term.Overlay = null;
+            yield return term.Out("ovoz: YUKLANDI", "#7fd88f");
+            player.Zoom = 0f;
+            Look(EyePos, 2f);
+            yield return new WaitForSeconds(0.8f);
+        }
+
+        /// The hunt's bridge: it asks if you'll turn it off; you go for the breaker; the lights die before your hand gets there;
+        /// you come to on the floor, the lamp stuttering, and its chair is empty.
+        IEnumerator IntroToHunt()
+        {
+            NBStorySimple.Beat = "5_breaker";
+            yield return Typed("t5q", 1.4f);
+            objective = NBLoc.T("obj_7");
+            var breaker = MakeBreaker();
+            uneaseOn = false; headFollow = true;
+            if (NBStorySimple.Auto)
+            {
+                Vector3 to = breaker.position + breaker.forward * 0.75f; to.y = player.transform.position.y;
+                yield return WalkTo(to, 2.4f, () => breaker.position);
+            }
+            else
+            {
+                float hold = 0f;
+                while (hold < 0.5f)
+                {
+                    Vector3 c = player.cam.transform.position, db = breaker.position - c;
+                    bool atB = db.magnitude < 1.5f && Vector3.Dot(player.cam.transform.forward, db.normalized) > 0.8f;
+                    prompt = atB ? NBLoc.T("act_breaker") : null;
+                    if (atB && NBInput.Held(NBKey.E)) hold += Time.deltaTime;
+                    yield return null;
+                }
+                prompt = null;
+            }
+            objective = null;
+            BeginSimple();
+            // the hand is on the lever... and everything dies first
+            Look(breaker.position, 4f);
+            yield return new WaitForSeconds(0.5f);
+            for (int i = 0; i < 3; i++) { night.ForceBlackout(Random.Range(0.06f, 0.16f)); yield return new WaitForSeconds(Random.Range(0.15f, 0.35f)); }
+            night.CineLamp = 0f; night.PlayPowerDown();
+            robot.PlayServo(1f);
+            player.Shake(0.5f);
+            Card = " "; CardAlpha = 1f;
+            NBTension.DeadAir(3f);
+            yield return new WaitForSeconds(2.6f);
+            // gone from the chair
+            robot.transform.position = new Vector3(-2.2f, -5f, -2.5f);
+            // on the floor, head on the concrete, the room sideways; slowly up
+            Vector3 floorAt = player.transform.position + Vector3.ProjectOnPlane(-breaker.forward, Vector3.up).normalized * 0.4f;
+            player.SetCollision(false);
+            Vector3 chair = new Vector3(-0.2f, floorAt.y + 0.6f, 2.3f);
+            float yawChair = YawTo(floorAt, chair);
+            player.Teleport(floorAt, yawChair + 35f, -8f); player.EyeOffset = -1.35f; player.Roll = 70f;
+            night.CineLamp = 0.25f;
+            for (float t = 0; t < 2.2f; t += Time.deltaTime) { CardAlpha = 1f - t / 2.2f * 0.85f + Mathf.Sin(t * 9f) * 0.05f; yield return null; }
+            Card = null; CardAlpha = 0f;
+            for (float t = 0; t < 2.6f; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / 2.6f);
+                player.Roll = Mathf.Lerp(70f, 0f, k); player.EyeOffset = Mathf.Lerp(-1.35f, -0.5f, k);
+                player.Teleport(floorAt, Mathf.Lerp(yawChair + 35f, yawChair, k), Mathf.Lerp(-8f, 6f, k));
+                night.CineLamp = Random.value < 0.1f ? 0f : 0.25f;
+                yield return null;
+            }
+            // the chair: empty
+            Look(chair, 2.5f);
+            yield return new WaitForSeconds(1.6f);
+            yield return Speak("p_where", 0.3f);
+            for (float t = 0; t < 1.0f; t += Time.deltaTime) { player.EyeOffset = Mathf.Lerp(-0.5f, 0f, Mathf.SmoothStep(0, 1, t)); yield return null; }
+            player.EyeOffset = 0f; player.Roll = 0f; player.SetCollision(true);
+            night.CineLamp = -1f;
+            NBStorySimple.Beat = "hunt";
+            headFollow = false;
+            EndSimple();
+            prompt = null; objective = null;
+        }
+
         IEnumerator EndingSwitchedOff(Transform breaker)
         {
             BeginSimple();

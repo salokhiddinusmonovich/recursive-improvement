@@ -75,6 +75,24 @@ namespace NightBuild
 #endif
         }
 
+        /// The CCTV desk: digits 1-8 pick a camera (0-7), Left/Right step (-1 / +1). Returns -99 when nothing was pressed.
+        public static int CctvKey()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = Keyboard.current; if (kb == null) return -99;
+            Key[] d = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8 };
+            Key[] n = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8 };
+            for (int i = 0; i < 8; i++) if (kb[d[i]].wasPressedThisFrame || kb[n[i]].wasPressedThisFrame) return i;
+            if (kb.leftArrowKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame) return -1;
+            if (kb.rightArrowKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame) return 1;
+#else
+            for (int i = 0; i < 8; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) return i;
+            if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) return -1;
+            if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) return 1;
+#endif
+            return -99;
+        }
+
         public static bool ClickPressed()
         {
 #if ENABLE_INPUT_SYSTEM
