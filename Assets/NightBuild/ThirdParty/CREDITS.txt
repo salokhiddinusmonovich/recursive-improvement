@@ -32,3 +32,6 @@ Engineer body	MakeHuman (makehumancommunity.org)	CC0
 NBMono font	DejaVu Sans Mono	Bitstream Vera / DejaVu licence (free)
 PaintedPlaster017	https://ambientcg.com/a/PaintedPlaster017	CC0 (ambientCG)
 Concrete034	https://ambientcg.com/a/Concrete034	CC0 (ambientCG)
+Audio (synthesized)	tools/audio/gen_scare.py, gen_ambience.py, gen_music.py	Original, CC0 by project
+Audio/Recorded (CC BY 4.0 part)	"Oculus Audio Pack 01" by Oculus VR, LLC, https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/	CC BY 4.0, trimmed/normalized/re-encoded. CREDIT REQUIRED in game credits.
+Audio/Recorded (CC0 part)	OpenGameArt CC0 mirrors (AntumDeluge, Black Lodge Games, Thimras), Benjamin Burnes, Julien Matthey	CC0, see Audio/Recorded/LICENSES_recorded.md
