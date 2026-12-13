@@ -50,7 +50,7 @@ namespace NightBuild
             public Color bounceTint = new Color(0.9f, 0.9f, 0.88f);
             public float moon = 9f, moonRange = 12f, moonBounce = 0.0f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
             public Color moonColor = new Color(0.62f, 0.71f, 0.9f);
-            public bool moonShadows = true, moonCookie = true;
+            public bool moonShadows = true, moonCookie = true, moonInside = true;   // inside: spot just inside the pane (the outside spot measured no light at all)
             public Color glassBase = new Color(0.035f, 0.04f, 0.05f), glassGlow = new Color(0.05f, 0.06f, 0.075f);
             public float vignette = 0.28f, grain = 0.16f, bloom = 0.0f;
             public bool volumetric = true; public int hazeSteps = 40; public float hazeDistance = 30f;
@@ -173,10 +173,31 @@ namespace NightBuild
         void Awake()
         {
             Instance = this;
+            FixProbes();
             BuildProfile();
             Rig(true);
             ApplyTier();
             Debug.Log($"NBLOOK up cfg={C.label} lights={baseInt.Count} bounce={bounces.Count} moons={moons.Count} volumetric={(haze != null)}");
+        }
+
+        /// Builds skip the probe bake (-nbNoBake) but the scene still has a LightProbeGroup: renderers then sample
+        /// empty (black) probes and the ambient never reaches them, so every dark area fell to the lift floor.
+        /// Measured: ambient x0.7..x1.5 changed nothing. Empty probes -> use the ambient probe instead.
+        void FixProbes()
+        {
+            var lp = LightmapSettings.lightProbes;
+            float mx = 0f; int n = 0;
+            if (lp != null && lp.bakedProbes != null)
+            {
+                var b = lp.bakedProbes; n = b.Length;
+                for (int i = 0; i < b.Length; i++) mx = Mathf.Max(mx, Mathf.Abs(b[i][0, 0]), Mathf.Abs(b[i][1, 0]), Mathf.Abs(b[i][2, 0]));
+            }
+            bool empty = lp == null || n == 0 || mx < 1e-4f;
+            int off = 0;
+            if (empty)
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                    if (r.lightProbeUsage == LightProbeUsage.BlendProbes) { r.lightProbeUsage = LightProbeUsage.Off; off++; }
+            Debug.Log($"NBLOOK probes count={n} maxDC={mx:0.0000} empty={empty} -> {off} renderers on the ambient probe");
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -383,7 +404,7 @@ namespace NightBuild
                 float w = Mathf.Max(Mathf.Abs(Vector3.Dot(bnd.size, Vector3.Cross(Vector3.up, inward))), 0.4f);
                 float h = Mathf.Max(bnd.size.y, 0.4f);
                 Vector3 dir = (inward + Vector3.down * C.moonTilt).normalized;
-                Vector3 pos = c - dir * C.moonDist;
+                Vector3 pos = C.moonInside ? c + inward * 0.12f + Vector3.up * 0.05f : c - dir * C.moonDist;
                 var g = new GameObject("NBLookMoon");
                 g.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir, Vector3.up));
                 g.transform.SetParent(t, true);
@@ -391,12 +412,12 @@ namespace NightBuild
                 l.type = LightType.Spot; l.color = C.moonColor; l.intensity = C.moon; l.range = C.moonRange;
                 float cosT = Vector3.Dot(dir, inward);
                 float half = Mathf.Max(w * 0.5f, h * 0.5f * cosT) * 1.12f;
-                l.spotAngle = 2f * Mathf.Atan(half / C.moonDist) * Mathf.Rad2Deg; l.innerSpotAngle = l.spotAngle * 0.9f;
+                l.spotAngle = 2f * Mathf.Atan(half / C.moonDist) * Mathf.Rad2Deg * (C.moonInside ? 1.35f : 1f); l.innerSpotAngle = l.spotAngle * 0.9f;
                 l.cookie = Cookie(w / (2f * half), h * cosT / (2f * half));
                 l.shadows = LightShadows.None; l.shadowStrength = 0.9f; l.shadowBias = 0.02f; l.shadowNormalBias = 0.2f;
                 // shadows only if the wall behind the pane is really open (else the wall would block it)
                 bool open = true;   // the exterior card and the glass itself don't count as wall
-                foreach (var hh in Physics.RaycastAll(pos, dir, C.moonDist - 0.12f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                if (!C.moonInside) foreach (var hh in Physics.RaycastAll(pos, dir, C.moonDist - 0.12f, ~(1 << 2), QueryTriggerInteraction.Ignore))
                     if (!hh.collider.name.StartsWith("Win")) { open = false; break; }
                 if (!open) g.name = "NBLookMoon_cookieOnly";
                 Debug.Log($"NBLOOK moon {(t.parent != null ? t.parent.name : "-")}/{t.name} at {c} in={inward} w={w:0.00} h={h:0.00} angle={l.spotAngle:0.0} open={open}");
