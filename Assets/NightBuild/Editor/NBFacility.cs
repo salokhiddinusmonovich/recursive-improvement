@@ -209,12 +209,32 @@ namespace NightBuild.EditorTools
             return true;
         }
 
+        /// drops/raises `m` so the bottom of what is actually drawn (active, enabled renderers) is at world height y;
+        /// LocalBounds also counts inactive meshes, which left some Poly Haven models hovering
+        static void FacSitOnVisible(GameObject m, float y)
+        {
+            float lo = float.PositiveInfinity;
+            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(false)) if (r.enabled) lo = Mathf.Min(lo, r.bounds.min.y);
+            if (!float.IsInfinity(lo) && Mathf.Abs(lo - y) > 0.002f) m.transform.position += new Vector3(0f, y - lo, 0f);
+        }
+
         /// a box collider around a placed item (its own bounds), so what is stacked on it rests on something
         static void FacItemCol(GameObject m)
         {
             if (m == null || m.GetComponent<Collider>() != null) return;
-            var b = NBPolyHaven.LocalBounds(m.transform, m);
-            var bc = m.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = b.size;
+            bool any = false; var b = new Bounds();
+            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                var mf = r.GetComponent<MeshFilter>(); if (!r.enabled || mf == null || mf.sharedMesh == null) continue;
+                var mb = mf.sharedMesh.bounds; var mx = m.transform.worldToLocalMatrix * r.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    var p = mx.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                    if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p);
+                }
+            }
+            if (!any) return;
+            var bc = m.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = b.size;   // only what is drawn
         }
 
         /// a static box collider on its own child, a sibling of the things resting on it (on the group itself every
@@ -245,6 +265,7 @@ namespace NightBuild.EditorTools
                 // slide so its left edge sits at x
                 m.transform.localPosition += new Vector3(x - bb.min.x, 0f, (float)(rnd.NextDouble() - 0.5) * Mathf.Max(0f, 0.95f - bb.size.z) * 0.8f);
                 bb = NBPolyHaven.LocalBounds(t, m);
+                FacSitOnVisible(m, t.TransformPoint(0f, top + 0.002f, 0f).y);   // old_military_crate floated 13.6 cm (a hidden mesh under it)
                 bool hitsFuse = Mathf.Abs(top - avoid.y + 0.017f) < 0.3f && Mathf.Abs(zc - avoid.z) < 1f && bb.max.x > avoid.x - 0.25f && bb.min.x < avoid.x + 0.25f;
                 if (bb.max.x > b || tooTall || tooDeep || hitsFuse) { Object.DestroyImmediate(m); x += hitsFuse ? 0.25f : 0.2f; continue; }
                 // a second plastic crate stacked now and then
@@ -360,6 +381,9 @@ namespace NightBuild.EditorTools
                 var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
                 if (tex != null) { facExtMat.SetTexture(prop, tex); if (prop == "_Far" && sh == null) facExtMat.SetTexture("_BaseMap", tex); }
             }
+            // gloomier: darker haze, the city's few lit windows and the tower's lights kept bright through it
+            facExtMat.SetFloat("_Exposure", 0.72f); facExtMat.SetColor("_FogCol", new Color(0.15f, 0.16f, 0.18f, 1f));
+            facExtMat.SetFloat("_FogAmt", 0.4f); facExtMat.SetFloat("_LitBoost", 1.6f);
             return facExtMat = SaveMat(facExtMat, "NB_WinExterior");
         }
 
@@ -368,25 +392,26 @@ namespace NightBuild.EditorTools
             var m = new Material(Lit());
             var t = AssetDatabase.LoadAssetAtPath<Texture2D>($"{NBGen.Root}/{FacDir}/Textures/{tex}.png");
             if (t != null) m.SetTexture("_BaseMap", t);
-            m.SetColor("_BaseColor", new Color(1f, 1f, 1f, alphaMul));
+            m.SetColor("_BaseColor", new Color(0.5f, 0.52f, 0.53f, alphaMul));   // dark dirt, not a bright grey veil over the city
             m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", 0f);
             m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite", 0f);
             m.SetOverrideTag("RenderType", "Transparent"); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent;
-            m.SetFloat("_EnvironmentReflections", 1f); m.SetFloat("_SpecularHighlights", 1f);
+            m.SetFloat("_EnvironmentReflections", 1f); m.SetFloat("_SpecularHighlights", 0f); m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");   // no lamp glints (salokh: no glare)
             return SaveMat(m, name);
         }
 
         static void FacGlassMats()
         {
             if (facGlassOuter != null) return;
-            facGlassOuter = FacGlass("NB_WinGlassOuter", "T_WinGlass_Grime", 0.9f, 1.0f);
-            facGlassInner = FacGlass("NB_WinGlassInner", "T_WinGlass_Grime", 0.92f, 0.55f);
-            facGlassCracked = FacGlass("NB_WinGlassCracked", "T_WinGlass_Cracked", 0.88f, 1.0f);
+            facGlassOuter = FacGlass("NB_WinGlassOuter", "T_WinGlass_Grime", 0.8f, 0.7f);
+            facGlassInner = FacGlass("NB_WinGlassInner", "T_WinGlass_Grime", 0.82f, 0.4f);
+            facGlassCracked = FacGlass("NB_WinGlassCracked", "T_WinGlass_Cracked", 0.8f, 0.85f);
         }
 
         /// Cuts an axis-aligned box hole through every wall segment (named *_lo* / *_hi* / *_Lintel*) it overlaps:
         /// each hit segment is replaced by up to four pieces around the hole, with UVs in metres at the original
         /// texel density, so the plaster and the green dado continue around the reveal.
+        static readonly Dictionary<Mesh, Vector2> facCutUv = new Dictionary<Mesh, Vector2>();
         static void FacCutOpening(Transform root, Vector3 c, Vector3 size)
         {
             var hole = new Bounds(c, size);
@@ -410,7 +435,7 @@ namespace NightBuild.EditorTools
             {
                 string n = r.name;
                 if (!(n.Contains("_lo") || n.Contains("_hi") || n.Contains("_Lintel"))) continue;
-                var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null || mf.sharedMesh.name != "Cube") continue;
+                var mf = r.GetComponent<MeshFilter>(); if (mf == null || mf.sharedMesh == null || (mf.sharedMesh.name != "Cube" && !facCutUv.ContainsKey(mf.sharedMesh))) continue;   // a piece already cut for a neighbouring window counts too
                 if (r.transform.rotation != Quaternion.identity && Quaternion.Angle(r.transform.rotation, Quaternion.identity) > 0.1f) continue;
                 if (r.bounds.Intersects(hole)) hits.Add(r);
             }
@@ -421,6 +446,8 @@ namespace NightBuild.EditorTools
                 Vector2 tiling = m != null && m.HasProperty("_BaseMap") ? m.GetTextureScale("_BaseMap") : Vector2.one;
                 float lenO = alongX ? b.size.x : b.size.z, hO = b.size.y;
                 Vector2 uvPerM = new Vector2(tiling.x / Mathf.Max(lenO, 0.01f), tiling.y / Mathf.Max(hO, 0.01f));
+                var pmf = r.GetComponent<MeshFilter>();
+                if (facCutUv.TryGetValue(pmf.sharedMesh, out var keep)) uvPerM = keep;   // keep the original wall's texel density
                 float a0 = alongX ? b.min.x : b.min.z, a1 = alongX ? b.max.x : b.max.z;
                 float h0 = alongX ? hole.min.x : hole.min.z, h1 = alongX ? hole.max.x : hole.max.z;
                 var pieces = new List<(float a, float b, float y0, float y1)>();
@@ -442,7 +469,7 @@ namespace NightBuild.EditorTools
                     go.transform.SetParent(t.parent, false);
                     go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity; go.transform.localScale = Vector3.one;
                     var mesh = FacBoxMesh(mn - go.transform.position, mx - go.transform.position, alongX, uvPerM);
-                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh; facCutUv[mesh] = uvPerM;
                     var nr = go.AddComponent<MeshRenderer>(); nr.sharedMaterials = r.sharedMaterials;
                     nr.shadowCastingMode = r.shadowCastingMode;
                     var bc = go.AddComponent<BoxCollider>(); bc.center = (mn + mx) * 0.5f; bc.size = mx - mn;

@@ -81,20 +81,25 @@ print("window tris", tris(frame), tris(hardware), "panes", len(panes))
 
 # ---- textures for the paint: chipped old enamel over grey wood, grime in corners (AO), dust on top faces ----
 ao = bake_ao(frame, RES, 64, 0.06)
+from scipy.ndimage import gaussian_filter as _gf
+ao = _gf(ao, 2.5)   # 64-sample AO bake is grainy; unblurred, the dirt term turned it into dark speckles
 pos, nrm = bake_pos(frame, RES)
 n1 = tri_noise(pos, 7.0, 11); n2 = tri_noise(pos, 23.0, 12); n3 = tri_noise(pos, 61.0, 13)
-chips = np.clip((n1 - 0.66) * 9, 0, 1) * np.clip((n2 - 0.35) * 5, 0, 1)   # few larger bare-wood patches
+chips = np.clip((n1 - 0.70) * 7, 0, 1) * np.clip((n2 - 0.45) * 4, 0, 1)   # rare, larger flaked patches (no speckle)
 chips = np.maximum(chips, np.clip((n3 - 0.78) * 15, 0, 1) * (nrm[..., 2] < -0.3) * 0)
-crack = np.clip((np.abs(n2 - 0.5) < 0.006) * 1.0 * (n1 > 0.55), 0, 1)  # fine craquelure lines in the paint
+crack = np.zeros_like(n1)   # the iso-line "craquelure" came out as single-texel dots (speckle): dropped
 top = np.clip(nrm[..., 2], 0, 1)
-paint = np.array([0.78, 0.77, 0.70]) * (0.93 + 0.1 * n3[..., None])     # yellowed enamel
-paint = paint * (1 - 0.18 * np.clip(pos[..., 2:3] < 0.15, 0, 1))         # bottom rail more yellow/dirty
-wood = np.array([0.46, 0.42, 0.36]) * (0.85 + 0.3 * n2[..., None])
+paint = np.array([0.68, 0.67, 0.61]) * (0.93 + 0.08 * n3[..., None])     # dirty off-white enamel, smoke-greyed (not clean white)
+paint = paint * (1 - 0.22 * np.clip(pos[..., 2:3] < 0.15, 0, 1))         # bottom rail dirtier
+n4 = tri_noise(pos * np.array([1.0, 1.0, 0.12]), 19.0, 14)                # long vertical run-down streaks
+streak = np.clip((n4 - 0.45) * 2.2, 0, 1)[..., None]
+paint = paint * (1 - streak * 0.28)
+wood = np.array([0.33, 0.31, 0.28]) * (0.85 + 0.3 * n2[..., None])      # weathered grey wood under the chips
 col = paint * (1 - chips[..., None]) + wood * chips[..., None]
-col *= (1 - crack[..., None] * 0.35)
-dirt = np.clip((1 - ao) * 1.6, 0, 1)[..., None]
-col = col * (1 - dirt * 0.55) + np.array([0.18, 0.15, 0.11]) * dirt * 0.25
-col = col * (1 - top[..., None] * 0.12) + np.array([0.42, 0.40, 0.36]) * top[..., None] * 0.12   # dust
+col *= (1 - crack[..., None] * 0.45)
+dirt = np.clip((1 - ao) * 2.0, 0, 1)[..., None]
+col = col * (1 - dirt * 0.45) + np.array([0.12, 0.115, 0.10]) * dirt * 0.25
+col = col * (1 - top[..., None] * 0.25) + np.array([0.33, 0.31, 0.28]) * top[..., None] * 0.25   # grey dust on top faces
 basecol = lin2srgb(col) if False else col   # baked values are treated as sRGB albedo
 h = (1 - chips) * 0.6 + n3 * 0.15 - crack * 0.3
 nm = height_to_normal(h * 1.0, 6.0)

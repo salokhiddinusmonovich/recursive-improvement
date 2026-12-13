@@ -42,7 +42,10 @@ for ri, rx in enumerate(rows):
         zc = -6.0 + 0.3 + 0.6 * j
         for s in range(R.randint(1, 3)):
             x0 = rx + R.uniform(-0.12, 0.12); z0 = zc + R.uniform(-0.15, 0.15)
-            cable([(x0, 4.24, z0 + 0.4), (x0, 4.20, z0 + 0.22), (x0 + 0.03, 3.6, z0 + 0.05), (x0 + 0.02, 2.6, z0), (x0, 2.12, z0)], 0.009, kind(), 4)
+            # heavy cable never falls plumb: it bows out from the tray lip and swings back into the rack top
+            bx = R.choice([-1, 1]) * R.uniform(0.12, 0.32); bz = R.uniform(0.15, 0.45)
+            cable([(x0, 4.24, z0 + 0.4), (x0, 4.19, z0 + 0.24), (x0 + bx * 0.45, 3.75, z0 + 0.12 + bz * 0.6),
+                   (x0 + bx, 3.15, z0 + bz), (x0 + bx * 0.8, 2.6, z0 + bz * 0.7), (x0 + bx * 0.3, 2.25, z0 + 0.12), (x0, 2.12, z0)], 0.009, kind(), 6)
 
 # ---- feed cables: from the tops of the last racks of row 3 (x 65, z -0.5..1.0) over to the nest, lying on the floor ----
 for i in range(9):
@@ -85,9 +88,15 @@ for h in hooks:
     for k in range(R.randint(2, 4)):
         end = (CX + R.uniform(-0.5, 0.5), 0.0, CZ + R.uniform(-0.5, 0.5))
         end = (end[0], mound(end[0], end[2]) + 0.02, end[2])
-        mid1 = (h[0] + (end[0] - h[0]) * 0.2 + R.uniform(-0.05, 0.05), h[1] - 1.2, h[2] + (end[2] - h[2]) * 0.2)
-        mid2 = (h[0] + (end[0] - h[0]) * 0.6, 1.0 + R.uniform(0, 0.6), h[2] + (end[2] - h[2]) * 0.6)
-        cable([(h[0], h[1], h[2]), mid1, mid2, end], R.uniform(0.007, 0.012), kind(), 6)
+        # draped, not plumb: out from the hook, a long belly that sags below the straight line, then over the pile
+        sw = (R.uniform(-0.45, 0.45), R.uniform(-0.45, 0.45))
+        mid0 = (h[0] + sw[0] * 0.4, h[1] - 0.35, h[2] + sw[1] * 0.4)
+        mid1 = (h[0] + (end[0] - h[0]) * 0.25 + sw[0], h[1] - 1.5 - R.uniform(0, 0.5), h[2] + (end[2] - h[2]) * 0.25 + sw[1])
+        mid2 = (h[0] + (end[0] - h[0]) * 0.6 + sw[0] * 0.6, 0.55 + R.uniform(0, 0.5), h[2] + (end[2] - h[2]) * 0.6 + sw[1] * 0.6)
+        mid3 = (end[0] + (h[0] - end[0]) * 0.15, end[1] + 0.12, end[2] + (h[2] - end[2]) * 0.15)
+        pts = [(h[0], h[1], h[2]), mid0, mid1, mid2, mid3, end]
+        pts = [(min(max(x, 68.1), 71.85), y, min(max(z, 1.1), 4.85)) for (x, y, z) in pts]   # keep off the walls
+        cable(pts, R.uniform(0.007, 0.012), kind(), 6)
     if h[1] > 4.4:   # the hook itself: a small bracket on the ceiling
         b = box("hook", tuple(U(h[0], 4.49, h[2])), (0.05, 0.05, 0.02), mats["Grey"]); objs["Grey"].append(b)
 

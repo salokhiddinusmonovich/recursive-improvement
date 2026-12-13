@@ -81,9 +81,9 @@ def facade_imgs(floors, cols, seed):
             # window hole 4x3 px in the panel, dark glass
             base[y0 + 2:y0 + 6, x0 + 2:x0 + 6, :3] = 0.25
             r = rr.random()
-            if f > 0 and r < 0.035:   # few people left: dim warm or TV-blue rooms
-                k = rr.choice([np.array([1.0, 0.62, 0.3]), np.array([0.55, 0.65, 1.0]), np.array([0.9, 0.85, 0.7])])
-                emis[y0 + 2:y0 + 6, x0 + 2:x0 + 6, :3] = k * (0.25 + 0.5 * rr.random())
+            if f > 0 and r < 0.07:   # few people left: warm lamps, a TV-blue room here and there, readable through the fog
+                k = rr.choice([np.array([1.0, 0.62, 0.3]), np.array([1.0, 0.62, 0.3]), np.array([0.55, 0.65, 1.0]), np.array([0.9, 0.85, 0.7])])
+                emis[y0 + 2:y0 + 6, x0 + 2:x0 + 6, :3] = k * (0.3 + 0.45 * rr.random())
             if c % 4 == 1 and f > 0:   # loggia: dark recess with a lighter rail slab
                 base[y0 + 1:y0 + 7, x0:x0 + cw, :3] = 0.35
                 base[y0 + 1:y0 + 3, x0:x0 + cw, :3] = panel[f, c] * 0.8

@@ -13,8 +13,9 @@ Shader "NightBuild/WindowExterior"
         _DNear ("Near depth (m)", Float) = 32
         _Tan ("tan(half horizontal FOV of the renders)", Float) = 1.428
         _Horizon ("Horizon v", Float) = 0.519
-        _Exposure ("Exposure", Float) = 1.0
-        _FogCol ("Fog colour", Color) = (0.27, 0.285, 0.31, 1)
+        _Exposure ("Exposure", Float) = 0.72
+        _LitBoost ("Lit windows through the fog", Float) = 1.6
+        _FogCol ("Fog colour", Color) = (0.15, 0.16, 0.18, 1)
         _FogAmt ("Drifting fog amount", Range(0, 1)) = 0.45
         _FogSpeed ("Fog drift speed", Float) = 0.012
         _Wave ("Old glass waviness", Range(0, 0.03)) = 0.006
@@ -38,7 +39,7 @@ Shader "NightBuild/WindowExterior"
             TEXTURE2D(_Near); SAMPLER(sampler_Near);
             CBUFFER_START(UnityPerMaterial)
                 float4 _Far_ST, _Mid_ST, _Near_ST, _FogCol;
-                float _DMid, _DNear, _Tan, _Horizon, _Exposure, _FogAmt, _FogSpeed, _Wave, _Seed;
+                float _DMid, _DNear, _Tan, _Horizon, _Exposure, _LitBoost, _FogAmt, _FogSpeed, _Wave, _Seed;
             CBUFFER_END
 
             struct A { float4 positionOS : POSITION; };
@@ -49,6 +50,8 @@ Shader "NightBuild/WindowExterior"
                 V o; o.positionWS = TransformObjectToWorld(i.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); return o;
             }
 
+            // the bright points of a layer (lit windows, aviation lights): kept apart so the fog can't grey them out
+            float3 Glow(float3 c) { return c * saturate((max(c.r, max(c.g, c.b)) - 0.12) * 4.0); }
             float hash21(float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
             float vnoise(float2 p)
             {
@@ -81,6 +84,7 @@ Shader "NightBuild/WindowExterior"
                 // red aviation lights: blink at ~0.5 Hz
                 float red = saturate((col.r - col.g * 2.2 - 0.04) * 6);
                 col *= lerp(1, 0.15 + 0.85 * step(frac(t * 0.45 + _Seed * 0.13), 0.55), red);
+                float3 glow = Glow(col) * 0.6;   // far ones are dimmer through 1 km of air
 
                 float2 fuv = dir * 0.35 + float2(t * _FogSpeed + _Seed, 0);
                 float fogFar = fbm(fuv * float2(2.0, 5.0));
@@ -88,16 +92,18 @@ Shader "NightBuild/WindowExterior"
 
                 half4 m = SAMPLE_TEXTURE2D(_Mid, sampler_Mid, LayerUV(dir, p, _DMid));
                 col = lerp(col, m.rgb, m.a);
+                glow = lerp(glow, Glow(m.rgb) * 0.85, m.a);
                 float fogMid = fbm(fuv * float2(3.1, 7.0) + float2(t * _FogSpeed * 1.7, 3.3));
                 col = lerp(col, _FogCol.rgb * 0.5, saturate(fogMid - 0.3) * _FogAmt * 0.9);
 
                 half4 n = SAMPLE_TEXTURE2D(_Near, sampler_Near, LayerUV(dir, p, _DNear));
                 col = lerp(col, n.rgb, n.a);
+                glow = lerp(glow, Glow(n.rgb), n.a);
                 // ground mist close to the viewer, thicker low
                 float low = saturate(0.5 - dir.y * 2.0);
                 float fogNear = fbm(fuv * float2(4.5, 9.0) + float2(t * _FogSpeed * 2.6, 7.7));
                 col = lerp(col, _FogCol.rgb * 0.42, saturate(fogNear * low - 0.12) * _FogAmt);
-                return half4(col * _Exposure, 1);
+                return half4(col * _Exposure + glow * (_LitBoost - _Exposure) * 0.5, 1);
             }
             ENDHLSL
         }
