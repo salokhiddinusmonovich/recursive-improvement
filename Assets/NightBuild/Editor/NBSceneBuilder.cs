@@ -1232,6 +1232,27 @@ namespace NightBuild.EditorTools
                     if (pbb.size.z > pbb.size.x) { pb.transform.rotation = Quaternion.Euler(0, 90, 0) * pb.transform.rotation; pbb = WorldBounds(pb); }
                     pb.transform.position += new Vector3(-0.8f - pbb.center.x, 0f, (-RoomD / 2 + 0.006f) - pbb.min.z);
                 }
+                // the hooks were empty: hang real tools on them, flat against the board (each tool's underside on the board face)
+                if (pb != null)
+                {
+                    var bb = WorldBounds(pb);
+                    float fz = bb.max.z + 0.004f;
+                    var hung = new (string slug, float x, float y, float roll, float len)[] {
+                        ("adjustable_wrench", -0.32f, 0.15f, 90f, 0.24f), ("pliers", -0.12f, 0.2f, 85f, 0.18f),
+                        ("adjustable_wrench", 0.1f, 0.12f, 95f, 0.2f), ("pliers", 0.3f, 0.22f, 92f, 0.16f) };
+                    int hn = 0;
+                    foreach (var tl in hung)
+                    {
+                        var g = PlaceTool(tl.slug, clutter, Vector3.zero, 0f, tl.len, "PegTool" + hn++);
+                        if (g == null) continue;
+                        g.transform.rotation = Quaternion.Euler(0f, 0f, tl.roll) * Quaternion.Euler(90f, 0f, 0f);
+                        g.transform.position = new Vector3(bb.center.x + tl.x, bb.center.y + tl.y, fz);
+                        var tb2 = WorldBounds(g); g.transform.position += new Vector3(0f, 0f, fz - tb2.min.z);   // back face exactly on the board
+                    }
+                    // a coil of wire on a hook
+                    var coil = Prim(PrimitiveType.Cylinder, "PegWireCoil", clutter, new Vector3(bb.center.x - 0.05f, bb.center.y - 0.18f, fz + 0.012f), new Vector3(0.16f, 0.012f, 0.16f), Mat("WireCoil", new Color(0.55f, 0.18f, 0.08f), 0.5f, 0.45f), new Vector3(90f, 0f, 0f), false, false);
+                    Debug.Log($"NB: pegboard tools hung {hn} + coil");
+                }
                 // the film's pegboard is white: lighten the board itself (the biggest material), keep the tools' colours
                 if (pb != null)
                     foreach (var rr in pb.GetComponentsInChildren<Renderer>())
