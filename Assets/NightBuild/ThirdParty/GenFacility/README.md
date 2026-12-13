@@ -13,6 +13,8 @@ Unity (x, y, z) = (-bx, bz, -by). Placed by `Editor/NBFacility.cs` through `NBGe
 | `HoistBlock.fbx` | rope attach (top of block) | ~1.3k | yellow electric-hoist block + hook; `HoistRope` is 1 m tall, stretched in code |
 | `AssemblyStand.fbx` | floor centre | ~1.5k | machine-green floor jig, hazard-striped base, clamp pads at 1.3 m |
 | `PalletRackBay.fbx` / `PalletRackEnd.fbx` | upright at origin, bay runs along Blender +X (yaw 180 in Unity for +x) | ~5.1k / 0.8k | 4 m blue uprights with bracing, orange beams, plywood decks at 0.17/1.32/2.47/3.62 |
+| `Locker.fbx` | floor centre; door faces Unity -Z (yaw 180 inside InstLocker) | ~1.3k | hollow steel locker, see-through louvers, padlock |
+| `FireCabinet.fbx` | bottom centre on the wall face; faces Unity -Z | ~1.3k | red hose cabinet, glass window, reel, label "YONG'IN KRANI / YK-12" |
 | `Radiator_MS140.fbx` | floor point under the centre, back = wall face (pipes end at z 0); room side = Unity -Z | ~5.5k | 8-section MS-140 cast iron, supply/return pipes into the wall on the +x end |
 
 Exterior: `Textures/T_WinExt_Far/Mid/Near.png` (2048x1024, rendered by `city.py` + `post.py`), shown by `Shaders/NBWindowExterior.shader`
@@ -33,5 +35,7 @@ on the `WinExterior` card 0.45 m outside each window (unlit, no shadows).
 | M_RackUpright | T_RackUpright_BaseColor | T_RackUpright_Normal | T_RackUpright_MS | |
 | M_RackBeam | T_RackBeam_BaseColor | T_RackBeam_Normal | T_RackBeam_MS | |
 | M_RackDeck | T_RackDeck_BaseColor | T_RackDeck_Normal | T_RackDeck_MS | stained plywood |
+| M_Locker | T_Locker_BaseColor | T_Locker_Normal | T_Locker_MS | grey-green paint, dents, rust low |
+| M_FireCab | T_FireCab_BaseColor | T_FireCab_Normal | T_FireCab_MS | red paint, white stencil |
 | M_RadPaint | T_RadPaint_BaseColor | T_RadPaint_Normal | T_RadPaint_MS | thick enamel with drips, rust low, dust on top |
 | M_WinGlass | - | - | - | replaced in code by NB_WinGlassOuter/Inner/Cracked (T_WinGlass_Grime / _Cracked, transparent URP Lit) |

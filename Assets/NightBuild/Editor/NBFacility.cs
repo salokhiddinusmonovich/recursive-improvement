@@ -226,6 +226,34 @@ namespace NightBuild.EditorTools
             }
         }
 
+        // ------------------------------------------------------------------ lockers, fire cabinets
+        /// Soviet steel clothes locker, hollow with see-through louvers (hide spot). Called inside InstLocker's group `t`
+        /// (front = +z); invisible colliders keep the old hollow shape so hiding still works.
+        static bool FacLocker(Transform t)
+        {
+            if (!NBGen.Has(FacDir, "Locker")) return false;
+            var m = NBGen.Place(FacDir, "Locker", t, Vector3.zero, 180f, 0f, 0f, "LockerModel", true);
+            if (m == null) return false;
+            void C(string n, Vector3 c, Vector3 sz) { var g = new GameObject(n); g.transform.SetParent(t, false); g.transform.localPosition = c; g.AddComponent<BoxCollider>().size = sz; g.isStatic = true; }
+            C("ColBack", new Vector3(0, 0.95f, -0.23f), new Vector3(0.6f, 1.9f, 0.04f));
+            C("ColSideL", new Vector3(-0.28f, 0.95f, 0), new Vector3(0.04f, 1.9f, 0.5f));
+            C("ColSideR", new Vector3(0.28f, 0.95f, 0), new Vector3(0.04f, 1.9f, 0.5f));
+            C("ColTop", new Vector3(0, 1.88f, 0), new Vector3(0.6f, 0.04f, 0.5f));
+            C("ColBottom", new Vector3(0, 0.03f, 0), new Vector3(0.6f, 0.06f, 0.5f));
+            C("ColDoor", new Vector3(0, 0.96f, 0.235f), new Vector3(0.56f, 1.8f, 0.03f));
+            return true;
+        }
+
+        /// red wall fire-hose cabinet ("YONG'IN KRANI"), back on the wall face at `pos` (bottom centre), facing -z rotated by yaw
+        static bool FacFireCabinet(Transform p, Vector3 pos, float yaw)
+        {
+            if (!NBGen.Has(FacDir, "FireCabinet")) return false;
+            var m = NBGen.Place(FacDir, "FireCabinet", p, pos, yaw, 0f, 0f, "FireHoseCabinet", true);   // not "HoseCabinet*": FloatCheck would drop a wall cabinet to the floor
+            if (m == null) return false;
+            var bc = m.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, 0.4f, -0.11f); bc.size = new Vector3(0.6f, 0.8f, 0.22f);
+            return true;
+        }
+
         static Transform FacRoot(Transform p)
         {
             var t = p;

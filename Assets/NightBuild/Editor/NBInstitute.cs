@@ -330,6 +330,12 @@ namespace NightBuild.EditorTools
         {
             var t = InstG("HideLocker_" + (++instLockers), p, pos, yaw);
             var m = instLocker;
+            if (FacLocker(t))   // real steel locker (NBFacility.cs)
+            {
+                Group("Inside", t).transform.localPosition = new Vector3(0, 1.55f, 0);
+                Group("Front", t).transform.localPosition = new Vector3(0, 0, 0.8f);
+                return;
+            }
             Box("Back", t, new Vector3(0, 0.95f, -0.23f), new Vector3(0.6f, 1.9f, 0.04f), m);
             Box("SideL", t, new Vector3(-0.28f, 0.95f, 0), new Vector3(0.04f, 1.9f, 0.5f), m);
             Box("SideR", t, new Vector3(0.28f, 0.95f, 0), new Vector3(0.04f, 1.9f, 0.5f), m);
@@ -675,6 +681,7 @@ namespace NightBuild.EditorTools
                 Box("BenchLegs", mc, new Vector3(x, 0.21f, -2.92f), new Vector3(1.3f, 0.42f, 0.3f), instDarkMetal);
             }
             foreach (float x in new[] { 20f, 34f, 50f })
+                if (!FacFireCabinet(mc, new Vector3(x, 0.9f, -0.75f), 0f))   // real fire-hose cabinet (NBFacility.cs)
                 Box("HoseCabinet", mc, new Vector3(x, 1.3f, -0.85f), new Vector3(0.6f, 0.8f, 0.2f), instRed);
             Box("HonourBoard", mc, new Vector3(17f, 1.75f, -0.77f), new Vector3(1.8f, 1.1f, 0.04f), instRed, false);
             Box("HonourBoardFrame", mc, new Vector3(17f, 1.75f, -0.765f), new Vector3(1.9f, 1.2f, 0.03f), instWood, false);
