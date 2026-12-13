@@ -10,6 +10,9 @@ namespace NightBuild
     public partial class NBCinematics
     {
         public static bool FPAssembly = true;
+        /// The arm-fit step with FP hands. false: the eye keeps its hands, the arm uses the old cut (ArmOneCut/ArmCuts).
+        /// Launch flag -nbNoArmHands forces false.
+        public static bool FPArmHands = !System.Array.Exists(System.Environment.GetCommandLineArgs(), x => x == "-nbNoArmHands");
 
         // ---------------- the lens eye ----------------
         /// The robot's camera-lens eye in the model (the one with the biggest renderer), and its world size.

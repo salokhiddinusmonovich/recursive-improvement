@@ -415,7 +415,7 @@ namespace NightBuild
                 uneaseOn = false;
                 BeginSimple();
                 headFollow = true;
-                if (FPAssembly) yield return FPArmAttach(spare, robotArm);   // real hands: carried, seated, bolted (Scripts/FP)
+                if (FPAssembly && FPArmHands) yield return FPArmAttach(spare, robotArm);   // real hands: carried, seated, bolted (Scripts/FP)
                 else if (Short) yield return ArmOneCut(spare, robotArm); else yield return ArmCuts(spare, robotArm);
                 player.Zoom = 0f;
             }
