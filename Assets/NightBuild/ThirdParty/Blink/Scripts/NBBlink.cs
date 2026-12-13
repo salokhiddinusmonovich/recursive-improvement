@@ -61,7 +61,7 @@ namespace NightBuild
         /// <summary>Eyes reopened after a long closure; argument = total closed seconds.</summary>
         public static event Action<float> OnLongCloseEnd;
 
-        internal static readonly NBBlinkCore Core = new NBBlinkCore();
+        public static readonly NBBlinkCore Core = new NBBlinkCore();
         internal static Texture TestTexture;
         internal static bool SyntheticMode;
 

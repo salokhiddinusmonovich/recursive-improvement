@@ -179,6 +179,23 @@ namespace NightBuild
                 while (!skip && NBBlink.Available && w < 15f && held < 1f) { w += Time.deltaTime; skip = SkipPressed(); held = NBBlink.FaceTracked ? held + Time.deltaTime : 0f; camNote = (held > 0f ? "KAMERA: ULANDI" : "KAMERA: YUZ TOPILMADI — kameraga qarang") + "   (ENTER bosib turing — kamerasiz)"; yield return null; }
                 if (!skip && NBBlink.Available && held >= 1f) yield return NBBlink.Calibrate(2.5f, r => ok = r, 12f);
             }
+            if (ok && pick != 3)
+            {
+                // prove it works before play (guide 1.5): blink 3 times with a live bar; then look at chat for 2 s
+                int b0 = NBBlink.TotalBlinks, got = 0; bool glasses = false;
+                for (float t3 = 0; t3 < 7f && got < 3 && !SkipPressed(); t3 += Time.deltaTime)
+                {
+                    if (Input.GetKeyDown(KeyCode.G)) { glasses = !glasses; NBBlink.Core.CloseFraction = glasses ? 0.55f : 0.60f; NBBlink.Core.MaxCloseSpeedSeconds = glasses ? 0.2f : 0.15f; }
+                    got = NBBlink.TotalBlinks - b0;
+                    int bar = Mathf.RoundToInt(NBBlink.EyeOpen01 * 20f);
+                    camNote = $"3 MARTA PIRPIRATING:  {new string('●', got)}{new string('○', 3 - got)}\nko'z  [{new string('|', bar)}{new string('.', 20 - bar)}]   [G] ko'zoynak: {(glasses ? "HA" : "YO'Q")}   (ENTER bosib turing — o'tkazish)";
+                    yield return null;
+                }
+                Debug.Log($"NBHUNT calib blinks {got}/3 glasses={glasses}");
+                int b1 = NBBlink.TotalBlinks;
+                for (float t4 = 0; t4 < 2.5f && !SkipPressed(); t4 += Time.deltaTime) { camNote = "Endi CHATGA / ikkinchi ekranga 2 soniya qarang…"; yield return null; }
+                if (NBBlink.TotalBlinks - b1 > 0) { NBBlink.Core.CloseFraction -= 0.05f; Debug.Log("NBHUNT calib: look-away read as blink -> sensitivity down"); }
+            }
             camStage = 3;
             camNote = ok ? NBLoc.T("h_cam_ok") : NBLoc.T("h_cam_fail");
             if (!ok) NBBlink.SetEnabled(false);
@@ -273,6 +290,7 @@ namespace NightBuild
         }
         float deadFor;
 
+        float eyeFlash;
         void OnGUI()
         {
             float W = Screen.width, H = Screen.height, k = H / 1080f;
@@ -284,6 +302,16 @@ namespace NightBuild
                 black = new Texture2D(1, 1); black.SetPixel(0, 0, Color.black); black.Apply();
             }
             sBig.fontSize = Mathf.RoundToInt(54 * k); sSmall.fontSize = Mathf.RoundToInt(24 * k); sObj.fontSize = Mathf.RoundToInt(22 * k);
+            // eye icon (guide 1.6): the player always sees that the game noticed a blink, or that the face is lost
+            if (BlinkMode && camStage == 0)
+            {
+                if (NBBlink.EyesClosed) eyeFlash = 0.35f; else eyeFlash = Mathf.Max(0f, eyeFlash - Time.unscaledDeltaTime);
+                string ic = !NBBlink.FaceTracked ? "( ? )" : eyeFlash > 0f ? "( — )" : "( ● )";
+                var prev = GUI.color;
+                GUI.color = !NBBlink.FaceTracked ? new Color(0.6f, 0.6f, 0.6f, 0.7f) : eyeFlash > 0f ? new Color(1f, 0.35f, 0.3f, 0.95f) : new Color(0.85f, 0.9f, 0.85f, 0.6f);
+                GUI.Label(new Rect(W - 140 * k, 20 * k, 120 * k, 40 * k), ic, sSmall);
+                GUI.color = prev;
+            }
             if (camStage > 0)
             {
                 GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, W, H), black); GUI.color = Color.white;
