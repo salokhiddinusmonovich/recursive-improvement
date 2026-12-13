@@ -27,7 +27,7 @@ namespace NightBuild
             public float gain = -0.12f;                       // highlights roll off ~200-215, never clip
             public Color shadows = new Color(0.97f, 1.0f, 1.04f, 0f);   // SMH: shadows faintly cold
             public Color highlights = new Color(1.02f, 1.0f, 0.98f, 0f);
-            public float ambient = 0.022f;                    // flat ambient level (linear); gaps dim grey, never black
+            public float ambient = 0.03f;                     // flat ambient level (linear): uniform fill, no blobs; gaps dim grey, never black
             public Color ambientTint = new Color(0.92f, 0.97f, 1.1f);
             public Color fog = new Color(0.035f, 0.038f, 0.044f);   // grey haze, not a black hole (0.075 floored the darks at ~20)
             public float fogDensity = 0.03f;
@@ -46,9 +46,9 @@ namespace NightBuild
         {
             public Zone[] zones;
             public LightRule[] lights;
-            public float bounce = 0.14f, bounceRange = 1.1f;  // fake first bounce from a lit floor pool
+            public float bounce = 0.0f, bounceRange = 1.1f;   // fake first bounce: OFF, its point lights read as glowing blobs ("сияние"); ambient carries the fill
             public Color bounceTint = new Color(0.9f, 0.9f, 0.88f);
-            public float moon = 9f, moonRange = 12f, moonBounce = 0.1f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
+            public float moon = 9f, moonRange = 12f, moonBounce = 0.0f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
             public Color moonColor = new Color(0.62f, 0.71f, 0.9f);
             public bool moonShadows = true;
             public Color glassBase = new Color(0.035f, 0.04f, 0.05f), glassGlow = new Color(0.05f, 0.06f, 0.075f);
@@ -95,18 +95,18 @@ namespace NightBuild
                     ambient = -1f, fog = new Color(0.03f, 0.03f, 0.032f), fogDensity = 0.012f, haze = 0.05f },
                 // assembly hall: 8 m high, moonlight shafts from high windows, the densest grey fog
                 new Zone { name = "Hall", x0 = 12, z0 = -30, x1 = 42, z1 = -5, y0 = -1.5f, y1 = 12, feather = 3f,
-                    exposure = 0.8f, temperature = -12f, ambient = 0.018f, fog = new Color(0.045f, 0.05f, 0.058f), fogDensity = 0.036f, haze = 0.16f, hazeScatter = 0.2f },
+                    exposure = 0.8f, temperature = -12f, ambient = 0.026f, fog = new Color(0.045f, 0.05f, 0.058f), fogDensity = 0.036f, haze = 0.16f, hazeScatter = 0.2f },
                 new Zone { name = "Yard", x0 = 20, z0 = -45, x1 = 34, z1 = -30, y0 = -1.5f, y1 = 15, feather = 3f,
-                    exposure = 0.8f, temperature = -10f, ambient = 0.022f, fog = new Color(0.07f, 0.075f, 0.085f), fogDensity = 0.05f, haze = 0.2f },
+                    exposure = 0.8f, temperature = -10f, ambient = 0.03f, fog = new Color(0.07f, 0.075f, 0.085f), fogDensity = 0.05f, haze = 0.2f },
                 // server hall: cold blue LED light (film R-B -10..-38), still desaturated
                 new Zone { name = "Servers", x0 = 54, z0 = -9, x1 = 72, z1 = 5, y0 = -1.5f, y1 = 8, feather = 2.5f,
-                    exposure = 0.75f, contrast = 26f, saturation = -32f, temperature = -12f, tint = -1f, ambient = 0.012f, ambientTint = new Color(0.9f, 0.95f, 1.08f),
+                    exposure = 0.75f, contrast = 26f, saturation = -32f, temperature = -12f, tint = -1f, ambient = 0.028f, ambientTint = new Color(0.9f, 0.95f, 1.08f),
                     fog = new Color(0.025f, 0.033f, 0.048f), fogDensity = 0.03f, haze = 0.14f },
                 new Zone { name = "Stairwell", x0 = 4, z0 = -23.3f, x1 = 12, z1 = -20.7f, y0 = -4.5f, y1 = 3.5f, feather = 1.5f,
-                    exposure = 0.75f, saturation = -45f, temperature = -12f, ambient = 0.016f, ambientTint = new Color(0.95f, 0.98f, 1.04f), fog = new Color(0.035f, 0.036f, 0.04f), fogDensity = 0.03f, haze = 0.12f },
+                    exposure = 0.75f, saturation = -45f, temperature = -12f, ambient = 0.024f, ambientTint = new Color(0.95f, 0.98f, 1.04f), fog = new Color(0.035f, 0.036f, 0.04f), fogDensity = 0.03f, haze = 0.12f },
                 // basement: warm tungsten pools in cold darkness (R-B +8..+15)
                 new Zone { name = "Basement", y0 = -12f, y1 = -2.2f, feather = 1.2f,
-                    exposure = 0.75f, saturation = -30f, temperature = 0f, ambient = 0.014f, ambientTint = new Color(0.95f, 0.97f, 1.05f),
+                    exposure = 0.75f, saturation = -30f, temperature = 0f, ambient = 0.022f, ambientTint = new Color(0.95f, 0.97f, 1.05f),
                     fog = new Color(0.034f, 0.034f, 0.036f), fogDensity = 0.034f, haze = 0.14f },
             };
             c.lights = new[]
@@ -116,7 +116,7 @@ namespace NightBuild
                 new LightRule { match = "TunnelBulb", mul = 1.1f, color = new Color(1f, 0.8f, 0.6f), haze = 0.6f },
                 new LightRule { match = "BreakerLight", color = new Color(1f, 0.82f, 0.62f), haze = 0.6f },
                 new LightRule { match = "ServerLight", mul = 1.15f, color = new Color(0.72f, 0.82f, 1f), haze = 0.5f },
-                new LightRule { match = "AisleFill", mul = 0.35f, color = new Color(0.7f, 0.74f, 0.8f) },   // a flood: flattened the floor; pools come from the strips
+                new LightRule { match = "AisleFill", mul = 0f },   // an unmotivated point flood: the halos on the server-hall walls
                 new LightRule { match = "NestLight", haze = 0.8f },
                 new LightRule { match = "MoonShaft", mul = 1.2f, color = new Color(0.62f, 0.7f, 0.9f), haze = 2.5f, bounce = 0.1f },
                 new LightRule { match = "YardMoon", color = new Color(0.62f, 0.7f, 0.9f), haze = 1.5f },
@@ -127,6 +127,7 @@ namespace NightBuild
                 new LightRule { match = "FlickerLight", haze = 0.35f },
                 new LightRule { match = "BulbLight", haze = 0.45f },
                 new LightRule { match = "HighBayLight", haze = 0.5f },
+                new LightRule { match = "KeysLamp", mul = 0.4f },   // the keys cue lit a drawer hot white from nowhere
                 new LightRule { match = "CCTVGlow", mul = 0.35f },   // was a white halo on the wall above the monitors
                 new LightRule { match = "LampSpot", haze = 0.25f, bounce = 0f },                  // workshop lamp: its bounce is LampBounce_Chair
                 new LightRule { match = "ShelfBulb", haze = 0.3f },
