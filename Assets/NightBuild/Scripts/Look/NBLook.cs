@@ -483,7 +483,11 @@ namespace NightBuild
             Material skin = null; int n = 0;
             foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
-                var m = r.sharedMaterial; if (m == null || !m.name.StartsWith("InstRackBody")) continue;
+                var m = r.sharedMaterial; if (m == null) continue;
+                var c = r.bounds.center;
+                bool inHall = c.x > 54f && c.x < 72f && c.z > -9f && c.z < 5f && c.y > -0.5f && c.y < 3f;
+                // the scene builder saves it as "NB_InstRackBody"; also catch the Rack_r_j boxes by name in the hall
+                if (!(m.name.Contains("RackBody") || (inHall && r.name.StartsWith("Rack_") && r.bounds.size.y > 1.5f))) continue;
                 if (skin == null)
                 {
                     skin = new Material(m) { name = "NBLook_RackSkin" };
