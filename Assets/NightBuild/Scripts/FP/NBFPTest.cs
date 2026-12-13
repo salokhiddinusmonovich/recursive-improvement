@@ -51,8 +51,14 @@ namespace NightBuild
             void Lamp(Vector3 pos, float range, float inten, Color c) { var l = new GameObject("FPT_Light").AddComponent<Light>(); l.transform.SetParent(stage, false); l.transform.position = pos; l.type = LightType.Point; l.range = range; l.intensity = inten; l.color = c; l.shadows = LightShadows.Soft; }
             Lamp(O + new Vector3(0.8f, 2.6f, 1.2f), 9f, 3.2f, new Color(1f, 0.97f, 0.92f));
             Lamp(O + new Vector3(-2f, 2.2f, -1.5f), 10f, 1.2f, new Color(0.8f, 0.86f, 1f));
-            P.Teleport(O + Vector3.up * 0.05f, 0f, 0f);
-            cc.enabled = true; P.SetCollision(true);
+            // fp2: the intro kept pinning the player at the desk (the teleport never stuck, the stage was never seen).
+            // Stop every cinematic, take the body out of cutscene mode, then teleport and hold it for a few frames.
+            foreach (var ci in FindObjectsByType<NBCinematics>(FindObjectsSortMode.None)) { ci.StopAllCoroutines(); ci.enabled = false; }
+            P.CineShot = null; P.ClearFocus(); P.EyeOffset = 0f;
+            var eng = NBEngineer.Instance;
+            if (eng != null) { eng.Cinematic = false; eng.HideHands = false; eng.Arms = NBEngineer.ArmPose.Auto; eng.Sit = 0f; }
+            for (int i = 0; i < 10; i++) { P.Teleport(O + Vector3.up * 0.05f, 0f, 0f); cc.enabled = true; P.SetCollision(true); yield return null; }
+            if (Vector3.Distance(P.transform.position, O) > 2f) Debug.Log($"NBFPT: WARNING teleport did not stick, player at {P.transform.position}");
             yaw = 0f; pitch = 0f; driving = true;
             for (int i = 0; i < 5; i++) yield return null;
             Debug.Log($"NBFPT: stage at {P.transform.position} cc={cc.enabled} clips: pickup_high={NBFPClip.Has("pickup_high")} press={NBFPClip.Has("press")} work={NBFPClip.Has("work")}");

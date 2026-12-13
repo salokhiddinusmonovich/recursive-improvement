@@ -76,7 +76,8 @@ namespace NightBuild
             Vector3 side = Vector3.Cross(Vector3.up, axis).normalized;
             SetEyes(0f);
             player.SetCollision(false);
-            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.42f + side * 0.07f + Vector3.up * 0.03f, socket, 1.0f));
+            // a little above and back from the socket, looking down at the work (fp2: at 42 cm, eye level, the forearm filled 60 % of the frame)
+            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.56f + side * 0.06f + Vector3.up * 0.15f, socket, 1.0f));
             int oR = hands.Begin(R), oL = hands.Begin(L);
             var lens = MakeLensModule(d);
             lens.position = R.Grip; lens.rotation = Quaternion.LookRotation(axis, Vector3.up);
@@ -174,7 +175,7 @@ namespace NightBuild
             Vector3 sockAxis = (-Vector3.ProjectOnPlane(robot.transform.right, Vector3.up).normalized);   // the arm slides in from outside the shoulder
             if (robot.Body.torso != null && Vector3.Dot(sockAxis, sh - robot.Body.torso.position) < 0f) sockAxis = -sockAxis;
             player.SetCollision(false);
-            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.5f + side * 0.1f + Vector3.up * 0.12f, sh - Vector3.up * 0.1f, 1.0f));   // close enough that both hands reach the arm
+            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.55f + side * 0.08f + Vector3.up * 0.18f, sh - Vector3.up * 0.1f, 1.0f));   // close enough that both hands reach the arm
 
             // the arm comes up from below the frame in both hands, already carried
             float lift = -0.35f, slide = 0.10f, tilt = 12f, sag = 0f;

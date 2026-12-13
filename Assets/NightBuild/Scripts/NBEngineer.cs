@@ -52,7 +52,7 @@ namespace NightBuild
         float guard, lastFear, legPhase, typeT, reachT;
         Vector3 reachPt;
         Transform torch; Light fill;
-        float torchRaise, smackT, nextSmack; Vector3 torchMean; bool torchMeanOk;
+        float torchRaise, smackT, nextSmack, eyeDrop; Vector3 torchMean; bool torchMeanOk;
         NBNightManager night; NBPlayer player;
         float cineYaw; Vector3 cineFeet;
 
@@ -296,6 +296,15 @@ namespace NightBuild
             float camDown = (!Cinematic && cam != null) ? Mathf.Clamp01((Mathf.DeltaAngle(0, cam.eulerAngles.x) - 15f) / 30f) : 0f;
             bodyBack = Mathf.Lerp(bodyBack, camDown * 0.34f, 1f - Mathf.Exp(-dt * 12f));
             model.localPosition = Vector3.back * bodyBack;
+            // the body follows the eyes down (crouch, leaning in to the robot's face, a cutscene's low camera):
+            // otherwise the shoulders stay at standing height ABOVE the camera and the arms come in from the top of
+            // the frame, huge (fp2 test, eye install). Shoulders drop with the eyes and lean in a little.
+            if (cam != null && !Cinematic)
+            {
+                float drop = Mathf.Clamp(player.transform.position.y + 1.62f - cam.position.y, 0f, 0.6f);
+                eyeDrop = Mathf.Lerp(eyeDrop, drop, 1f - Mathf.Exp(-dt * 10f));
+                model.localPosition += Vector3.down * eyeDrop + Vector3.forward * eyeDrop * 0.12f;
+            }
 
             // breathing
             float br = Mathf.Sin(Time.time * 1.3f);
@@ -514,8 +523,8 @@ namespace NightBuild
                 uaL.position = mhUaL.position; uaR.position = mhUaR.position;
             }
             Vector3 down = -transform.up, back = -transform.forward;
-            IK(uaL, laL, hL, tgtL, laL.position + down * 0.3f - transform.right * 0.25f + back * 0.1f, l1L, l2L);
-            IK(uaR, laR, hR, tgtR, laR.position + down * 0.3f + transform.right * 0.25f + back * 0.1f, l1R, l2R);
+            IK(uaL, laL, hL, tgtL, uaL.position + down * 0.4f - transform.right * 0.3f + back * 0.12f, l1L, l2L);   // pole from the shoulder: the elbow hangs down and out, never drifts up
+            IK(uaR, laR, hR, tgtR, uaR.position + down * 0.4f + transform.right * 0.3f + back * 0.12f, l1R, l2R);
             // hands: straight wrists, palms facing the right way, fingers curled
             Point(hL, laL, vf, pose == ArmPose.Type);
             Point(hR, laR, vf, pose == ArmPose.Type);
