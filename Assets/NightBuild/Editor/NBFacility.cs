@@ -401,8 +401,9 @@ namespace NightBuild.EditorTools
                 if (tex != null) { facExtMat.SetTexture(prop, tex); if (prop == "_Far" && sh == null) facExtMat.SetTexture("_BaseMap", tex); }
             }
             // gloomier: darker haze, the city's few lit windows and the tower's lights kept bright through it
-            facExtMat.SetFloat("_Exposure", 0.72f); facExtMat.SetColor("_FogCol", new Color(0.15f, 0.16f, 0.18f, 1f));
-            facExtMat.SetFloat("_FogAmt", 0.35f); facExtMat.SetFloat("_LitBoost", 1.2f);
+            // the Far layer is a lit 3D city render (Tools/facility/city2.py) with its own haze: only a light drifting fog on top
+            facExtMat.SetFloat("_Exposure", 1.0f); facExtMat.SetColor("_FogCol", new Color(0.11f, 0.115f, 0.13f, 1f));
+            facExtMat.SetFloat("_FogAmt", 0.22f); facExtMat.SetFloat("_LitBoost", 1.0f);
             facExtMat.SetFloat("_Wave", 0f);   // the old-glass ripple made the buildings look melted
             return facExtMat = SaveMat(facExtMat, "NB_WinExterior");
         }
