@@ -63,6 +63,13 @@ namespace NightBuild
         public string EndText { get; private set; }
         public float EndTimer { get; private set; }
         public void SetEnd(string title, string text) { EndTitle = title; EndText = text; EndTimer = 0f; }
+        public Color? AmbientOverride { get; set; }
+        /// The simple story's ending card.
+        public void EndStory(string title, string text)
+        {
+            State = GameState.Ending; EndTimer = 0f; EndTitle = title; EndText = text;
+            if (player != null) player.InputLocked = true;
+        }
         public float Fear { get; private set; }
         public float Flash { get; private set; }
         /// Fuse box: while tripped the lamp is dead until the breaker is reset.
@@ -232,6 +239,7 @@ namespace NightBuild
         /// The lamp can only be switched when you stand at the desk and look toward it.
         public bool CanUseLamp()
         {
+            if (NBStorySimple.On) return false;
             if (player == null || player.cam == null || State != GameState.Playing || InCutscene) return false;
             Transform lamp = lampHead != null ? lampHead : (lampLights != null && lampLights.Length > 0 && lampLights[0] != null ? lampLights[0].transform : null);
             if (lamp == null) return true;
@@ -243,6 +251,7 @@ namespace NightBuild
 
         public bool CanUseLaptop()
         {
+            if (NBStorySimple.On) return false;
             if (laptop == null || player == null || player.cam == null || State != GameState.Playing) return false;
             Vector3 c = player.cam.transform.position;
             Vector3 l = laptopScreen != null ? laptopScreen.position : laptop.position;
@@ -280,12 +289,14 @@ namespace NightBuild
             sfx.PlayOneShot(clickClip);
             AddLog(NBLoc.T("sys_boot1"));
             AddLog(NBLoc.T("sys_boot2"));
+            if (NBStorySimple.On && cine != null && robot != null && player != null) { StartCoroutine(cine.SimpleStory()); return; }
             if (cine != null && robot != null && player != null) StartCoroutine(cine.Intro());
             else if (player != null) player.InputLocked = false;
         }
 
         void TickPlaying(float dt)
         {
+            if (NBStorySimple.On) { Elapsed += dt; return; }   // the simple story drives everything itself
             Elapsed += dt;
             int newHour = Mathf.Min(6, Mathf.FloorToInt(Elapsed / secondsPerHour));
             if (newHour != Hour)
@@ -665,7 +676,7 @@ namespace NightBuild
             float fw = State == GameState.Caught ? 1f : Mathf.Clamp01(Flash + target * 0.12f);
             if (fearVolume != null) fearVolume.weight = Mathf.Lerp(fearVolume.weight, fw, dt * 3f);
             // lamp off: a faint cool fill so the room and his silhouette still read
-            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, LampOn ? new Color(0.11f, 0.11f, 0.11f) : new Color(0.1f, 0.103f, 0.11f), dt * 2f);
+            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, AmbientOverride.HasValue ? AmbientOverride.Value : LampOn ? new Color(0.11f, 0.11f, 0.11f) : new Color(0.1f, 0.103f, 0.11f), dt * 2f);
             duck = Mathf.MoveTowards(duck, DuckTarget, dt * (DuckTarget < duck ? 6f : 0.8f));   // drops fast, creeps back
             if (hum != null && State != GameState.Caught) hum.volume = (LampOn ? 0.028f + Awareness * 0.03f : 0.008f) * duck;
             if (room != null && State != GameState.Caught) room.volume = 0.035f * duck;

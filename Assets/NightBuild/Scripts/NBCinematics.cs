@@ -5,7 +5,7 @@ namespace NightBuild
 {
     /// In-engine cutscenes: the intro, the moment UNIT-7 wakes up, and a short scene before each ending.
     /// Everything is driven from code (camera focus + robot joint animation), no Timeline assets needed.
-    public class NBCinematics : MonoBehaviour
+    public partial class NBCinematics : MonoBehaviour
     {
         public string Subtitle { get; private set; }
         public bool Letterbox { get; private set; }
@@ -385,7 +385,7 @@ namespace NightBuild
 
         /// He walks to the bench, picks up UNIT-7's left arm in both hands, carries it over and fits it to the shoulder:
         /// leans in, turns the hex key (ratchet clicks), plugs the wires in, talking to it quietly. Then back to the stool.
-        IEnumerator FitArm(NBLooseArm arm, Transform robotArm, Vector3 seat, NBRobotBody body)
+        IEnumerator FitArm(NBLooseArm arm, Transform robotArm, Vector3 seat, NBRobotBody body, bool sitAfter = true)
         {
             var eng = NBEngineer.Instance;
             Vector3 floorY = new Vector3(0, seat.y, 0);
@@ -544,6 +544,7 @@ namespace NightBuild
             }
             yield return Speak("p_arm4", 0.2f);
             yield return Wait(1.6f);   // nothing. it doesn't move.
+            if (!sitAfter) yield break;
 
             // back to the stool
             Vector3 b0 = player.transform.position;

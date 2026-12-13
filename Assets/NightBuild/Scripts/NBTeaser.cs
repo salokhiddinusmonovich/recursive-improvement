@@ -45,6 +45,12 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.play = true;
                 }
+                else if (a[i] == "-nbStory" || a[i] == "-nbStoryLate")
+                {
+                    NBStorySimple.Auto = true; NBStorySimple.AutoLate = a[i] == "-nbStoryLate";
+                    var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
+                    var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.story = true;
+                }
                 else if (a[i] == "-nbTeaser2")
                 {
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
@@ -60,6 +66,7 @@ namespace NightBuild
             if (clip) { yield return Clip(); yield break; }
             if (look) { yield return LookAround(); yield break; }
             if (play) { yield return PlayRun(); yield break; }
+            if (story) { yield return StoryRun(); yield break; }
             if (eng) { yield return EngShots(); yield break; }
             Directory.CreateDirectory(dir);
             Time.captureFramerate = 30;
@@ -140,8 +147,29 @@ namespace NightBuild
         void Begin(string n) { shotName = n; shotStart = frame; }
         void End() { Debug.Log($"NBSHOT {shotName} {shotStart} {frame}"); }
 
-        public bool look, play;
+        public bool look, play, story;
+        string lastHud, lastBeat;
         /// Voice-density check: the intro, then ten minutes of normal play with the AI on and nobody at the keys.
+        /// The simple story playing itself (NBStorySimple.Auto), recorded: frames, audio, and the on-screen text per frame.
+        IEnumerator StoryRun()
+        {
+            Directory.CreateDirectory(dir);
+            NBLoc.Set(NBLang.UZ);
+            Time.captureFramerate = 30;
+            yield return new WaitForSeconds(1f);
+            night = NBNightManager.Instance; P = night.player; robot = night.robot;
+            StartCoroutine(Record());
+            typeof(NBNightManager).GetMethod("StartNight", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)?.Invoke(night, null);
+            float t0 = Time.time;
+            while (night.State != NBNightManager.GameState.Ending && Time.time - t0 < 420f) yield return null;
+            yield return new WaitForSeconds(4f);
+            rec = false;
+            yield return null;
+            WriteWav(Path.Combine(dir, "audio.wav"));
+            Debug.Log($"NBSTORY: done frames={frame} state={night.State} t={Time.time - t0:0.0}");
+            Application.Quit();
+        }
+
         IEnumerator PlayRun()
         {
             Time.captureFramerate = 30;
@@ -584,6 +612,12 @@ namespace NightBuild
                 if (night != null && night.cine != null && !string.IsNullOrEmpty(night.cine.Subtitle)) sub = night.cine.Subtitle;
                 else if (NBThoughts.Instance != null && NBThoughts.Instance.SubtitleAlpha > 0.5f) sub = NBThoughts.Instance.Subtitle;
                 if (sub != lastSub) { Debug.Log($"NBSUB {frame} {sub}"); lastSub = sub; }
+                if (story && night != null && night.cine != null)
+                {
+                    string h = night.cine.HudDump();
+                    if (h != lastHud) { Debug.Log($"NBHUD {frame} {h}"); lastHud = h; }
+                    if (NBStorySimple.Beat != lastBeat) { Debug.Log($"NBBEAT {frame} {NBStorySimple.Beat}"); lastBeat = NBStorySimple.Beat; }
+                }
                 Grab(Path.Combine(dir, $"f{frame++:D5}.jpg"));
             }
             AudioRenderer.Stop();

@@ -162,8 +162,8 @@ namespace NightBuild
             bool playing = night.State == NBNightManager.GameState.Playing;
             if (!playing) { if (src.isPlaying && night.State != NBNightManager.GameState.Playing) src.Stop(); queue.Clear(); Objective = null; return; }
 
-            Poll();
-            UpdateObjective();
+            if (NBStorySimple.On) Objective = null;
+            else { Poll(); UpdateObjective(); }
 
             // pick the best due line
             if (night.InCutscene) return;

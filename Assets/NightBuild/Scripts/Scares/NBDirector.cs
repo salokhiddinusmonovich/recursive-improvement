@@ -193,7 +193,7 @@ namespace NightBuild
 
         void Update()
         {
-            if (night == null) return;
+            if (night == null || NBStorySimple.On) return;
             if (scares == null) scares = GetComponent<NBScares>();
             if (scares != null) scares.Paced = true;
             float dt = Time.deltaTime;

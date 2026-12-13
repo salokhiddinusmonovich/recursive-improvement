@@ -32,7 +32,7 @@ namespace NightBuild
 
         void Update()
         {
-            if (night == null) return;
+            if (night == null || NBStorySimple.On) return;
             robot = night.robot; player = night.player;
             if (robot == null || player == null || !night.Running || robot.Attacking || robot.Scripted) return;
 

@@ -18,6 +18,7 @@ namespace NightBuild
             if (inst == null) inst = new GameObject("NBRobotTyper").AddComponent<NBRobotTyper>();
             inst.queue.Enqueue(line);
         }
+        public static string Shown => inst != null && inst.cur != null ? "> " + inst.cur.Substring(0, inst.shown) : null;
         public static bool Busy => inst != null && (inst.cur != null || inst.queue.Count > 0);
 
         void Update()

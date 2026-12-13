@@ -21,7 +21,7 @@ namespace NightBuild
             if (mono == null) mono = Font.CreateDynamicFontFromOSFont(new[] { "DejaVu Sans Mono", "Ubuntu Mono", "Liberation Mono", "Consolas", "Courier New" }, 18);
             white = Texture2D.whiteTexture;
             if (GetComponent<NBMenu>() == null) gameObject.AddComponent<NBMenu>();
-            if (GetComponent<NBStoryV1>() == null) gameObject.AddComponent<NBStoryV1>();
+            if (!NBStorySimple.On && GetComponent<NBStoryV1>() == null) gameObject.AddComponent<NBStoryV1>();
         }
 
         void Styles()
