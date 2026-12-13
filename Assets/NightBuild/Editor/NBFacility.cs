@@ -59,6 +59,7 @@ namespace NightBuild.EditorTools
             // the city: an unlit parallax card 0.45 m outside, larger than the opening so oblique views never see past it
             var ext = Prim(PrimitiveType.Quad, "WinExterior", g, new Vector3(0f, Y0 + H * 0.5f, T * 0.5f + 0.45f), new Vector3(3.6f, 3.0f, 1f), FacExteriorMat(), Vector3.zero, false);
             var er = ext.GetComponent<Renderer>(); er.shadowCastingMode = ShadowCastingMode.Off; er.receiveShadows = false;
+            ext.layer = 2;   // Ignore Raycast: no collider, casts nothing, and stays out of any light/raycast probe through the opening
             var mpb = new MaterialPropertyBlock(); mpb.SetFloat("_Seed", facWindowN * 1.37f); er.SetPropertyBlock(mpb);
             // cast-iron radiator under the window, back 0 at the wall's room face
             FacPlace("Radiator_MS140", g, new Vector3(0.1f, 0.09f, -T * 0.5f), 0f, "Radiator");
@@ -209,12 +210,28 @@ namespace NightBuild.EditorTools
             return true;
         }
 
+        /// Poly Haven's old_military_crate file holds TWO crates side by side (a closed one, "_a", and one with its lid
+        /// flung open, "_b"); the open lid swung below the pair's bounds, which is what left every rack crate 13.6 cm up.
+        /// Keep only the closed crate.
+        static void FacOneCrate(GameObject m)
+        {
+            var kill = new List<GameObject>();
+            foreach (var tr in m.GetComponentsInChildren<Transform>(true)) if (tr.name.EndsWith("_b")) kill.Add(tr.gameObject);
+            foreach (var g in kill) if (g != null) Object.DestroyImmediate(g);
+        }
+
         /// drops/raises `m` so the bottom of what is actually drawn (active, enabled renderers) is at world height y;
         /// LocalBounds also counts inactive meshes, which left some Poly Haven models hovering
         static void FacSitOnVisible(GameObject m, float y)
         {
             float lo = float.PositiveInfinity;
-            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(false)) if (r.enabled) lo = Mathf.Min(lo, r.bounds.min.y);
+            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                var mf = r.GetComponent<MeshFilter>(); if (!r.enabled || mf == null || mf.sharedMesh == null) continue;
+                if (!mf.sharedMesh.isReadable) { lo = Mathf.Min(lo, r.bounds.min.y); continue; }
+                var mx = r.transform.localToWorldMatrix; var vs = mf.sharedMesh.vertices;   // real vertices, not mesh bounds
+                for (int i = 0; i < vs.Length; i++) lo = Mathf.Min(lo, mx.MultiplyPoint3x4(vs[i]).y);
+            }
             if (!float.IsInfinity(lo) && Mathf.Abs(lo - y) > 0.002f) m.transform.position += new Vector3(0f, y - lo, 0f);
         }
 
@@ -255,17 +272,18 @@ namespace NightBuild.EditorTools
                 if (r < 0.22) { x += 0.35f + (float)rnd.NextDouble() * 0.4f; continue; }   // gaps: things were taken
                 string slug; float h, w = 0f;
                 if (top < 0.5f && r < 0.40) { slug = "Barrel_01"; h = 0.88f; }
-                else if (r < 0.55) { slug = "old_military_crate"; h = 0f; w = 0.8f; }
+                else if (r < 0.55) { slug = "old_military_crate"; h = 0f; w = 0f; }   // native size (0.8 x 0.45 x 0.26 m), see FacOneCrate
                 else if (r < 0.75) { slug = "plastic_crate_01"; h = 0.28f; }
                 else { slug = "cardboard_box_01"; h = 0.3f + (float)rnd.NextDouble() * (clear - 0.45f); }
                 var m = NBPolyHaven.Place(slug, t, new Vector3(x, top + 0.003f, zc), slug == "Barrel_01" ? (float)rnd.NextDouble() * 360f : 90f + (float)(rnd.NextDouble() - 0.5) * 16f, h, w);
                 if (m == null) { x += 0.5f; continue; }
+                if (slug == "old_military_crate") FacOneCrate(m);
                 var bb = NBPolyHaven.LocalBounds(t, m);
                 bool tooTall = bb.size.y > clear, tooDeep = bb.size.z > 0.98f;
                 // slide so its left edge sits at x
                 m.transform.localPosition += new Vector3(x - bb.min.x, 0f, (float)(rnd.NextDouble() - 0.5) * Mathf.Max(0f, 0.95f - bb.size.z) * 0.8f);
                 bb = NBPolyHaven.LocalBounds(t, m);
-                FacSitOnVisible(m, t.TransformPoint(0f, top + 0.002f, 0f).y);   // old_military_crate floated 13.6 cm (a hidden mesh under it)
+                FacSitOnVisible(m, t.TransformPoint(0f, top + 0.002f, 0f).y);   // rest the drawn geometry on the deck
                 bool hitsFuse = Mathf.Abs(top - avoid.y + 0.017f) < 0.3f && Mathf.Abs(zc - avoid.z) < 1f && bb.max.x > avoid.x - 0.25f && bb.min.x < avoid.x + 0.25f;
                 if (bb.max.x > b || tooTall || tooDeep || hitsFuse) { Object.DestroyImmediate(m); x += hitsFuse ? 0.25f : 0.2f; continue; }
                 // a second plastic crate stacked now and then
