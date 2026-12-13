@@ -1,0 +1,14 @@
+NBLOOK racks skinned=0
+NBROBOTLOOK cables=0 leds=0 lensRings=4
+NBHT shot workshop camToRobot=99.93m
+NBHT shot workshop
+NBHT shot corridor@6 camToRobot=5.68m
+NBHT shot corridor@6
+NBHT shot hall@7 camToRobot=6.38m
+NBHT shot hall@7
+NBHT shot servers camToRobot=114.89m
+NBHT shot servers
+NBHT shot servers@5 camToRobot=4.68m
+NBHT shot servers@5
+NBHT shot racks_fuse3 camToRobot=107.92m
+NBHT shot racks_fuse3
