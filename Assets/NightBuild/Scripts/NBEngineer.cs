@@ -80,6 +80,9 @@ namespace NightBuild
             // A-pose: palms face down; remember which cross-product sign that is
             palmSignL = Vector3.Dot(RawPalm(hL, fingL), Vector3.down) >= 0f ? 1f : -1f;
             palmSignR = Vector3.Dot(RawPalm(hR, fingR), Vector3.down) >= 0f ? 1f : -1f;
+            // fp3: the Sketchfab arms bind with the palms facing inward, so "palm faces down" picked the wrong side and every
+            // curl bent the fingers back over the knuckles. Rotation-free test: in the bind the finger tips hang toward the palm.
+            if (armsModel != null) { palmSignL = TipSign(hL, chainL, palmSignL); palmSignR = TipSign(hR, chainR, palmSignR); }
             // which way does the model face? toes point forward
             var foot = F("foot_l"); var ball = F("ball_l");
             Vector3 fwd = ball != null && foot != null ? ball.position - foot.position : model.forward;
@@ -638,6 +641,22 @@ namespace NightBuild
             if (al.sqrMagnitude > 1e-6f && h.Along.sqrMagnitude > 1e-6f) hand.rotation = Quaternion.FromToRotation(al, h.Along) * hand.rotation;
             Roll(hand, h.Palm);
             if (w < 0.999f) hand.rotation = Quaternion.Slerp(before, hand.rotation, w);
+        }
+
+        float TipSign(Transform hand, Transform[][] ch, float fallback)
+        {
+            Vector3 n = RawPalm(hand, hand == hL ? fingL : fingR); float sum = 0f, len = 0f;
+            for (int k = 0; k < 4; k++)
+            {
+                if (ch == null || ch[k] == null || ch[k][0] == null || ch[k][2] == null) continue;
+                Transform tip = ch[k][2].childCount > 0 ? ch[k][2].GetChild(0) : ch[k][2];
+                Vector3 off = tip.position - ch[k][0].position, base_ = ch[k][0].position - hand.position;
+                sum += Vector3.Dot(off - Vector3.Project(off, base_), n); len += off.magnitude;
+            }
+            if (len < 1e-5f || Mathf.Abs(sum) < 0.05f * len) return fallback;
+            float sg = sum > 0f ? 1f : -1f;
+            Debug.Log($"NB: arms palm sign {hand.name} {sg} (down test said {fallback})");
+            return sg;
         }
 
         static Transform Find(Transform[] f, string prefix) { foreach (var t in f) if (t.name.StartsWith(prefix)) return t; return null; }

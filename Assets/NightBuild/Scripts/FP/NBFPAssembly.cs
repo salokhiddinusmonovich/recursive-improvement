@@ -77,26 +77,30 @@ namespace NightBuild
             SetEyes(0f);
             player.SetCollision(false);
             // a little above and back from the socket, looking down at the work (fp2: at 42 cm, eye level, the forearm filled 60 % of the frame)
-            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.56f + side * 0.06f + Vector3.up * 0.15f, socket, 1.0f));
+            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.52f - side * 0.07f + Vector3.up * 0.14f, socket - side * 0.03f, 1.0f));
             int oR = hands.Begin(R), oL = hands.Begin(L);
             var lens = MakeLensModule(d);
             lens.position = R.Grip; lens.rotation = Quaternion.LookRotation(axis, Vector3.up);
             float spin = 25f, depth = 0.16f, twist = 0f; bool lensIn = false;
             Quaternion LensRot() => Quaternion.AngleAxis(-(spin + twist), axis) * Quaternion.LookRotation(axis, Vector3.up);
             Vector3 LensPos() => socket + axis * depth;
-            Vector3 handAlong = (-axis * 0.75f + Vector3.up * 0.35f - side * 0.2f).normalized;
-            Vector3 HandPalm() => Quaternion.AngleAxis(-(spin + twist), axis) * (-side * 0.9f + Vector3.up * 0.2f).normalized;
+            // fp3 (salokh: "the hand comes out over the hand"): the hand came from the screen centre straight along the
+            // view line and covered the socket. Now the wrist sits low-right (camera right is -side), the fingers reach
+            // up-left to the lens and pinch it at the tips, palm toward the face: the socket stays in view.
+            Vector3 handAlong = (-axis * 0.45f + Vector3.up * 0.55f + side * 0.6f).normalized;
+            Vector3 HandPalm() => Quaternion.AngleAxis(-(spin + twist) * 0.6f, handAlong) * Vector3.ProjectOnPlane(-axis + Vector3.up * 0.15f, handAlong).normalized;
             Vector3 pinch = new Vector3(0f, -d * 0.5f - 0.012f, 0.072f);
             Vector3 lensGrip() => LensPos() - Quaternion.LookRotation(handAlong, -HandPalm()) * pinch;
             Vector3 ribbon = socket - Vector3.up * (d * 0.45f) + side * (d * 0.35f);
-            Vector3 ribAlong = (-axis * 0.75f + Vector3.up * 0.2f).normalized;
+            Vector3 ribAlong = (-axis * 0.5f + Vector3.up * 0.35f + side * 0.45f).normalized;   // index from the lower right too
             Vector3 ribbonGrip() => ribbon - ribAlong * 0.085f + axis * 0.01f;
-            Vector3 cheek = socket - Vector3.up * (d * 0.9f + 0.03f) - side * 0.02f + axis * 0.035f;
+            // the left hand steadies the mask from its side (screen left), never over the face
+            Vector3 cheek = head + side * 0.095f - Vector3.up * 0.02f + axis * 0.015f;
             float rib = 0f, hover = 0f;   // 0..1 blends: lens -> ribbon press, hands backing off
-            Vector3 RGrip() => Vector3.Lerp(lensGrip(), ribbonGrip(), rib) + axis * hover * 0.14f - Vector3.up * hover * 0.04f;
+            Vector3 RGrip() => Vector3.Lerp(lensGrip(), ribbonGrip(), rib) + axis * hover * 0.12f - Vector3.up * hover * 0.32f - side * hover * 0.08f;   // job done: down and out of frame
             Vector3 RAlong() => Vector3.Slerp(handAlong, ribAlong, rib).normalized;
             Vector3 RPalm() => Vector3.Slerp(HandPalm(), Vector3.down, rib).normalized;
-            Vector3 LGrip() => cheek + axis * hover * 0.13f - Vector3.up * hover * 0.05f;
+            Vector3 LGrip() => cheek + axis * hover * 0.12f - Vector3.up * hover * 0.32f + side * hover * 0.06f;
             Quaternion inHand = Quaternion.Inverse(Quaternion.LookRotation(handAlong, -HandPalm())) * LensRot();
             hands.Attach(lens, R, oR, Vector3.zero, inHand, pinch, 0.12f);
             Click(socket, 0.15f, 2.6f);
@@ -110,8 +114,9 @@ namespace NightBuild
             var trR = new NBFPHands.Track { hand = R, owner = oR, tIn = 0.05f, tContact = tR, tRelease = tEnd, tOut = tEnd + 0.4f, residual = 0.3f, fingers = NBFPHands.Fingers.LensHold };
             trR.target = () => { var at = NBFPClip.Sample(clip, 1, tR, player.cam.transform.position, Quaternion.Euler(0, player.cam.transform.eulerAngles.y, 0)); at.grip = RGrip(); Quaternion q = Quaternion.LookRotation(RAlong(), -RPalm()); at.along = q * Vector3.forward; at.palm = -(q * Vector3.up); return at; };
             var trL = new NBFPHands.Track { hand = L, owner = oL, tIn = 0.2f, tContact = tL, tRelease = tEnd, tOut = tEnd + 0.4f, residual = 0.25f, fingers = NBFPHands.Fingers.FlatPush };
-            Vector3 lAlong = (Vector3.up * 0.7f - axis * 0.5f + side * 0.2f).normalized;
-            trL.target = () => { var at = NBFPClip.Sample(clip, 0, tL, player.cam.transform.position, Quaternion.Euler(0, player.cam.transform.eulerAngles.y, 0)); at.grip = LGrip(); Quaternion q = Quaternion.LookRotation(lAlong, axis); at.along = q * Vector3.forward; at.palm = -axis; return at; };
+            Vector3 lAlong = (Vector3.up * 0.8f - axis * 0.35f - side * 0.2f).normalized;
+            Vector3 lPalm = Vector3.ProjectOnPlane(-side, lAlong).normalized;   // palm on the side of the mask
+            trL.target = () => { var at = NBFPClip.Sample(clip, 0, tL, player.cam.transform.position, Quaternion.Euler(0, player.cam.transform.eulerAngles.y, 0)); at.grip = LGrip(); Quaternion q = Quaternion.LookRotation(lAlong, -lPalm); at.along = q * Vector3.forward; at.palm = -(q * Vector3.up); return at; };
             bool clicked = false, locked = false, swapped = false, ribbed = false, woke = false, flinched = false;
             System.Action<float> beats = t =>
             {
@@ -141,7 +146,7 @@ namespace NightBuild
             else
             {
                 yield return camLean;
-                for (float t = 0; t < tEnd; t += Time.deltaTime) { beats(t); hands.MoveTo(R, RGrip, RAlong, RPalm, 0f); hands.MoveTo(L, LGrip, () => lAlong, () => -axis, 0f); yield return null; }
+                for (float t = 0; t < tEnd; t += Time.deltaTime) { beats(t); hands.MoveTo(R, RGrip, RAlong, RPalm, 0f); hands.MoveTo(L, LGrip, () => lAlong, () => lPalm, 0f); yield return null; }
             }
             if (!swapped) { hands.Detach(lens); SetEyes(1f); }
             NBFPCamera.ClearAct();
