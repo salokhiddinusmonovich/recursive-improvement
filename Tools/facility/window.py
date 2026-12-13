@@ -67,7 +67,7 @@ for z in (0.25, 0.85):   # hinges on the outer stiles
 hw.append(box("FortLatch", (-0.045, 0.082, TR + 0.12), (0.03, 0.01, 0.018), mMetal, 0.002))
 # tin drip outside, sloped
 bm = bmesh.new()
-pts = [(-0.8, -0.085, 0.04), (0.8, -0.085, 0.04), (0.8, -0.2, 0.005), (-0.8, -0.2, 0.005)]
+pts = [(-0.735, -0.085, 0.04), (0.735, -0.085, 0.04), (0.735, -0.2, 0.005), (-0.735, -0.2, 0.005)]   # inside the 1.5 m opening
 f = bm.faces.new([bm.verts.new(p) for p in pts])
 drip = mesh_obj("Drip", bm); drip.data.materials.append(mMetal)
 sol = drip.modifiers.new("s", 'SOLIDIFY'); sol.thickness = 0.002

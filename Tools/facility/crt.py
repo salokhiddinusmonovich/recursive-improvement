@@ -19,6 +19,7 @@ v0 = [bm.verts.new(p) for p in f0]; v1 = [bm.verts.new(p) for p in f1]
 for i in range(4):
     bm.faces.new([v0[i], v0[(i + 1) % 4], v1[(i + 1) % 4], v1[i]])
 bm.faces.new(v1[::-1])
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])   # the taper read hollow from behind (inward faces)
 rear = mesh_obj("rear", bm); rear.data.materials.append(mCase); add_bevel(rear, 0.006, 2)
 parts.append(rear)
 # vents: grooves on the sides and top-rear

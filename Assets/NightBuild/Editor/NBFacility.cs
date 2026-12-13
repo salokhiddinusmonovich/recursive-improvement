@@ -14,6 +14,18 @@ namespace NightBuild.EditorTools
         static Material facExtMat, facGlassOuter, facGlassInner, facGlassCracked;
         static int facWindowN;
 
+        /// NBGen.Place (pivot kept) for a model authored by Tools/facility/*.py. Unity's FBX import of those files
+        /// maps Blender (x, y, z) to Unity (x, z, y), so a Blender +Y front faces Unity +Z (seen in the first in-game
+        /// check: CRT backs to the guard, windows inside out). The scripts and every yaw/offset here were written for
+        /// a +Y front facing Unity -Z, so the model is turned 180° about its pivot, which gives exactly that mapping
+        /// (-x, z, -y). Robot frames cut from UNIT7.fbx are round-tripped and keep UNIT7's own orientation: not here.
+        static GameObject FacPlace(string file, Transform parent, Vector3 localPos, float yaw, string name)
+        {
+            var g = NBGen.Place(FacDir, file, parent, localPos, yaw, 0f, 0f, name, true);
+            if (g != null && g.transform.childCount > 0) g.transform.GetChild(0).localRotation = Quaternion.Euler(0f, 180f, 0f);
+            return g;
+        }
+
         // ------------------------------------------------------------------ windows
         /// A Soviet double-sash window in a real opening cut into the wall, a radiator under it and the foggy city
         /// outside. `x` is the window centre along the wall, `zf` the room-side face of a wall running along x whose
@@ -28,7 +40,7 @@ namespace NightBuild.EditorTools
             var g = Group("Window_" + (++facWindowN), p).transform;
             g.position = new Vector3(x, 0f, zc);
             // the model: room side = Blender +Y = Unity -Z, so it needs no turn here
-            var win = NBGen.Place(FacDir, "SovietWindow", g, new Vector3(0f, Y0, 0f), 0f, 0f, 0f, "SovietWindow", true);
+            var win = FacPlace("SovietWindow", g, new Vector3(0f, Y0, 0f), 0f, "SovietWindow");
             if (win == null) return false;
             FacGlassMats();
             bool cracked = facWindowN % 5 == 3;
@@ -49,7 +61,7 @@ namespace NightBuild.EditorTools
             var er = ext.GetComponent<Renderer>(); er.shadowCastingMode = ShadowCastingMode.Off; er.receiveShadows = false;
             var mpb = new MaterialPropertyBlock(); mpb.SetFloat("_Seed", facWindowN * 1.37f); er.SetPropertyBlock(mpb);
             // cast-iron radiator under the window, back 0 at the wall's room face
-            NBGen.Place(FacDir, "Radiator_MS140", g, new Vector3(0.1f, 0.09f, -T * 0.5f), 0f, 0f, 0f, "Radiator", true);
+            FacPlace("Radiator_MS140", g, new Vector3(0.1f, 0.09f, -T * 0.5f), 0f, "Radiator");
             return true;
         }
 
@@ -59,7 +71,7 @@ namespace NightBuild.EditorTools
         static bool FacCCTVMonitor(Transform p, Vector3 basePos, int n, Material screenMat)
         {
             if (!NBGen.Has(FacDir, "CRTMonitor")) return false;
-            var m = NBGen.Place(FacDir, "CRTMonitor", p, basePos, 90f, 0f, 0f, "CCTVMonitor_" + n, true);
+            var m = FacPlace("CRTMonitor", p, basePos, 90f, "CCTVMonitor_" + n);
             if (m == null) return false;
             foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -75,7 +87,7 @@ namespace NightBuild.EditorTools
         static bool FacServerCables(Transform nest)
         {
             if (!NBGen.Has(FacDir, "ServerCables")) return false;
-            var c = NBGen.Place(FacDir, "ServerCables", nest, Vector3.zero, 0f, 0f, 0f, "ServerCables", true);
+            var c = FacPlace("ServerCables", nest, Vector3.zero, 0f, "ServerCables");
             if (c == null) return false;
             c.transform.position = Vector3.zero;   // world-space model
             foreach (var r in c.GetComponentsInChildren<MeshRenderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
@@ -98,7 +110,7 @@ namespace NightBuild.EditorTools
         static bool FacConveyor(Transform p, string name, float x0, float x1, float z)
         {
             if (!NBGen.Has(FacDir, "BeltConveyor10")) return false;
-            var c = NBGen.Place(FacDir, "BeltConveyor10", p, new Vector3((x0 + x1) * 0.5f, 0f, z), 0f, 0f, 0f, name, true);
+            var c = FacPlace("BeltConveyor10", p, new Vector3((x0 + x1) * 0.5f, 0f, z), 0f, name);
             if (c == null) return false;
             float len = x1 - x0;
             if (Mathf.Abs(len - 10f) > 0.05f) c.transform.localScale = new Vector3(len / 10f, 1f, 1f);
@@ -144,7 +156,7 @@ namespace NightBuild.EditorTools
             const float trussBottom = 7.45f, hookY = 3.3f;
             var g = InstG("HangingFrame_" + (++facRobotN), p, new Vector3(tx, 0f, z), yaw);
             // trolley clamp on the truss, wire rope down to the block
-            var hb = NBGen.Place(FacDir, "HoistBlock", g, new Vector3(0f, hookY + 0.40f, 0f), 0f, 0f, 0f, "Hoist", true);
+            var hb = FacPlace("HoistBlock", g, new Vector3(0f, hookY + 0.40f, 0f), 0f, "Hoist");
             if (hb == null) return false;
             foreach (var t in hb.GetComponentsInChildren<Transform>(true))   // the rope is 1 m tall from the block's top: stretch it to the truss
                 if (t.name == "HoistRope") t.localScale = new Vector3(1f, trussBottom - 0.08f - (hookY + 0.40f), 1f);
@@ -164,7 +176,7 @@ namespace NightBuild.EditorTools
         {
             if (!NBGen.Has(FacDir, "AssemblyStand")) return false;
             var g = InstG("AssemblyStand_" + (++facRobotN), p, pos, yaw);
-            NBGen.Place(FacDir, "AssemblyStand", g, Vector3.zero, 0f, 0f, 0f, "Stand", true);
+            FacPlace("AssemblyStand", g, Vector3.zero, 0f, "Stand");
             var f = NBGen.Place(FacDir, "RobotFrame_Torso", g, new Vector3(0f, 1.115f, 0f), 0f, 0f, 0f, "Frame");
             if (f != null) FacRobotMaterial(f);
             var bc = g.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, 1.1f, 0f); bc.size = new Vector3(0.9f, 2.2f, 0.7f);
@@ -184,17 +196,33 @@ namespace NightBuild.EditorTools
             for (int b = 0; b < bays; b++)
             {
                 float bx = x0 + 2f * b;
-                NBGen.Place(FacDir, "PalletRackBay", t, new Vector3(bx, 0f, zc), 180f, 0f, 0f, "Bay_" + b, true);
-                var uc = t.gameObject.AddComponent<BoxCollider>(); uc.center = new Vector3(bx, 2f, zc); uc.size = new Vector3(0.1f, 4f, 1f);
+                FacPlace("PalletRackBay", t, new Vector3(bx, 0f, zc), 180f, "Bay_" + b);
+                FacCol(t, "UprightCol_" + b, new Vector3(bx, 2f, zc), new Vector3(0.1f, 4f, 1f));
                 foreach (float d in FacDecks)
                 {
-                    var dc = t.gameObject.AddComponent<BoxCollider>(); dc.center = new Vector3(bx + 1f, d - 0.06f, zc); dc.size = new Vector3(1.9f, 0.12f, 1f);
+                    FacCol(t, "DeckCol_" + b, new Vector3(bx + 1f, d - 0.06f, zc), new Vector3(1.9f, 0.12f, 1f));
                     FacFillDeck(t, bx + 0.08f, bx + 1.92f, d, zc, rnd, avoid);
                 }
             }
-            NBGen.Place(FacDir, "PalletRackEnd", t, new Vector3(x0 + 2f * bays, 0f, zc), 180f, 0f, 0f, "End", true);
-            var ec = t.gameObject.AddComponent<BoxCollider>(); ec.center = new Vector3(x0 + 2f * bays, 2f, zc); ec.size = new Vector3(0.1f, 4f, 1f);
+            FacPlace("PalletRackEnd", t, new Vector3(x0 + 2f * bays, 0f, zc), 180f, "End");
+            FacCol(t, "UprightCol_End", new Vector3(x0 + 2f * bays, 2f, zc), new Vector3(0.1f, 4f, 1f));
             return true;
+        }
+
+        /// a box collider around a placed item (its own bounds), so what is stacked on it rests on something
+        static void FacItemCol(GameObject m)
+        {
+            if (m == null || m.GetComponent<Collider>() != null) return;
+            var b = NBPolyHaven.LocalBounds(m.transform, m);
+            var bc = m.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = b.size;
+        }
+
+        /// a static box collider on its own child, a sibling of the things resting on it (on the group itself every
+        /// item under the group would count as resting on its own parent, and the float audit skips that)
+        static void FacCol(Transform t, string n, Vector3 c, Vector3 size)
+        {
+            var g = new GameObject(n); g.transform.SetParent(t, false); g.transform.localPosition = c;
+            g.AddComponent<BoxCollider>().size = size; g.isStatic = true;
         }
 
         static void FacFillDeck(Transform t, float a, float b, float top, float zc, System.Random rnd, Vector3 avoid)
@@ -220,8 +248,9 @@ namespace NightBuild.EditorTools
                 bool hitsFuse = Mathf.Abs(top - avoid.y + 0.017f) < 0.3f && Mathf.Abs(zc - avoid.z) < 1f && bb.max.x > avoid.x - 0.25f && bb.min.x < avoid.x + 0.25f;
                 if (bb.max.x > b || tooTall || tooDeep || hitsFuse) { Object.DestroyImmediate(m); x += hitsFuse ? 0.25f : 0.2f; continue; }
                 // a second plastic crate stacked now and then
+                FacItemCol(m);
                 if (slug == "plastic_crate_01" && rnd.NextDouble() < 0.5 && bb.size.y * 2f < clear)
-                    NBPolyHaven.Place(slug, t, new Vector3(bb.center.x, bb.max.y + 0.002f, bb.center.z), 90f + (float)(rnd.NextDouble() - 0.5) * 10f, h);
+                    FacItemCol(NBPolyHaven.Place(slug, t, new Vector3(bb.center.x, bb.max.y + 0.002f, bb.center.z), 90f + (float)(rnd.NextDouble() - 0.5) * 10f, h));
                 x = bb.max.x + 0.04f + (float)rnd.NextDouble() * 0.12f;
             }
         }
@@ -232,7 +261,7 @@ namespace NightBuild.EditorTools
         static bool FacLocker(Transform t)
         {
             if (!NBGen.Has(FacDir, "Locker")) return false;
-            var m = NBGen.Place(FacDir, "Locker", t, Vector3.zero, 180f, 0f, 0f, "LockerModel", true);
+            var m = FacPlace("Locker", t, Vector3.zero, 180f, "LockerModel");
             if (m == null) return false;
             void C(string n, Vector3 c, Vector3 sz) { var g = new GameObject(n); g.transform.SetParent(t, false); g.transform.localPosition = c; g.AddComponent<BoxCollider>().size = sz; g.isStatic = true; }
             C("ColBack", new Vector3(0, 0.95f, -0.23f), new Vector3(0.6f, 1.9f, 0.04f));
@@ -248,7 +277,7 @@ namespace NightBuild.EditorTools
         static bool FacFireCabinet(Transform p, Vector3 pos, float yaw)
         {
             if (!NBGen.Has(FacDir, "FireCabinet")) return false;
-            var m = NBGen.Place(FacDir, "FireCabinet", p, pos, yaw, 0f, 0f, "FireHoseCabinet", true);   // not "HoseCabinet*": FloatCheck would drop a wall cabinet to the floor
+            var m = FacPlace("FireCabinet", p, pos, yaw, "FireHoseCabinet");   // not "HoseCabinet*": FloatCheck would drop a wall cabinet to the floor
             if (m == null) return false;
             var bc = m.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, 0.4f, -0.11f); bc.size = new Vector3(0.6f, 0.8f, 0.22f);
             return true;
@@ -269,7 +298,7 @@ namespace NightBuild.EditorTools
                     new[] { 10.4f, 11.9f, 14.4f, 15.9f, 18.4f, 19.9f, 22.4f, 23.9f, 26.4f, 27.9f, 30.4f, 31.9f, 34.4f, 35.9f, 38.4f, 39.9f }) };
             var kinds = new (string slug, float h, float w, float weight)[] {
                 ("trashbag", 0.55f, 0f, 3f), ("cardboard_box_01", 0.35f, 0f, 3f), ("plastic_crate_01", 0.28f, 0f, 1.5f), ("can_rusted", 0.12f, 0f, 2f),
-                ("office_notepads", 0f, 0.25f, 1.5f), ("binder_notebook", 0f, 0.3f, 1.5f), ("russian_food_cans_01", 0.09f, 0f, 1f), ("spray_paint_bottles", 0.2f, 0f, 0.8f) };
+                ("binder_notebook", 0f, 0.3f, 1.5f), ("russian_food_cans_01", 0.09f, 0f, 1f), ("spray_paint_bottles", 0.2f, 0f, 0.8f) };
             float total = 0f; foreach (var k in kinds) total += k.weight;
             int placed = 0, rejected = 0;
             foreach (var c in corridors)
@@ -371,6 +400,11 @@ namespace NightBuild.EditorTools
                 var lb = rs[0].bounds; foreach (var r in rs) lb.Encapsulate(r.bounds);
                 if (lb.Intersects(near)) Object.DestroyImmediate(lab.gameObject);
             }
+            // baked poster cards (InstSign quads, "*_Poster*") likewise
+            var cards = new List<GameObject>();
+            foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+                if (r.name.Contains("_Poster") && r.bounds.Intersects(near)) cards.Add(r.gameObject);
+            foreach (var g in cards) Object.DestroyImmediate(g);
             var hits = new List<MeshRenderer>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             {
