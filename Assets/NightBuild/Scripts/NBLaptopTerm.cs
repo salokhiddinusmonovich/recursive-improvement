@@ -233,6 +233,7 @@ namespace NightBuild
             lines.Add(""); int idx = lines.Count - 1;
             for (int i = 1; i <= s.Length; i++)
             {
+                if (idx >= lines.Count) { lines.Add(""); idx = lines.Count - 1; }   // the screen was cleared/trimmed under us
                 lines[idx] = "<color=#ff5a4a>" + s.Substring(0, i) + "</color>";
                 Key();
                 yield return new WaitForSeconds(Random.Range(0.12f, 0.24f));

@@ -70,6 +70,7 @@ namespace NightBuild
 
         void Start()
         {
+            if (GetComponent<NBRobotLook>() == null) gameObject.AddComponent<NBRobotLook>();
             night = NBNightManager.Instance;
             GoToPose(0, false);
             ScheduleNextMove(1.6f);

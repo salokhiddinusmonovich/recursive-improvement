@@ -164,7 +164,7 @@ namespace NightBuild
             maxLean = 90f; minHeadY = 0f; armAbdMax = 25f; armSwing = 1f; legWidth = 0.6f; kneeStraight = 0.25f; noRoll = true;
             servoHz = 10f; springZeta = 0.45f; armFlexMax = 35f;
             if (n.StartsWith("idle") || n == "roar" || n == "search") { maxLean = 15f; legWidth = 0.45f; kneeStraight = 0.6f; armSwing = 0.6f; armAbdMax = 18f; armFlexMax = 22f; }
-            else if (n == "sneak") { maxLean = 40f; minHeadY = 1.25f; armSwing = 0.7f; legWidth = 0.6f; kneeStraight = 0.2f; armFlexMax = 45f; }
+            else if (n == "sneak") { maxLean = 25f; minHeadY = 1.45f; armSwing = 0.7f; legWidth = 0.4f; kneeStraight = 0.3f; armFlexMax = 40f; }
             else if (n.StartsWith("run")) { maxLean = 20f; armSwing = 0.5f; armAbdMax = 20f; legWidth = 0.7f; kneeStraight = 0.35f; minHeadY = 1.6f; }
             else if (n.StartsWith("walk")) { maxLean = 15f; armSwing = 0.6f; legWidth = 0.55f; kneeStraight = 0.35f; armFlexMax = 28f; }
             else if (n == "pounce" || n == "swipe") { maxLean = 30f; armAbdMax = 40f; legWidth = 0.7f; armFlexMax = 80f; }
