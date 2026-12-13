@@ -311,6 +311,16 @@ namespace NightBuild.EditorTools
         static void FacCutOpening(Transform root, Vector3 c, Vector3 size)
         {
             var hole = new Bounds(c, size);
+            // posters and plates that the wall generator happened to hang where the window now is
+            var near = new Bounds(c, size + new Vector3(0.1f, 0.1f, 0.3f));
+            foreach (var tm in root.GetComponentsInChildren<TextMesh>(true))
+            {
+                if (tm == null) continue;
+                var lab = tm.transform.parent; if (lab == null) continue;
+                var rs = lab.GetComponentsInChildren<Renderer>(true); if (rs.Length == 0) continue;
+                var lb = rs[0].bounds; foreach (var r in rs) lb.Encapsulate(r.bounds);
+                if (lb.Intersects(near)) Object.DestroyImmediate(lab.gameObject);
+            }
             var hits = new List<MeshRenderer>();
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
             {
