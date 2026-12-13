@@ -165,6 +165,7 @@ namespace NightBuild
         void Start()
         {
             if (!RobotsEnabled) gameObject.AddComponent<NBStreetTension>().game = this;
+            if (GetComponent<NBStreetPerf>() == null) gameObject.AddComponent<NBStreetPerf>();
             font = Resources.Load<Font>("NBMono");
             white = Texture2D.whiteTexture;
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;

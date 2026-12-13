@@ -30,6 +30,9 @@ namespace NightBuild
         static readonly int EmId = Shader.PropertyToID("_EmissionColor");
         static readonly int BaseId = Shader.PropertyToID("_BaseColor");
 
+        /// set by NBStreetPerf: a far lamp keeps its glowing lens and halo but no realtime light
+        [System.NonSerialized] public bool perfOff;
+
         void Awake()
         {
             mpb = new MaterialPropertyBlock();
@@ -84,7 +87,7 @@ namespace NightBuild
             if (lightSrc != null)
             {
                 lightSrc.intensity = baseIntensity * k;
-                lightSrc.enabled = k > 0.01f;
+                lightSrc.enabled = k > 0.01f && !perfOff;
             }
             if (lens != null)
             {

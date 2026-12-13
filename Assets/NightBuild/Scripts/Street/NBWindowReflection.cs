@@ -16,6 +16,7 @@ namespace NightBuild
 
         void OnEnable()
         {
+            if (!NBStreetGame.RobotsEnabled) { enabled = false; return; }   // the mirror only matters for the robot reveal
             if (quad == null) quad = GetComponent<Renderer>();
             if (quad != null) quad.enabled = true;
         }
