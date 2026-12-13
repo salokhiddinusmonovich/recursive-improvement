@@ -468,6 +468,7 @@ namespace NightBuild.EditorTools
         /// pallet rack 4 m tall, 1 m deep along x; crates skip the spot near `avoid` (the fuse)
         static void InstRack(Transform p, string name, float x0, float x1, float zc, System.Random rnd, Vector3 avoid)
         {
+            if (FacRack(p, name, x0, x1, zc, rnd, avoid)) return;   // real pallet rack with Poly Haven boxes (NBFacility.cs)
             var t = Group(name, p).transform;
             for (float x = x0; x <= x1 + 0.01f; x += 2f)
                 for (int s = -1; s <= 1; s += 2)

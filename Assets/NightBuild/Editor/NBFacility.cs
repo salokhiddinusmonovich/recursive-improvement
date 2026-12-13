@@ -171,6 +171,61 @@ namespace NightBuild.EditorTools
             return true;
         }
 
+        // ------------------------------------------------------------------ pallet racks
+        static readonly float[] FacDecks = { 0.17f, 1.32f, 2.47f, 3.62f };
+
+        /// steel pallet rack from x0 to x1 (2 m bays) centred on zc, 1 m deep, with real boxes, crates and drums;
+        /// keeps a clear spot around `avoid` (the fuse on the second deck)
+        static bool FacRack(Transform p, string name, float x0, float x1, float zc, System.Random rnd, Vector3 avoid)
+        {
+            if (!NBGen.Has(FacDir, "PalletRackBay")) return false;
+            var t = Group(name, p).transform;
+            int bays = Mathf.RoundToInt((x1 - x0) / 2f);
+            for (int b = 0; b < bays; b++)
+            {
+                float bx = x0 + 2f * b;
+                NBGen.Place(FacDir, "PalletRackBay", t, new Vector3(bx, 0f, zc), 180f, 0f, 0f, "Bay_" + b, true);
+                var uc = t.gameObject.AddComponent<BoxCollider>(); uc.center = new Vector3(bx, 2f, zc); uc.size = new Vector3(0.1f, 4f, 1f);
+                foreach (float d in FacDecks)
+                {
+                    var dc = t.gameObject.AddComponent<BoxCollider>(); dc.center = new Vector3(bx + 1f, d - 0.06f, zc); dc.size = new Vector3(1.9f, 0.12f, 1f);
+                    FacFillDeck(t, bx + 0.08f, bx + 1.92f, d, zc, rnd, avoid);
+                }
+            }
+            NBGen.Place(FacDir, "PalletRackEnd", t, new Vector3(x0 + 2f * bays, 0f, zc), 180f, 0f, 0f, "End", true);
+            var ec = t.gameObject.AddComponent<BoxCollider>(); ec.center = new Vector3(x0 + 2f * bays, 2f, zc); ec.size = new Vector3(0.1f, 4f, 1f);
+            return true;
+        }
+
+        static void FacFillDeck(Transform t, float a, float b, float top, float zc, System.Random rnd, Vector3 avoid)
+        {
+            float clear = top < 3f ? 1.0f : 0.55f;   // under the next beam / the top deck is reachable only by a ladder
+            float x = a;
+            while (x < b - 0.25f)
+            {
+                double r = rnd.NextDouble();
+                if (r < 0.22) { x += 0.35f + (float)rnd.NextDouble() * 0.4f; continue; }   // gaps: things were taken
+                string slug; float h, w = 0f;
+                if (top < 0.5f && r < 0.40) { slug = "Barrel_01"; h = 0.88f; }
+                else if (r < 0.55) { slug = "old_military_crate"; h = 0f; w = 0.8f; }
+                else if (r < 0.75) { slug = "plastic_crate_01"; h = 0.28f; }
+                else { slug = "cardboard_box_01"; h = 0.3f + (float)rnd.NextDouble() * (clear - 0.45f); }
+                var m = NBPolyHaven.Place(slug, t, new Vector3(x, top + 0.003f, zc), slug == "Barrel_01" ? (float)rnd.NextDouble() * 360f : 90f + (float)(rnd.NextDouble() - 0.5) * 16f, h, w);
+                if (m == null) { x += 0.5f; continue; }
+                var bb = NBPolyHaven.LocalBounds(t, m);
+                bool tooTall = bb.size.y > clear, tooDeep = bb.size.z > 0.98f;
+                // slide so its left edge sits at x
+                m.transform.localPosition += new Vector3(x - bb.min.x, 0f, (float)(rnd.NextDouble() - 0.5) * Mathf.Max(0f, 0.95f - bb.size.z) * 0.8f);
+                bb = NBPolyHaven.LocalBounds(t, m);
+                bool hitsFuse = Mathf.Abs(top - avoid.y + 0.017f) < 0.3f && Mathf.Abs(zc - avoid.z) < 1f && bb.max.x > avoid.x - 0.25f && bb.min.x < avoid.x + 0.25f;
+                if (bb.max.x > b || tooTall || tooDeep || hitsFuse) { Object.DestroyImmediate(m); x += hitsFuse ? 0.25f : 0.2f; continue; }
+                // a second plastic crate stacked now and then
+                if (slug == "plastic_crate_01" && rnd.NextDouble() < 0.5 && bb.size.y * 2f < clear)
+                    NBPolyHaven.Place(slug, t, new Vector3(bb.center.x, bb.max.y + 0.002f, bb.center.z), 90f + (float)(rnd.NextDouble() - 0.5) * 10f, h);
+                x = bb.max.x + 0.04f + (float)rnd.NextDouble() * 0.12f;
+            }
+        }
+
         static Transform FacRoot(Transform p)
         {
             var t = p;
