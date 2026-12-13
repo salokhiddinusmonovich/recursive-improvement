@@ -73,7 +73,10 @@ namespace NightBuild
 
             yield return Seg("idle_look_ahead", 1.0f, 0f, 0f);
             // the torch hand (salokh 17:06): out of the pocket, held in view, walking/running sway, back in the pocket
-            Debug.Log($"NBFPT torch: flashlight={(NBFlashlight.Instance != null)}");
+            // fp7: NBFlashlight forces itself off unless the game state is Playing (the test runs in the Intro state)
+            var nm = NBNightManager.Instance;
+            if (nm != null) { typeof(NBNightManager).GetProperty("State")?.SetValue(nm, NBNightManager.GameState.Playing); nm.InCutscene = true; }
+            Debug.Log($"NBFPT torch: flashlight={(NBFlashlight.Instance != null)} state={(nm != null ? nm.State.ToString() : "-")}");
             if (NBFlashlight.Instance != null)
             {
                 NBFlashlight.Instance.ForceOff(); yield return new WaitForSeconds(0.4f);

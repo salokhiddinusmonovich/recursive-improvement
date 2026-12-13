@@ -182,7 +182,7 @@ namespace NightBuild
             Vector3 sockAxis = (-Vector3.ProjectOnPlane(robot.transform.right, Vector3.up).normalized);   // the arm slides in from outside the shoulder
             if (robot.Body.torso != null && Vector3.Dot(sockAxis, sh - robot.Body.torso.position) < 0f) sockAxis = -sockAxis;
             player.SetCollision(false);
-            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.68f + side * 0.14f + Vector3.up * 0.3f, sh - Vector3.up * 0.12f, 1.0f));   // fp6: at 0.55 m the head was cut off and the forearm filled the frame; back, up and a little left, looking down at the work
+            var camGo = StartCoroutine(SmoothCam(sh + toCam * 0.66f + side * 0.2f + Vector3.up * 0.2f, sh + Vector3.up * 0.04f, 1.0f));   // fp7: the head was still cut off; aim between head and shoulder   // fp6: at 0.55 m the head was cut off and the forearm filled the frame; back, up and a little left, looking down at the work
 
             // the arm comes up from below the frame in both hands, already carried
             float lift = -0.35f, slide = 0.10f, tilt = 12f, sag = 0f;
@@ -199,8 +199,10 @@ namespace NightBuild
             if (NBStingers.Instance != null) NBStingers.Instance.Ui(NBStingers.Instance.clank, 0.35f);
             Vector3 Wrist() => 2f * spare.Mid - spare.Shoulder.position;
             Vector3 ArmDir() => (Wrist() - spare.Shoulder.position).normalized;
-            Vector3 Upper() => Vector3.Lerp(spare.Shoulder.position, spare.Mid, 0.55f);
-            Vector3 Fore() => Vector3.Lerp(spare.Mid, Wrist(), 0.45f);
+            // fp7: R gripped right at the robot's shoulder, so the forearm ran up the middle of the frame and read as a
+            // punch. Both hands now carry the part low: R just above the elbow, L under the forearm.
+            Vector3 Upper() => Vector3.Lerp(spare.Shoulder.position, spare.Mid, 0.85f);
+            Vector3 Fore() => Vector3.Lerp(spare.Mid, Wrist(), 0.6f);
             // grips: R wraps the upper arm from above-front, L cradles the forearm from below
             Vector3 PalmR() => Vector3.ProjectOnPlane((Upper() - player.cam.transform.position).normalized + Vector3.down * 0.6f, ArmDir()).normalized;
             Vector3 AlongR() => Vector3.Cross(ArmDir(), PalmR()) * (Vector3.Dot(Vector3.Cross(ArmDir(), PalmR()), Vector3.down) > 0 ? 1f : -1f);
