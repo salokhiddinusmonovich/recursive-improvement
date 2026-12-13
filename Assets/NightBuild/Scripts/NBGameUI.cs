@@ -153,6 +153,7 @@ namespace NightBuild
             GUI.Label(new Rect(W * 0.2f, H * 0.4f, W * 0.6f, H * 0.4f), night.EndText, sBody);
             if (t > 2.5f) GUI.Label(new Rect(0, H * 0.85f, W, 40 * k), NBLoc.T("ui_again"), sCenter);
             if (t > 2.5f) GUI.Label(new Rect(0, H * 0.93f, W, 30 * k), NBLoc.T("ui_credits", NBCredits.Developer) + "  ·  " + NBCredits.Contact, sHint);
+            if (t > 3.5f) GUI.Label(new Rect(0, H * 0.68f, W, H * 0.16f), NBCredits.ThirdParty, sHint);
         }
 
         bool ScreenRectOfLaptop(float W, float H, out Rect r)

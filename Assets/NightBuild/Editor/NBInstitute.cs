@@ -112,7 +112,7 @@ namespace NightBuild.EditorTools
             var sh = LightShadows.None;
             if (shadow && instShadows < 4) { sh = LightShadows.Soft; instShadows++; }
             instLights++;
-            return MakeLight(name, p, LightType.Point, pos, c, intensity, Mathf.Min(range, 10f), sh);
+            return MakeLight(name, p, LightType.Point, pos, c, intensity * 1.7f, Mathf.Min(range * 1.25f, 13f), sh);   // readable dark, not black
         }
 
         static void InstFloor(string name, Transform p, float x0, float z0, float x1, float z1, float y, Material m, float tile)

@@ -235,6 +235,7 @@ namespace NightBuild
                 var g = NBInstGame.Instance;
                 var hunter = robot.GetComponent<NBHunter>();
                 hunter.Active = false;   // the tour is about the place, not dying
+                if (NBFlashlight.Instance != null) NBFlashlight.Instance.ForceOn();   // as you'd play it
                 robot.transform.position = new Vector3(-2f, 0f, -2.4f);
                 (Vector3 at, Vector3 look, string n)[] views =
                 {
@@ -256,8 +257,13 @@ namespace NightBuild
                 foreach (var t in GameObject.Find("Institute").GetComponentsInChildren<Transform>(true))
                     if (t.name.StartsWith("FusePickup_"))
                     {
-                        Vector3 at = t.position + new Vector3(0.6f, 0, 0);
-                        if (UnityEngine.AI.NavMesh.SamplePosition(at, out var nh, 2.5f, UnityEngine.AI.NavMesh.AllAreas)) at = nh.position; else at.y = 0f;
+                        Vector3 at = t.position; at.y = 0f; float bestD = 99f;
+                        foreach (var off in new[] { new Vector3(0.6f, 0, 0), new Vector3(-0.6f, 0, 0), new Vector3(0, 0, -0.9f), new Vector3(0, 0, 0.9f), new Vector3(0.6f, 0, -0.6f), new Vector3(-0.6f, 0, -0.6f) })
+                            if (UnityEngine.AI.NavMesh.SamplePosition(t.position + off, out var nh, 2.5f, UnityEngine.AI.NavMesh.AllAreas))
+                            {
+                                float dd = Vector3.Distance(nh.position + Vector3.up * 1.62f, t.position);
+                                if (dd < bestD) { bestD = dd; at = nh.position; }
+                            }
                         P.Teleport(at, Yaw(at + Vector3.up * 1.6f, t.position), PitchTo(at, t.position));
                         for (int i = 0; i < 20 && t.gameObject.activeSelf; i++) yield return null;
                         Debug.Log($"NBHT fuse {t.name} taken={!t.gameObject.activeSelf}");

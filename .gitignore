@@ -25,3 +25,4 @@ __pycache__/
 /Recordings/
 VoiceSource/
 Tools/.venv_whisper/
+Backup/

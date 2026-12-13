@@ -29,5 +29,5 @@ if [ "$mode" = story ] || [ "$mode" = storynb ]; then
 fi
 if [ "$mode" = hunt ] || [ "$mode" = huntnb ]; then
   rm -rf $R/hunt
-  timeout 900 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nbHunt $R/hunt -logFile $R/hunt.log >/dev/null 2>&1; grep -E "NBHT|NBHUNT|NBSTING|Exception" $R/hunt.log | head -60
+  timeout 900 ./Build_new/RecursiveImprovement.x86_64 -batchmode -nosound -nbHunt $R/hunt -logFile $R/hunt.log >/dev/null 2>&1; grep -E "NBHT|NBHUNT|NBSTING|Exception" $R/hunt.log | head -60
 fi

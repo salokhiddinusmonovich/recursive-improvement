@@ -287,7 +287,7 @@ namespace NightBuild
             GUI.Label(new Rect(x, y - 80 * k, W, 60 * k), NBLoc.T("mn_credits"), sTitle);
             var body = new GUIStyle(sLabel) { wordWrap = true, alignment = TextAnchor.UpperLeft };
             GUI.Label(new Rect(x, y, W * 0.5f, H * 0.5f), NBCredits.GameTitle + "\n\n" + NBLoc.T("ui_devby", NBCredits.Developer) + "\n" + NBCredits.Contact
-                + "\n\nPoly Haven (CC0)  ·  DejaVu fonts\nVoices: ElevenLabs", body);
+                + "\n\n" + NBCredits.ThirdParty + "\nVoices: ElevenLabs", body);
             if (Item(new Rect(x, H * 0.8f, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) screen = Screen_.Main;
         }
     }

@@ -15,7 +15,7 @@ namespace NightBuild
         public static NBHunt Instance { get; private set; }
 
         NBNightManager night; NBPlayer player; NBRobot robot;
-        NBHunter hunter; NBInstGame game;
+        NBHunter hunter; NBInstGame game; NBSoundtrack snd;
         string objective, hint; float hintAlpha;
         bool headphones; float hpAlpha; Texture2D hpIcon, black;
         public bool Dead { get; set; }
@@ -74,6 +74,7 @@ namespace NightBuild
             // 3. go
             hunter = robot.gameObject.AddComponent<NBHunter>();
             hunter.Init(this, night, player, robot);
+            snd = NBSoundtrack.Ensure(player, robot);
             night.InCutscene = false;
             player.InputLocked = false;
             game = NBInstGame.Present ? gameObject.AddComponent<NBInstGame>() : null;
@@ -170,7 +171,9 @@ namespace NightBuild
             {
                 yield return new WaitForSeconds(Random.Range(18f, 34f));
                 if (Dead || night.InCutscene) continue;
-                night.ForceBlackout(Random.Range(0.18f, 0.45f));
+                float bl = Random.Range(0.18f, 0.45f);
+                night.ForceBlackout(bl);
+                if (bl > 0.35f) NBSoundtrack.Play2D("Ambience/nb_os_lamp_flicker_0" + Random.Range(1, 4), 0.5f);
             }
         }
 
@@ -335,6 +338,7 @@ namespace NightBuild
     /// UNIT-7 on the hunt. Frozen solid while you can see it; when you can't, it closes in fast, stop-motion and loud.
     public class NBHunter : MonoBehaviour
     {
+        public static NBHunter Current { get; private set; }
         public bool Active { get; set; }
         public bool Seen { get; private set; }
         public bool Moving { get; private set; }
@@ -343,9 +347,9 @@ namespace NightBuild
         NBHunt hunt; NBNightManager night; NBPlayer player; NBRobot robot; NBRobotAnims anims;
         Vector3 lastKnown; float lastKnownT = -99f, stepTimer, stepDist, phase, creakT, pathT;
         readonly List<Vector3> path = new List<Vector3>(); int pathI;
-        bool killing; NBMotionPlayer motion;
+        bool killing, skinLoco; NBMotionPlayer motion;
         public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
-        float unseenFor, grace; bool wasClosed;
+        float unseenFor, unseenFor0, grace; bool wasClosed;
 
         /// The moment your eyes shut it is suddenly a step or two closer.
         void BlinkJump(Vector3 me, Vector3 you, float d)
@@ -366,9 +370,13 @@ namespace NightBuild
 
         public void Init(NBHunt h, NBNightManager n, NBPlayer p, NBRobot r)
         {
-            hunt = h; night = n; player = p; robot = r; anims = NBRobotAnims.Instance;
+            hunt = h; night = n; player = p; robot = r; anims = NBRobotAnims.Instance; Current = this;
             motion = gameObject.AddComponent<NBMotionPlayer>(); motion.body = r.Body; motion.stepFps = 11f;
             if (NBMotion.Load() == null) { Destroy(motion); motion = null; }
+            var sk0 = r.GetComponentInChildren<NBRobotSkin>();
+            skinLoco = sk0 != null && sk0.HasClip("Chase_Run") && sk0.HasClip("Walk_Stalk");   // the v4 model's own takes first
+            if (skinLoco && motion != null) { Destroy(motion); motion = null; }
+            Debug.Log("NBHUNT locomotion " + (skinLoco ? "UNIT7 takes" : motion != null ? "Quaternius" : "procedural"));
             lastKnown = p.transform.position; lastKnownT = Time.time;
         }
 
@@ -396,12 +404,23 @@ namespace NightBuild
             if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) BlinkJump(me, you, d);
             wasClosed = NBHunt.BlinkMode && NBBlink.EyesClosed;
             var skin = robot.GetComponentInChildren<NBRobotSkin>();
+            if (!Seen) unseenFor0 = unseenFor + dt;
             unseenFor = Seen ? 0f : unseenFor + dt;
             if (!Seen && unseenFor < 0.22f) return;   // a beat of reaction before it goes
             if (Seen)
             {
                 // the rule: dead still and dead silent while you look
-                if (Moving) { Moving = false; if (skin != null) skin.Speed = 0f; Debug.Log($"NBHUNT freeze d={d:0.0}"); }
+                if (Moving)
+                {
+                    Moving = false; if (skin != null) skin.Speed = 0f; Debug.Log($"NBHUNT freeze d={d:0.0}");
+                    var st = NBSoundtrack.Instance;
+                    if (st != null)
+                    {
+                        st.RobotFreeze(robot.HeadPos);
+                        if (d < 3.2f && unseenFor0 > 1.2f) st.Screamer(0.12f);   // you turn round and it is right there
+                    }
+                }
+                if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotServo(robot.transform, false);
                 if (motion != null) motion.Frozen = true;
                 return;
             }
@@ -441,7 +460,13 @@ namespace NightBuild
                 phase += sdt * speed * 5.5f;
                 stepDist += stepLen;
             }
-            if (motion != null)
+            if (skinLoco)
+            {
+                if (speed > 3.2f) NBRobotSkin.TryLoop(robot, "Chase_Run", speed / 2.25f);
+                else NBRobotSkin.TryLoop(robot, "Walk_Stalk", Mathf.Clamp(speed / 0.9f, 0.8f, 2.4f));
+                if (anims != null) anims.StareAtPlayer(false, 0.7f);
+            }
+            else if (motion != null)
             {
                 motion.Frozen = false;
                 if (speed > 3.2f) motion.Play("run", speed / 4.5f); else motion.Play("stalk", Mathf.Clamp(speed / 0.9f, 0.8f, 2.6f));
@@ -452,15 +477,18 @@ namespace NightBuild
             {
                 stepDist = 0f;
                 float near = Mathf.Clamp01(1f - d / 12f);
-                if (NBStingers.Instance != null) NBHuntAudio.Spatial(NBStingers.Instance.metalStep, robot.transform.position, Mathf.Lerp(0.55f, 1f, near), Random.Range(0.85f, 1.1f), 26f);
+                if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotStep(robot.transform.position, speed > 3.2f, Mathf.Lerp(0.6f, 1f, near));
+                else if (NBStingers.Instance != null) NBHuntAudio.Spatial(NBStingers.Instance.metalStep, robot.transform.position, Mathf.Lerp(0.55f, 1f, near), Random.Range(0.85f, 1.1f), 26f);
                 if (d < 6f) player.Shake(Mathf.Lerp(0.04f, 0.22f, 1f - d / 6f));
             }
             creakT -= sdt;
             if (creakT <= 0f)
             {
                 creakT = Random.Range(1.0f, 2.4f);
-                NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.45f, Random.Range(0.8f, 1.3f));
+                if (NBSoundtrack.Instance != null) NBSoundtrack.Play3D(NBSoundtrack.Pick("Robot/nb_robot_servo_short_", 4), robot.HeadPos, 0.5f, Random.Range(0.9f, 1.1f), 30f, 2f);
+                else NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.45f, Random.Range(0.8f, 1.3f));
             }
+            if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotServo(robot.transform, true);
             if (d < 0.95f && !hidden) StartCoroutine(Kill());
         }
 
@@ -482,6 +510,13 @@ namespace NightBuild
         // ---------------- the kill: it grabs you and eats the lens ----------------
         class Jaw { public Transform root, hinge; public Light glow; }
         Jaw jaw; Light eyeGlow;
+
+        void Track(Transform head, ref float yaw, ref float pitch)
+        {
+            if (head == null) return;
+            var e = Quaternion.LookRotation(head.position - Vector3.up * 0.05f - player.cam.transform.position).eulerAngles;
+            yaw = player.Yaw + Mathf.DeltaAngle(player.Yaw, e.y); pitch = Mathf.DeltaAngle(0, e.x);
+        }
 
         Jaw BuildJaw(Vector3 headPos, Vector3 face, Vector3 right)
         {
@@ -537,6 +572,7 @@ namespace NightBuild
             Vector3 face = -toR.normalized;                              // from robot toward player
             Vector3 mark = eye - face * 0.62f;
             var skin = robot.GetComponentInChildren<NBRobotSkin>(); if (skin != null) { skin.StopClip(); skin.Speed = 1f; }
+            bool take = skin != null && skin.HasClip("Attack_JawOpen") && skin.PlayClip("Attack_JawOpen", 0.95f, true);
             if (motion != null) motion.Stop();
             robot.Body.ApplyPose(NBPose.Stand, 1f);
             robot.transform.rotation = Quaternion.LookRotation(face, Vector3.up);
@@ -552,13 +588,19 @@ namespace NightBuild
             Vector3 feet0 = player.transform.position;
             Vector3 right = Vector3.Cross(Vector3.up, face);
             jaw = BuildJaw(robot.HeadPos, face, right);
+            if (take && skin.jawBone != null)
+                foreach (var jr in jaw.root.GetComponentsInChildren<Renderer>()) jr.enabled = false;   // the model has its own jaw now: keep only the throat glow
             eyeGlow = new GameObject("EyeFlare").AddComponent<Light>();
             eyeGlow.type = LightType.Point; eyeGlow.color = new Color(1f, 0.08f, 0.04f); eyeGlow.range = 0.35f; eyeGlow.intensity = 0f;
             eyeGlow.transform.position = robot.HeadPos - Vector3.up * 0.08f + face * 0.16f;
             var b = robot.Body;
+            // the eyes stay locked on its real head (the attack take rears up, then drops low into the lunge)
+            Transform headT = skin != null && skin.jawBone != null ? skin.jawBone.parent : robot.Body.head;
+            if (take) { skin.FaceTarget = cam.transform.position; skin.FaceWeight = 0.85f; }
             for (float t = 0; t < 0.5f; t += Time.deltaTime)
             {
                 float k = 1f - Mathf.Pow(1f - Mathf.Clamp01(t / snap), 3f);   // ease-out
+                Track(headT, ref yaw1, ref pitch1);
                 player.Teleport(feet0 + face * 0.12f * Mathf.SmoothStep(0, 1, t / 0.5f), Mathf.Lerp(yaw0, yaw1, k), Mathf.Lerp(pitch0, pitch1, k));
                 player.Roll = Mathf.Lerp(0f, -7f, Mathf.SmoothStep(0, 1, t / 0.4f));
                 // arms come up into the frame edges, head tilts, the eye flares red
@@ -574,7 +616,8 @@ namespace NightBuild
             }
 
             // the hit: jaw snaps open wide, the sting, it lunges into the lens
-            NBHuntAudio.PlayKill();
+            if (NBSoundtrack.Instance != null) { NBSoundtrack.Instance.Kill(); NBSoundtrack.Play3D(NBSoundtrack.Clip("Robot/nb_robot_jaw_open"), robot.HeadPos, 1f, 1f, 10f, 1f); }
+            else NBHuntAudio.PlayKill();
             player.Punch(1f); player.Shake(0.9f); night.Spike(1f);
             robot.PlayGlitch(0.9f);
             Vector3 r0 = robot.transform.position;
@@ -585,6 +628,8 @@ namespace NightBuild
                 jaw.glow.intensity = 2.5f * o;
                 float l = Mathf.Clamp01((t - 0.08f) / 0.3f);
                 robot.transform.position = r0 + face * (0.3f * l * l);   // stops with its mouth ~0.2 m from the lens: it fills the frame
+                Track(headT, ref yaw1, ref pitch1);
+                player.Teleport(player.transform.position, Mathf.LerpAngle(player.Yaw, yaw1, 0.5f), Mathf.Lerp(player.Pitch, pitch1, 0.5f));
                 b.head.localRotation = Quaternion.Euler(-6f - 14f * l, Random.Range(-4f, 4f), 18f - 10f * l);   // chin up: the open mouth comes at the lens
                 b.shoulderL.localRotation = Quaternion.Euler(-42f - 8f * l, 0, -34f + 14f * l);
                 b.shoulderR.localRotation = Quaternion.Euler(-42f - 8f * l, 0, 34f - 14f * l);
@@ -593,10 +638,12 @@ namespace NightBuild
             }
             // cut to black, the death screen
             hunt.Dead = true;
+            if (skin != null) skin.FaceTarget = null;
             cam.nearClipPlane = oldNear;
             player.Roll = 0f;
             yield return new WaitForSeconds(0.9f);
             NBHuntAudio.Unduck(1.5f);
+            if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.AfterDeath();
             hunt.DeathText = NBLoc.T("h_caught");
         }
     }

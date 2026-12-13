@@ -146,7 +146,7 @@ namespace NightBuild
                 {
                     var m = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(m.GetComponent<Collider>());
                     m.transform.SetParent(sock, false); m.transform.localScale = new Vector3(0.05f, 0.06f, 0.05f);
-                    m.GetComponent<Renderer>().material.color = new Color(0.8f, 0.7f, 0.4f);
+                    m.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.8f, 0.7f, 0.4f), 0.8f, 0.5f);
                 }
                 Click(1f);
                 yield return new WaitForSeconds(0.35f);
@@ -160,6 +160,7 @@ namespace NightBuild
             GateOpen = true;
             var night = NBNightManager.Instance;
             if (night != null) night.Spike(0.8f);
+            NBSoundtrack.Play2D("Ambience/nb_os_power_on", 0.9f);
             // the whole building knows: every light stutters, the gate motor groans somewhere far up
             foreach (var l in flicker) l.intensity = 0f;
             yield return new WaitForSeconds(0.6f);

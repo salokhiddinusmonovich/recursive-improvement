@@ -24,7 +24,15 @@ namespace NightBuild.EditorTools
             if (imp.materialLocation != ModelImporterMaterialLocation.External) { imp.materialLocation = ModelImporterMaterialLocation.External; dirty = true; }
             if (!imp.importAnimation) { imp.importAnimation = true; dirty = true; }
             if (!imp.isReadable) { imp.isReadable = true; dirty = true; }   // NBLooseArm splits the arm triangles out at runtime
+            // v4 is 211k triangles: let Unity build mesh LODs (about 211k / 70k / 20k) for the GTX 1060
+            if (!imp.generateMeshLods) { imp.generateMeshLods = true; imp.maximumMeshLod = 3; dirty = true; }
             if (dirty) imp.SaveAndReimport();
+            foreach (var p in new[] { "Atlas_Albedo", "Atlas_Emission", "Atlas_MetallicSmoothness", "Atlas_Normal" })
+            {
+                var ti = AssetImporter.GetAtPath($"{Dir}/Textures/UNIT7_{p}.png") as TextureImporter;
+                if (ti != null && (ti.maxTextureSize != 2048 || !ti.mipmapEnabled || !ti.streamingMipmaps))
+                { ti.maxTextureSize = 2048; ti.mipmapEnabled = true; ti.streamingMipmaps = true; ti.SaveAndReimport(); }
+            }
             foreach (var p in new[] { "Metal_Normal", "Atlas_Normal" })
             {
                 var ti = AssetImporter.GetAtPath($"{Dir}/Textures/UNIT7_{p}.png") as TextureImporter;
@@ -187,6 +195,8 @@ namespace NightBuild.EditorTools
                 }
             }
             var skin = body.gameObject.AddComponent<NBRobotSkin>();
+            boneByName.TryGetValue("Root", out skin.rootBone);
+            boneByName.TryGetValue("Jaw", out skin.jawBone);
             boneByName.TryGetValue("Hips", out var hipsBone);
             skin.Bind(ctrl, bn, body.hips, hipsBone);
             skin.model = inst;
