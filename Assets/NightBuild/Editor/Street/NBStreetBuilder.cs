@@ -16,7 +16,7 @@ namespace NightBuild.EditorTools
     /// to the bus stop. Batch:
     ///   Unity -batchmode -projectPath . -executeMethod NightBuild.EditorTools.NBStreetBuilder.BuildBatch -quit
     ///   Unity -batchmode -projectPath . -executeMethod NightBuild.EditorTools.NBStreetBuilder.StillsBatch -quit   (needs a GPU: no -nographics)
-    public static class NBStreetBuilder
+    public static partial class NBStreetBuilder
     {
         public const string ScenePath = "Assets/NightBuild/Scenes/Street.unity";
         const string AudioDir = NBStreetKit.ThirdDir + "/Audio";
@@ -28,6 +28,7 @@ namespace NightBuild.EditorTools
         static float WalkInR => RoadHalf + CurbW + WalkW;      //  6.5
 
         static readonly List<Transform> groundProps = new List<Transform>();
+        static readonly List<(Transform t, NBStreetParts.BlockInfo info)> blocks = new List<(Transform, NBStreetParts.BlockInfo)>();
         static System.Random rng;
         static float Rf() => (float)rng.NextDouble();
         static float Rr(float a, float b) => a + (b - a) * Rf();
@@ -51,7 +52,7 @@ namespace NightBuild.EditorTools
         {
             var t0 = System.DateTime.Now;
             rng = new System.Random(1983);
-            groundProps.Clear();
+            groundProps.Clear(); blocks.Clear();
             AssetDatabase.Refresh();
             NBStreetKit.Begin();
             NBStreetParts.MakeMaterials();
@@ -76,17 +77,23 @@ namespace NightBuild.EditorTools
             BuildClutter(props);
             BuildFog(fx);
             BuildBounds(world);
+            var story = BuildStory(world, props, fx, lamps);
 
             // ---------- player ----------
-            var player = MakePlayer(new Vector3(0.6f, 0.05f, -9f), 0f);
+            var player = MakePlayer(story.spawn.position, 0f);
 
             // ---------- robot ----------
-            var robot = MakeRobot();
+            // UNIT-7 stays locked in the factory (salokh's choice); it is kept in the scene, disabled, for the
+            // switchable escape path. The street's robot is a ZARYA-UY home robot; another one rides the bus.
+            var unit7 = MakeRobot();
+            var robot = MakeZaryaRobot("ZARYA_UY", false);
+            var rider = MakeZaryaRobot("ZARYA_UY_Bus", true);
+            BuildZaryaMoments(world, props, story.windowRobots);
 
             // ---------- game ----------
             var gameGo = new GameObject("StreetGame");
             var game = gameGo.AddComponent<NBStreetGame>();
-            game.player = player; game.blink = player.GetComponent<NBBlink>(); game.robot = robot;
+            game.player = player; game.robot = robot; game.unit7 = unit7; game.zarya = robot; game.unit7EscapesLater = false;
             game.lamps = lamps.ToArray(); game.robotSpots = spots.ToArray(); game.busLamp = busLamp;
             var bs = new GameObject("BusStopPoint").transform; bs.SetParent(gameGo.transform, false); bs.position = new Vector3(6.2f, 0.15f, BusZ + 0.8f);
             game.busStop = bs;
@@ -95,10 +102,15 @@ namespace NightBuild.EditorTools
             var hid = new GameObject("RobotHidden").transform; hid.SetParent(gameGo.transform, false); hid.position = new Vector3(0, -40f, -200f);
             game.hiddenSpot = hid;
             MakeAudio(gameGo.transform, robot);
+            unit7.steps = rider.steps = robot.steps; unit7.servo = rider.servo = robot.servo;
+            WireStory(story, game, gameGo.transform);
+            if (game.endingSeq != null) game.endingSeq.busRider = rider;
 
             // ---------- check, bake, save ----------
+            FixStaticBatching();
             Physics.SyncTransforms();
             ValidateGround(true);
+            CheckInsideOutWalls();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             BakeNav();
@@ -111,16 +123,47 @@ namespace NightBuild.EditorTools
             Debug.Log($"NB street: built in {(System.DateTime.Now - t0).TotalSeconds:0}s, meshes={NBStreetKit.MeshCount}");
         }
 
+        /// Static batching broke big generated meshes in the player (walls of the panel blocks and the factory halls
+        /// vanished; only seams/frames drew; the block that wasn't batching-static was fine). Keep every other static flag
+        /// (occlusion, GI, navigation) but never static-batch a big or 32-bit-index mesh; URP's SRP batcher covers it.
+        static void FixStaticBatching()
+        {
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbKeepBatching") >= 0) { Debug.Log("NB street: static batching left as is (-nbKeepBatching)"); return; }
+            int n = 0;
+            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var m = mf.sharedMesh; if (m == null) continue;
+                var go = mf.gameObject;
+                var f = GameObjectUtility.GetStaticEditorFlags(go);
+                if ((f & StaticEditorFlags.BatchingStatic) == 0) continue;
+                if (m.vertexCount > 16000 || m.indexFormat == UnityEngine.Rendering.IndexFormat.UInt32 || m.subMeshCount > 8)
+                {
+                    GameObjectUtility.SetStaticEditorFlags(go, f & ~StaticEditorFlags.BatchingStatic); n++;
+                }
+            }
+            Debug.Log($"NB street: static batching off for {n} big meshes");
+        }
+
         // ======================= rendering, sky, post =======================
-        public static readonly Color FogColor = new Color(0.115f, 0.105f, 0.088f);
+        public static readonly Color FogColor = new Color(0.075f, 0.08f, 0.088f);
 
         static void SetupRender()
         {
-            RenderSettings.skybox = null;
+            var skyShader = Shader.Find("NightBuild/NightSky");
+            if (skyShader != null)
+            {
+                string sp = NBStreetKit.Root + "/ST_NightSky.mat";
+                if (AssetDatabase.LoadAssetAtPath<Material>(sp) != null) AssetDatabase.DeleteAsset(sp);
+                var sky = new Material(skyShader);
+                sky.SetColor("_Horizon", FogColor);
+                AssetDatabase.CreateAsset(sky, sp);
+                RenderSettings.skybox = sky;
+            }
+            else RenderSettings.skybox = null;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.21f, 0.215f, 0.225f);
-            RenderSettings.ambientEquatorColor = new Color(0.16f, 0.155f, 0.145f);
-            RenderSettings.ambientGroundColor = new Color(0.095f, 0.088f, 0.08f);
+            RenderSettings.ambientSkyColor = new Color(0.30f, 0.33f, 0.36f);   // brighter: walls no lamp reaches must still read against the night sky
+            RenderSettings.ambientEquatorColor = new Color(0.23f, 0.24f, 0.245f);
+            RenderSettings.ambientGroundColor = new Color(0.12f, 0.125f, 0.12f);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = 0.024f;
@@ -131,9 +174,17 @@ namespace NightBuild.EditorTools
 
             // moonlight through overcast: very dim, cold, no shadows
             var moon = new GameObject("SkyLight").AddComponent<Light>();
-            moon.type = LightType.Directional; moon.color = new Color(0.55f, 0.62f, 0.78f); moon.intensity = 0.18f;
+            moon.type = LightType.Directional; moon.color = new Color(0.55f, 0.62f, 0.78f); moon.intensity = 0.28f;
             moon.shadows = LightShadows.None; moon.transform.rotation = Quaternion.Euler(38f, 140f, 0f);
             RenderSettings.sun = moon;
+            // the ambient/fog are re-applied at runtime: with no baked lighting data the ambient probe is lost when the
+            // main game loads Street with LoadSceneAsync (unlit walls then come out fog-coloured, i.e. "see-through")
+            {
+                var amb = new GameObject("StreetAmbient").AddComponent<NBStreetAmbient>();
+                amb.sky = RenderSettings.ambientSkyColor; amb.equator = RenderSettings.ambientEquatorColor; amb.ground = RenderSettings.ambientGroundColor;
+                amb.fog = true; amb.fogMode = RenderSettings.fogMode; amb.fogColor = RenderSettings.fogColor; amb.fogDensity = RenderSettings.fogDensity;
+                amb.skybox = RenderSettings.skybox;
+            }
 
             const string dir = NBStreetKit.Root;
             string pp = dir + "/ST_Post.asset";
@@ -141,10 +192,12 @@ namespace NightBuild.EditorTools
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             var ca = prof.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(2.35f); ca.contrast.Override(14f); ca.saturation.Override(-28f);
-            ca.colorFilter.Override(new Color(0.97f, 0.98f, 1f));
-            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-6f);
-            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(1f, 1f, 1.02f, 0.012f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
+            ca.postExposure.Override(2.35f); ca.contrast.Override(14f); ca.saturation.Override(-32f);
+            ca.colorFilter.Override(Color.white);
+            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-10f); wb.tint.Override(-6f);
+            // green-grey lift in the shadows (#1C221E-ish), never pure black
+            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.93f, 1.03f, 0.97f, 0.02f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
+            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.96f, 1.04f, 0.99f, 0f));
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(0.28f); vig.smoothness.Override(0.55f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Thin2); fg.intensity.Override(0.16f); fg.response.Override(0.75f);
             var bl = prof.Add<Bloom>(true); bl.threshold.Override(3f); bl.intensity.Override(0.04f); bl.scatter.Override(0.5f);
@@ -216,9 +269,9 @@ namespace NightBuild.EditorTools
             var pudGo = Obj("Puddles", g, pud, NBStreetParts.mPuddle, false);
             pudGo.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             var lv = new NBMeshB();
-            for (int i = 0; i < 70; i++)
+            for (int i = 0; i < 170; i++)
             {
-                float z = Rr(0f, z1 - 4f);
+                float z = Rr(-14f, z1 - 4f);
                 int where = rng.Next(4);
                 float x, y, w, l = Rr(1.5f, 5f);
                 if (where == 0) { x = -RoadHalf + 0.05f; y = 0.012f; w = Rr(0.3f, 0.8f); }                 // gutter left
@@ -232,7 +285,7 @@ namespace NightBuild.EditorTools
             var lvGo = Obj("LeafDrifts", g, lv, NBStreetParts.mLeafDecal, false);
             // litter: scraps of paper and cardboard along the gutters and walks
             var lt = new NBMeshB();
-            for (int i = 0; i < 90; i++)
+            for (int i = 0; i < 220; i++)
             {
                 float z = Rr(-4f, z1 - 4f); int where = rng.Next(3);
                 float x = where == 0 ? Rr(-RoadHalf + 0.05f, -RoadHalf + 0.6f) : where == 1 ? Rr(RoadHalf - 0.6f, RoadHalf - 0.05f) : (Rf() < 0.5f ? Rr(WalkInL + 0.2f, -RoadHalf - CurbW - 0.2f) : Rr(RoadHalf + CurbW + 0.2f, WalkInR - 0.2f));
@@ -317,7 +370,8 @@ namespace NightBuild.EditorTools
                 lg.transform.rotation = Quaternion.LookRotation(Vector3.down + Vector3.left * 0.12f, Vector3.forward);
                 var L = lg.AddComponent<Light>();
                 L.type = LightType.Spot; L.spotAngle = 104f; L.innerSpotAngle = 38f; L.range = 17f;
-                L.intensity = 240f; L.color = new Color(1f, 0.66f, 0.34f);
+                L.intensity = 240f; L.color = new Color(1f, 0.72f, 0.45f);
+                var sw = lg.AddComponent<NBWindSway>(); sw.axis = Vector3.right; sw.amplitude = 1.6f; sw.period = 3.4f + i * 0.13f; sw.gust = 0.8f;   // the head rocks in the wind: pools breathe
                 L.shadows = LightShadows.None; L.shadowStrength = 0.85f; L.shadowBias = 0.04f; L.shadowNormalBias = 0.5f;
                 L.renderMode = LightRenderMode.ForcePixel;
                 var ld = lg.AddComponent<UniversalAdditionalLightData>(); ld.usePipelineSettings = false;
@@ -327,13 +381,13 @@ namespace NightBuild.EditorTools
                 // soft halo around the lens (camera-facing sprite, fades with the lamp)
                 var glow = new GameObject("Glow"); glow.transform.SetParent(glowRoot, false);
                 glow.transform.position = lensW + Vector3.down * 0.1f;
-                glow.transform.localScale = Vector3.one * 2.2f;
+                glow.transform.localScale = Vector3.one * 2.8f;
                 glow.AddComponent<MeshFilter>().sharedMesh = glowMesh;
                 var cr = glow.AddComponent<MeshRenderer>(); cr.sharedMaterial = NBStreetParts.mGlow; cr.shadowCastingMode = ShadowCastingMode.Off; cr.receiveShadows = false;
                 lamp.beam = cr;
                 // wide soft halo in the fog and a faint cone down to the ground
                 var halo = new GameObject("Halo"); halo.transform.SetParent(glowRoot, false);
-                halo.transform.position = lensW + Vector3.down * 0.3f; halo.transform.localScale = Vector3.one * 5.5f;
+                halo.transform.position = lensW + Vector3.down * 0.3f; halo.transform.localScale = Vector3.one * 9f;
                 halo.AddComponent<MeshFilter>().sharedMesh = glowMesh;
                 var hr = halo.AddComponent<MeshRenderer>(); hr.sharedMaterial = NBStreetParts.mHalo; hr.shadowCastingMode = ShadowCastingMode.Off; hr.receiveShadows = false;
                 var bm = new GameObject("Beam"); bm.transform.SetParent(beamRoot, false);
@@ -461,8 +515,19 @@ namespace NightBuild.EditorTools
             avGo.isStatic = false;
             var fl = avGo.AddComponent<NBEmissiveFlicker>(); fl.kind = NBEmissiveFlicker.Kind.Blink; fl.color = new Color(1f, 0.06f, 0.03f); fl.intensity = 6f;
             // more factory mass looming in the fog: a third hall, a water tower, a second chimney, a gantry crane
-            Hall(f, new Vector3(-62f, 0f, -34f), new Vector3(26f, 14f, 13f));
+            Hall(f, new Vector3(-62f, 0f, -34f), new Vector3(26f, 14f, 13f), true);
             Hall(f, new Vector3(-90f, 0f, -66f), new Vector3(26f, 22f, 34f));
+            // a closer hall right of the yard (the view back from the street needs mass behind the gate)
+            Hall(f, new Vector3(20f, 0f, -48f), new Vector3(34f, 16f, 20f), true);
+            // sodium lamps on poles across the yard: pools of light on the halls' walls, the shapes read in the fog
+            foreach (var (lp, yaw) in new[] { (new Vector3(-22f, 0f, -16f), 180f), (new Vector3(12f, 0f, -14f), 180f), (new Vector3(-4f, 0f, -26f), 190f), (new Vector3(-40f, 0f, -20f), 160f) })
+            {
+                var lgo = NBStreetParts.Lamp("YardLamp", f, lp, yaw, 8.5f, 1.4f, out var lensL, out var lensGo);
+                Vector3 lw = lgo.transform.TransformPoint(lensL);
+                var sl = new GameObject("Light"); sl.transform.SetParent(lgo.transform, false); sl.transform.position = lw;
+                sl.transform.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+                var L = sl.AddComponent<Light>(); L.type = LightType.Spot; L.spotAngle = 125f; L.range = 22f; L.intensity = 45f; L.color = new Color(1f, 0.66f, 0.36f);
+            }
             {
                 var wt = new NBMeshB();
                 // lattice legs + a cylindrical tank with a conical roof (classic Soviet water tower)
@@ -523,7 +588,7 @@ namespace NightBuild.EditorTools
             Prop("cement_bag", f, new Vector3(9.1f, 0.46f, -7.05f), 30f, 0.18f);
         }
 
-        static void Hall(Transform f, Vector3 pos, Vector3 size)
+        static void Hall(Transform f, Vector3 pos, Vector3 size, bool lit = false)
         {
             var b = new NBMeshB();
             float W = size.x, H = size.y, D = size.z;
@@ -533,9 +598,9 @@ namespace NightBuild.EditorTools
             // glazing band on the long side facing the street (+Z)
             for (float x = 1f; x < W - 4f; x += 4.4f)
             {
-                b.Quad(1, new Vector3(x + 4f, gy0, D + 0.03f), new Vector3(x, gy0, D + 0.03f), new Vector3(x, gy1, D + 0.03f), new Vector3(x + 4f, gy1, D + 0.03f), 0f);
+                b.Quad(1, new Vector3(x, gy0, D + 0.03f), new Vector3(x + 4f, gy0, D + 0.03f), new Vector3(x + 4f, gy1, D + 0.03f), new Vector3(x, gy1, D + 0.03f), 0f);   // faces +Z (out); it faced in before
                 int n = b.uv.Count; float vv = (gy1 - gy0) / 2f;
-                b.uv[n - 4] = new Vector2(1, 0); b.uv[n - 3] = new Vector2(0, 0); b.uv[n - 2] = new Vector2(0, vv); b.uv[n - 1] = new Vector2(1, vv);
+                b.uv[n - 4] = new Vector2(0, 0); b.uv[n - 3] = new Vector2(1, 0); b.uv[n - 2] = new Vector2(1, vv); b.uv[n - 1] = new Vector2(0, vv);
             }
             // sawtooth roof
             for (float x = 0; x < W - 0.1f; x += 6f)
@@ -545,9 +610,17 @@ namespace NightBuild.EditorTools
                 b.Quad(1, c + Vector3.forward * D, c, top, top + Vector3.forward * D, 0.5f);             // vertical north glazing
                 b.Quad(2, a, top, c, c, 1f);
             }
-            var go = NBStreetKit.Obj("Hall", f, b.Build("Hall"), new[] { NBStreetParts.mPanel2, NBStreetParts.mGlazing, NBStreetParts.mRoof }, false);
+            var glaze = lit ? HallLitGlazing() : NBStreetParts.mGlazing;   // a hall still lit inside: it reads through the fog
+            var go = NBStreetKit.Obj("Hall", f, b.Build("Hall"), new[] { NBStreetParts.mPanel2, glaze, NBStreetParts.mRoof }, false);
             go.transform.position = pos;
             var col = go.AddComponent<BoxCollider>(); col.center = new Vector3(W / 2, H / 2, D / 2); col.size = size;
+        }
+
+        static Material HallLitGlazing()
+        {
+            var g = NBStreetParts.mGlazing;
+            var tex = g != null ? g.GetTexture("_BaseMap") as Texture2D : null;
+            return NBStreetKit.MatTex("ST_GlazingLit", tex, Vector2.one, new Color(0.25f, 0.27f, 0.22f), 0.5f, null, new Color(0.62f, 0.78f, 0.55f) * 0.9f, tex);
         }
 
         // ======================= khrushchevka blocks (left side) =======================
@@ -558,9 +631,10 @@ namespace NightBuild.EditorTools
             int idx = 0;
             foreach (var s in specs)
             {
-                var go = NBStreetParts.Khrushchevka("Khrushchevka_" + idx, parent, s.bays, 5, 300 + idx * 17, s.mat, s.lit, s.tv, out var info);
+                var go = NBStreetParts.Khrushchevka("Khrushchevka_" + idx, parent, s.bays, 5, 300 + idx * 17, s.mat, s.lit + 4, s.tv, out var info, idx == 0 ? 0.08f : 0.16f);
                 go.transform.position = new Vector3(LeftFront, 0f, s.z);
                 go.transform.rotation = Quaternion.Euler(0, -90f, 0);
+                blocks.Add((go.transform, info));
                 foreach (var e in info.entranceLights)
                 {
                     Vector3 w = go.transform.TransformPoint(e);
@@ -606,9 +680,7 @@ namespace NightBuild.EditorTools
                 lensGo.GetComponent<MeshRenderer>().sharedMaterial = NBStreetKit.MatTex("ST_LensMercury", null, Vector2.one, new Color(0.8f, 0.9f, 0.85f), 0.4f, null, new Color(0.45f, 0.75f, 0.55f) * 0.45f);
             }
             // covered cars and an old car in the courtyards / by the kerb
-            Car(props, new Vector3(-9.8f, 0.08f, 60f), 180f, new Color(0.55f, 0.52f, 0.4f), 1);
-            Car(props, new Vector3(-26f, 0.08f, 100f), 75f, new Color(0.35f, 0.42f, 0.5f), 2);
-            Car(props, new Vector3(-9.6f, 0.08f, 146f), 0f, new Color(0.5f, 0.2f, 0.17f), 3);
+            // (the old procedural cars are replaced by the real wrecks placed in Build2040)
             var cc = NBStreetKit.Place("covered_car", props, new Vector3(-36f, 0.08f, 90f), 15f, 0f, 0f, "CoveredCar");
             if (cc != null) groundProps.Add(cc.transform);
             var cc2 = NBStreetKit.Place("covered_car", props, new Vector3(-27f, 0.08f, 168f), 95f, 0f, 0f, "CoveredCar");
@@ -617,7 +689,7 @@ namespace NightBuild.EditorTools
             foreach (var p in new[] { new Vector3(-10.5f, 0.08f, 84f), new Vector3(-11.2f, 0.08f, 165f) })
             {
                 var d = NBStreetParts.Dumpster("Dumpster", props); d.transform.position = p; d.transform.rotation = Quaternion.Euler(0, 90f + Rr(-10, 10), 0); groundProps.Add(d.transform);
-                Prop("trashbag", props, p + new Vector3(0.4f, 0f, 1.4f), Rr(0, 360), 0f, 0.7f);
+                Prop("cardboard_box_01", props, p + new Vector3(0.4f, 0f, 1.4f), Rr(0, 360), 0f, 0.45f);
                 Prop("cardboard_box_01", props, p + new Vector3(-0.3f, 0f, -1.5f), Rr(0, 360), 0f, 0.5f);
             }
         }
@@ -695,7 +767,6 @@ namespace NightBuild.EditorTools
             var far = NBStreetParts.Khrushchevka("Khrushchevka_R", parent, 15, 5, 911, NBStreetParts.mPanel2, 2, false, out _);
             far.transform.position = new Vector3(14f, 0f, 276f); far.transform.rotation = Quaternion.Euler(0, 90f, 0);
             // utility boxes and a hydrant along the walk
-            Prop("fire_hydrant", props, new Vector3(WalkInR - 0.5f, 0.12f, 112f), Rr(0, 360), 0.8f);
             Prop("concrete_road_barrier_02", props, new Vector3(WalkInR + 2.0f, 0.08f, 146f), 0f, 0f);
         }
 
@@ -712,7 +783,7 @@ namespace NightBuild.EditorTools
                 var m = birch ? birches[rng.Next(birches.Length)] : poplars[rng.Next(poplars.Length)];
                 var go = new GameObject(birch ? "Birch" : "Poplar");
                 go.transform.SetParent(parent, false);
-                go.transform.position = p; go.transform.rotation = Quaternion.Euler(0, Rr(0, 360), 0);
+                go.transform.position = p; go.transform.rotation = Quaternion.Euler(Rf() < 0.08f ? Rr(6f, 13f) : 0f, Rr(0, 360), 0);   // a few lean
                 float s = Rr(0.85f, 1.15f); go.transform.localScale = new Vector3(s, Rr(0.9f, 1.1f) * s, s);
                 go.AddComponent<MeshFilter>().sharedMesh = m;
                 var r = go.AddComponent<MeshRenderer>(); r.sharedMaterials = birch ? bm : pm;
@@ -721,21 +792,22 @@ namespace NightBuild.EditorTools
                 groundProps.Add(go.transform);
             }
             // left lawn strip between walk and blocks: a loose row of birches, a few poplars
-            for (float z = 4f; z < StreetEnd - 5f; z += Rr(6f, 11f))
+            for (float z = 4f; z < StreetEnd - 5f; z += Rr(3.8f, 6.5f))
             {
                 float x = Rr(WalkInL - 3.8f, WalkInL - 1.2f);
-                Plant(new Vector3(x, 0.08f, z), Rf() > 0.25f);
+                Plant(new Vector3(x, 0.08f, z), Rf() > 0.4f);
+                if (Rf() < 0.45f) Plant(new Vector3(Rr(LeftFront + 1.5f, WalkInL - 3.5f), 0.08f, z + Rr(-1.5f, 1.5f)), Rf() > 0.5f);   // a second, ragged row
             }
             // right side: poplars in a row along the walk, birch clumps in the empty lot
-            for (float z = 6f; z < StreetEnd - 5f; z += Rr(8f, 13f))
+            for (float z = 6f; z < StreetEnd - 5f; z += Rr(5f, 8.5f))
             {
                 if (z > 90f && z < 142f) continue;                 // garages
                 if (z > BusZ - 18f && z < BusZ + 6f) continue;     // kiosk / stop area stays open
                 Plant(new Vector3(WalkInR + Rr(0.9f, 2.3f), 0.08f, z), Rf() > 0.6f);
             }
-            for (int i = 0; i < 9; i++) Plant(new Vector3(Rr(WalkInR + 5f, WalkInR + 16f), 0.08f, Rr(145f, 175f)), true);
+            for (int i = 0; i < 18; i++) Plant(new Vector3(Rr(WalkInR + 5f, WalkInR + 26f), 0.08f, Rr(143f, 178f)), Rf() > 0.3f);
             // courtyards
-            for (int i = 0; i < 14; i++) Plant(new Vector3(Rr(-48f, -18f), 0.08f, Rr(10f, 250f)), Rf() > 0.3f);
+            for (int i = 0; i < 40; i++) Plant(new Vector3(Rr(-48f, -18f), 0.08f, Rr(10f, 250f)), Rf() > 0.3f);
             // inside the factory yard: a couple of lonely trees by the hall
             Plant(new Vector3(-16f, 0f, -30f), true); Plant(new Vector3(30f, 0f, -15f), false);
         }
@@ -753,7 +825,7 @@ namespace NightBuild.EditorTools
             }
             for (int i = 0; i < 18; i++) Prop("dry_branches_medium_01", props, new Vector3(Rr(LeftFront + 1f, WalkInL - 0.5f), 0.08f, Rr(5f, 280f)), Rr(0, 360), 0f, 1.0f);
             for (int i = 0; i < 10; i++) Prop("can_rusted", props, new Vector3(Rr(-RoadHalf + 0.1f, -RoadHalf + 0.4f) * (Rf() < 0.5f ? 1 : -1), 0.0f, Rr(5f, 280f)), Rr(0, 360), 0.12f);
-            for (int i = 0; i < 6; i++) Prop("trashbag", props, new Vector3(Rr(WalkInL + 0.2f, WalkInL + 0.8f), 0.12f, Rr(10f, 280f)), Rr(0, 360), 0f, 0.6f);
+            for (int i = 0; i < 6; i++) Prop("cardboard_box_01", props, new Vector3(Rr(WalkInL + 0.2f, WalkInL + 0.8f), 0.12f, Rr(10f, 280f)), Rr(0, 360), 0f, 0.5f);
             Prop("old_tyre", props, new Vector3(WalkInR + 3f, 0.08f, 150f), 0f, 0f, 0.9f);
             Prop("rusted_wheel_rim_01", props, new Vector3(WalkInR + 4.1f, 0.08f, 152f), 30f, 0f);
             Prop("tree_stump_01", props, new Vector3(WalkInL - 2.0f, 0.08f, 117f), 0f, 0f, 0.9f);
@@ -766,7 +838,19 @@ namespace NightBuild.EditorTools
                 if (!left && z > 90f && z < 142f) continue;
                 PropPart(Rf() < 0.6f ? "grass_medium_01" : "grass_medium_02", props, new Vector3(x, 0.08f, z), Rr(0, 360));
             }
-            for (int i = 0; i < 10; i++) PropPart("shrub_02", props, new Vector3(Rr(LeftFront + 0.8f, WalkInL - 1.5f), 0.08f, Rr(5f, 280f)), Rr(0, 360));
+            for (int i = 0; i < 34; i++) PropPart("shrub_02", props, new Vector3(Rr(LeftFront + 0.6f, LeftFront + 2.2f), 0.08f, Rr(5f, 300f)), Rr(0, 360));   // overgrown at the block bases
+            for (int i = 0; i < 70; i++) { float z = Rr(2f, 290f); bool left = Rf() < 0.6f; PropPart(Rf() < 0.5f ? "grass_medium_01" : "grass_medium_02", props, new Vector3(left ? Rr(LeftFront + 0.5f, WalkInL - 0.3f) : Rr(WalkInR + 0.3f, WalkInR + 2.5f), 0.08f, z), Rr(0, 360)); }
+            for (int i = 0; i < 6; i++) Prop("old_tyre", props, new Vector3(Rr(WalkInR + 2.5f, WalkInR + 8f), 0.08f, Rr(142f, 180f)), Rr(0, 360), 0f, 0.85f);
+            for (int i = 0; i < 5; i++) Prop("wooden_crate_02", props, new Vector3(Rr(WalkInL - 1.2f, WalkInL - 0.4f), 0.08f, Rr(20f, 250f)), Rr(0, 360), 0.46f);
+            {   // a bench tipped on its back and a toppled urn by the courtyard mouth
+                var tb = NBStreetParts.Bench("BenchTipped", props); tb.transform.position = new Vector3(WalkInL - 1.4f, 0.08f, 88f); tb.transform.rotation = Quaternion.Euler(-78f, -60f, 0f);
+                var tu = NBStreetParts.Urn("UrnToppled", props); tu.transform.position = new Vector3(WalkInL - 0.6f, 0.3f, 91f); tu.transform.rotation = Quaternion.Euler(0f, 30f, 88f);
+                var fs = NBStreetParts.SignPlate("FallenSign", props, AssetDatabase.LoadAssetAtPath<Texture2D>(NBStreetKit.Root + "/Tex/sign_busnum.png"), 0.6f, 0.6f, 0.02f);
+                fs.transform.position = new Vector3(WalkInR - 0.9f, 0.14f, 74f); fs.transform.rotation = Quaternion.Euler(88f, 20f, 0f);
+                var fp = new NBMeshB(); fp.Tube(0, new Vector3(0, 0, 0), new Vector3(0, 0, 2.6f), 0.035f, 0.035f, 8, 1, 1, true);
+                var fpg = Obj("FallenSignPole", props, fp, NBStreetParts.mSteelDark, true); fpg.transform.position = new Vector3(WalkInR - 0.9f, 0.165f, 74.4f); fpg.transform.rotation = Quaternion.Euler(0, 20f, 0);
+            }
+            for (int i = 0; i < 9; i++) Prop("dry_branches_medium_01", props, new Vector3(Rr(-RoadHalf + 0.3f, RoadHalf - 0.3f), 0.0f, Rr(10f, 280f)), Rr(0, 360), 0f, 1.3f);   // branches on the road
             for (int i = 0; i < 8; i++) PropPart("nettle_plant", props, new Vector3(WalkInR + Rr(0.3f, 1.5f), 0.08f, Rr(2f, 88f)), Rr(0, 360));
         }
 
@@ -858,12 +942,11 @@ namespace NightBuild.EditorTools
             camGo.transform.SetParent(go.transform, false); camGo.transform.localPosition = new Vector3(0, 1.62f, 0);
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
-            cam.nearClipPlane = 0.05f; cam.farClipPlane = 190f; cam.fieldOfView = 62f;
-            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = FogColor;
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 1700f; cam.fieldOfView = 62f;
+            cam.clearFlags = RenderSettings.skybox != null ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor; cam.backgroundColor = FogColor;
             var cd = camGo.AddComponent<UniversalAdditionalCameraData>(); cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             camGo.AddComponent<AudioListener>();
             var p = go.AddComponent<NBPlayer>(); p.cam = cam; p.walkSpeed = 1.75f; p.sprintSpeed = 2.9f;
-            go.AddComponent<NBBlink>();
             return p;
         }
 
@@ -941,6 +1024,37 @@ namespace NightBuild.EditorTools
         // ======================= validation: nothing floats =======================
         /// Raycasts under every ground prop (5 points over its footprint) and snaps it down onto the ground when it floats.
         /// Returns the number of problems left.
+        /// Finds big outer walls whose triangles face into their own mesh (culled from outside = see-through from the street).
+        /// Heuristic: large vertical triangles lying on the mesh's bounding box faces whose normal points to the box centre.
+        public static int CheckInsideOutWalls()
+        {
+            int bad = 0;
+            foreach (var mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                var m = mf.sharedMesh; if (m == null || !m.isReadable || m.vertexCount > 200000) continue;
+                var v = m.vertices; var bb = m.bounds; float inArea = 0f;
+                for (int sm = 0; sm < m.subMeshCount; sm++)
+                {
+                    var t = m.GetTriangles(sm);
+                    for (int i = 0; i + 2 < t.Length; i += 3)
+                    {
+                        Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]];
+                        Vector3 cr = Vector3.Cross(b - a, c - a); float area = cr.magnitude * 0.5f;
+                        if (area < 4f) continue;
+                        Vector3 nrm = cr.normalized; if (Mathf.Abs(nrm.y) > 0.3f) continue;
+                        Vector3 ctr = (a + b + c) / 3f;
+                        bool onX = Mathf.Abs(ctr.x - bb.min.x) < 0.05f || Mathf.Abs(ctr.x - bb.max.x) < 0.05f;
+                        bool onZ = Mathf.Abs(ctr.z - bb.min.z) < 0.05f || Mathf.Abs(ctr.z - bb.max.z) < 0.05f;
+                        if (!onX && !onZ) continue;
+                        if (Vector3.Dot(nrm, ctr - bb.center) < 0f) inArea += area;
+                    }
+                }
+                if (inArea > 8f) { bad++; Debug.LogWarning($"NB street: inside-out outer wall on '{mf.name}' ({inArea:F0} m2 facing in)"); }
+            }
+            Debug.Log($"NB street: inside-out wall check, {bad} meshes flagged");
+            return bad;
+        }
+
         public static int ValidateGround(bool fix)
         {
             Physics.SyncTransforms();
@@ -1048,6 +1162,44 @@ namespace NightBuild.EditorTools
             EditorApplication.Exit(code);
         }
 
+        /// Smoke test: a Linux player containing only the Street scene (as the boot scene). Run it afterwards with
+        /// -batchmode -nographics -nosound and read its log for "corrupted" / missing-script errors.
+        /// Applies the static-batching fix to the saved scene only (no rebuild), then saves.
+        public static void FixBatchingBatch()
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.OpenScene(ScenePath);
+            FixStaticBatching();
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene());
+            EditorApplication.Exit(0);
+        }
+
+        /// Like the main game: a boot scene first, then Street via LoadSceneAsync (the snap script does the loading).
+        public static void SmokeBuildViaLoadBatch()
+        {
+            const string boot = "Assets/NightBuild/Scenes/_StreetBootTest.unity";
+            var sc = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.DefaultGameObjects, UnityEditor.SceneManagement.NewSceneMode.Single);
+            UnityEditor.SceneManagement.EditorSceneManager.SaveScene(sc, boot);
+            var opts = new BuildPlayerOptions { scenes = new[] { boot, ScenePath }, locationPathName = "Builds/StreetViaLoad/street.x86_64", target = BuildTarget.StandaloneLinux64, options = BuildOptions.None };
+            var rep = BuildPipeline.BuildPlayer(opts);
+            AssetDatabase.DeleteAsset(boot);
+            Debug.Log($"NB street smoke build (via load): {rep.summary.result} errors={rep.summary.totalErrors}");
+            EditorApplication.Exit(rep.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+        }
+
+        public static void SmokeBuildBatch()
+        {
+            var opts = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = "Builds/StreetSmoke/street.x86_64",
+                target = BuildTarget.StandaloneLinux64,
+                options = BuildOptions.None
+            };
+            var rep = BuildPipeline.BuildPlayer(opts);
+            Debug.Log($"NB street smoke build: {rep.summary.result} errors={rep.summary.totalErrors} size={rep.summary.totalSize / (1024 * 1024)}MB time={rep.summary.totalTime}");
+            EditorApplication.Exit(rep.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded ? 0 : 1);
+        }
+
         public static void StillsBatch()
         {
             int code = 0;
@@ -1066,7 +1218,8 @@ namespace NightBuild.EditorTools
             var pc = player.cam;
             var go = new GameObject("StillCam"); var cam = go.AddComponent<Camera>(); cam.CopyFrom(pc);
             var cd = go.AddComponent<UniversalAdditionalCameraData>(); cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
-            var robot = Object.FindFirstObjectByType<NBStreetRobot>();
+            var sg = Object.FindFirstObjectByType<NBStreetGame>();
+            var robot = sg != null && sg.robot != null ? sg.robot : Object.FindFirstObjectByType<NBStreetRobot>();
             var game = Object.FindFirstObjectByType<NBStreetGame>();
             // lamps: show flicker lamps on, dead lamp off (the editor doesn't run Update)
             foreach (var l in Object.FindObjectsByType<NBStreetLamp>(FindObjectsSortMode.None))
@@ -1105,7 +1258,14 @@ namespace NightBuild.EditorTools
                 ("08_gate_back", new Vector3(1.0f, 1.74f, 26f), new Vector3(0f, 3f, -5f), null),
                 ("09_bus_stop_close", new Vector3(3.3f, 1.66f, 197.6f), new Vector3(7.4f, 1.25f, BusZ + 0.4f), null),
                 ("10_robot_lamp", new Vector3(-1.6f, 1.7f, 83f), new Vector3(1.5f, 1.25f, 97.4f), new Vector3(1.5f, 0f, 97.4f)),
+                ("11_factory_doors", new Vector3(3.2f, 1.62f, -13.8f), new Vector3(-0.5f, 3.2f, -20.4f), null),
+                ("12_spawn_view", new Vector3(0.3f, 1.62f, -18.4f), new Vector3(0.6f, 2.2f, 10f), null),
+                ("13_skyline", new Vector3(1.2f, 1.7f, 58f), new Vector3(26f, 15f, 200f), null),
+                ("14_newspaper_bin", new Vector3(-5.1f, 1.62f, 32.0f), new Vector3(-6.95f, 0.55f, 33.5f), null),
+                ("15_lore_screen", new Vector3(4.6f, 1.62f, 192.5f), new Vector3(6.8f, 1.5f, 195.6f), null),
             };
+            var ending = Object.FindFirstObjectByType<NBStreetEnding>();
+            if (ending != null && ending.bus != null) ending.bus.gameObject.SetActive(false);
             foreach (var s in shots)
             {
                 RobotAt(s.robot, s.pos);
@@ -1117,7 +1277,46 @@ namespace NightBuild.EditorTools
                     foreach (Transform c in fc.transform) { Vector3 d = c.position - s.pos; d.y = 0; if (d.sqrMagnitude > 0.0001f) c.rotation = Quaternion.LookRotation(d.normalized, Vector3.up); }
                 Render(cam, $"{outDir}/{s.name}.png");
             }
-            // a rough cost estimate: visible renderers / lights per shot are in the log
+            // the bus at the stop, doors open, lights on; inside, the robot's "reflection" in the window; the CCTV epilogue
+            if (ending != null && ending.bus != null)
+            {
+                var bus = ending.bus; bus.gameObject.SetActive(true); bus.position = ending.busStopPos;
+                foreach (var l in ending.headLights) if (l != null) l.enabled = true;
+                foreach (var l in ending.interior) if (l != null) { l.enabled = true; l.intensity = 6f; }
+                foreach (var r in ending.interiorLamps) if (r != null) { var mpb = new MaterialPropertyBlock(); mpb.SetColor("_EmissionColor", new Color(0.85f, 0.95f, 1f) * 2.2f); r.SetPropertyBlock(mpb); }
+                ending.doorL.localPosition += new Vector3(0, 0, -0.62f); ending.doorR.localPosition += new Vector3(0, 0, 0.62f);
+                RobotAt(null, Vector3.zero); Shadows(bus.position);
+                Vector3 p1 = new Vector3(6.2f, 1.62f, BusZ + 7.5f);
+                go.transform.position = p1; go.transform.rotation = Quaternion.LookRotation(bus.position + new Vector3(0, 1.3f, -1f) - p1);
+                Render(cam, $"{outDir}/16_bus_arrived.png");
+                var rider = ending.busRider != null ? ending.busRider : robot;
+                Transform sp = ending.seatPoint != null ? ending.seatPoint : ending.standPoint;
+                Vector3 eye = sp.position + Vector3.up * (1.62f - 0.45f);
+                if (rider != null)
+                {
+                    var robotKeep = robot; robot = rider;
+                    var ag = robot.GetComponent<UnityEngine.AI.NavMeshAgent>(); if (ag != null) ag.enabled = false;
+                    robot.transform.position = ending.robotMirror.position; robot.transform.rotation = ending.robotMirror.rotation;
+                    var body = robot.GetComponent<NBRobotBody>(); if (body != null) body.ApplyPose(NBPose.Stand, 1f);
+                    var skin = robot.GetComponent<NBRobotSkin>(); if (skin != null) skin.Sync();
+                    robot = robotKeep;
+                }
+                go.transform.position = eye;
+                go.transform.rotation = Quaternion.LookRotation((rider != null ? rider.transform.position + Vector3.up * 1.0f : eye + sp.right) - eye);
+                Render(cam, $"{outDir}/17_bus_window.png");
+                if (rider != null) rider.transform.position = new Vector3(0, -40f, -200f);
+                RobotAt(null, Vector3.zero);
+                bus.position = ending.busStopPos + Vector3.forward * 25f;
+            }
+            if (ending != null && ending.cctvCam != null)
+            {
+                foreach (var w in ending.windowRobots) if (w != null) w.SetActive(true);
+                if (ending.cctvVolume != null) ending.cctvVolume.weight = 1f;
+                go.transform.SetPositionAndRotation(ending.cctvCam.transform.position, ending.cctvCam.transform.rotation);
+                float fov = cam.fieldOfView; cam.fieldOfView = ending.cctvCam.fieldOfView;
+                Render(cam, $"{outDir}/18_cctv_epilogue.png");
+                cam.fieldOfView = fov;
+            }
             Object.DestroyImmediate(go);
         }
 

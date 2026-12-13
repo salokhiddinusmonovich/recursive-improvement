@@ -39,6 +39,13 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 | garage_floor | texture | https://polyhaven.com/a/garage_floor |
 | dirty_concrete | texture | https://polyhaven.com/a/dirty_concrete |
 
+## Street, round 3 (Tashkent 2040)
+
+- Abandoned vehicles (sedan_rust, hatch_wheelless, sedan_burned, van_rust, truck_cabover, bus_dead): modelled procedurally in headless Blender for this project, no third-party models. Textures combined from Poly Haven CC0 sets rust_coarse_01 (Dimitrios Savva, Rico Cilliers), rusty_metal_02, green_metal_rust, burned_ground_01 (Rob Tuytel), weathered_planks (Dario Barresi, Dimitrios Savva). See Assets/NightBuild/ThirdParty/Street/Vehicles/SOURCES.md.
+- Driverless bus, 2040 cars, van, drone, scooters, TV tower / skyline silhouettes, crows, dog, factory doors: generated in code (NBStreetStory.cs).
+- Posters, signs, newspapers, notices, mosaic, mural, screen textures: generated in code (Tools/street/gen_textures.py), original text and designs.
+- ZARYA-UY home robots and the 2040 driverless bus (rounded body, LED face bar, livery, cracked glass): generated in code (NBStreetZarya.cs, NBStreetBus.cs), original designs. Bus chime and door hiss are synthesised at runtime (NBStreetEnding.cs).
+
 ## UNIT-7 robot
 
 - `Assets/NightBuild/ThirdParty/UNIT7/` — sculpted, rigged and textured for this project in Blender by script (`~/Документы/UNIT7_Blender`). Original work, no third-party assets.

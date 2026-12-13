@@ -1,2 +1,10 @@
-NB street ground check: 206 props, snapped 0, problems 1
+NB street ground check: 452 props, snapped 4, problems 5
 BURIED Factory/wooden_crate_02 @(9.0, 0.0, -7.0) 0.63 m
+BURIED Props/dry_branches_medium_01 @(-10.5, 0.1, 63.4) 0.72 m
+BURIED Props/shrub_02_part @(-11.6, 0.1, 210.0) 0.72 m
+BURIED Props/shrub_02_part @(-11.9, 0.1, 212.0) 0.72 m
+BURIED Props/Urn_News @(-7.0, 0.1, 33.5) 0.90 m
+snapped Props/sedan_burned @(-2.6, 0.0, 168.0) down 0.080 m
+snapped Props/sedan_rust @(2.5, 0.0, 21.0) down 0.080 m
+snapped Props/truck_cabover @(-2.5, 0.0, 113.0) down 0.080 m
+snapped Tech2040/DeliveryVan2040 @(2.4, 0.0, 128.0) down 0.080 m

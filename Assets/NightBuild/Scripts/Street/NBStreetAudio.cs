@@ -25,6 +25,8 @@ namespace NightBuild
         public AudioClip servo;
         public AudioClip sting;
         public AudioClip attack;
+        public AudioClip geiger;          // 3D crackle loop near the radiation sign and the burned car
+        public Transform[] geigerSpots;
         [Header("Mix")]
         [Range(0, 1)] public float windVolume = 0.45f;
         [Range(0, 1)] public float droneVolume = 0.22f;
@@ -66,6 +68,14 @@ namespace NightBuild
             StartCoroutine(Far(dogs, dogEvery, 0.55f));
             StartCoroutine(Far(trains, trainEvery, 0.5f, maxTrains));
             StartCoroutine(Far(gusts, gustEvery, 0.6f, -1, 30f, 60f));
+            if (geiger != null && geigerSpots != null)
+                foreach (var gs in geigerSpots)
+                {
+                    if (gs == null) continue;
+                    var s = gs.gameObject.AddComponent<AudioSource>();
+                    s.clip = geiger; s.loop = true; s.volume = 0.6f; s.spatialBlend = 1f; s.rolloffMode = AudioRolloffMode.Linear;
+                    s.minDistance = 0.5f; s.maxDistance = 6f; s.dopplerLevel = 0f; s.time = Random.Range(0f, geiger.length * 0.9f); s.Play();
+                }
         }
 
         public void StartMusic() { musicK = Mathf.Max(musicK, 0.0001f); musicTarget = 1f; }
@@ -125,6 +135,15 @@ namespace NightBuild
                 }
                 yield return new WaitForSeconds(Random.Range(every.x, every.y));
             }
+        }
+
+        /// A one-shot far away in a random direction (siren, loudspeaker echo).
+        public void PlayFar(AudioClip c, float vol)
+        {
+            var cam = Camera.main; if (c == null || cam == null) return;
+            Vector2 r = Random.insideUnitCircle.normalized * Random.Range(150f, 250f);
+            farSrc.transform.position = cam.transform.position + new Vector3(r.x, 15f, r.y);
+            farSrc.PlayOneShot(c, vol);
         }
 
         public void Sting(float v = 1f) { if (sting != null) oneShot.PlayOneShot(sting, v); }
