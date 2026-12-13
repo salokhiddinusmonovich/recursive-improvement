@@ -53,6 +53,22 @@ namespace NightBuild.EditorTools
             return true;
         }
 
+        // ------------------------------------------------------------------ security post CCTV monitors
+        /// A steel-cased CCTV monitor standing at `basePos` (bottom centre), screen facing -x. Its curved CRT face is
+        /// renamed CCTVScreen_n so NBInstGame.SetupCctv puts camera n's feed (NightBuild/CCTV shader) on it.
+        static bool FacCCTVMonitor(Transform p, Vector3 basePos, int n, Material screenMat)
+        {
+            if (!NBGen.Has(FacDir, "CRTMonitor")) return false;
+            var m = NBGen.Place(FacDir, "CRTMonitor", p, basePos, 90f, 0f, 0f, "CCTVMonitor_" + n, true);
+            if (m == null) return false;
+            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (r.name.StartsWith("CCTVScreen")) { r.name = "CCTVScreen_" + n; r.sharedMaterial = screenMat; r.shadowCastingMode = ShadowCastingMode.Off; }
+            }
+            var bc = m.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, 0.19f, 0.07f); bc.size = new Vector3(0.44f, 0.38f, 0.46f);   // root space, before the yaw
+            return true;
+        }
+
         static Transform FacRoot(Transform p)
         {
             var t = p;

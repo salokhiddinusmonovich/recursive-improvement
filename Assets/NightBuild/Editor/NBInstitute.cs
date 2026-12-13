@@ -740,8 +740,9 @@ namespace NightBuild.EditorTools
                 for (int col = 0; col < 3; col++)
                 {
                     float y = row == 0 ? 0.97f : 1.44f, z = 2.6f + col * 0.9f;
+                    if (FacCCTVMonitor(sp, new Vector3(27.48f, y - 0.2f, z), ++scr, instCCTV)) continue;   // real CRT model (NBFacility.cs)
                     Box("CCTVMonitor", sp, new Vector3(27.5f, y, z), new Vector3(0.45f, 0.4f, 0.5f), instBeige);
-                    Prim(PrimitiveType.Quad, "CCTVScreen_" + (++scr), sp, new Vector3(27.27f, y + 0.01f, z), new Vector3(0.42f, 0.32f, 1f), instCCTV, new Vector3(0, 90f, 0), false);
+                    Prim(PrimitiveType.Quad, "CCTVScreen_" + scr, sp, new Vector3(27.27f, y + 0.01f, z), new Vector3(0.42f, 0.32f, 1f), instCCTV, new Vector3(0, 90f, 0), false);
                 }
             var gd = InstDesk(sp, new Vector3(26.3f, 0, 3.5f), -90f);
             InstPapers(gd, new Vector3(-0.3f, 0.75f, 0f), 0.2f, 4, rnd);
