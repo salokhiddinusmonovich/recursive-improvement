@@ -82,6 +82,95 @@ namespace NightBuild.EditorTools
             return true;
         }
 
+        // ------------------------------------------------------------------ assembly hall
+        static Material facRobotMat;
+        static int facRobotN;
+
+        /// UNIT-7's own material, so the half-built frames read as the same machine
+        static void FacRobotMaterial(GameObject g)
+        {
+            if (facRobotMat == null) facRobotMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/NightBuild/ThirdParty/UNIT7/Materials/UNIT7_Atlas_Albedo.mat");
+            if (facRobotMat == null) return;
+            foreach (var r in g.GetComponentsInChildren<MeshRenderer>(true)) { var ms = r.sharedMaterials; for (int i = 0; i < ms.Length; i++) ms[i] = facRobotMat; r.sharedMaterials = ms; }
+        }
+
+        /// 10 m belt conveyor from x0 to x1 along x at z
+        static bool FacConveyor(Transform p, string name, float x0, float x1, float z)
+        {
+            if (!NBGen.Has(FacDir, "BeltConveyor10")) return false;
+            var c = NBGen.Place(FacDir, "BeltConveyor10", p, new Vector3((x0 + x1) * 0.5f, 0f, z), 0f, 0f, 0f, name, true);
+            if (c == null) return false;
+            float len = x1 - x0;
+            if (Mathf.Abs(len - 10f) > 0.05f) c.transform.localScale = new Vector3(len / 10f, 1f, 1f);
+            var bc = c.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, 0.5f, 0f); bc.size = new Vector3(10f, 1f, 0.9f);
+            return true;
+        }
+
+        /// what lies on a belt: a half-built frame on its back, plus boxes and crates of parts
+        static void FacBeltLoad(Transform p, float x0, float x1, float z, System.Random rnd, int line)
+        {
+            const float top = 0.86f;
+            string frame = line % 2 == 0 ? "RobotFrame_NoShins" : "RobotFrame_Torso";
+            float fx = Mathf.Lerp(x0, x1, 0.3f + 0.4f * (float)rnd.NextDouble());
+            var f = NBGen.Place(FacDir, frame, p, new Vector3(fx, top, z), 0f, 0f, 0f, "BeltFrame_" + line);
+            if (f != null)
+            {
+                FacRobotMaterial(f);
+                // lay it on its back along the belt: pitch -90, head toward +x
+                var m = f.transform.GetChild(0);
+                m.localRotation = Quaternion.Euler(-90f, 90f, 0f) * m.localRotation;
+                var b = NBPolyHaven.LocalBounds(f.transform, m.gameObject);
+                m.localPosition -= new Vector3(b.center.x, b.min.y - 0.003f, b.center.z);
+            }
+            // small loads: cardboard boxes and plastic crates, never overlapping the frame
+            float x = x0 + 0.6f;
+            while (x < x1 - 0.5f)
+            {
+                if (Mathf.Abs(x - fx) > 1.2f && rnd.NextDouble() < 0.45)
+                {
+                    bool crate = rnd.NextDouble() < 0.4;
+                    NBPolyHaven.Place(crate ? "plastic_crate_01" : "cardboard_box_01", p, new Vector3(x, top + 0.003f, z + (float)(rnd.NextDouble() - 0.5) * 0.2f),
+                        (float)rnd.NextDouble() * 40f - 20f, crate ? 0.28f : 0.3f + (float)rnd.NextDouble() * 0.15f);
+                }
+                x += 0.9f + (float)rnd.NextDouble() * 0.8f;
+            }
+        }
+
+        /// half-built frame hanging from an electric hoist under the nearest ceiling truss (trusses at x 13.5 + 4.5 i, bottom y 7.45)
+        static bool FacHangingFrame(Transform p, float x, float z, float yaw)
+        {
+            if (!NBGen.Has(FacDir, "HoistBlock")) return false;
+            float tx = 13.5f + Mathf.Round((x - 13.5f) / 4.5f) * 4.5f;
+            const float trussBottom = 7.45f, hookY = 3.3f;
+            var g = InstG("HangingFrame_" + (++facRobotN), p, new Vector3(tx, 0f, z), yaw);
+            // trolley clamp on the truss, wire rope down to the block
+            var hb = NBGen.Place(FacDir, "HoistBlock", g, new Vector3(0f, hookY + 0.40f, 0f), 0f, 0f, 0f, "Hoist", true);
+            if (hb == null) return false;
+            foreach (var t in hb.GetComponentsInChildren<Transform>(true))   // the rope is 1 m tall from the block's top: stretch it to the truss
+                if (t.name == "HoistRope") t.localScale = new Vector3(1f, trussBottom - 0.08f - (hookY + 0.40f), 1f);
+            Box("TrolleyClamp", g, new Vector3(0f, trussBottom - 0.04f, 0f), new Vector3(0.18f, 0.08f, 0.3f), instDarkMetal, false);
+            string frame = facRobotN % 2 == 0 ? "RobotFrame_Headless" : "RobotFrame_OneArm";
+            var f = NBGen.Place(FacDir, frame, g, Vector3.zero, 0f, 0f, 0f, "Frame");
+            if (f == null) return true;
+            FacRobotMaterial(f);
+            float h = NBPolyHaven.LocalBounds(g, f).size.y;
+            f.transform.localPosition = new Vector3(0f, hookY - 0.06f - h, 0f);   // hook through the neck ring / head loop
+            var bc = f.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, h * 0.5f, 0f); bc.size = new Vector3(0.5f, h, 0.35f);
+            return true;
+        }
+
+        /// assembly stand (floor jig) with a bare torso frame clamped at 1.15 m
+        static bool FacStand(Transform p, Vector3 pos, float yaw)
+        {
+            if (!NBGen.Has(FacDir, "AssemblyStand")) return false;
+            var g = InstG("AssemblyStand_" + (++facRobotN), p, pos, yaw);
+            NBGen.Place(FacDir, "AssemblyStand", g, Vector3.zero, 0f, 0f, 0f, "Stand", true);
+            var f = NBGen.Place(FacDir, "RobotFrame_Torso", g, new Vector3(0f, 1.115f, 0f), 0f, 0f, 0f, "Frame");
+            if (f != null) FacRobotMaterial(f);
+            var bc = g.gameObject.AddComponent<BoxCollider>(); bc.center = new Vector3(0f, 1.1f, 0f); bc.size = new Vector3(0.9f, 2.2f, 0.7f);
+            return true;
+        }
+
         static Transform FacRoot(Transform p)
         {
             var t = p;

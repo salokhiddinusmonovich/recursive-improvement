@@ -452,6 +452,7 @@ namespace NightBuild.EditorTools
 
         static void InstConveyor(Transform p, string name, float x0, float x1, float z)
         {
+            if (FacConveyor(p, name, x0, x1, z)) return;   // real belt conveyor (NBFacility.cs)
             var t = Group(name, p).transform;
             float len = x1 - x0, cx = (x0 + x1) * 0.5f;
             Box("Body", t, new Vector3(cx, 0.55f, z), new Vector3(len, 0.5f, 0.9f), instDarkMetal);
@@ -489,6 +490,7 @@ namespace NightBuild.EditorTools
         /// decoy robot torso hanging on a chain from the 8 m ceiling
         static void InstTorso(Transform p, float x, float z, float yaw)
         {
+            if (FacHangingFrame(p, x, z, yaw)) return;   // half-built UNIT-7 on a hoist (NBFacility.cs)
             var t = InstG("HangingTorso", p, new Vector3(x, 0, z), yaw);
             Rod("Chain", t, new Vector3(0, 8f, 0), new Vector3(0, 2.66f, 0), 0.012f, instDarkMetal);
             Prim(PrimitiveType.Sphere, "Head", t, new Vector3(0, 2.55f, 0), Vector3.one * 0.26f, instRobot, default, false);
@@ -869,7 +871,15 @@ namespace NightBuild.EditorTools
             InstConveyor(ah, "ConveyorA2", 28f, 38f, -11f);
             InstConveyor(ah, "ConveyorB1", 15f, 25f, -15f);
             InstConveyor(ah, "ConveyorB2", 28f, 38f, -15f);
-            for (int i = 0; i < 8; i++)
+            if (NBGen.Has(FacDir, "BeltConveyor10"))
+            {
+                // real loads on the belts and two assembly stands in the gaps (NBFacility.cs)
+                FacBeltLoad(ah, 15f, 25f, -11f, rnd, 0); FacBeltLoad(ah, 28f, 38f, -11f, rnd, 1);
+                FacBeltLoad(ah, 15f, 25f, -15f, rnd, 2); FacBeltLoad(ah, 28f, 38f, -15f, rnd, 3);
+                FacStand(ah, new Vector3(26.5f, 0f, -11f), 90f);
+                FacStand(ah, new Vector3(40.4f, 0f, -15f), -90f);
+            }
+            else for (int i = 0; i < 8; i++)
             {
                 bool lineA = i % 2 == 0;
                 float x = i < 4 ? InstR(rnd, 16f, 24f) : InstR(rnd, 29f, 37f);
