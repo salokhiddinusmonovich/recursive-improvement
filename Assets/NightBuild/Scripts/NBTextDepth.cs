@@ -24,6 +24,8 @@ namespace NightBuild
             {
                 if (tm.font == null || !done.Add(tm.GetInstanceID())) continue;
                 var mr = tm.GetComponent<MeshRenderer>(); if (mr == null) continue;
+                var cur = mr.sharedMaterial;   // only the stock font material (it ignores depth); a text with its own lit ink keeps it
+                if (cur != null && cur.shader != null && !cur.shader.name.Contains("Text")) continue;
                 if (!mats.TryGetValue(tm.font, out var m) || m == null)
                 {
                     m = new Material(sh) { name = "TextDepth_" + tm.font.name, mainTexture = tm.font.material != null ? tm.font.material.mainTexture : null };

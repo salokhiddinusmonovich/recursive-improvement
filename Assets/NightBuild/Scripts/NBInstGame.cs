@@ -65,18 +65,13 @@ namespace NightBuild
         readonly List<(TextMesh tm, int n)> stamps = new List<(TextMesh, int)>();
         void SetupSigns()
         {
-            TextMesh Sign(string text, Vector3 pos, float yaw, float size, Color c)
-            {
-                var go = new GameObject("Sign_" + text.Replace(' ', '_')); go.transform.position = pos; go.transform.rotation = Quaternion.Euler(0, yaw, 0);
-                var tm = go.AddComponent<TextMesh>(); tm.text = text; tm.fontSize = 64; tm.characterSize = size; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = c;
-                return tm;
-            }
+            // enamel plaques on the wall over the dock gate and by the workshop (baked textures, Uzbek Cyrillic: Soviet-era)
             if (gate != null)
             {
-                Sign("НИИ «ЗАРЯ»", gate.position + new Vector3(0, 7.05f, 0.27f), 180f, 0.085f, new Color(0.55f, 0.5f, 0.38f));
-                Sign("ПОГРУЗОЧНЫЙ ЦЕХ  ·  YUK ORTISH SEXI", gate.position + new Vector3(0, 6.62f, 0.27f), 180f, 0.03f, new Color(0.45f, 0.42f, 0.33f));
+                NBSign.OnWall("Plaque_Gate", "NB_Plaque_gate", gate.position + new Vector3(0, 7.05f, 0.27f), Vector3.back, new Vector2(2.4f, 0.6f), false, 0.02f);
+                NBSign.OnWall("Plaque_Gate2", "NB_Plaque_gate2", gate.position + new Vector3(0, 6.5f, 0.27f), Vector3.back, new Vector2(2.0f, 0.375f), false, 0.02f);
             }
-            Sign("НИИ «ЗАРЯ»\nТАШКЕНТ · 1974", new Vector3(3.2f, 2.45f, -1.95f + 0.0f), -90f, 0.03f, new Color(0.5f, 0.46f, 0.36f));
+            NBSign.OnWall("Plaque_Institute", "NB_Plaque_corr", new Vector3(3.2f, 2.3f, -1.95f), Vector3.left, new Vector2(0.7f, 0.27f), false, 0.012f, new Color(0.35f, 0.26f, 0.12f));
             foreach (var t in screens)
             {
                 var sc = t.transform.parent; if (sc == null || !sc.name.StartsWith("CCTVScreen_")) continue;

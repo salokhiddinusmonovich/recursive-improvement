@@ -107,11 +107,7 @@ namespace NightBuild
             // masking-tape label, so you know which box: "KO'Z / UNIT-7"
             var tape = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(tape.GetComponent<Collider>()); tape.name = "LensBoxTape";
             tape.transform.SetParent(box.transform, false); tape.transform.localPosition = new Vector3(0, 0.1f, -0.505f); tape.transform.localScale = new Vector3(0.8f, 0.45f, 1f);
-            tape.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.78f, 0.72f, 0.55f), 0f, 0.1f);
-            var lg = new GameObject("LensBoxLabel"); lg.transform.SetParent(box.transform, false);
-            lg.transform.localPosition = new Vector3(0, 0.1f, -0.51f); lg.transform.localScale = new Vector3(0.012f / 0.12f, 0.012f / 0.08f, 1f) * 0.9f;
-            var ltm = lg.AddComponent<TextMesh>(); ltm.text = "KO'Z\nUNIT-7"; ltm.fontSize = 40; ltm.anchor = TextAnchor.MiddleCenter; ltm.alignment = TextAlignment.Center; ltm.color = new Color(0.12f, 0.1f, 0.08f);
-            ltm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); lg.GetComponent<MeshRenderer>().sharedMaterial = ltm.font.material;
+            tape.GetComponent<Renderer>().sharedMaterial = NBSign.Mat("NB_Label_koz", false) ?? NBMat.Lit(new Color(0.78f, 0.72f, 0.55f), 0f, 0.1f);   // hand-written on the tape itself
             // a small work light over that shelf
             var sl = new GameObject("LensShelfLight").AddComponent<Light>(); sl.type = LightType.Spot; sl.color = new Color(1f, 0.85f, 0.65f);
             sl.intensity = 1.6f; sl.range = 1.6f; sl.spotAngle = 70f; sl.shadows = LightShadows.None;

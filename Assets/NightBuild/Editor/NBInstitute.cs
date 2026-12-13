@@ -599,6 +599,32 @@ namespace NightBuild.EditorTools
             var lab = Box("Label", g, new Vector3(0, 0.6f, 0.0752f), new Vector3(0.09f, 0.12f, 0.001f), Mat("InstExtLabel", new Color(0.62f, 0.58f, 0.48f), 0f, 0.1f), false);
         }
 
+        /// Wall-mounted prop: find the wall it is meant to hang on (nearest face around it) and set its back 4 mm off it,
+        /// whichever side of the model the pivot is on (the audit found boxes 4-9 cm inside the plaster).
+        static void FlushToWall(GameObject m, float gap)
+        {
+            Physics.SyncTransforms();
+            var rs = m.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return;
+            var bb = rs[0].bounds; foreach (var r in rs) bb.Encapsulate(r.bounds);
+            float best = 9f; Vector3 bestN = Vector3.zero, bestP = Vector3.zero;
+            foreach (var d in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+            {
+                // cast from outside back toward the centre: finds the face even when the prop is already half inside the wall
+                Vector3 o = bb.center - d * 1.0f;
+                foreach (var h in Physics.RaycastAll(o, d, 1.6f, ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (h.transform.IsChildOf(m.transform) || Mathf.Abs(h.normal.y) > 0.2f || Vector3.Dot(h.normal, -d) < 0.9f) continue;
+                    var sz = h.collider.bounds.size; if ((sz.x > 1.4f ? 1 : 0) + (sz.y > 1.4f ? 1 : 0) + (sz.z > 1.4f ? 1 : 0) < 2) continue;   // walls only
+                    float dist = Mathf.Abs(Vector3.Dot(h.point - bb.center, h.normal));
+                    if (dist < best) { best = dist; bestN = h.normal; bestP = h.point; }
+                }
+            }
+            if (best > 0.6f) return;
+            float ext = Mathf.Abs(Vector3.Dot(bb.extents, new Vector3(Mathf.Abs(bestN.x), Mathf.Abs(bestN.y), Mathf.Abs(bestN.z))));
+            float want = ext + gap, now = Vector3.Dot(bb.center - bestP, bestN);
+            m.transform.position += bestN * (want - now);
+        }
+
         static void InstDressing(Transform root, System.Random rnd)
         {
             var g = Group("Dressing", root).transform;
@@ -617,6 +643,7 @@ namespace NightBuild.EditorTools
                 }
                 var b = NBPolyHaven.LocalBounds(m.transform, m);
                 bool wall = slug.Contains("clock") || slug.Contains("alarm") || slug.Contains("extinguisher") || slug.Contains("power_box") || slug.Contains("gas_mask") || slug.Contains("caged");
+                if (wall) FlushToWall(m, 0.004f);
                 if (b.size.y > 0.5f && !wall)
                 { var bc = m.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = b.size; }   // floor props block the robot and the player
             }
@@ -640,7 +667,7 @@ namespace NightBuild.EditorTools
             P("old_gas_mask", new Vector3(22.15f, 1.0f, 6.5f), 90f, 0f, 0.3f);
             P("standing_chalkboard_01", new Vector3(23f, 0f, 1.0f), 45f, 1.5f);
             // archive
-            foreach (float bx in new[] { 31.3f, 34.9f, 36.4f }) P("wooden_bookshelf_worn", new Vector3(bx, 0f, 7.6f), 180f, 2.0f);   // the door (x 33) stays clear
+            foreach (float bx in new[] { 31.0f, 35.3f, 36.9f }) P("wooden_bookshelf_worn", new Vector3(bx, 0f, 7.6f), 180f, 2.0f);   // the door (x 33) stays clear
             P("old_military_crate", new Vector3(36.4f, 0f, 5.0f), 80f, 0f, 1.6f);
             var keys = Group("InstKeyRing", g).transform; keys.position = new Vector3(36.4f, 0.4f, 5.0f);   // snapped onto the crate at runtime
             var ringM = Mat("InstKeySteel", new Color(0.55f, 0.52f, 0.45f), 0.55f, 0.85f);

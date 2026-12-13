@@ -466,9 +466,10 @@ namespace NightBuild.EditorTools
                 var sw = Group("SwitchBox", desk).transform; sw.localPosition = new Vector3(0.86f, 0.76f, -0.24f); sw.localRotation = Quaternion.Euler(0, -18f, 0);
                 Box("Body", sw, new Vector3(0, 0.03f, 0), new Vector3(0.1f, 0.06f, 0.08f), panel, false, false);
                 Box("Rocker", sw, new Vector3(0, 0.064f, 0), new Vector3(0.03f, 0.01f, 0.02f), Mat("RockerBlack", new Color(0.03f, 0.03f, 0.03f), 0f, 0.35f), false, false, new Vector3(12f, 0, 0));
-                var swLbl = new GameObject("Label_QUVVAT"); swLbl.transform.SetParent(sw, false);
-                swLbl.transform.localPosition = new Vector3(0, 0.035f, -0.0405f); swLbl.transform.localScale = Vector3.one * 0.0016f;
-                var swTm = swLbl.AddComponent<TextMesh>(); swTm.text = "QUVVAT"; swTm.fontSize = 48; swTm.anchor = TextAnchor.MiddleCenter; swTm.color = new Color(0.75f, 0.72f, 0.62f); swTm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); swLbl.GetComponent<MeshRenderer>().sharedMaterial = swTm.font.material;
+                // a strip of marked masking tape on the box front (baked texture, not floating text)
+                var swLbl = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(swLbl.GetComponent<Collider>()); swLbl.name = "Label_QUVVAT"; swLbl.transform.SetParent(sw, false);
+                swLbl.transform.localPosition = new Vector3(0, 0.038f, -0.0408f); swLbl.transform.localScale = new Vector3(0.07f, 0.022f, 1f);
+                { var lt = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/NightBuild/Resources/Signs/NB_Label_quvvat.png"); var lm = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = "NB_Label_quvvat" }; if (lt != null) lm.SetTexture("_BaseMap", lt); lm.SetFloat("_Smoothness", 0.1f); swLbl.GetComponent<MeshRenderer>().sharedMaterial = SaveMat(lm, "NB_Label_quvvat"); }
             }
             // under the desk: an open shelf with a box and a yellow bin (on the floor here: the snap would lift them onto the top)
             NBPolyHaven.Place("cardboard_box_01", rt, desk.position + new Vector3(-0.5f, 0f, 0.05f), 8f, 0f, 0.4f, "UnderDeskBox");
