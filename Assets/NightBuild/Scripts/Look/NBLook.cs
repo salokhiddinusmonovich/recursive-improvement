@@ -48,7 +48,7 @@ namespace NightBuild
             public LightRule[] lights;
             public float bounce = 0.14f, bounceRange = 1.1f;  // fake first bounce from a lit floor pool
             public Color bounceTint = new Color(0.9f, 0.9f, 0.88f);
-            public float moon = 5.5f, moonRange = 11f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
+            public float moon = 9f, moonRange = 12f, moonBounce = 0.1f, moonHaze = 2.2f, moonDist = 2.6f, moonTilt = 0.62f;
             public Color moonColor = new Color(0.62f, 0.71f, 0.9f);
             public bool moonShadows = true;
             public Color glassBase = new Color(0.035f, 0.04f, 0.05f), glassGlow = new Color(0.05f, 0.06f, 0.075f);
@@ -348,6 +348,11 @@ namespace NightBuild
                 var rend = t.GetComponent<Renderer>(); if (rend == null) continue;
                 rend.shadowCastingMode = ShadowCastingMode.Off;
                 Glass(rend);
+                // inner glass panes / any transparent sibling must not block the beam once its shadows are on
+                var win = t.parent != null ? t.parent : t;
+                foreach (var pr in win.GetComponentsInChildren<Renderer>())
+                    if (pr.name.StartsWith("WinPane") || pr.name.StartsWith("WinGlass") || (pr.sharedMaterial != null && pr.sharedMaterial.renderQueue >= 2500))
+                        pr.shadowCastingMode = ShadowCastingMode.Off;
                 var bnd = rend.bounds;
                 Vector3 n = t.forward; n.y = 0f;
                 // the pane's thin axis is its normal
@@ -378,6 +383,15 @@ namespace NightBuild
                 if (!open) g.name = "NBLookMoon_cookieOnly";
                 if (C.volumetric) HazeLight(l, C.moonHaze, 0.45f, 0.1f);
                 moons.Add(l);
+                // the moonlit patch on the floor lights the room around it, so the window wall is not a black slab
+                if (C.moonBounce > 0f && Physics.Raycast(c + dir * 0.3f, dir, out var fh, 8f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                {
+                    var bg = new GameObject("NBLookBounce_Moon"); bg.transform.SetParent(g.transform, false);
+                    bg.transform.position = fh.point + fh.normal * 0.4f;
+                    var b = bg.AddComponent<Light>(); b.type = LightType.Point; b.shadows = LightShadows.None;
+                    b.color = C.moonColor * C.bounceTint; b.range = 5f; b.intensity = C.moon * C.moonBounce;
+                    bounces.Add((l, b, C.moonBounce));
+                }
             }
         }
 
@@ -604,8 +618,12 @@ namespace NightBuild
         void Reload()
         {
             foreach (var m in moons) if (m != null) { m.intensity = C.moon; m.color = C.moonColor; m.range = C.moonRange; HazeLight(m, C.moonHaze, 0.45f, 0.1f); }
-            for (int i = 0; i < bounces.Count; i++) bounces[i] = (bounces[i].src, bounces[i].b, Rule(bounces[i].src.name) is LightRule r && r.bounce >= 0f ? r.bounce : C.bounce);
-            foreach (var b in bounces) if (b.b != null) b.b.range = Mathf.Max(3f, b.src.range * C.bounceRange);
+            for (int i = 0; i < bounces.Count; i++)
+            {
+                var src = bounces[i].src; bool moon = src.name.StartsWith("NBLookMoon");
+                bounces[i] = (src, bounces[i].b, moon ? C.moonBounce : Rule(src.name) is LightRule r && r.bounce >= 0f ? r.bounce : C.bounce);
+                if (!moon && bounces[i].b != null) bounces[i].b.range = Mathf.Max(3f, src.range * C.bounceRange);
+            }
             if (glassMat != null) { glassMat.SetColor("_BaseColor", C.glassBase); glassMat.SetColor("_EmissionColor", C.glassGlow); }
             if (haze != null) { P(haze, "maxSteps", C.hazeSteps); P(haze, "distance", C.hazeDistance); }
             Rig(false);
