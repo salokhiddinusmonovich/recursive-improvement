@@ -111,7 +111,7 @@ namespace NightBuild
                 rpa.shadowCascadeCount = new[] { 1, 1, 2, 4, 4 }[t];
                 rpa.maxAdditionalLightsCount = new[] { 2, 4, 6, 8, 8 }[t];
                 rpa.msaaSampleCount = t >= 4 ? 4 : t >= 3 ? 2 : 1;
-                rpa.renderScale = new[] { 0.65f, 0.8f, 0.9f, 1f, 1f }[t];
+                rpa.renderScale = new[] { 0.5f, 0.6f, 0.7f, 0.85f, 1f }[t];   // bench-only mirror of NBPerf
             }
             QualitySettings.lodBias = new[] { 0.5f, 0.8f, 1.2f, 2f, 2.5f }[t];
             cam.farClipPlane = t <= 0 ? 45f : t == 1 ? 70f : Mathf.Max(cam.farClipPlane, 120f);
