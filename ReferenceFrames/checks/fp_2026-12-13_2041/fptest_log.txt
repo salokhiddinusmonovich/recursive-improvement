@@ -1,0 +1,14 @@
+NBFPT: start at (-0.38, 0.00, 2.20) yaw 180 free 5.2 m
+NBFPT seg idle_look_ahead frame 0 sheet 0 tile 0
+NBFPT seg walk frame 46 sheet 0 tile 12
+NBFPT seg walk_look_down frame 137 sheet 0 tile 35
+NBFPT seg stand_look_down frame 213 sheet 1 tile 6
+NBFPT seg turn_back frame 274 sheet 1 tile 21
+NBFPT seg sprint frame 304 sheet 1 tile 28
+NBFPT seg stop_settle frame 365 sheet 1 tile 44
+NBFPT seg jump_land frame 401 sheet 2 tile 5
+NBFPT seg lean frame 443 sheet 2 tile 15
+NBFPT seg shake frame 516 sheet 2 tile 33
+NBFPT seg pickup_small frame 568 sheet 2 tile 46
+NBFPT seg pickup_big frame 601 sheet 3 tile 7
+NBFPT seg fuse_seat frame 680 sheet 3 tile 26
