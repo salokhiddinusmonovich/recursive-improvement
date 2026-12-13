@@ -44,7 +44,7 @@ namespace NightBuild
             GameObject Box(string n, Vector3 pos, Vector3 size, Color c)
             {
                 var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = n; g.transform.SetParent(stage, false);
-                g.transform.position = pos; g.transform.localScale = size; g.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(c, 0f, 0.35f); return g;
+                g.transform.position = pos; g.transform.localScale = size; g.GetComponent<Renderer>().sharedMaterial = StageMat(c, 0f, 0.35f); return g;
             }
             Box("Floor", O + Vector3.down * 0.05f, new Vector3(60f, 0.1f, 60f), new Color(0.32f, 0.32f, 0.33f));
             Box("BackWall", O + new Vector3(0f, 1.5f, 24f), new Vector3(60f, 3f, 0.2f), new Color(0.45f, 0.46f, 0.48f));
@@ -100,38 +100,38 @@ namespace NightBuild
             // ---- hands ----
             Vector3 eye = P.cam.transform.position, f = Vector3.ProjectOnPlane(P.cam.transform.forward, Vector3.up).normalized;
             pitch = 25f; yield return new WaitForSeconds(0.5f);
-            var table = GameObject.CreatePrimitive(PrimitiveType.Cube); table.name = "FPT_Table";
+            var table = GameObject.CreatePrimitive(PrimitiveType.Cube); table.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.42f, 0.33f, 0.24f), 0f, 0.3f);   // fp4: the default primitive material is magenta under URP table.name = "FPT_Table";
             table.transform.position = P.transform.position + f * 0.75f + Vector3.up * 0.38f; table.transform.localScale = new Vector3(0.8f, 0.76f, 0.5f);
             table.transform.rotation = Quaternion.LookRotation(f);
             var item = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(item.GetComponent<Collider>()); item.name = "FPT_Fuse";
             item.transform.localScale = new Vector3(0.026f, 0.022f, 0.026f); item.transform.position = table.transform.position + Vector3.up * 0.39f - f * 0.1f;
-            item.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.82f, 0.8f, 0.74f), 0f, 0.55f);
+            item.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.82f, 0.8f, 0.74f), 0f, 0.55f);
             Mark("pickup_small");
             yield return NBFPActions.Pickup(P, item.transform);
             yield return new WaitForSeconds(0.4f);
-            var box = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(box.GetComponent<Collider>()); box.name = "FPT_Box";
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube); box.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.55f, 0.45f, 0.32f), 0f, 0.2f);   // fp4: the default primitive material is magenta under URP Destroy(box.GetComponent<Collider>()); box.name = "FPT_Box";
             box.transform.localScale = new Vector3(0.14f, 0.07f, 0.1f); box.transform.position = table.transform.position + Vector3.up * 0.42f - f * 0.05f;
             Mark("pickup_big");
             yield return NBFPActions.Pickup(P, box.transform);
             Destroy(table);
             // a shelf at chest height: the Mixamo "Picking Up Object" reach (CC0 fallback if absent)
             pitch = 5f;
-            var shelf = GameObject.CreatePrimitive(PrimitiveType.Cube); shelf.name = "FPT_Shelf";
+            var shelf = GameObject.CreatePrimitive(PrimitiveType.Cube); shelf.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.3f, 0.31f, 0.33f), 0.5f, 0.35f);   // fp4: the default primitive material is magenta under URP shelf.name = "FPT_Shelf";
             shelf.transform.position = P.transform.position + f * 0.7f + Vector3.up * 1.15f; shelf.transform.localScale = new Vector3(0.8f, 0.04f, 0.35f); shelf.transform.rotation = Quaternion.LookRotation(f);
             var can = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(can.GetComponent<Collider>()); can.name = "FPT_Can";
             can.transform.localScale = new Vector3(0.07f, 0.06f, 0.07f); can.transform.position = shelf.transform.position + Vector3.up * 0.08f - f * 0.05f;
-            can.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.55f, 0.2f, 0.15f), 0.6f, 0.5f);
+            can.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.55f, 0.2f, 0.15f), 0.6f, 0.5f);
             yield return new WaitForSeconds(0.4f);
             Mark("pickup_shelf");
             yield return NBFPActions.Pickup(P, can.transform);
             Destroy(shelf);
             // a newspaper on a low bench: reach, open with both hands, read 2.5 s, fold, put back
             pitch = 30f;
-            var bench = GameObject.CreatePrimitive(PrimitiveType.Cube); bench.name = "FPT_Bench";
+            var bench = GameObject.CreatePrimitive(PrimitiveType.Cube); bench.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.38f, 0.36f, 0.33f), 0f, 0.3f);   // fp4: the default primitive material is magenta under URP bench.name = "FPT_Bench";
             bench.transform.position = P.transform.position + f * 0.7f + Vector3.up * 0.25f; bench.transform.localScale = new Vector3(0.9f, 0.5f, 0.4f); bench.transform.rotation = Quaternion.LookRotation(f);
             var paper = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(paper.GetComponent<Collider>()); paper.name = "FPT_Paper";
             paper.transform.localScale = new Vector3(0.36f, 0.004f, 0.27f); paper.transform.position = bench.transform.position + Vector3.up * 0.255f; paper.transform.rotation = Quaternion.LookRotation(f) * Quaternion.Euler(0, 12f, 0);
-            paper.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.78f, 0.76f, 0.7f), 0f, 0.3f);
+            paper.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.78f, 0.76f, 0.7f), 0f, 0.3f);
             yield return new WaitForSeconds(0.4f);
             Mark("read_paper");
             float readT = 0f;
@@ -139,7 +139,7 @@ namespace NightBuild
             Destroy(bench); Destroy(paper);
             // a wall panel ahead at chest height: fuse socket + keyhole
             pitch = 8f;
-            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.name = "FPT_Wall";
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.GetComponent<Renderer>().sharedMaterial = StageMat(new Color(0.5f, 0.5f, 0.52f), 0f, 0.25f);   // fp4: the default primitive material is magenta under URP wall.name = "FPT_Wall";
             wall.transform.position = P.transform.position + f * 0.62f + Vector3.up * 1.2f; wall.transform.rotation = Quaternion.LookRotation(f); wall.transform.localScale = new Vector3(0.8f, 0.8f, 0.04f);
             var sock = new GameObject("FPT_Socket").transform; sock.position = wall.transform.position - f * 0.03f + Vector3.up * 0.05f + Vector3.Cross(Vector3.up, f) * 0.06f;
             yield return new WaitForSeconds(0.5f);
@@ -179,6 +179,27 @@ namespace NightBuild
 
         string seg; float segSpeed, segPitch;
         void Mark(string name) { Debug.Log($"NBFPT seg {name} frame {frame} sheet {sheetNo} tile {tile}"); }
+        // fp4: Shader.Find materials rendered magenta in the player build. Clone a URP Lit material the level already uses
+        // (its shader and variants are in the build for sure), strip its maps, recolour it.
+        static Material litBase;
+        static Material StageMat(Color c, float metallic = 0f, float smooth = 0.35f)
+        {
+            if (litBase == null)
+                foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                {
+                    var m0 = r.sharedMaterial;
+                    if (m0 != null && m0.shader != null && m0.shader.name == "Universal Render Pipeline/Lit" && m0.shader.isSupported) { litBase = m0; break; }
+                }
+            if (litBase == null) return NBMat.Lit(c, metallic, smooth);
+            var m = new Material(litBase); m.name = "FPT_Mat";
+            foreach (var tp in new[] { "_BaseMap", "_MainTex", "_BumpMap", "_MetallicGlossMap", "_OcclusionMap", "_EmissionMap", "_DetailAlbedoMap", "_DetailNormalMap" })
+                if (m.HasProperty(tp)) m.SetTexture(tp, null);
+            m.DisableKeyword("_NORMALMAP"); m.DisableKeyword("_METALLICSPECGLOSSMAP"); m.DisableKeyword("_OCCLUSIONMAP"); m.DisableKeyword("_EMISSION");
+            m.SetColor("_BaseColor", c); if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+            m.SetFloat("_Metallic", metallic); m.SetFloat("_Smoothness", smooth);
+            return m;
+        }
+
         IEnumerator Seg(string name, float secs, float speed, float pitchTo)
         {
             Mark(name);
