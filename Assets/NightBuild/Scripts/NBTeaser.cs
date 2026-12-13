@@ -213,6 +213,7 @@ namespace NightBuild
         }
 
         public bool huntRun, streetRun, smoke;
+        float minCamRobot = 99f; string minCamBeat = "";
         static bool auditRun = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbAudit") >= 0;
         /// Offscreen hunt test: stare at it (it must freeze), look away (it must come), let it catch you (the kill), retry, walk out.
         IEnumerator HuntRun()
@@ -234,9 +235,10 @@ namespace NightBuild
                     lastBeat = NBStorySimple.Beat; Debug.Log($"NBHT intro beat={lastBeat} frame={frame}");
                     if (auditRun) { for (int af = 0; af < 20; af++) yield return null; NBAudit.Run("intro_" + lastBeat, new Vector3(-0.5f, 1f, 1.5f), 7f); Grab(Path.Combine(dir, $"audit_{lastBeat}.jpg")); }
                 }
+                if (P != null && robot != null && P.cam != null) { float dcr = Vector3.Distance(P.cam.transform.position, robot.HeadPos); if (dcr < minCamRobot) { minCamRobot = dcr; minCamBeat = lastBeat + "@" + frame; } }
                 if (Time.time - t0 > 600f) break; yield return null;
             }
-            Debug.Log($"NBHT intro_frames={introF0}-{frame}");
+            Debug.Log($"NBHT intro_frames={introF0}-{frame} minCamToRobotHead={minCamRobot:0.00}m at {minCamBeat}");
             // -nbAnimSheet: every robot animation state the hunt uses, frozen at 3 points of the clip, front + side, in the corridor and the hall
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbAnimSheet") >= 0 && h != null)
             {
@@ -701,8 +703,12 @@ namespace NightBuild
             yield return new WaitForSeconds(3f);
             Grab(Path.Combine(dir, "street_0_start.jpg"));
             float walkT = Time.time;
-            while (!NBFinale.Done && Time.time - t0 < 200f)
+            NBStreetEnding.AutoPlay = true;   // the bot sits, stands and boards on its own
+            string lastEnd = "";
+            while (!NBFinale.Done && Time.time - t0 < 360f)
             {
+                if (NBStreetEnding.Stage != lastEnd) { lastEnd = NBStreetEnding.Stage; Debug.Log($"NBHT ending stage={lastEnd} t={Time.time - t0:0.0}"); Grab(Path.Combine(dir, $"ending_{lastEnd}.jpg")); }
+                if (lastEnd != null && lastEnd.Length > 0 && (Time.frameCount % 15) == 0 && (lastEnd.Contains("ride") || lastEnd.Contains("cabin") || lastEnd.Contains("screen") || lastEnd.Contains("board"))) Grab(Path.Combine(dir, $"ending_{lastEnd}_{Time.frameCount}.jpg"));
                 // synthetic eyes (the hunt that fed them is gone with its scene)
                 et += Time.deltaTime;
                 if (Time.time > nextBlink) { closeUntil = Time.time + 0.35f; nextBlink = Time.time + Random.Range(3f, 6f); }

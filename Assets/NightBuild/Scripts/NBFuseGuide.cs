@@ -142,7 +142,8 @@ namespace NightBuild
             for (int i = 0; i < fuses.Count; i++)
             {
                 bool live = fuses[i] != null && fuses[i].gameObject.activeSelf;
-                if (buzz[i] != null) { if (!live && buzz[i].isPlaying) { buzz[i].Stop(); buzz[i].GetComponent<Light>().intensity = 0.25f; } }
+                if (buzz[i] != null) { if (!live && buzz[i].isPlaying) { buzz[i].Stop(); var bl = buzz[i].GetComponent<Light>(); if (bl != null) bl.intensity = 0.25f; } }
+                if (glints[i] == null) continue;
                 if (!live) { glints[i].intensity = 0f; continue; }
                 Vector3 to = fuses[i].position - cam.position; float d = to.magnitude;
                 float aim = Vector3.Dot(cam.forward, to / Mathf.Max(d, 0.01f));
