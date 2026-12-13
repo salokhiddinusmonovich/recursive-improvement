@@ -48,9 +48,9 @@ namespace NightBuild.EditorTools
             var opts = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
-                locationPathName = dir + "/Recursive Improvement.exe",
+                locationPathName = dir + "/RecursiveImprovement.exe",
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None
+                options = BuildOptions.CompressWithLz4HC
             };
             var report = BuildPipeline.BuildPlayer(opts);
             var s = report.summary;

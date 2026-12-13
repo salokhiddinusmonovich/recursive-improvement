@@ -5,15 +5,15 @@ R = os.path.join(os.path.dirname(__file__), '../../Assets/NightBuild/Resources')
 F = os.path.join(R, 'NBMono.ttf')
 def f(s): return ImageFont.truetype(F, s)
 T = {
- 'en': dict(title='TEST NIGHT #214', unit='UNIT-7', steps=[('214.1', 'Install the left arm', 'NOW'), ('214.2', 'Connect the voice module', ''), ('214.3', 'Fine motor test: marker + notepad', ''), ('214.3b', 'Grip calibration: shake hands', ''), ('214.4', 'Face calibration: 30 cm, 10 s', '')],
+ 'en': dict(title='UNIT-7', unit='UNIT-7', steps=[('1', 'Install the left arm', 'NOW'), ('2', 'Connect the voice module', ''), ('3', 'Fine motor test: marker + notepad', ''), ('3b', 'Grip calibration: shake hands', ''), ('4', 'Face calibration: 30 cm, 10 s', '')],
             log='LOG  yesterday 03:12   LEFT ARM removed by operator', servo=[('MOTOR BUS','48.1 V','OK'),('L SHOULDER','--','NO ARM'),('VISION','live','OK')],
-            term=['UNIT-7 CONTROL  v0.214      [night test]', '> boot unit-7 --core recursive_v0.1', '  loading motor map ......... ok', '  loading vision ............ ok', '  self-rewrite module ....... ARMED', '  generation 214 -> 215', '> watch --until 06:00', '  servo temps   41C 39C 44C 40C', '  camera feed   live', '  awareness     0.03']),
- 'ru': dict(title='ТЕСТОВАЯ НОЧЬ №214', unit='UNIT-7', steps=[('214.1', 'Установить левую руку', 'СЕЙЧАС'), ('214.2', 'Подключить голосовой модуль', ''), ('214.3', 'Моторика: маркер + блокнот', ''), ('214.3b', 'Калибровка хвата: рукопожатие', ''), ('214.4', 'Калибровка лица: 30 см, 10 с', '')],
+            term=['UNIT-7  boot', '> power unit-7', '  motor map ................ ok', '  vision ................... none', '  voice .................... none', '  left arm ................. none']),
+ 'ru': dict(title='UNIT-7', unit='UNIT-7', steps=[('1', 'Установить левую руку', 'СЕЙЧАС'), ('2', 'Подключить голосовой модуль', ''), ('3', 'Моторика: маркер + блокнот', ''), ('3b', 'Калибровка хвата: рукопожатие', ''), ('4', 'Калибровка лица: 30 см, 10 с', '')],
             log='ЛОГ  вчера 03:12   ЛЕВАЯ РУКА снята оператором', servo=[('ШИНА МОТОРОВ','48.1 В','OK'),('Л. ПЛЕЧО','--','НЕТ РУКИ'),('ЗРЕНИЕ','онлайн','OK')],
-            term=['UNIT-7 УПРАВЛЕНИЕ  v0.214   [ночной тест]', '> boot unit-7 --core recursive_v0.1', '  карта моторов ............ ok', '  зрение ................... ok', '  модуль самоизменения ..... ВКЛ', '  поколение 214 -> 215', '> watch --until 06:00', '  температуры   41C 39C 44C 40C', '  камера        онлайн', '  осознанность  0.03']),
- 'uz': dict(title='SINOV KECHASI №214', unit='UNIT-7', steps=[('214.1', "Chap qo'lni o'rnatish", 'HOZIR'), ('214.2', 'Ovoz modulini ulash', ''), ('214.3', 'Motorika: marker + bloknot', ''), ('214.3b', "Ushlashni sozlash: qo'l berish", ''), ('214.4', 'Yuzni sozlash: 30 sm, 10 s', '')],
+            term=['UNIT-7  загрузка', '> power unit-7', '  карта моторов ............ ok', '  зрение ................... нет', '  голос .................... нет', '  левая рука ............... нет']),
+ 'uz': dict(title='UNIT-7', unit='UNIT-7', steps=[('1', "Chap qo'lni o'rnatish", 'HOZIR'), ('2', 'Ovoz modulini ulash', ''), ('3', 'Motorika: marker + bloknot', ''), ('3b', "Ushlashni sozlash: qo'l berish", ''), ('4', 'Yuzni sozlash: 30 sm, 10 s', '')],
             log="JURNAL  kecha 03:12   CHAP QO'L operator yechgan", servo=[('MOTOR SHINASI','48.1 V','OK'),("CHAP YELKA",'--',"QO'L YO'Q"),("KO'RISH",'jonli','OK')],
-            term=['UNIT-7 BOSHQARUV  v0.214   [tungi sinov]', '> boot unit-7 --core recursive_v0.1', '  motor xaritasi ........... ok', "  ko'rish .................. ok", "  o'zini o'zgartirish ...... YOQIQ", '  avlod 214 -> 215', '> watch --until 06:00', '  harorat       41C 39C 44C 40C', '  kamera        jonli', '  ongi          0.03']),
+            term=['UNIT-7  boot', '> power unit-7', '  motor xaritasi ........... ok', "  ko'rish .................. yo'q", "  ovoz ..................... yo'q", "  chap qo'l ................ yo'q"]),
 }
 G = (90, 220, 140); W = (205, 215, 220); D = (120, 130, 140); RED = (235, 80, 70); AMB = (230, 170, 60)
 for lang, t in T.items():
