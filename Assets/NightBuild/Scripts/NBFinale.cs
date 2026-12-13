@@ -37,7 +37,8 @@ namespace NightBuild
             var op = SceneManager.LoadSceneAsync(NBStreetFinale.SceneName);
             while (!op.isDone) yield return null;
             Stage = "street";
-            Debug.Log("NBFINALE street loaded");
+            NBStreetGame.RobotsEnabled = false;   // this build: robot-free street (ZARYA-UY dropped)
+            Debug.Log("NBFINALE street loaded RobotsEnabled=" + NBStreetGame.RobotsEnabled);
             // the street thread's entry: spawn outside the factory doors (newer street builds); the webcam blink is forwarded too
             NBStreetGame.BeginFromFactoryDoors();   // round 3: static entry, beat 0 = UNIT-7 pounding behind the jammed doors
             NBBlink.OnBlink += ForwardBlink;
