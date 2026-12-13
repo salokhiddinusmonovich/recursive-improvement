@@ -287,72 +287,184 @@ namespace NightBuild
             return v;
         }
 
+        // ---------------- settings: tabs, one grid, real units, a description line, keyboard + mouse ----------------
+        int setTab, setRow, setRows; string setDesc;
+        static readonly string[] SetTabs = { "OVOZ", "BOSHQARUV", "GRAFIKA", "KAMERA (KO'Z)" };
+        GUIStyle sRowL, sRowV, sTab, sTabOn, sDesc;
+        float gx, gy, gw, gk; int gi;
+
+        bool RowHot(int i, Rect r) { bool h = r.Contains(Event.current.mousePosition); if (h && Event.current.type == EventType.MouseMove) setRow = i; return setRow == i; }
+        Rect RowRect() => new Rect(gx, gy + gi * 52f * gk, gw, 46f * gk);
+        void RowBg(Rect r, bool hot, string desc) { Fill(r, new Color(1f, 1f, 1f, hot ? 0.09f : 0.03f)); if (hot) { setDesc = desc; Fill(new Rect(r.x, r.y, 4f * gk, r.height), new Color(0.9f, 0.75f, 0.4f, 0.9f)); } }
+        bool KeyNav(KeyCode c) => Event.current.type == EventType.KeyDown && Event.current.keyCode == c;
+
+        float SRow(string label, float v01, string valueText, string desc, float step = 0.05f)
+        {
+            var r = RowRect(); int i = gi++; bool hot = RowHot(i, r); RowBg(r, hot, desc);
+            GUI.Label(new Rect(r.x + 18 * gk, r.y, r.width * 0.45f, r.height), label, sRowL);
+            var bar = new Rect(r.x + r.width * 0.5f, r.y + r.height * 0.5f - 4 * gk, r.width * 0.32f, 8 * gk);
+            Fill(bar, new Color(1, 1, 1, 0.16f)); Fill(new Rect(bar.x, bar.y, bar.width * v01, bar.height), new Color(0.92f, 0.86f, 0.72f, 0.9f));
+            Fill(new Rect(bar.x + bar.width * v01 - 3 * gk, bar.y - 6 * gk, 6 * gk, bar.height + 12 * gk), Color.white);
+            var e = Event.current; var hit = new Rect(bar.x - 8 * gk, r.y, bar.width + 16 * gk, r.height);
+            if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && hit.Contains(e.mousePosition)) { v01 = Mathf.Clamp01((e.mousePosition.x - bar.x) / bar.width); setRow = i; e.Use(); }
+            if (hot && KeyNav(KeyCode.LeftArrow)) { v01 = Mathf.Clamp01(v01 - step); e.Use(); }
+            if (hot && KeyNav(KeyCode.RightArrow)) { v01 = Mathf.Clamp01(v01 + step); e.Use(); }
+            GUI.Label(new Rect(bar.xMax + 14 * gk, r.y, r.width * 0.16f, r.height), valueText, sRowV);
+            return v01;
+        }
+        bool TRow(string label, bool on, string desc)
+        {
+            var r = RowRect(); int i = gi++; bool hot = RowHot(i, r); RowBg(r, hot, desc);
+            GUI.Label(new Rect(r.x + 18 * gk, r.y, r.width * 0.45f, r.height), label, sRowL);
+            float sw = r.width * 0.32f, x0 = r.x + r.width * 0.5f;
+            var a = new Rect(x0, r.y + 7 * gk, sw * 0.5f, r.height - 14 * gk); var b2 = new Rect(x0 + sw * 0.5f, a.y, sw * 0.5f, a.height);
+            Fill(a, on ? new Color(0.85f, 0.75f, 0.45f, 0.9f) : new Color(1, 1, 1, 0.08f)); Fill(b2, !on ? new Color(0.6f, 0.6f, 0.6f, 0.6f) : new Color(1, 1, 1, 0.08f));
+            var c = new GUIStyle(sRowV) { alignment = TextAnchor.MiddleCenter };
+            c.normal.textColor = on ? Color.black : new Color(0.7f, 0.7f, 0.7f); GUI.Label(a, "YONIQ", c);
+            c.normal.textColor = !on ? Color.black : new Color(0.7f, 0.7f, 0.7f); GUI.Label(b2, "O'CHIQ", c);
+            var e = Event.current;
+            if (e.type == EventType.MouseUp && a.Contains(e.mousePosition)) { setRow = i; Tick(); return true; }
+            if (e.type == EventType.MouseUp && b2.Contains(e.mousePosition)) { setRow = i; Tick(); return false; }
+            if (hot && (KeyNav(KeyCode.Return) || KeyNav(KeyCode.LeftArrow) || KeyNav(KeyCode.RightArrow))) { e.Use(); Tick(); return !on; }
+            return on;
+        }
+        bool CRow(string label, string value, string desc)
+        {
+            var r = RowRect(); int i = gi++; bool hot = RowHot(i, r); RowBg(r, hot, desc);
+            GUI.Label(new Rect(r.x + 18 * gk, r.y, r.width * 0.45f, r.height), label, sRowL);
+            var vr = new Rect(r.x + r.width * 0.5f, r.y, r.width * 0.45f, r.height);
+            GUI.Label(vr, "‹  " + value + "  ›", sRowV);
+            var e = Event.current;
+            if (e.type == EventType.MouseUp && r.Contains(e.mousePosition)) { setRow = i; Tick(); return true; }
+            if (hot && (KeyNav(KeyCode.Return) || KeyNav(KeyCode.RightArrow))) { e.Use(); Tick(); return true; }
+            return false;
+        }
+        void Tick() { if (tick != null) ui.PlayOneShot(tick, 0.5f); }
+
         void DrawSettings(float W, float H, float k)
         {
-            float x = W * 0.08f, y = H * 0.22f, row = 50 * k; int n = 0;
-            GUI.Label(new Rect(x, y - 80 * k, W, 60 * k), NBLoc.T("mn_settings"), sTitle);
-            string[] names = { "English", "Русский", "O'zbekcha" };
-            if (!NBLoc.OnlyOneLanguage && Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_lang") + ":  " + names[(int)NBLoc.Lang], "lang")) NBLoc.Set((NBLang)(((int)NBLoc.Lang + 1) % 3));
-            float m = Slider(x, y + row * n++, W, k, NBLoc.T("mn_master"), AudioListener.volume, "master");
-            if (!Mathf.Approximately(m, AudioListener.volume)) { AudioListener.volume = m; PlayerPrefs.SetFloat("nb_master", m); }
-            float vv = Slider(x, y + row * n++, W, k, NBLoc.T("mn_voice"), VoiceVolume, "voice");
-            if (!Mathf.Approximately(vv, VoiceVolume)) { VoiceVolume = vv; PlayerPrefs.SetFloat("nb_voice", vv); }
+            Fill(new Rect(0, 0, W, H), new Color(0, 0, 0, 0.8f));   // >= 70% dim: the lit scene behind must not compete
+            gk = k;
+            if (sRowL == null || sRowL.fontSize != Mathf.RoundToInt(22 * k))
+            {
+                sRowL = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(22 * k), alignment = TextAnchor.MiddleLeft, clipping = TextClipping.Clip }; sRowL.normal.textColor = new Color(0.88f, 0.87f, 0.84f);
+                sRowV = new GUIStyle(sRowL) { alignment = TextAnchor.MiddleLeft }; sRowV.normal.textColor = Color.white;
+                sTab = new GUIStyle(sRowL) { alignment = TextAnchor.MiddleCenter }; sTab.normal.textColor = new Color(0.6f, 0.6f, 0.58f);
+                sTabOn = new GUIStyle(sTab); sTabOn.normal.textColor = Color.white;
+                sDesc = new GUIStyle(sRowL) { wordWrap = true, alignment = TextAnchor.UpperLeft }; sDesc.normal.textColor = new Color(0.75f, 0.72f, 0.65f);
+            }
+            gw = Mathf.Min(W * 0.62f, 1100f * k); gx = (W - gw) * 0.5f; float top = H * 0.14f;
+            GUI.Label(new Rect(gx, top - 70 * k, gw, 60 * k), NBLoc.T("mn_settings"), sTitle);
+            // tabs
+            float tw = gw / SetTabs.Length;
+            for (int t = 0; t < SetTabs.Length; t++)
+            {
+                var tr = new Rect(gx + t * tw, top, tw, 44 * k);
+                Fill(tr, new Color(1, 1, 1, t == setTab ? 0.12f : 0.03f));
+                if (t == setTab) Fill(new Rect(tr.x, tr.yMax - 3 * k, tr.width, 3 * k), new Color(0.9f, 0.75f, 0.4f));
+                GUI.Label(tr, SetTabs[t], t == setTab ? sTabOn : sTab);
+                if (Event.current.type == EventType.MouseUp && tr.Contains(Event.current.mousePosition)) { setTab = t; setRow = 0; Tick(); }
+            }
+            if (KeyNav(KeyCode.Tab) || KeyNav(KeyCode.PageDown)) { setTab = (setTab + 1) % SetTabs.Length; setRow = 0; Event.current.Use(); }
+            if (KeyNav(KeyCode.UpArrow)) { setRow = Mathf.Max(0, setRow - 1); Event.current.Use(); }
+            if (KeyNav(KeyCode.DownArrow)) { setRow = Mathf.Min(setRows - 1, setRow + 1); Event.current.Use(); }
+            gy = top + 64 * k; gi = 0; setDesc = null;
             var p = night.player;
-            if (p != null)
+            switch (setTab)
             {
-                float s = Slider(x, y + row * n++, W, k, NBLoc.T("mn_sens"), Mathf.InverseLerp(0.5f, 5f, p.mouseSensitivity), "sens");
-                float ns = Mathf.Lerp(0.5f, 5f, s);
-                if (Mathf.Abs(ns - p.mouseSensitivity) > 0.001f) { p.mouseSensitivity = ns; PlayerPrefs.SetFloat("nb_sens", ns); }
-            }
-            float b0 = PlayerPrefs.GetFloat("nb_bright", 0.5f);
-            float b = Slider(x, y + row * n++, W, k, NBLoc.T("mn_bright"), b0, "bright");
-            if (!Mathf.Approximately(b, b0)) { PlayerPrefs.SetFloat("nb_bright", b); ApplyBrightness(); }
-            if (Item(new Rect(x, y + row * n++, W * 0.6f, 44 * k), "KAMERA (ko'z bilan o'ynash):  " + (NBHunt.WebcamPref ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "cam"))
-                NBHunt.WebcamPref = !NBHunt.WebcamPref;
-            if (Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_fullscreen") + ":  " + (UnityEngine.Screen.fullScreen ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "fs"))
-                UnityEngine.Screen.fullScreen = !UnityEngine.Screen.fullScreen;
-            var res = UnityEngine.Screen.resolutions;
-            if (res.Length > 0)
-            {
-                var cur = UnityEngine.Screen.currentResolution;
-                if (Item(new Rect(x, y + row * n++, W * 0.5f, 44 * k), NBLoc.T("mn_res") + ":  " + UnityEngine.Screen.width + "×" + UnityEngine.Screen.height, "res"))
+                case 0:
                 {
-                    int idx = 0;
-                    for (int i = 0; i < res.Length; i++) if (res[i].width == UnityEngine.Screen.width && res[i].height == UnityEngine.Screen.height) idx = i;
-                    var nr = res[(idx + 1) % res.Length];
-                    UnityEngine.Screen.SetResolution(nr.width, nr.height, UnityEngine.Screen.fullScreenMode);
+                    float m = SRow("Umumiy ovoz", AudioListener.volume, Mathf.RoundToInt(AudioListener.volume * 100) + " %", "Hamma tovushlar balandligi.");
+                    if (!Mathf.Approximately(m, AudioListener.volume)) { AudioListener.volume = m; PlayerPrefs.SetFloat("nb_master", m); }
+                    float mv = SRow("Musiqa", NBSoundtrack.MusicVolume, Mathf.RoundToInt(NBSoundtrack.MusicVolume * 100) + " %", "Fon musiqasi va kuy.");
+                    if (!Mathf.Approximately(mv, NBSoundtrack.MusicVolume)) { NBSoundtrack.MusicVolume = mv; PlayerPrefs.SetFloat("nb_music", mv); }
+                    float sv = SRow("Effektlar", NBSoundtrack.SfxVolume, Mathf.RoundToInt(NBSoundtrack.SfxVolume * 100) + " %", "Qadamlar, eshiklar, robot tovushlari.");
+                    if (!Mathf.Approximately(sv, NBSoundtrack.SfxVolume)) { NBSoundtrack.SfxVolume = sv; PlayerPrefs.SetFloat("nb_sfx", sv); }
+                    float vv = SRow("Ovozlar (gaplar)", VoiceVolume, Mathf.RoundToInt(VoiceVolume * 100) + " %", "Qahramon va robotning gaplari.");
+                    if (!Mathf.Approximately(vv, VoiceVolume)) { VoiceVolume = vv; PlayerPrefs.SetFloat("nb_voice", vv); }
+                    bool soft = NBScreamer.StingVolume < 0.9f;
+                    bool ns2 = TRow("Skrimerlar pastroq", soft, "Strim uchun: qo'rqituvchi zarbalar ovozi pasayadi.");
+                    if (ns2 != soft) NBScreamer.SetSoft(ns2);
+                    if (CRow("Qahramon fikrlari", NBThoughts.ModeNames[NBThoughts.Mode], "Qahramon o'zi bilan qancha gaplashadi.")) NBThoughts.Mode = (NBThoughts.Mode + 1) % 3;
+                    string subs = NBGameUI.SubsOn ? Mathf.RoundToInt(NBGameUI.SubScale * 100) + " %" : "o'chiq";
+                    if (CRow("Subtitrlar", subs, "Subtitrlar o'lchami yoki o'chirish."))
+                    {
+                        if (!NBGameUI.SubsOn) { NBGameUI.SubsOn = true; NBGameUI.SubScale = 1f; }
+                        else if (NBGameUI.SubScale < 1.2f) NBGameUI.SubScale = 1.3f; else if (NBGameUI.SubScale < 1.5f) NBGameUI.SubScale = 1.6f; else NBGameUI.SubsOn = false;
+                        PlayerPrefs.SetInt("nb_subs", NBGameUI.SubsOn ? 1 : 0); PlayerPrefs.SetFloat("nb_subscale", NBGameUI.SubScale);
+                    }
+                    break;
+                }
+                case 1:
+                {
+                    if (p != null)
+                    {
+                        float s = SRow("Sichqoncha sezgirligi", Mathf.InverseLerp(0.5f, 5f, p.mouseSensitivity), p.mouseSensitivity.ToString("0.0"), "Kamera sichqonchaga qanchalik tez buriladi.");
+                        float ns = Mathf.Lerp(0.5f, 5f, s);
+                        if (Mathf.Abs(ns - p.mouseSensitivity) > 0.001f) { p.mouseSensitivity = ns; PlayerPrefs.SetFloat("nb_sens", ns); }
+                    }
+                    bool iy = TRow("Sichqoncha Y teskari", NBPlayer.InvertY, "Yuqoriga — pastga qarash.");
+                    if (iy != NBPlayer.InvertY) { NBPlayer.InvertY = iy; PlayerPrefs.SetInt("nb_invy", iy ? 1 : 0); }
+                    bool sh = TRow("Kamera silkinishi", NBPlayer.ShakeOn, "Zarba va qo'rquvda ekran silkinadi. Ko'ngil aynisa — o'chiring.");
+                    if (sh != NBPlayer.ShakeOn) { NBPlayer.ShakeOn = sh; PlayerPrefs.SetInt("nb_shake", sh ? 1 : 0); }
+                    bool bo = TRow("Bosh chayqalishi", NBPlayer.BobOn, "Yurganda kamera biroz chayqaladi.");
+                    if (bo != NBPlayer.BobOn) { NBPlayer.BobOn = bo; PlayerPrefs.SetInt("nb_bob", bo ? 1 : 0); }
+                    var cs = new GUIStyle(sDesc); 
+                    GUI.Label(new Rect(gx + 18 * k, gy + gi * 52f * k + 10 * k, gw - 36 * k, 140 * k), NBLoc.T("ui_controls"), cs);
+                    break;
+                }
+                case 2:
+                {
+                    float fov = NBPlayer.FovSetting > 1f ? NBPlayer.FovSetting : 70f;
+                    float fv = SRow("Ko'rish burchagi", Mathf.InverseLerp(60f, 100f, fov), Mathf.RoundToInt(fov) + "°", "Keng burchak — ko'proq ko'rinadi, lekin robot kichikroq ko'rinadi.", 1f / 40f);
+                    float nf = Mathf.Round(Mathf.Lerp(60f, 100f, fv));
+                    if (Mathf.Abs(nf - fov) >= 1f) { NBPlayer.FovSetting = nf; PlayerPrefs.SetFloat("nb_fov", nf); }
+                    float b0 = PlayerPrefs.GetFloat("nb_bright", 0.5f);
+                    float b = SRow("Yorqinlik", b0, Mathf.RoundToInt(b0 * 100) + " %", "Juda qorong'i bo'lsa — oshiring.");
+                    if (!Mathf.Approximately(b, b0)) { PlayerPrefs.SetFloat("nb_bright", b); ApplyBrightness(); }
+                    string[] q = QualitySettings.names;
+                    if (q.Length > 0 && CRow("Grafika sifati", q[QualitySettings.GetQualityLevel()], "Past — tezroq, yuqori — chiroyliroq.")) QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel() + 1) % q.Length, true);
+                    bool fs = TRow("To'liq ekran", UnityEngine.Screen.fullScreen, "Oyna yoki to'liq ekran.");
+                    if (fs != UnityEngine.Screen.fullScreen) UnityEngine.Screen.fullScreen = fs;
+                    var res = UnityEngine.Screen.resolutions;
+                    if (res.Length > 0 && CRow("Ekran o'lchami", UnityEngine.Screen.width + " × " + UnityEngine.Screen.height, "Ekran piksellari."))
+                    {
+                        int idx = 0;
+                        for (int i = 0; i < res.Length; i++) if (res[i].width == UnityEngine.Screen.width && res[i].height == UnityEngine.Screen.height) idx = i;
+                        var nr = res[(idx + 1) % res.Length];
+                        UnityEngine.Screen.SetResolution(nr.width, nr.height, UnityEngine.Screen.fullScreenMode);
+                    }
+                    if (!NBLoc.OnlyOneLanguage)
+                    {
+                        string[] names = { "English", "Русский", "O'zbekcha" };
+                        if (CRow("Til", names[(int)NBLoc.Lang], "O'yin tili.")) NBLoc.Set((NBLang)(((int)NBLoc.Lang + 1) % 3));
+                    }
+                    break;
+                }
+                case 3:
+                {
+                    bool wc = TRow("Ko'z bilan o'ynash (veb-kamera)", NBHunt.WebcamPref, "Yoqilsa: siz ko'z yumganingizda robot yuradi. Kamera kerak, yorug' xona va yuz kameraga qarab turishi kerak.");
+                    if (wc != NBHunt.WebcamPref) { NBHunt.WebcamPref = wc; if (wc) NBHunt.RecalibRequest = true; else NBBlink.SetEnabled(false); }
+                    if (CRow("Kalibrlash", "boshlash", "Kamerani qayta sozlash: 3 marta pirpirating. Ov paytida ham ishlaydi.")) { NBHunt.RecalibRequest = true; Resume(); }
+                    // live eye status
+                    var r = RowRect(); gi++;
+                    string st = !NBHunt.WebcamPref ? "Kamera o'chiq — ko'z mexanikasi ishlamaydi. Yuqorida YONIQ ni bosing."
+                              : !NBBlink.Available ? "Kamera hali ulanmagan (o'yin boshlanganda yoki Kalibrlash'da ulanadi)."
+                              : !NBBlink.FaceTracked ? "Yuz topilmadi — kameraga qarang, yorug'likni yoqing."
+                              : "Yuz topildi.  Ko'z: [" + new string('|', Mathf.RoundToInt(NBBlink.EyeOpen01 * 20)) + new string('.', 20 - Mathf.RoundToInt(NBBlink.EyeOpen01 * 20)) + "]" + (NBBlink.EyesClosed ? "  PIRPIRADI" : "");
+                    GUI.Label(new Rect(r.x + 18 * k, r.y, r.width - 36 * k, r.height * 1.6f), st, sDesc);
+                    break;
                 }
             }
-            // second column: sound channels, comfort, accessibility (review items 24, 25, 28)
-            {
-                float x2 = W * 0.52f; int m2 = 0;
-                float mv = Slider(x2, y + row * m2++, W * 0.6f, k, "Musiqa", NBSoundtrack.MusicVolume, "mus");
-                if (!Mathf.Approximately(mv, NBSoundtrack.MusicVolume)) { NBSoundtrack.MusicVolume = mv; PlayerPrefs.SetFloat("nb_music", mv); }
-                float sv = Slider(x2, y + row * m2++, W * 0.6f, k, "Effektlar", NBSoundtrack.SfxVolume, "sfx");
-                if (!Mathf.Approximately(sv, NBSoundtrack.SfxVolume)) { NBSoundtrack.SfxVolume = sv; PlayerPrefs.SetFloat("nb_sfx", sv); }
-                bool soft = NBScreamer.StingVolume < 0.9f;
-                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Skrimerlar pastroq:  " + (soft ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "soft")) NBScreamer.SetSoft(!soft);
-                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Qahramon fikrlari:  " + NBThoughts.ModeNames[NBThoughts.Mode], "thoughts")) NBThoughts.Mode = (NBThoughts.Mode + 1) % 3;
-                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Subtitrlar:  " + (NBGameUI.SubsOn ? Mathf.RoundToInt(NBGameUI.SubScale * 100) + "%" : NBLoc.T("mn_off")), "subs"))
-                {
-                    if (!NBGameUI.SubsOn) { NBGameUI.SubsOn = true; NBGameUI.SubScale = 1f; }
-                    else if (NBGameUI.SubScale < 1.2f) NBGameUI.SubScale = 1.3f; else if (NBGameUI.SubScale < 1.5f) NBGameUI.SubScale = 1.6f; else NBGameUI.SubsOn = false;
-                    PlayerPrefs.SetInt("nb_subs", NBGameUI.SubsOn ? 1 : 0); PlayerPrefs.SetFloat("nb_subscale", NBGameUI.SubScale);
-                }
-                float fv = Slider(x2, y + row * m2++, W * 0.6f, k, "Ko'rish burchagi (FOV)", Mathf.InverseLerp(60f, 95f, NBPlayer.FovSetting > 1f ? NBPlayer.FovSetting : 70f), "fov");
-                float nf = Mathf.Round(Mathf.Lerp(60f, 95f, fv));
-                if (Mathf.Abs(nf - (NBPlayer.FovSetting > 1f ? NBPlayer.FovSetting : 70f)) >= 1f) { NBPlayer.FovSetting = nf; PlayerPrefs.SetFloat("nb_fov", nf); }
-                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Kamera silkinishi:  " + (NBPlayer.ShakeOn ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "shake")) { NBPlayer.ShakeOn = !NBPlayer.ShakeOn; PlayerPrefs.SetInt("nb_shake", NBPlayer.ShakeOn ? 1 : 0); }
-                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Bosh chayqalishi:  " + (NBPlayer.BobOn ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "bob")) { NBPlayer.BobOn = !NBPlayer.BobOn; PlayerPrefs.SetInt("nb_bob", NBPlayer.BobOn ? 1 : 0); }
-                if (Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Sichqoncha Y teskari:  " + (NBPlayer.InvertY ? NBLoc.T("mn_on") : NBLoc.T("mn_off")), "invy")) { NBPlayer.InvertY = !NBPlayer.InvertY; PlayerPrefs.SetInt("nb_invy", NBPlayer.InvertY ? 1 : 0); }
-                string[] q = QualitySettings.names;
-                if (q.Length > 0 && Item(new Rect(x2, y + row * m2++, W * 0.42f, 44 * k), "Grafika:  " + q[QualitySettings.GetQualityLevel()], "quality")) QualitySettings.SetQualityLevel((QualitySettings.GetQualityLevel() + 1) % q.Length, true);
-            }
-            n++;
-            if (Item(new Rect(x, y + row * n++, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) { PlayerPrefs.Save(); screen = Screen_.Main; }
-            Fill(new Rect(x - 14 * k, H - 66 * k, W * 0.8f, 40 * k), new Color(0f, 0f, 0f, 0.76f));
-            var sc = new GUIStyle(sSmall); sc.normal.textColor = new Color(0.91f, 0.894f, 0.855f);
-            GUI.Label(new Rect(x, H - 60 * k, W * 0.8f, 30 * k), NBLoc.T("ui_controls"), sc);
+            setRows = Mathf.Max(1, gi);
+            // description of the hovered item + back
+            float by = H - 150 * k;
+            Fill(new Rect(gx, by, gw, 1 * k), new Color(1, 1, 1, 0.2f));
+            if (!string.IsNullOrEmpty(setDesc)) GUI.Label(new Rect(gx + 18 * k, by + 10 * k, gw - 36 * k, 60 * k), setDesc, sDesc);
+            var back = new Rect(gx, H - 70 * k, gw * 0.3f, 44 * k);
+            if (Item(back, NBLoc.T("mn_back") + "   [ESC]", "back")) { PlayerPrefs.Save(); screen = Screen_.Main; }
+            var hint = new GUIStyle(sSmall) { alignment = TextAnchor.MiddleRight };
+            GUI.Label(new Rect(gx + gw * 0.3f, H - 70 * k, gw * 0.7f, 44 * k), "[TAB] bo'lim   [↑↓] tanlash   [←→] o'zgartirish   [ENTER] yoqish", hint);
         }
 
         void DrawCredits(float W, float H, float k)

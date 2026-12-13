@@ -14,6 +14,8 @@ namespace NightBuild
         public static bool NoIntro = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbNoIntro") >= 0;
         public static bool Auto;          // offscreen test: the run plays itself
         public static NBHunt Instance { get; private set; }
+        /// Set by the settings "Kalibrlash" row: run the camera setup again (also mid-hunt).
+        public static bool RecalibRequest;
 
         NBNightManager night; NBPlayer player; NBRobot robot;
         NBHunter hunter; NBInstGame game; NBSoundtrack snd;
@@ -139,9 +141,18 @@ namespace NightBuild
         public static bool BlinkMode => NBBlink.Enabled && NBBlink.Calibrated && NBBlink.Available;
 
         public static bool WebcamPref { get => PlayerPrefs.GetInt("nb_webcam", 0) == 1; set { PlayerPrefs.SetInt("nb_webcam", value ? 1 : 0); PlayerPrefs.Save(); } }
-        bool SkipPressed() => !Auto && NBInput.SkipHold();
+        // skipping only counts once Enter has been released since this screen opened (a held Enter from the menu skipped calibration)
+        bool skipArmed;
+        bool SkipPressed() { if (Auto) return false; if (!NBInput.Held(NBKey.Enter)) skipArmed = true; return skipArmed && NBInput.SkipHold(); }
+        bool camBusy;
 
         IEnumerator CameraSetup()
+        {
+            camBusy = true; skipArmed = false;
+            try { var e = CameraSetupInner(); while (e.MoveNext()) yield return e.Current; }
+            finally { camBusy = false; }
+        }
+        IEnumerator CameraSetupInner()
         {
             camStage = 1;
             int pick = 0;
@@ -197,9 +208,24 @@ namespace NightBuild
                 if (NBBlink.TotalBlinks - b1 > 0) { NBBlink.Core.CloseFraction -= 0.05f; Debug.Log("NBHUNT calib: look-away read as blink -> sensitivity down"); }
             }
             camStage = 3;
-            camNote = ok ? NBLoc.T("h_cam_ok") : NBLoc.T("h_cam_fail");
+            // say WHY, never a generic "not found" when the camera is actually working
+            string why = ok ? NBLoc.T("h_cam_ok")
+                : skipArmed && NBInput.Held(NBKey.Enter) ? "Kalibrlash o'tkazib yuborildi — kamerasiz o'ynaymiz. (Sozlamalar → KAMERA → Kalibrlash)"
+                : !NBBlink.Available ? "Kamera ulanmagan yoki band (boshqa dastur ishlatyapti). Uni yoping."
+                : !NBBlink.FaceTracked ? "Kamera ishlayapti, lekin yuz ko'rinmadi — yorug'likni yoqing, kameraga qarang."
+                : "Kalibrlash muvaffaqiyatsiz — yuzni 3 soniya to'g'ri tuting.";
+            camNote = ok ? why : why + "\n[R] — qayta urinish";
             if (!ok) NBBlink.SetEnabled(false);
-            Debug.Log($"NBHUNT camera ok={ok} err={NBBlink.LastError}");
+            Debug.Log($"NBHUNT camera ok={ok} err={NBBlink.LastError} avail={NBBlink.Available} face={NBBlink.FaceTracked} reason='{why}'");
+            if (!ok && pick == 1)
+            {
+                for (float t5 = 0; t5 < 4f; t5 += Time.deltaTime)
+                {
+                    if (Input.GetKeyDown(KeyCode.R)) { camStage = 0; yield return CameraSetupInner(); yield break; }
+                    yield return null;
+                }
+                camStage = 0; yield break;
+            }
             yield return new WaitForSeconds(2.2f);
             camStage = 0;
         }
@@ -286,6 +312,8 @@ namespace NightBuild
         void Update()
         {
             if (Dead && DeathText != null && (NBInputX.Pressed(NBAct.Interact) || Auto && deadFor > 2.5f)) { DeathText = null; StartCoroutine(Respawn()); }
+            // turned on / recalibrate from the settings: start the camera now, no restart needed
+            if (RecalibRequest && !camBusy && !NBMenu.Paused) { RecalibRequest = false; if (WebcamPref) StartCoroutine(CameraSetup()); }
             deadFor = Dead ? deadFor + Time.deltaTime : 0f;
         }
         float deadFor;
