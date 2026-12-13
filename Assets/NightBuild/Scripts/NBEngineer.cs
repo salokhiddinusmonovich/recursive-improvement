@@ -249,6 +249,17 @@ namespace NightBuild
 
         public void PlaceAt(Vector3 feet, float yaw) { cineFeet = feet; cineYaw = yaw; }
 
+        /// The hand's grip frame right now (palm centre, finger direction, palm normal), for NBFPHands to start from.
+        public bool GripFrame(int side, out Vector3 grip, out Vector3 along, out Vector3 palm)
+        {
+            var h = side == 0 ? hL : hR;
+            if (h == null) { grip = along = palm = Vector3.zero; return false; }
+            along = Along(h); palm = Palm(h);
+            grip = h.position + along * NBFPHands.PalmLen + palm * NBFPHands.PalmDepth;
+            return true;
+        }
+        public float FingerCurl(int side, int finger) => (side == 0 ? fcL : fcR)[Mathf.Clamp(finger, 0, 4)];
+
         void LateUpdate()
         {
             if (player == null) player = NBPlayer.Instance;
@@ -303,10 +314,10 @@ namespace NightBuild
                     if (cf != null) cf.rotation = Quaternion.AngleAxis(80f * Sit, transform.right) * cf.rotation;
                 }
             }
-            // legs: simple swing when walking
-            legPhase += dt * Mathf.Abs(speed) * 5.5f;
-            float sw = Mathf.Clamp01(Mathf.Abs(speed) / 1.2f) * 28f * Mathf.Sign(speed == 0 ? 1 : speed);
-            if (Sit < 0.05f) { Swing(thL, cfL, Mathf.Sin(legPhase) * sw); Swing(thR, cfR, -Mathf.Sin(legPhase) * sw); }
+            // legs. First person: the gait is locked to the camera's footfalls (NBFPCamera.StepPhase, one unit per
+            // step), so when you look down the feet land exactly when the view dips and the steps sound.
+            // Standing: knees soft, feet a little apart, a slow weight shift, never stiff poles.
+            if (Sit < 0.05f) Legs(dt, speed);
 
             // head and neck look
             Vector3 lookDir;
@@ -330,7 +341,7 @@ namespace NightBuild
 
             if (fill != null && cam != null) { fill.transform.position = cam.position - cam.up * 0.15f + cam.forward * 0.05f; fill.intensity = Mathf.Lerp(0.22f, 0.1f, Sit); fill.range = Mathf.Lerp(0.9f, 0.55f, Sit); if (Sit > 0.5f) fill.transform.position = cam.position + cam.forward * 0.25f + cam.up * 0.12f; }   // seated: soft key light from above-front so the gloves read
             // reach out when using something (E)
-            if (!Cinematic && cam != null && NBInput.Pressed(NBKey.E) && (night == null || !night.TerminalOpen))
+            if (!Cinematic && cam != null && NBFPHands.Instance == null && NBInput.Pressed(NBKey.E) && (night == null || !night.TerminalOpen))
             {
                 reachT = 0.55f;
                 reachPt = Physics.Raycast(cam.position, cam.forward, out RaycastHit hit, 1.6f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? hit.point : cam.position + cam.forward * 0.6f;
@@ -445,6 +456,12 @@ namespace NightBuild
             Vector3 eyeP = cam != null ? cam.position : transform.position;
             tgtL = eyeP + springL.Step(dL - eyeP, dt);
             tgtR = eyeP + springR.Step(dR - eyeP, dt);
+            // authored hands (NBFPHands): the grip point drives the wrist; the spring keeps tracking underneath,
+            // so handing the arm back is a smooth blend, never a pop
+            var fph = NBFPHands.Instance;
+            float wSL = fph != null && !Cinematic ? fph.L.Weight : 0f, wSR = fph != null && !Cinematic ? fph.R.Weight : 0f;
+            if (wSL > 0f) tgtL = Vector3.Lerp(tgtL, ScriptedWrist(fph.L), wSL);
+            if (wSR > 0f) tgtR = Vector3.Lerp(tgtR, ScriptedWrist(fph.R), wSR);
 
             if (armsModel != null && mhUaL != null)
             {
@@ -479,7 +496,11 @@ namespace NightBuild
             }
             if (guard > 0.4f) { wantL = vf; if (!grip) wantR = vf; }
             Roll(hL, wantL); Roll(hR, wantR);
+            if (wSL > 0f) OrientScripted(hL, fph.L, wSL);
+            if (wSR > 0f) OrientScripted(hR, fph.R, wSR);
             AnimateFingers(pose, grip, dt);
+            if (wSL > 0f) { for (int k = 0; k < 5; k++) fcL[k] = Mathf.Lerp(fcL[k], fph.L.Curl[k], wSL); spL[0] = Mathf.Lerp(spL[0], fph.L.Spread, wSL); }
+            if (wSR > 0f) { for (int k = 0; k < 5; k++) fcR[k] = Mathf.Lerp(fcR[k], fph.R.Curl[k], wSR); spR[0] = Mathf.Lerp(spR[0], fph.R.Spread, wSR); }
             Hand(hL, fingL, chainL, fcL, spL[0]);
             Hand(hR, fingR, chainR, fcR, spR[0]);
             UpdateTablet(pose, eye, vf, vr, vu);
@@ -536,6 +557,23 @@ namespace NightBuild
             }
         }
 
+        Vector3 ScriptedWrist(NBFPHands.Hand h)
+        {
+            Vector3 w = h.Grip - h.Along * NBFPHands.PalmLen - h.Palm * NBFPHands.PalmDepth;
+            if (h.Tremor > 0f) w += new Vector3(Mathf.PerlinNoise(Time.time * 12f, h.side * 7f) - 0.5f, Mathf.PerlinNoise(Time.time * 12f, 3f + h.side * 7f) - 0.5f, Mathf.PerlinNoise(Time.time * 12f, 5f + h.side * 7f) - 0.5f) * h.Tremor * 2f;
+            return w;
+        }
+
+        /// Turn the hand so the fingers point along h.Along and the palm faces h.Palm (blended by w).
+        void OrientScripted(Transform hand, NBFPHands.Hand h, float w)
+        {
+            Quaternion before = hand.rotation;
+            Vector3 al = Along(hand);
+            if (al.sqrMagnitude > 1e-6f && h.Along.sqrMagnitude > 1e-6f) hand.rotation = Quaternion.FromToRotation(al, h.Along) * hand.rotation;
+            Roll(hand, h.Palm);
+            if (w < 0.999f) hand.rotation = Quaternion.Slerp(before, hand.rotation, w);
+        }
+
         static Transform Find(Transform[] f, string prefix) { foreach (var t in f) if (t.name.StartsWith(prefix)) return t; return null; }
 
         static Vector3 RawPalm(Transform hand, Transform[] fing)
@@ -560,8 +598,45 @@ namespace NightBuild
         void Rest(out Vector3 l, out Vector3 r)
         {
             Vector3 down = -transform.up, f = transform.forward, right = transform.right;
-            l = uaL.position + down * 0.52f - right * 0.07f + f * 0.06f;
-            r = uaR.position + down * 0.52f + right * 0.07f + f * 0.06f;
+            // at the sides and a touch behind the hips: looking down you see your legs, not a hand poking in
+            var cam = player != null && player.cam != null ? player.cam.transform : null;
+            float down01 = cam != null && !Cinematic ? Mathf.Clamp01((Mathf.DeltaAngle(0, cam.eulerAngles.x) - 20f) / 40f) : 0f;
+            float fw = Mathf.Lerp(0.02f, -0.10f, down01);
+            l = uaL.position + down * 0.53f - right * 0.11f + f * fw;
+            r = uaR.position + down * 0.53f + right * 0.11f + f * fw;
+        }
+
+        float gaitW, idleT;
+        void Legs(float dt, float speed)
+        {
+            var rig = NBFPCamera.Instance;
+            Vector3 vel = Vector3.zero;
+            if (!Cinematic && player != null) { var cc = player.GetComponent<CharacterController>(); if (cc != null && cc.enabled) vel = cc.velocity; }
+            Vector3 vl = transform.InverseTransformDirection(new Vector3(vel.x, 0f, vel.z));
+            float spd = Cinematic ? Mathf.Abs(speed) : vl.magnitude;
+            float dir = Cinematic ? Mathf.Sign(speed == 0 ? 1 : speed) : (vl.z < -0.1f ? -1f : 1f);
+            float ph;   // radians: 0..2pi = two steps (left + right)
+            if (!Cinematic && rig != null) ph = rig.StepPhase * Mathf.PI;
+            else { legPhase += dt * spd / 0.7f * Mathf.PI; ph = legPhase; }
+            gaitW = Mathf.MoveTowards(gaitW, Mathf.Clamp01((spd - 0.12f) / 0.7f), dt * 4f);
+            float runK = Mathf.Clamp01((spd - 2.1f) / 2f);
+            float swing = Mathf.Lerp(22f, 34f, runK) * gaitW * dir;
+            idleT += dt;
+            float shift = Mathf.Sin(idleT * 0.45f) * (1f - gaitW);   // standing: a slow weight shift
+            for (int sd = 0; sd < 2; sd++)
+            {
+                Transform th = sd == 0 ? thL : thR, cf = sd == 0 ? cfL : cfR;
+                if (th == null) continue;
+                float p = ph + (sd == 0 ? 0f : Mathf.PI);
+                float s = Mathf.Sin(p);                       // +1 = this leg fully forward
+                float c = Mathf.Cos(p);                       // >0 while the leg is swinging forward through the air
+                float thigh = -s * swing;                    // negative = forward (matches the sit code's convention)
+                float liftKnee = Mathf.Max(0f, c) * Mathf.Lerp(38f, 70f, runK) * gaitW;   // knee folds in the swing
+                float stanceKnee = Mathf.Lerp(5f, 2f, gaitW) + (sd == 0 ? shift : -shift) * 3f;
+                float splay = (sd == 0 ? -1f : 1f) * Mathf.Lerp(3.5f, 1.5f, gaitW);   // left foot a little to the left
+                th.rotation = Quaternion.AngleAxis(thigh - liftKnee * 0.35f - stanceKnee * 0.5f, transform.right) * Quaternion.AngleAxis(splay, transform.forward) * th.rotation;
+                if (cf != null) cf.rotation = Quaternion.AngleAxis(liftKnee + stanceKnee, transform.right) * cf.rotation;
+            }
         }
 
         void Swing(Transform thigh, Transform calf, float deg)

@@ -1,0 +1,221 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace NightBuild
+{
+    /// Authored first-person hand control on top of NBEngineer's arm IK ("hands only on contact").
+    /// An action takes a hand (Begin), moves its GRIP point along short eased paths to world targets
+    /// (usually a socket on a prop, so the hand follows the prop and never the other way round),
+    /// blends finger poses, then lets the hand drop out of frame (End). NBEngineer reads Weight/Wrist/Along/Palm
+    /// and the finger curls each frame. Spec: reference/FP_ANIMATION_GUIDE.md 0, 2.2, 2.3.
+    [DefaultExecutionOrder(-50)]
+    public class NBFPHands : MonoBehaviour
+    {
+        public static NBFPHands Instance { get; private set; }
+        public static NBFPHands Ensure()
+        {
+            if (Instance != null) return Instance;
+            var go = new GameObject("NB_FPHands"); DontDestroyOnLoad(go);
+            return go.AddComponent<NBFPHands>();
+        }
+
+        // ---------------- finger poses (degrees of curl per finger: index, middle, ring, pinky, thumb; spread) ----------------
+        public enum Fingers { Relaxed, OpenReach, PowerGrip, KeyPinch, FusePinch, FlatPush, Point, TabletHold, Struggle, LensHold, ToolGrip, TypeHover }
+        static readonly float[][] Poses =
+        {
+            new float[] { 22f, 27f, 32f, 38f, 12f, 2f },    // Relaxed: a soft natural curl, pinky most
+            new float[] { 6f, 5f, 7f, 10f, 4f, 9f },        // OpenReach: fingers spread, about to take something
+            new float[] { 78f, 84f, 86f, 88f, 44f, 0f },    // PowerGrip: lever, handle, the robot's arm
+            new float[] { 60f, 78f, 84f, 88f, 30f, 0f },    // KeyPinch: key between the thumb and the side of the bent index
+            new float[] { 42f, 46f, 80f, 86f, 34f, 1f },    // FusePinch: thumb, index, middle tips; ring and pinky tucked
+            new float[] { 3f, 2f, 3f, 5f, 8f, 1f },         // FlatPush: palm flat, fingers together
+            new float[] { 4f, 84f, 88f, 90f, 48f, 0f },     // Point: index out (taps on the tablet glass)
+            new float[] { 48f, 52f, 56f, 62f, 10f, 1f },    // TabletHold: fingers behind, thumb on the bezel
+            new float[] { 14f, 14f, 18f, 22f, 10f, 10f },   // Struggle: spread, tense (tremor added)
+            new float[] { 50f, 54f, 72f, 80f, 36f, 2f },    // LensHold: a small round part held in the finger tips
+            new float[] { 70f, 76f, 82f, 86f, 40f, 0f },    // ToolGrip: screwdriver handle
+            new float[] { 28f, 34f, 34f, 38f, 16f, 3f },    // TypeHover
+        };
+
+        public class Hand
+        {
+            public readonly int side;               // 0 = left, 1 = right
+            public float Weight;                    // 0 = NBEngineer's own pose, 1 = this hand is scripted
+            public Vector3 Grip, Along, Palm;       // world: where the palm's grip centre is, where the fingers point, where the palm faces
+            public readonly float[] Curl = new float[5]; public float Spread;
+            public float Tremor;                    // extra shake (struggle, fear), metres
+            public int owner;                       // which action has the hand (a new Begin cancels the old)
+            internal Func<Vector3> tGrip, tAlong, tPalm; internal Vector3 fGrip, fAlong, fPalm; internal float moveT = 1f, moveDur, arc;
+            internal float[] fCurl = new float[6], tCurl = new float[6]; internal float curlT = 1f, curlDur = 0.1f;
+            internal float wTarget, wSpeed = 6f;
+            public Hand(int s) { side = s; }
+            public bool Busy => Weight > 0.01f || wTarget > 0f;
+        }
+
+        public readonly Hand L = new Hand(0), R = new Hand(1);
+        public Hand Get(int side) => side == 0 ? L : R;
+        int nextOwner = 1;
+
+        /// Palm-centre to wrist distance (m) and palm thickness, MakeHuman arms at the engineer's scale.
+        public const float PalmLen = 0.085f, PalmDepth = 0.022f;
+
+        /// Lagged camera frame: hands held "in front of you" trail a turn by a few degrees, overshoot and settle.
+        public Quaternion LagRot { get; private set; } = Quaternion.identity;
+        public Vector3 CamPos { get; private set; }
+        Quaternion lagRot; Vector3 lagVel; bool lagInit;
+
+        void Awake() { Instance = this; for (int i = 0; i < 5; i++) { L.Curl[i] = R.Curl[i] = Poses[0][i]; } }
+
+        Transform Cam => NBPlayer.Instance != null && NBPlayer.Instance.cam != null ? NBPlayer.Instance.cam.transform : (Camera.main != null ? Camera.main.transform : null);
+
+        /// A point in camera space through the lagged frame: (right, up, forward) metres.
+        public Vector3 CamPoint(Vector3 local) { var c = Cam; if (c == null) return local; return c.position + LagRot * local; }
+        public Vector3 CamDir(Vector3 local) => (LagRot * local).normalized;
+
+        void Update()
+        {
+            var c = Cam; if (c == null) return;
+            float dt = Time.deltaTime;
+            CamPos = c.position;
+            // lag: a spring in rotation space, stiffness ~120, damping ~14 (guide 2.2), clamped to 3 degrees
+            if (!lagInit) { lagRot = c.rotation; lagInit = true; }
+            Quaternion delta = c.rotation * Quaternion.Inverse(lagRot);
+            delta.ToAngleAxis(out float ang, out Vector3 axis); if (ang > 180f) ang -= 360f;
+            if (float.IsNaN(axis.x) || Mathf.Abs(ang) > 45f) { lagRot = c.rotation; lagVel = Vector3.zero; }   // cuts
+            else
+            {
+                Vector3 err = axis * ang * Mathf.Deg2Rad;
+                lagVel += (err * 120f - lagVel * 14f) * dt;
+                Vector3 step = lagVel * dt;
+                if (step.sqrMagnitude > 1e-10f) lagRot = Quaternion.AngleAxis(step.magnitude * Mathf.Rad2Deg, step.normalized) * lagRot;
+                float lagAng = Quaternion.Angle(lagRot, c.rotation);
+                if (lagAng > 3f) lagRot = Quaternion.RotateTowards(c.rotation, lagRot, 3f);
+            }
+            LagRot = lagRot;
+            Tick(L, dt); Tick(R, dt);
+        }
+
+        static float Ease(float t) { t = Mathf.Clamp01(t); return t < 0.5f ? 4f * t * t * t : 1f - Mathf.Pow(-2f * t + 2f, 3f) / 2f; }   // in-out cubic
+
+        void Tick(Hand h, float dt)
+        {
+            h.Weight = Mathf.MoveTowards(h.Weight, h.wTarget, dt * h.wSpeed);
+            if (h.tGrip != null)
+            {
+                h.moveT = h.moveDur <= 0f ? 1f : Mathf.Min(1f, h.moveT + dt / h.moveDur);
+                float k = Ease(h.moveT);
+                Vector3 to = h.tGrip();
+                Vector3 p = Vector3.Lerp(h.fGrip, to, k);
+                // a slight arc (hands don't travel on rulers): lift toward the camera's up in the middle of the move
+                var c = Cam;
+                if (h.arc != 0f && c != null) p += c.up * Mathf.Sin(k * Mathf.PI) * h.arc;
+                h.Grip = p;
+                h.Along = Vector3.Slerp(h.fAlong, h.tAlong != null ? h.tAlong() : h.fAlong, k).normalized;
+                h.Palm = Vector3.Slerp(h.fPalm, h.tPalm != null ? h.tPalm() : h.fPalm, k).normalized;
+            }
+            h.curlT = Mathf.Min(1f, h.curlT + dt / Mathf.Max(0.01f, h.curlDur));
+            float ck = Mathf.SmoothStep(0f, 1f, h.curlT);
+            for (int i = 0; i < 5; i++) h.Curl[i] = Mathf.Lerp(h.fCurl[i], h.tCurl[i], ck);
+            h.Spread = Mathf.Lerp(h.fCurl[5], h.tCurl[5], ck);
+        }
+
+        // ---------------- API for actions ----------------
+
+        /// Take a hand for an action. Returns its owner token. The hand starts where NBEngineer last put it
+        /// (usually below the frame), so it always enters from below and never pops.
+        public int Begin(Hand h)
+        {
+            h.owner = nextOwner++;
+            var eng = NBEngineer.Instance;
+            if (h.Weight < 0.01f)
+            {
+                Vector3 g, a, n;
+                if (eng != null && eng.GripFrame(h.side, out g, out a, out n)) { h.Grip = g; h.Along = a; h.Palm = n; }
+                else { h.Grip = CamPoint(new Vector3(h.side == 0 ? -0.22f : 0.22f, -0.5f, 0.25f)); h.Along = CamDir(new Vector3(0, 0.3f, 1)); h.Palm = CamDir(new Vector3(h.side == 0 ? 1 : -1, -0.5f, 0)); }
+                for (int i = 0; i < 5; i++) { h.fCurl[i] = h.tCurl[i] = h.Curl[i] = eng != null ? eng.FingerCurl(h.side, i) : Poses[0][i]; }
+                h.fCurl[5] = h.tCurl[5] = h.Spread = 0f;
+            }
+            h.tGrip = null; h.tAlong = null; h.tPalm = null; h.moveT = 1f;
+            h.wTarget = 1f; h.wSpeed = 12f; h.Weight = 1f;   // the hand is AT its current pose, so full weight is no jump
+            h.Tremor = 0f;
+            return h.owner;
+        }
+
+        /// Move the grip toward a (possibly moving) target over `dur`. along/palm may be null (keep the current ones).
+        public void MoveTo(Hand h, Func<Vector3> grip, Func<Vector3> along, Func<Vector3> palm, float dur, float arc = 0.02f)
+        {
+            h.fGrip = h.Grip; h.fAlong = h.Along; h.fPalm = h.Palm;
+            h.tGrip = grip; h.tAlong = along; h.tPalm = palm; h.moveDur = dur; h.moveT = dur <= 0f ? 1f : 0f; h.arc = arc;
+        }
+        public void MoveTo(Hand h, Vector3 grip, Vector3 along, Vector3 palm, float dur, float arc = 0.02f) => MoveTo(h, () => grip, () => along, () => palm, dur, arc);
+        /// Follow a socket on a transform: grip = t.TransformPoint(localGrip), along/palm = local directions.
+        public void Follow(Hand h, Transform t, Vector3 localGrip, Vector3 localAlong, Vector3 localPalm, float blend)
+        {
+            MoveTo(h, () => t != null ? t.TransformPoint(localGrip) : h.Grip, () => t != null ? t.TransformDirection(localAlong).normalized : h.Along, () => t != null ? t.TransformDirection(localPalm).normalized : h.Palm, blend, 0f);
+        }
+        /// Held in front of the eyes, in the lagged camera frame (right, up, forward).
+        public void HoldInView(Hand h, Vector3 local, Vector3 localAlong, Vector3 localPalm, float dur, float arc = 0.02f)
+        {
+            MoveTo(h, () => CamPoint(local), () => CamDir(localAlong), () => CamDir(localPalm), dur, arc);
+        }
+
+        public void Pose(Hand h, Fingers f, float blend = 0.1f)
+        {
+            for (int i = 0; i < 5; i++) h.fCurl[i] = h.Curl[i];
+            h.fCurl[5] = h.Spread;
+            var p = Poses[(int)f];
+            for (int i = 0; i < 6; i++) h.tCurl[i] = p[i];
+            h.curlT = 0f; h.curlDur = blend;
+        }
+        /// One finger only (a thumb flick, an index press), degrees.
+        public void Finger(Hand h, int finger, float curl, float blend = 0.06f)
+        {
+            for (int i = 0; i < 5; i++) h.fCurl[i] = h.Curl[i];
+            h.fCurl[5] = h.Spread;
+            for (int i = 0; i < 6; i++) h.tCurl[i] = i < 5 ? h.Curl[i] : h.Spread;
+            h.tCurl[finger] = curl; h.curlT = 0f; h.curlDur = blend;
+        }
+
+        /// Let the hand go: it drops below the frame (camera-relative) over `dur`, then NBEngineer takes it back.
+        public IEnumerator End(Hand h, int owner, float dur = 0.25f)
+        {
+            if (h.owner != owner) yield break;
+            Pose(h, Fingers.Relaxed, 0.15f);
+            Vector3 lp = new Vector3(h.side == 0 ? -0.26f : 0.26f, -0.55f, 0.22f);
+            HoldInView(h, lp, new Vector3(0, 0.35f, 1f), new Vector3(h.side == 0 ? 1f : -1f, -0.6f, 0f), dur, -0.02f);
+            for (float t = 0; t < dur; t += Time.deltaTime) { if (h.owner != owner) yield break; yield return null; }
+            if (h.owner != owner) yield break;
+            h.wTarget = 0f; h.wSpeed = 6f;   // fades over ~0.17 s while already out of view
+            h.tGrip = null;
+        }
+
+        /// Release instantly (cancel: the player ran off). The hand springs back to NBEngineer's pose.
+        public void Drop(Hand h, int owner) { if (h.owner != owner) return; h.wTarget = 0f; h.wSpeed = 5f; h.tGrip = null; Pose(h, Fingers.Relaxed, 0.15f); }
+
+        public bool Owns(Hand h, int owner) => h.owner == owner;
+
+        /// Wait helper that keeps going while the hand is still ours.
+        public static IEnumerator Wait(float s) { for (float t = 0; t < s; t += Time.deltaTime) yield return null; }
+
+        // ---------------- props in the hand ----------------
+        /// Moves a prop so that its grip socket sits in the hand, blending from where it is over `blend`
+        /// (keeps its world pose at the grab frame, then eases in: never a snap).
+        public IEnumerator Carry(Transform prop, Hand h, int owner, Vector3 localGrip, Quaternion localRotInHand, float blend, Func<bool> until)
+        {
+            if (prop == null) yield break;
+            Vector3 p0 = prop.position; Quaternion r0 = prop.rotation;
+            float t = 0f;
+            while (prop != null && h.owner == owner && (until == null || !until()))
+            {
+                t += Time.deltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, blend <= 0f ? 1f : t / blend);
+                Quaternion handRot = Quaternion.LookRotation(h.Along, -h.Palm);
+                Quaternion want = handRot * localRotInHand;
+                Vector3 wantPos = h.Grip - want * localGrip;
+                prop.SetPositionAndRotation(Vector3.Lerp(p0, wantPos, k), Quaternion.Slerp(r0, want, k));
+                yield return null;
+            }
+        }
+    }
+}
