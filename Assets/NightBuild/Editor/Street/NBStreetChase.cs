@@ -91,7 +91,7 @@ namespace NightBuild.EditorTools
             // the slit, at eye height on the faceplate (bind pose: model at the origin, facing +Z)
             var sg = new GameObject("Sensor"); sg.transform.position = new Vector3(0f, 1.578f, 0.15f);
             if (ch.head != null) sg.transform.SetParent(ch.head, true); else sg.transform.SetParent(inst.transform, true);
-            var sl = sg.AddComponent<Light>(); sl.type = LightType.Point; sl.color = new Color(0.85f, 0.92f, 1f); sl.intensity = 0.16f; sl.range = 0.7f; sl.shadows = LightShadows.None;
+            var sl = sg.AddComponent<Light>(); sl.type = LightType.Point; sl.color = new Color(0.85f, 0.92f, 1f); sl.intensity = 0.05f; sl.range = 0.35f; sl.shadows = LightShadows.None;
             ch.sensor = sl;
             var vs = inst.AddComponent<AudioSource>(); vs.spatialBlend = 1f; vs.minDistance = 2.5f; vs.maxDistance = 60f; vs.dopplerLevel = 0f; vs.playOnAwake = false;
             ch.voice = vs;

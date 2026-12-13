@@ -61,7 +61,7 @@ namespace NightBuild.EditorTools
                 head = hp.transform;
             }
             var el2 = new GameObject("Sensor"); el2.transform.SetParent(head, false); el2.transform.localPosition = new Vector3(0, 0.012f, 0.145f);  // just in front of the slit (v3 mask: eye line ~1 cm above the neck pivot)
-            eye = el2.AddComponent<Light>(); eye.type = LightType.Point; eye.color = new Color(0.85f, 0.92f, 1f); eye.intensity = 0.12f; eye.range = 0.6f; eye.shadows = LightShadows.None;
+            eye = el2.AddComponent<Light>(); eye.type = LightType.Point; eye.color = new Color(0.85f, 0.92f, 1f); eye.intensity = 0.05f; eye.range = 0.4f; eye.shadows = LightShadows.None;
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) { t.gameObject.layer = 2; t.gameObject.isStatic = false; }
             foreach (var r in root.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = ShadowCastingMode.On;
             return root;
