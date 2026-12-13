@@ -88,7 +88,7 @@ namespace NightBuild
         {
             foreach (var c in Physics.OverlapSphere(floor + Vector3.up * 0.45f, 0.6f, ~(1 << 2), QueryTriggerInteraction.Ignore))
             {
-                if (c is CharacterController || !c.gameObject.isStatic) continue;             // the player, the robot, loose things
+                if (c is CharacterController || c.attachedRigidbody != null || c.GetComponentInParent<UnityEngine.AI.NavMeshAgent>() != null) continue;   // the player, the robot, loose things
                 var bb = c.bounds; if (bb.size.x > 3f && bb.size.z > 3f) continue;           // floors / big slabs
                 if (bb.size.y > 2.4f && (bb.size.x > 1.6f || bb.size.z > 1.6f)) continue;      // walls
                 if (bb.max.y > floor.y + 0.25f) return true;                                    // a desk, shelf, crate...
