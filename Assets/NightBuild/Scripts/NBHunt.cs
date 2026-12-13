@@ -698,6 +698,15 @@ namespace NightBuild
                 if (brain.Hold)
                 {
                     if (Moving) { Moving = false; var sk1 = skinCache; if (sk1 != null) sk1.Speed = 0.0001f; }
+                    // standing still unseen: it is never dead still - an idle with servo twitches, or it looks around when it is searching
+                    if (mocap && motion != null)
+                    {
+                        motion.Frozen = false;
+                        bool srch = State == "search" || State == "investigate";
+                        string ic = srch && NBMotion.Load().Get("search") != null ? "search" : NBMotion.Load().Get("idle_zombie2") != null ? "idle_zombie2" : "idle_zombie";
+                        motion.Play(ic, srch ? 0.9f : 1f);
+                        motion.servoWeight = 0.6f;
+                    }
                     if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotServo(robot.transform, false);
                     if (anims != null) anims.StareAtPlayer(false, 0.7f);
                     if (d < 0.95f && !hidden) StartCoroutine(Kill());

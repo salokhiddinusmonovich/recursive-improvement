@@ -237,6 +237,43 @@ namespace NightBuild
                 if (Time.time - t0 > 600f) break; yield return null;
             }
             Debug.Log($"NBHT intro_frames={introF0}-{frame}");
+            // -nbAnimSheet: every robot animation state the hunt uses, frozen at 3 points of the clip, front + side, in the corridor and the hall
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbAnimSheet") >= 0 && h != null)
+            {
+                h.Active = false;
+                var mp = robot.GetComponentInChildren<NBMotionPlayer>(true);
+                var sk = robot.GetComponentInChildren<NBRobotSkin>();
+                Debug.Log($"NBANIM motion={(mp != null)} skin={(sk != null)}");
+                var aspots = new[] { ("corridor", new Vector3(20f, 0f, -1.95f), Vector3.left), ("hall", new Vector3(27f, 0f, -12f), Vector3.forward) };
+                var astates = new[] { ("idle", "idle_zombie2"), ("walk", "walk_zombie"), ("stalk", "sneak"), ("search", "search"), ("run", "run_zombie"), ("roar", "roar"), ("pounce", "pounce") };
+                foreach (var (spotN, rp, fwd) in aspots)
+                {
+                    Vector3 rgt = Vector3.Cross(Vector3.up, fwd);
+                    foreach (var (st, cn) in astates)
+                        for (int k = 0; k < 3; k++)
+                        {
+                            robot.transform.SetPositionAndRotation(rp, Quaternion.LookRotation(fwd));
+                            if (mp == null) break;
+                            mp.Frozen = false; mp.Play(cn, 1f, true); mp.servoWeight = st == "run" ? 0.3f : 0.5f;
+                            double w0 = Time.realtimeSinceStartupAsDouble;
+                            float want = 0.15f + k * 0.35f;
+                            while (Time.realtimeSinceStartupAsDouble - w0 < want) { robot.transform.position = rp; yield return null; }
+                            mp.Frozen = true;   // the freeze-pose: exactly what you see when you look at it
+                            for (int f = 0; f < 3; f++) yield return null;
+                            Vector3 front = rp + fwd * 3.6f + rgt * 0.8f;
+                            P.Teleport(front, Yaw(front + Vector3.up * 1.6f, rp + Vector3.up * 1.1f), PitchTo(front, rp + Vector3.up * 1.1f));
+                            for (int f = 0; f < 3; f++) yield return null;
+                            Grab(Path.Combine(dir, $"anim_{spotN}_{st}_{k}_front.jpg"));
+                            Vector3 side = rp + rgt * 2.6f + fwd * 0.3f;
+                            if (spotN == "corridor") side = rp + rgt * 0.85f + fwd * 2.2f;   // the corridor is narrow: a 3/4 view from near the wall
+                            P.Teleport(side, Yaw(side + Vector3.up * 1.6f, rp + Vector3.up * 0.9f), PitchTo(side, rp + Vector3.up * 0.9f));
+                            for (int f = 0; f < 3; f++) yield return null;
+                            Grab(Path.Combine(dir, $"anim_{spotN}_{st}_{k}_side.jpg"));
+                            Debug.Log($"NBANIM {spotN} {st} {cn} k={k} t01={mp.Time01:0.00}");
+                        }
+                }
+                Application.Quit(); yield break;
+            }
             if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbPoses") >= 0 && h != null)
             {
                 h.Active = false;
