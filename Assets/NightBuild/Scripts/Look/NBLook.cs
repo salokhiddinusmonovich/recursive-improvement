@@ -631,6 +631,41 @@ namespace NightBuild
                         Debug.Log($"NBLOOKSTAT {n} zone={(Instance != null ? Instance.ZoneName : "?")} {Stats(tex)} amb={RenderSettings.ambientLight.grayscale:0.000} fog={RenderSettings.fogDensity:0.000} lights={VisibleLights(cam)}");
                     }
             }
+            // diagnostics at the office window: does ambient reach surfaces? does the moon spot light anything?
+            {
+                var v = Views[0]; foreach (var vv in Views) if (vv.n == "office_moon") v = vv;
+                Vector3 eye = v.at + Vector3.up * 1.62f, d = v.look - eye;
+                P.Teleport(v.at, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg);
+                for (int i = 0; i < 30; i++) yield return null;
+                var cam = P.cam;
+                if (Physics.Raycast(cam.transform.position, cam.transform.forward, out var hit, 30f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                {
+                    var r = hit.collider.GetComponent<Renderer>() ?? hit.collider.GetComponentInParent<Renderer>();
+                    if (r != null) Debug.Log($"NBLOOKDIAG hit {r.name} shader={(r.sharedMaterial != null ? r.sharedMaterial.shader.name : "-")} kw={(r.sharedMaterial != null ? string.Join(",", r.sharedMaterial.shaderKeywords) : "")} probes={r.lightProbeUsage} lmIndex={r.lightmapIndex} static={r.gameObject.isStatic}");
+                }
+                var sh0 = RenderSettings.ambientProbe;
+                Debug.Log($"NBLOOKDIAG ambientMode={RenderSettings.ambientMode} ambientLight={RenderSettings.ambientLight} probeDC=({sh0[0, 0]:0.000},{sh0[1, 0]:0.000},{sh0[2, 0]:0.000}) lightmaps={LightmapSettings.lightmaps.Length} lightProbes={(LightmapSettings.lightProbes != null)}");
+                foreach (var m in Instance != null ? Instance.moons : new List<Light>())
+                    if (m != null && Vector3.Distance(m.transform.position, v.at) < 6f)
+                        Debug.Log($"NBLOOKDIAG moon {m.name} enabled={m.isActiveAndEnabled} int={m.intensity} range={m.range} angle={m.spotAngle} pos={m.transform.position} fwd={m.transform.forward} shadows={m.shadows} cookie={(m.cookie != null)} renderMode={m.renderMode} cull={m.cullingMask}");
+                System.Action<string> grab = name =>
+                {
+                    var prev = cam.targetTexture; cam.targetTexture = rt; cam.Render(); cam.targetTexture = prev;
+                    var old = RenderTexture.active; RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0); tex.Apply(); RenderTexture.active = old;
+                    File.WriteAllBytes(Path.Combine(dir, name + ".jpg"), tex.EncodeToJPG(90));
+                    Debug.Log($"NBLOOKSTAT {name} {Stats(tex)}");
+                };
+                grab("diag_0_normal");
+                var keep = C.ambientMul; C.ambientMul = 15f; for (int i = 0; i < 10; i++) yield return null;
+                grab("diag_1_ambient15x");
+                var sh = new SphericalHarmonicsL2(); sh.AddAmbientLight(new Color(0.5f, 0.5f, 0.5f)); RenderSettings.ambientProbe = sh; DynamicGI.UpdateEnvironment(); RenderSettings.ambientProbe = sh;
+                grab("diag_2_probe05_direct");
+                C.ambientMul = keep;
+                if (Instance != null) foreach (var m in Instance.moons) if (m != null) { m.intensity = 200f; m.cookie = null; m.shadows = LightShadows.None; }
+                for (int i = 0; i < 10; i++) yield return null;
+                grab("diag_3_moon200");
+                if (Instance != null) foreach (var m in Instance.moons) if (m != null) m.intensity = C.moon;
+            }
             if (NBFlashlight.Instance != null) NBFlashlight.Instance.ForceOn();
             Debug.Log("NBLOOK tour done");
         }
