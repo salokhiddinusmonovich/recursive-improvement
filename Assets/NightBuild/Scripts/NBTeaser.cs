@@ -308,11 +308,46 @@ namespace NightBuild
                         Vector3 lk = new Vector3(float.Parse(p1[0], inv), float.Parse(p1[1], inv), float.Parse(p1[2], inv));
                         P.Teleport(at, Yaw(at + Vector3.up * 1.6f, lk), PitchTo(at, lk));
                         double bt0 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - bt0 < 2.0) yield return null;
+                        var recs = new Dictionary<string, Unity.Profiling.ProfilerRecorder>();
+                        foreach (var (cat, n) in new[] { (Unity.Profiling.ProfilerCategory.Internal, "Main Thread"), (Unity.Profiling.ProfilerCategory.Internal, "Render Thread"), (Unity.Profiling.ProfilerCategory.Render, "Batches Count"), (Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"), (Unity.Profiling.ProfilerCategory.Render, "Triangles Count"), (Unity.Profiling.ProfilerCategory.Render, "Shadow Casters Count"), (Unity.Profiling.ProfilerCategory.Render, "Visible Lights Count") })
+                            recs[n] = Unity.Profiling.ProfilerRecorder.StartNew(cat, n, 400);
                         var ft = new List<float>(); double last = Time.realtimeSinceStartupAsDouble; bt0 = last;
                         while (last - bt0 < 6.0) { yield return null; double now = Time.realtimeSinceStartupAsDouble; ft.Add((float)(now - last) * 1000f); last = now; }
                         ft.Sort(); float sum = 0f; foreach (var x in ft) sum += x;
                         float avg = sum / ft.Count, p99 = ft[Mathf.Min(ft.Count - 1, (int)(ft.Count * 0.99f))];
+                        var sbr = new System.Text.StringBuilder();
+                        foreach (var kv in recs) { var r = kv.Value; if (r.Valid && r.Count > 0) { double acc2 = 0; for (int k = 0; k < r.Count; k++) acc2 += r.GetSample(k).Value; acc2 /= r.Count; sbr.Append(' ').Append(kv.Key.Replace(" ", "")).Append('=').Append(kv.Key.EndsWith("Thread") ? (acc2 / 1e6).ToString("0.0") + "ms" : acc2.ToString("0")); } r.Dispose(); }
+                        int nl = 0, nsh = 0; foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None)) if (l.isActiveAndEnabled) { nl++; if (l.shadows != LightShadows.None) nsh++; }
+                        Debug.Log($"NBBENCHX {nm[0]}{sbr} lights={nl} shadowLights={nsh}");
                         Debug.Log($"NBBENCH {nm[0]} tier={NBPerf.Names[NBPerf.Tier]} scale={NBPerf.Scale:0.00} fps={1000f / avg:0.0} avgms={avg:0.0} p99ms={p99:0.0} 1%low={1000f / p99:0.0}");
+                    }
+                    // -nbBenchBisect: switch each script type off for 1.5 s and report the ones whose absence makes frames much faster
+                    if (System.Array.IndexOf(a, "-nbBenchBisect") >= 0)
+                    {
+                        System.Func<float, IEnumerator> dummy = null;
+                        float Measure(List<float> into) { float s2 = 0f; foreach (var x in into) s2 += x; return into.Count > 0 ? s2 / into.Count : 0f; }
+                        var groups = new Dictionary<System.Type, List<Behaviour>>();
+                        foreach (var mb in FindObjectsByType<Behaviour>(FindObjectsSortMode.None))
+                        {
+                            if (mb == null || !mb.enabled || mb == this || mb is NBPerf || mb is Camera || mb is AudioListener) continue;
+                            if (!groups.TryGetValue(mb.GetType(), out var gl)) groups[mb.GetType()] = gl = new List<Behaviour>();
+                            gl.Add(mb);
+                        }
+                        var bl = new List<float>(); double bq = Time.realtimeSinceStartupAsDouble, bs = bq;
+                        while (bq - bs < 3.0) { yield return null; double n2 = Time.realtimeSinceStartupAsDouble; bl.Add((float)(n2 - bq) * 1000f); bq = n2; }
+                        float baseMs = Measure(bl);
+                        Debug.Log($"NBBISECT base {baseMs:0.0} ms, {groups.Count} script types");
+                        foreach (var kv in groups)
+                        {
+                            foreach (var mb in kv.Value) if (mb != null) mb.enabled = false;
+                            double w0 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - w0 < 0.4) yield return null;
+                            var ml = new List<float>(); double q = Time.realtimeSinceStartupAsDouble, qs = q;
+                            while (q - qs < 1.5) { yield return null; double n2 = Time.realtimeSinceStartupAsDouble; ml.Add((float)(n2 - q) * 1000f); q = n2; }
+                            foreach (var mb in kv.Value) if (mb != null) mb.enabled = true;
+                            float m = Measure(ml);
+                            Debug.Log($"NBBISECT {kv.Key.Name} x{kv.Value.Count} off: {m:0.0} ms ({baseMs - m:+0.0;-0.0} saved)");
+                            double w1 = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - w1 < 0.3) yield return null;
+                        }
                     }
                     Application.Quit(); yield break;
                 }
@@ -1042,6 +1077,8 @@ namespace NightBuild
 
         IEnumerator Record()
         {
+            var cla = System.Environment.GetCommandLineArgs();
+            if (System.Array.IndexOf(cla, "-nbBench") >= 0 || System.Array.IndexOf(cla, "-nbShots") >= 0) yield break;   // stills/benchmarks: no per-frame JPG + audio capture
             rec = true;
             AudioRenderer.Start();
             while (rec)

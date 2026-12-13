@@ -125,9 +125,45 @@ namespace NightBuild
         void OnDisable() { UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnScene; }
         void OnScene(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m) { ApplyCameras(); }
 
+        // shadowed lights are the big cost (each shadowed point light renders the casters 6 times): only the nearest few keep
+        // their shadow, by tier. The flashlight always keeps its own.
+        static readonly System.Collections.Generic.List<Light> shadowLights = new System.Collections.Generic.List<Light>();
+        static readonly System.Collections.Generic.Dictionary<Light, LightShadows> origShadow = new System.Collections.Generic.Dictionary<Light, LightShadows>();
+        float shadowScan, shadowSort;
+        public static int ShadowBudget => new[] { 0, 1, 2, 4, 8 }[Tier];
+        void ManageShadows(float dt)
+        {
+            shadowScan -= dt; shadowSort -= dt;
+            if (shadowScan <= 0f)
+            {
+                shadowScan = 3f; shadowLights.Clear();
+                foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                {
+                    if (l.type == LightType.Directional || l.name == "Flashlight" || l.name == "MoonThroughWindow" || l.gameObject.scene.name != "NightBuild") continue;   // window moons and the street manage their own
+                    if (!origShadow.ContainsKey(l)) origShadow[l] = l.shadows;
+                    if (origShadow[l] != LightShadows.None) shadowLights.Add(l);
+                }
+            }
+            if (shadowSort > 0f) return;
+            shadowSort = 0.5f;
+            var cam = Camera.main; if (cam == null) return;
+            Vector3 c = cam.transform.position;
+            shadowLights.RemoveAll(l => l == null);
+            shadowLights.Sort((a, b) => (a.transform.position - c).sqrMagnitude.CompareTo((b.transform.position - c).sqrMagnitude));
+            int budget = ShadowBudget;
+            for (int i = 0; i < shadowLights.Count; i++)
+            {
+                var l = shadowLights[i];
+                bool keep = i < budget && l.isActiveAndEnabled && (l.transform.position - c).magnitude < l.range + 4f;
+                var want = keep ? (Tier >= 2 ? origShadow[l] : LightShadows.Hard) : LightShadows.None;
+                if (l.shadows != want) l.shadows = want;
+            }
+        }
+
         void Update()
         {
             float dt = Time.unscaledDeltaTime;
+            ManageShadows(dt);
             if (NBInput.Pressed(NBKey.F3)) { ShowFps = !ShowFps; PlayerPrefs.SetInt("nb_fps", ShowFps ? 1 : 0); }
             fpsAcc += dt; fpsN++; fpsT += dt;
             if (fpsT >= 0.5f) { fpsShow = fpsN / fpsAcc; fpsAcc = 0f; fpsN = 0; fpsT = 0f; }

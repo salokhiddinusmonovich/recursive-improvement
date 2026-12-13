@@ -74,7 +74,7 @@ namespace NightBuild
             {
                 shadowT = 0.5f;
                 moon.Sort((a, b) => (a.transform.position - pc).sqrMagnitude.CompareTo((b.transform.position - pc).sqrMagnitude));
-                for (int i = 0; i < moon.Count; i++) moon[i].shadows = i < 3 ? LightShadows.Soft : LightShadows.None;
+                for (int i = 0; i < moon.Count; i++) moon[i].shadows = i < Mathf.Min(3, NBPerf.ShadowBudget) ? LightShadows.Soft : LightShadows.None;
             }
             var p = NBNightManager.Instance != null ? NBNightManager.Instance.player : null;
             if (p == null || p.cam == null || panes.Count == 0) return;
