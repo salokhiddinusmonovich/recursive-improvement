@@ -12,7 +12,8 @@ namespace NightBuild
             "Xor: VocalSet — Wilkins, Seetharaman, Wahl, Pardo, 2018 (CC BY 4.0)\n" +
             "Aks-sado: \"Spokane Woman's Club\", OpenAIR (CC BY)\n" +
             "Qarg'a: Jonathan Shaw (InspectorJ), freesound (CC BY 3.0)  ·  Kalamush: \"Rat Scurry\" — Alex Kingsley (CC BY 4.0)\n" +
-            "Animatsiyalar: Quaternius Universal Animation Library (CC0)\n" +
+            "Animatsiyalar: Quaternius Universal Animation Library (CC0), Mixamo\n" +
+            "Qo'llar: \"First Person arms\" — DJMaesen (CC BY 4.0)\n" +
             "Teksturalar va buyumlar: Poly Haven, ambientCG (CC0)\n" +
             "Ko'z kuzatuvi: MediaPipe Unity Plugin (MIT), Google MediaPipe (Apache 2.0)\n" +
             "Shrift: Fira Code — The Fira Code Project Authors (SIL OFL 1.1)  ·  Ovozlar: ElevenLabs";

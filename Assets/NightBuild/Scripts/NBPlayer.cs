@@ -50,11 +50,13 @@ namespace NightBuild
         NBSpring3 lookSpring; bool lookSpringOn; NBSpring1 eyeSpring; bool eyeInit;
 
         public NBFoley foley;
+        NBFPCamera fpRig;
         void Awake()
         {
             foley = GetComponent<NBFoley>();
             Instance = this;
             cc = GetComponent<CharacterController>();
+            fpRig = GetComponent<NBFPCamera>() ?? gameObject.AddComponent<NBFPCamera>();   // FP camera motion layer (Scripts/FP)
             if (cam == null) cam = GetComponentInChildren<Camera>();
             camBase = new Vector3(0, eyeHeight, 0);
             if (cam != null) cam.transform.localPosition = camBase;
@@ -298,7 +300,9 @@ namespace NightBuild
                 transform.rotation = Quaternion.Euler(0, yaw, 0);
             }
             UpdateFx(dt);
-            if (cam != null)
+            if (cam != null && fpRig != null && fpRig.enabled && CineShot == null)
+                fpRig.Apply(cam.transform, camBase + Vector3.up * eyeNow + (Quaternion.Euler(pitch, 0, 0) * Vector3.forward) * Lean, pitch, Roll, leanNow, shake, dt);
+            else if (cam != null)
             {
                 cam.transform.localPosition = camBase + Vector3.up * eyeNow + bob + shakeOffset + Quaternion.Euler(0, 0, 0) * (Quaternion.Euler(pitch, 0, 0) * Vector3.forward) * Lean;
                 // a living head: slow breathing pitch and tiny drift, more when scared

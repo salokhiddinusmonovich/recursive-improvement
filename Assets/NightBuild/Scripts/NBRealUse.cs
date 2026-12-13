@@ -26,6 +26,7 @@ namespace NightBuild
         /// Picking a small thing up: it rises to the camera, turns once in front of your eyes, then goes in the pocket.
         public static IEnumerator Inspect(NBPlayer p, Transform item, string sound = null)
         {
+            if (NBFPActions.On) { yield return NBFPActions.Pickup(p, item, sound); yield break; }   // real hands (Scripts/FP)
             // review item 21: the camera is never locked or turned; you keep walking and looking. Move the mouse to put it away.
             if (item == null) yield break;
             var cam = p.cam.transform;
@@ -57,6 +58,7 @@ namespace NightBuild
         /// a spark, a buzz, and the slot's lamp comes on.
         public static IEnumerator SeatFuse(NBPlayer p, Transform socket, int index)
         {
+            if (NBFPActions.On) { yield return NBFPActions.SeatFuse(p, socket, index); yield break; }   // real hands (Scripts/FP)
             Vector3 s = socket.position;
             Vector3 toCam = p.cam.transform.position - s; toCam.y = 0f; toCam = toCam.sqrMagnitude > 1e-4f ? toCam.normalized : Vector3.back;
             // no camera lock/turn (review item 21): your feet are held while your hands are in the panel; look away and it pauses
@@ -121,6 +123,7 @@ namespace NightBuild
         /// A key into a lock: it slides into the keyhole and turns 90 degrees in two jerky steps, the latch clacks.
         public static IEnumerator TurnKey(NBPlayer p, Vector3 keyhole, Vector3 doorNormal)
         {
+            if (NBFPActions.On) { yield return NBFPActions.TurnKey(p, keyhole, doorNormal); yield break; }   // real hands, camera stays free (Scripts/FP)
             var look = Look(p, keyhole); p.Zoom = 0.6f;
             yield return new WaitForSeconds(0.3f);
             var key = new GameObject("TurnKey").transform;

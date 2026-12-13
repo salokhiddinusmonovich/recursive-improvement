@@ -30,3 +30,7 @@ Backup/
 /Assets/NightBuild/ThirdParty/MixamoLocal.meta
 /Assets/NightBuild/Resources/NB_MotionMx.asset
 /Assets/NightBuild/Resources/NB_MotionMx.asset.meta
+
+# Mixamo-derived FP hand clips: licence forbids redistribution, kept local on the build PC only
+/Assets/NightBuild/Resources/NB_FPClipsMx.json
+/Assets/NightBuild/Resources/NB_FPClipsMx.json.meta
