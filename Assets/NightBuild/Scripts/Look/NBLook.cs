@@ -100,7 +100,7 @@ namespace NightBuild
                     exposure = 1.1f, temperature = -10f, ambient = 0.032f, fog = new Color(0.07f, 0.075f, 0.085f), fogDensity = 0.05f, haze = 0.2f },
                 // server hall: cold blue LED light (film R-B -10..-38), still desaturated
                 new Zone { name = "Servers", x0 = 54, z0 = -9, x1 = 72, z1 = 5, y0 = -1.5f, y1 = 8, feather = 2.5f,
-                    exposure = 1.05f, contrast = 22f, saturation = -32f, temperature = -12f, tint = -1f, ambient = 0.028f, ambientTint = new Color(0.9f, 0.95f, 1.08f),
+                    exposure = 1.05f, contrast = 18f, saturation = -32f, temperature = -12f, tint = -1f, ambient = 0.034f, ambientTint = new Color(0.9f, 0.95f, 1.08f),
                     fog = new Color(0.025f, 0.033f, 0.048f), fogDensity = 0.03f, haze = 0.14f },
                 new Zone { name = "Stairwell", x0 = 4, z0 = -23.3f, x1 = 12, z1 = -20.7f, y0 = -4.5f, y1 = 3.5f, feather = 1.5f,
                     exposure = 1.0f, saturation = -45f, temperature = -12f, ambient = 0.024f, ambientTint = new Color(0.95f, 0.98f, 1.04f), fog = new Color(0.035f, 0.036f, 0.04f), fogDensity = 0.03f, haze = 0.12f },
@@ -115,8 +115,8 @@ namespace NightBuild
                 new LightRule { match = "EmergencyLight", mul = 1.6f, color = new Color(0.98f, 0.86f, 0.78f), haze = 0.8f },
                 new LightRule { match = "TunnelBulb", mul = 1.1f, color = new Color(1f, 0.8f, 0.6f), haze = 0.6f },
                 new LightRule { match = "BreakerLight", color = new Color(1f, 0.82f, 0.62f), haze = 0.6f },
-                new LightRule { match = "ServerLight", mul = 1.15f, color = new Color(0.72f, 0.82f, 1f), haze = 0.5f },
-                new LightRule { match = "AisleFill", mul = 0f },   // an unmotivated point flood: the halos on the server-hall walls
+                new LightRule { match = "ServerLight", mul = 0.7f, color = new Color(0.72f, 0.82f, 1f), haze = 0.5f },
+                new LightRule { match = "AisleFill", mul = 0.55f, color = new Color(0.62f, 0.72f, 0.88f) },   // soft cool fill so rack fronts read (was the wall halos at full power)
                 new LightRule { match = "NestLight", haze = 0.8f },
                 new LightRule { match = "MoonShaft", mul = 1.2f, color = new Color(0.62f, 0.7f, 0.9f), haze = 2.5f, bounce = 0.1f },
                 new LightRule { match = "YardMoon", color = new Color(0.62f, 0.7f, 0.9f), haze = 1.5f },
@@ -347,7 +347,7 @@ namespace NightBuild
                 if (C.volumetric && r != null && r.haze > 0f) HazeLight(l, r.haze, 0.3f, 0.25f);
                 if (first) MaybeBounce(l, r);
             }
-            if (first) Windows();
+            if (first) { Windows(); RackSkin(); }
         }
 
         static LightRule Rule(string n)
@@ -474,6 +474,44 @@ namespace NightBuild
         }
 
         static bool Floor(Vector3 p) => UnityEngine.AI.NavMesh.SamplePosition(p + Vector3.down * 1.6f, out _, 0.9f, UnityEngine.AI.NavMesh.AllAreas);
+
+
+        /// Server racks were bare 0.06-albedo boxes: pure black slabs. Give them a dark brushed-steel door skin with
+        /// vent slots, door seams, a handle and a label plate, so the cool fill shows them as metal cabinets.
+        void RackSkin()
+        {
+            Material skin = null; int n = 0;
+            foreach (var r in FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                var m = r.sharedMaterial; if (m == null || !m.name.StartsWith("InstRackBody")) continue;
+                if (skin == null)
+                {
+                    skin = new Material(m) { name = "NBLook_RackSkin" };
+                    const int W = 128, H = 256;
+                    var tex = new Texture2D(W, H, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, name = "NBLook_RackDoor", anisoLevel = 4 };
+                    var rnd = new System.Random(11);
+                    for (int y = 0; y < H; y++)
+                        for (int x = 0; x < W; x++)
+                        {
+                            float v = 0.30f + 0.025f * (float)rnd.NextDouble() + 0.02f * Mathf.Sin(y * 0.9f + x * 0.05f);   // brushed steel
+                            if (x < 3 || x > W - 4 || y < 3 || y > H - 4) v = 0.12f;                                       // frame edge
+                            else if (x == W / 2 || x == W / 2 + 1) v = 0.08f;                                               // door seam
+                            else if (y > 40 && y < 216 && (x % 64) > 10 && (x % 64) < 54 && (y % 6) < 2) v = 0.07f;          // vent slots
+                            if (x > W / 2 + 6 && x < W / 2 + 10 && y > 112 && y < 150) v = 0.55f;                           // handle
+                            if (y > 222 && y < 236 && x > 14 && x < 50) v = 0.62f;                                          // label plate
+                            tex.SetPixel(x, y, new Color(v, v, v * 1.04f, 1f));
+                        }
+                    tex.Apply(true);
+                    if (skin.HasProperty("_BaseMap")) skin.SetTexture("_BaseMap", tex);
+                    if (skin.HasProperty("_MainTex")) skin.SetTexture("_MainTex", tex);
+                    if (skin.HasProperty("_BaseColor")) skin.SetColor("_BaseColor", new Color(0.62f, 0.65f, 0.7f));
+                    if (skin.HasProperty("_Metallic")) skin.SetFloat("_Metallic", 0.35f);
+                    if (skin.HasProperty("_Smoothness")) skin.SetFloat("_Smoothness", 0.32f);
+                }
+                r.sharedMaterial = skin; n++;
+            }
+            Debug.Log("NBLOOK racks skinned=" + n);
+        }
 
         static Material glassMat;
         void Glass(Renderer r)
