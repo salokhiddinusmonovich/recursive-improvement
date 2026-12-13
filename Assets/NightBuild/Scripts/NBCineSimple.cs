@@ -944,7 +944,7 @@ namespace NightBuild
             Tube(0f); if (buzz != null) buzz.Stop();
             yield return new WaitForSeconds(0.5f);
             Vector3 lungeFrom = robot.transform.position, toEye = new Vector3(eye.x, floorY, eye.z);
-            Vector3 lungeTo = toEye + (lungeFrom - toEye).normalized * 0.62f;   // the face stops ~0.45 m from the lens
+            Vector3 lungeTo = toEye + (lungeFrom - toEye).normalized * 1.05f;   // the face stops ~0.9 m from the lens (closer reads as the camera clipping into it)
             Tube(1f); tube.intensity = 3.2f;
             var sting = new GameObject("ColdOpenSting").AddComponent<AudioSource>(); sting.spatialBlend = 0f; sting.priority = 0;
             sting.clip = NBSoundtrack.Clip("Scare/nb_scare_kill"); sting.volume = 0.7f * NBScreamer.StingVolume * NBSoundtrack.SfxVolume; if (sting.clip != null) sting.Play();

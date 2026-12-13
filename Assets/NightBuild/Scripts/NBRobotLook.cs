@@ -37,21 +37,22 @@ namespace NightBuild
             int rings = 0;
             foreach (var t in GetComponentsInChildren<Transform>(true))
             {
-                if (t.name != "EyeL" && t.name != "EyeR") continue;
+                // ONE lens: the model's EyeL (the right socket is empty by design); never the procedural body's eye joints
+                if (t.name != "EyeL" || t.parent == null || FindUp(t, "UNIT7_Model") == null || rings > 0) continue;
                 var er = t.GetComponentInChildren<Renderer>(true);
                 Vector3 c = er != null ? er.bounds.center : t.position;
-                float ext = er != null ? Mathf.Clamp(er.bounds.extents.magnitude, 0.01f, 0.05f) : 0.025f;
+                float ext = 0.017f;   // the lens rim (LENS_R 0.0215 in the model)
                 Vector3 fwd = transform.forward;
                 var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(ring.GetComponent<Collider>());
                 ring.name = "LensRing";
                 ring.transform.position = c + fwd * ext * 0.9f;
                 ring.transform.rotation = Quaternion.FromToRotation(Vector3.up, fwd);
-                ring.transform.localScale = new Vector3(ext * 1.3f, 0.0015f, ext * 1.3f);
+                ring.transform.localScale = new Vector3(ext * 2f, 0.0012f, ext * 2f);   // cylinder: diameter = scale
                 ring.transform.SetParent(t, true);   // scales in with the eye at install
-                var m = NBMat.Lit(new Color(0.25f, 0.02f, 0.02f), 0f, 0.6f);
-                NBMat.SetEmission(m, new Color(1f, 0.06f, 0.04f) * 2.5f);
+                var m = NBMat.Lit(new Color(0.08f, 0.0f, 0.0f), 0f, 0.6f);
+                NBMat.SetEmission(m, new Color(0.7f, 0.02f, 0.01f) * 1.4f);   // dark red, not pink
                 var rr = ring.GetComponent<Renderer>(); rr.sharedMaterial = m; rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                rings++;
+                rings++; Debug.Log($"NBROBOTLOOK lens ring on {t.name} renderer={(er != null ? er.name : "none")} bone={t.position} ring={ring.transform.position}");
             }
             Debug.Log($"NBROBOTLOOK cables={cables.Count} leds={leds} lensRings={rings}");
         }
@@ -64,5 +65,6 @@ namespace NightBuild
             bool near = (cam.transform.position - transform.position).sqrMagnitude < far * far;
             foreach (var r in cables) if (r != null && r.enabled != near) r.enabled = near;
         }
+        static Transform FindUp(Transform t, string n) { for (var x = t; x != null; x = x.parent) if (x.name == n) return x; return null; }
     }
 }
