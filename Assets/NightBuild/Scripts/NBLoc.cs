@@ -353,7 +353,7 @@ namespace NightBuild
             ["act_cable"] = new[] { "[E] Take the cable", "[E] Взять кабель", "[E] Kabelni olish" },
             ["obj_plug"] = new[] { "Plug it into the socket behind the desk", "Воткни в розетку за столом", "Stol orqasidagi rozetkaga ula" },
             ["act_plug"] = new[] { "[E] Plug in", "[E] Подключить", "[E] Ulash" },
-            ["obj_lens"] = new[] { "The eye is in a box on the shelf", "Глаз в коробке на полке", "Ko'z javondagi qutida" },
+            ["obj_lens"] = new[] { "Find the eye: box \"KO'Z\", left shelf, 2nd level (lit)", "Найди глаз: коробка «KO'Z», левый стеллаж, 2-я полка (под лампой)", "Ko'zni top: \"KO'Z\" qutisi, chap javon, 2-qavat (chiroq ostida)" },
             ["obj_check"] = new[] { "The laptop beeped", "Ноутбук пискнул", "Noutbuk chiyilladi" },
             ["act_check"] = new[] { "[E] Look", "[E] Посмотреть", "[E] Qarash" },
             ["obj_arm"] = new[] { "The arm is on the white table", "Рука на белом столе", "Qo'l oq stolda" },

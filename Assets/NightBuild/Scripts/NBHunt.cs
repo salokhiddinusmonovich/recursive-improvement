@@ -160,7 +160,10 @@ namespace NightBuild
                 NBBlink.SetEnabled(true);
                 float w = 0f;
                 while (!NBBlink.Available && string.IsNullOrEmpty(NBBlink.LastError) && w < 6f) { w += Time.deltaTime; yield return null; }
-                if (NBBlink.Available) yield return NBBlink.Calibrate(2.5f, r => ok = r, 10f);
+                // wait until the face is actually held for a second (the camera's auto-exposure needs a moment), then calibrate
+                float held = 0f; w = 0f;
+                while (NBBlink.Available && w < 15f && held < 1f) { w += Time.deltaTime; held = NBBlink.FaceTracked ? held + Time.deltaTime : 0f; camNote = held > 0f ? "KAMERA: ULANDI" : "KAMERA: YUZ TOPILMADI — kameraga qarang"; yield return null; }
+                if (NBBlink.Available) yield return NBBlink.Calibrate(2.5f, r => ok = r, 12f);
             }
             camStage = 3;
             camNote = ok ? NBLoc.T("h_cam_ok") : NBLoc.T("h_cam_fail");
@@ -266,6 +269,7 @@ namespace NightBuild
                     GUI.color = new Color(1, 1, 1, 0.2f); GUI.DrawTexture(new Rect(W / 2 - 130 * k, H * 0.52f + 4 * k, 290 * k, 6 * k), Texture2D.whiteTexture);
                     GUI.color = new Color(0.9f, 0.88f, 0.82f); GUI.DrawTexture(new Rect(W / 2 - 130 * k, H * 0.52f + 4 * k, 290 * k * Mathf.Clamp01(NBBlink.EyeOpen01), 6 * k), Texture2D.whiteTexture);
                     GUI.color = Color.white;
+                    if (!string.IsNullOrEmpty(camNote)) GUI.Label(new Rect(W * 0.1f, H * 0.6f, W * 0.8f, 60 * k), camNote, sBig);
                 }
                 else GUI.Label(new Rect(W * 0.1f, H * 0.4f, W * 0.8f, 120 * k), camNote, sBig);
                 return;
@@ -371,6 +375,32 @@ namespace NightBuild
         bool killing, skinLoco; NBMotionPlayer motion;
         public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
         float unseenFor, unseenFor0, grace; bool wasClosed;
+        // "it is alive": the first-presence beat, twitches while watched, a movement log for the tests
+        float huntT, twitchT = 3f, presenceDone, distLog, seenLogT, unseenLogT, lastMin; bool presence;
+        public const float FreezeRange = 22f;   // beyond this you can't really read it: it keeps walking
+
+        /// No limb inside a wall: if its body (a 0.35 m capsule) touches a wall where it froze, slide it out along the floor.
+        void ClearWalls()
+        {
+            Vector3 p = robot.transform.position;
+            Vector3 a = p + Vector3.up * 0.4f, b = p + Vector3.up * 1.6f;
+            Vector3 push = Vector3.zero;
+            foreach (var c in Physics.OverlapCapsule(a, b, 0.35f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (c.transform.IsChildOf(robot.transform) || c.attachedRigidbody != null) continue;
+                var cs = c.bounds.size; if (cs.x < 1.2f && cs.z < 1.2f && cs.y < 1.2f) continue;   // only walls / big furniture
+                Vector3 mid = new Vector3(p.x, Mathf.Clamp(c.bounds.center.y, a.y, b.y), p.z);
+                Vector3 cp = c.ClosestPoint(mid); Vector3 dv = mid - cp; dv.y = 0f;
+                float dist = dv.magnitude;
+                if (dist < 0.35f) push += (dist > 1e-4f ? dv / dist : (p - c.bounds.center).normalized) * (0.36f - dist);
+            }
+            push.y = 0f;
+            if (push.sqrMagnitude < 1e-6f) return;
+            Vector3 np = p + push;
+            if (NavMesh.SamplePosition(np, out var nh, 0.5f, NavMesh.AllAreas)) np = nh.position;
+            robot.transform.position = np;
+            Debug.Log($"NBHUNT freeze clear walls {push.magnitude:0.00}");
+        }
 
         /// Opening a locker: it stands at the door, the door creaks open a crack, it looks in... and either drags you out or leaves.
         void PeekStep(Transform locker)
@@ -429,12 +459,47 @@ namespace NightBuild
 
         public void ResetTo(Vector3 feet)
         {
-            grace = 2.5f;
+            grace = 2.5f; huntT = 0f; presence = false;
+            var tri = NavMesh.CalculateTriangulation();
+            bool onMesh = NavMesh.SamplePosition(feet, out var _om, 0.5f, NavMesh.AllAreas);
+            Debug.Log($"NBHUNT reset at {feet} onNavMesh={onMesh} navTris={tri.indices.Length / 3}");
             killing = false; Seen = false; Moving = false; path.Clear();
             robot.transform.position = feet;
             robot.Body.ApplyPose(NBPose.Stand, 1f);
             if (jaw != null) { Destroy(jaw.root.gameObject); jaw = null; }
             if (eyeGlow != null) Destroy(eyeGlow.gameObject);
+        }
+
+        static Vector3 Flatten(Vector3 v) { v.y = 0f; return v.sqrMagnitude < 1e-6f ? Vector3.forward : v.normalized; }
+
+        /// About 25 s in: let the player know it is up and walking. If you can't see it, it slips to a spot 12-18 m behind you
+        /// in line with the corridor, and you hear its steel feet and a door-like clank there.
+        void FirstPresence(Vector3 me, Vector3 you)
+        {
+            Vector3 back = -player.transform.forward; back.y = 0f; back.Normalize();
+            if (!Seen)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector3 c = you + Quaternion.Euler(0, Random.Range(-50f, 50f), 0) * back * Random.Range(12f, 18f);
+                    if (!NavMesh.SamplePosition(c, out var h, 2f, NavMesh.AllAreas)) continue;
+                    if (Mathf.Abs(h.position.y - you.y) > 1.5f) continue;
+                    var pth = new NavMeshPath();
+                    if (!NavMesh.CalculatePath(you, h.position, NavMesh.AllAreas, pth) || pth.status != NavMeshPathStatus.PathComplete) continue;
+                    robot.transform.position = h.position;
+                    robot.transform.rotation = Quaternion.LookRotation(Flatten(you - h.position), Vector3.up);
+                    NBBrain.Hear(you, 40f, "presence");
+                    Debug.Log($"NBHUNT presence ambush at {Flat(h.position, you):0.0}m behind");
+                    break;
+                }
+            }
+            Vector3 at = robot.transform.position + Vector3.up;
+            if (NBStingers.Instance != null && NBStingers.Instance.metalStep != null)
+            {
+                NBHuntAudio.Spatial(NBStingers.Instance.metalStep, at, 1f, 0.8f, 30f);
+                NBHuntAudio.Spatial(NBStingers.Instance.metalStep, at, 0.9f, 0.9f, 30f);
+            }
+            NBHuntAudio.Spatial(NBAudio.Servo(), at, 0.8f, 0.7f);
         }
 
         static float Flat(Vector3 a, Vector3 b) { a.y = 0; b.y = 0; return Vector3.Distance(a, b); }
@@ -447,7 +512,15 @@ namespace NightBuild
             Vector3 me = robot.transform.position, you = player.transform.position;
             float d = Flat(me, you);
 
-            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed);
+            Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed) && d < FreezeRange;
+            huntT += dt;
+            if (Seen) seenLogT += dt; else unseenLogT += dt;
+            if (huntT - lastMin >= 60f)
+            {
+                Debug.Log($"NBHUNT minute {Mathf.RoundToInt(huntT / 60f)}: moved={distLog:0.0}m seen={seenLogT:0}s unseen={unseenLogT:0}s state={State}");
+                lastMin = huntT; distLog = 0f; seenLogT = unseenLogT = 0f;
+            }
+            if (!presence && huntT > 24f) { presence = true; FirstPresence(me, you); me = robot.transform.position; d = Flat(me, you); }
             if (brain != null) brain.Sense(dt, me, you, d, Seen);
             if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) { if (brain != null) brain.OnBlink(); BlinkJump(me, you, d); }
             wasClosed = NBHunt.BlinkMode && NBBlink.EyesClosed;
@@ -460,7 +533,8 @@ namespace NightBuild
                 // the rule: dead still and dead silent while you look
                 if (Moving)
                 {
-                    Moving = false; if (skin != null) skin.Speed = 0f; Debug.Log($"NBHUNT freeze d={d:0.0}");
+                    Moving = false; if (skin != null) skin.FreezePlanted(); Debug.Log($"NBHUNT freeze d={d:0.0}");
+                    ClearWalls();
                     var st = NBSoundtrack.Instance;
                     if (st != null)
                     {
@@ -470,6 +544,16 @@ namespace NightBuild
                 }
                 if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotServo(robot.transform, false);
                 if (motion != null) motion.Frozen = true;
+                // watched, it is still not dead: its head keeps finding you, and now and then a servo ticks
+                if (anims != null) anims.StareAtPlayer(false, 0.5f);
+                twitchT -= dt;
+                if (twitchT <= 0f)
+                {
+                    twitchT = Random.Range(3.5f, 7f);
+                    NBHuntAudio.Spatial(NBAudio.Servo(), robot.HeadPos, 0.3f, Random.Range(1.2f, 1.6f));
+                    robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(Flatten(you - me), Vector3.up), 0.12f);
+                    Debug.Log($"NBHUNT watched twitch d={d:0.0}");
+                }
                 return;
             }
 
@@ -526,7 +610,7 @@ namespace NightBuild
                 if (NavMesh.SamplePosition(np, out var hit, 0.6f, NavMesh.AllAreas)) np.y = hit.position.y; else np.y = me.y;
                 robot.transform.position = np;
                 phase += sdt * speed * 5.5f;
-                stepDist += stepLen;
+                stepDist += stepLen; distLog += stepLen;
             }
             if (skinLoco)
             {

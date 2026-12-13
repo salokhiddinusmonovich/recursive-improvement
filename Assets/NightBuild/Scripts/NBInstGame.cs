@@ -146,6 +146,9 @@ namespace NightBuild
             SetupTerminals(root);
             SetupSigns();
             StartCoroutine(Flicker());
+            // nothing poking into walls: slide dressing props, lockers and extinguishers out (exact collider penetration)
+            foreach (var t in FindObjectsByType<Transform>(FindObjectsSortMode.None))
+                if (t.parent != null && (t.parent.name == "Dressing" || t.name.StartsWith("HideLocker_") || t.name == "Extinguisher" || t.name == "UNIT7_SpareArm")) NBCinematics.PushOut(t.gameObject);
             Debug.Log($"NBINSTGAME fuses={fuses.Count} lockers={lockers.Count} checkpoints={checkpoints.Count} patrol={patrol.Count} cctv={cctv.Count} breaker={(breaker != null)} gate={(gate != null)} flicker={flicker.Count}");
         }
 

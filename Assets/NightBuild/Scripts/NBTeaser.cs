@@ -62,6 +62,10 @@ namespace NightBuild
                     var go = new GameObject("NBTeaser"); DontDestroyOnLoad(go);
                     var t = go.AddComponent<NBTeaser>(); t.dir = a[i + 1]; t.smoke = true;
                 }
+                else if (a[i] == "-nbGoStreet")
+                {
+                    if (NBFinale.StreetAvailable) NBFinale.Begin();   // straight out of the gate, onto the night street (preview launch)
+                }
                 else if (a[i] == "-nbStreet")
                 {
                     NBHunt.Auto = true;
@@ -202,6 +206,7 @@ namespace NightBuild
         }
 
         public bool huntRun, streetRun, smoke;
+        static bool auditRun = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbAudit") >= 0;
         /// Offscreen hunt test: stare at it (it must freeze), look away (it must come), let it catch you (the kill), retry, walk out.
         IEnumerator HuntRun()
         {
@@ -217,10 +222,48 @@ namespace NightBuild
             int introF0 = frame; string lastBeat = null;
             while ((h = robot.GetComponent<NBHunter>()) == null || !h.Active)
             {
-                if (NBStorySimple.Beat != lastBeat) { lastBeat = NBStorySimple.Beat; Debug.Log($"NBHT intro beat={lastBeat} frame={frame}"); }
+                if (NBStorySimple.Beat != lastBeat)
+                {
+                    lastBeat = NBStorySimple.Beat; Debug.Log($"NBHT intro beat={lastBeat} frame={frame}");
+                    if (auditRun) { for (int af = 0; af < 20; af++) yield return null; NBAudit.Run("intro_" + lastBeat, new Vector3(-0.5f, 1f, 1.5f), 7f); Grab(Path.Combine(dir, $"audit_{lastBeat}.jpg")); }
+                }
                 if (Time.time - t0 > 600f) break; yield return null;
             }
             Debug.Log($"NBHT intro_frames={introF0}-{frame}");
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbPoses") >= 0 && h != null)
+            {
+                h.Active = false;
+                var sk = robot.GetComponentInChildren<NBRobotSkin>();
+                Vector3 rp = new Vector3(20f, 0f, -1.95f);
+                foreach (var clipName in new[] { "Walk_Stalk", "Chase_Run" })
+                    for (int k = 0; k < 4; k++)
+                    {
+                        robot.transform.SetPositionAndRotation(rp, Quaternion.LookRotation(Vector3.left));
+                        sk.PlayClip(clipName, -1f, false, 1f, true, true); sk.Speed = 1f;
+                        for (int f = 0; f < 9 + k * 7; f++) yield return null;
+                        sk.FreezePlanted();
+                        for (int f = 0; f < 3; f++) yield return null;
+                        foreach (float dist in new[] { 2f, 5f, 10f })
+                        {
+                            Vector3 at = rp + Vector3.left * dist;
+                            P.Teleport(at, Yaw(at + Vector3.up * 1.6f, rp + Vector3.up * 1.1f), PitchTo(at, rp + Vector3.up * 1.1f));
+                            for (int f = 0; f < 3; f++) yield return null;
+                            Grab(Path.Combine(dir, $"pose_{clipName}_{k}_{dist:0}m.jpg"));
+                        }
+                        // side view at 3 m: legs, feet on the floor
+                        Vector3 side = rp + Vector3.back * 0.9f + Vector3.left * 0.4f;
+                        P.Teleport(side, Yaw(side + Vector3.up * 1.6f, rp + Vector3.up * 0.8f), PitchTo(side, rp + Vector3.up * 0.8f));
+                        for (int f = 0; f < 3; f++) yield return null;
+                        Grab(Path.Combine(dir, $"pose_{clipName}_{k}_side.jpg"));
+                    }
+                Application.Quit(); yield break;
+            }
+            if (auditRun)
+            {
+                for (int af = 0; af < 60; af++) yield return null;
+                NBAudit.Run("hunt_start", Vector3.zero, 600f);
+                Application.Quit(); yield break;
+            }
             Debug.Log($"NBHT hunt_start frame={frame}");
             Vector3 spot = new Vector3(-1.3f, 0f, -1.3f);
             float yAway = 0f;
@@ -974,7 +1017,7 @@ namespace NightBuild
         void Grab(string path)
         {
             if (P == null) P = FindFirstObjectByType<NBPlayer>();
-            if (P == null || P.cam == null) return;
+            if (P == null || P.cam == null || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) return;
             var cam = P.cam;
             if (rt == null) { rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); }
             var prev = cam.targetTexture;

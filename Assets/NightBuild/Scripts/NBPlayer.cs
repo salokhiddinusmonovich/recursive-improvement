@@ -59,7 +59,7 @@ namespace NightBuild
             feet = gameObject.AddComponent<AudioSource>();
             feet.spatialBlend = 0f;
             feet.volume = 0.35f;
-            stepClip = NBAudio.Footstep();
+            stepClip = Resources.Load<AudioClip>("Audio/Recorded/nb_rec_step_concrete_01");   // recorded, not the old procedural click
         }
 
         public void Shake(float amount) { shake = Mathf.Max(shake, amount); }
@@ -118,8 +118,11 @@ namespace NightBuild
         }
 
         /// Heavy breathing when out of stamina (and while sprinting); quiet when crouched.
+        AudioClip[] stepsConcrete; AudioClip stepMetal; int lastStep;
         void UpdateBreath(float dt)
         {
+            if (breath != null) breath.volume = 0f;
+            return;   // the procedural noise breath was the annoying running sound: off until the recorded foley pack lands
             if (!ActionControls) { if (breath != null) breath.volume = 0f; return; }
             if (breath == null)
             {
@@ -149,7 +152,7 @@ namespace NightBuild
         /// Turns collisions off while hiding in tight spots.
         public void SetCollision(bool on) { cc.enabled = on; }
         /// A footstep for scripted walks (Teleport moves don't make any).
-        public void ScriptStep() { if (feet != null && stepClip != null) { feet.pitch = Random.Range(0.85f, 1.1f); feet.PlayOneShot(stepClip, 0.8f); } }
+        public void ScriptStep() { if (feet != null && stepClip != null) { feet.pitch = Random.Range(0.85f, 1.1f); feet.PlayOneShot(stepClip, 0.3f); } }
 
         void Update()
         {
@@ -211,7 +214,7 @@ namespace NightBuild
             {
                 landDip = -Mathf.Clamp(wasAirTime * 0.25f, 0.04f, 0.12f);   // landing: the camera dips and settles
                 if (wasAirTime > 0.25f) NBBrain.Hear(transform.position, 7f + wasAirTime * 10f, "landing");
-                if (feet != null && stepClip != null) { feet.pitch = 0.7f; feet.PlayOneShot(stepClip, 1f); }
+                if (feet != null && stepClip != null) { feet.pitch = 0.7f; feet.PlayOneShot(stepClip, 0.45f); }
             }
             if (grounded) wasAirTime = 0f;
             wasGrounded = grounded;
@@ -231,8 +234,18 @@ namespace NightBuild
                 {
                     stepT = 0f;
                     bool metal = Physics.Raycast(transform.position + Vector3.up * 0.3f, Vector3.down, out var hit, 1f) && hit.collider.name.IndexOf("Metal", System.StringComparison.OrdinalIgnoreCase) >= 0;
-                    feet.pitch = Random.Range(0.85f, 1.1f) * (metal ? 1.35f : 1f);
-                    feet.PlayOneShot(stepClip, Crouching ? 0.35f : Sprinting ? 1.2f : 0.8f);
+                    // recorded steps (concrete / metal), a different take each time, pitch within 5 %
+                    if (stepsConcrete == null)
+                    {
+                        stepsConcrete = new[] { Resources.Load<AudioClip>("Audio/Recorded/nb_rec_step_concrete_01"), Resources.Load<AudioClip>("Audio/Recorded/nb_rec_step_concrete_02") };
+                        stepMetal = Resources.Load<AudioClip>("Audio/Recorded/nb_rec_step_metal_01");
+                    }
+                    AudioClip c = metal && stepMetal != null ? stepMetal : stepsConcrete[lastStep = (lastStep + 1) % stepsConcrete.Length];
+                    if (c != null)
+                    {
+                        feet.pitch = Random.Range(0.95f, 1.05f);
+                        feet.PlayOneShot(c, Crouching ? 0.12f : Sprinting ? 0.38f : 0.25f);
+                    }
                 }
             }
             else bobT = Mathf.Lerp(bobT, Mathf.Round(bobT / Mathf.PI) * Mathf.PI, dt * 4f);
@@ -245,8 +258,11 @@ namespace NightBuild
             float eyeNow = eyeSpring.Step(EyeOffset, dt);
             float bobK = ActionControls ? Mathf.Lerp(0.6f, 1.5f, Mathf.Clamp01(moving / runSpeed)) : 1f;
             Vector3 bob = new Vector3(Mathf.Cos(bobT * 0.5f) * 0.025f * bobK, Mathf.Abs(Mathf.Sin(bobT)) * 0.035f * bobK + breathe + landDip, 0) + Vector3.right * leanNow * 0.32f + Vector3.down * Mathf.Abs(leanNow) * 0.05f;
-            shake = Mathf.MoveTowards(shake, 0f, dt * 1.5f);
-            Vector3 shakeOffset = Random.insideUnitSphere * shake * 0.04f;
+            shake = Mathf.MoveTowards(shake, 0f, dt * 2.5f);
+            // smooth noise, not per-frame random jitter: reads as a camera operator, not a broken camera
+            float st = Time.time * 18f;
+            Vector3 sn = new Vector3(Mathf.PerlinNoise(st, 1.3f) - 0.5f, Mathf.PerlinNoise(st, 5.1f) - 0.5f, Mathf.PerlinNoise(st, 9.7f) - 0.5f) * 2f;
+            Vector3 shakeOffset = sn * shake * 0.03f;
 
             if (forcedLook != null && Time.time < forcedUntil)
             {
@@ -262,11 +278,12 @@ namespace NightBuild
                 cam.transform.localPosition = camBase + Vector3.up * eyeNow + bob + shakeOffset + Quaternion.Euler(0, 0, 0) * (Quaternion.Euler(pitch, 0, 0) * Vector3.forward) * Lean;
                 // a living head: slow breathing pitch and tiny drift, more when scared
                 float fearK = NBNightManager.Instance != null ? NBNightManager.Instance.Fear : 0f;
-                float bp = Mathf.Sin(Time.time * 1.3f) * 0.35f + (Mathf.PerlinNoise(Time.time * 0.35f, 7f) - 0.5f) * (0.8f + fearK * 1.5f);
-                float by = (Mathf.PerlinNoise(Time.time * 0.3f, 3f) - 0.5f) * (0.9f + fearK * 1.5f);
-                cam.transform.localRotation = Quaternion.Euler(pitch + bp + Random.Range(-1f, 1f) * shake * 2f, by + Random.Range(-1f, 1f) * shake * 2f, Mathf.Sin(bobT * 0.5f) * 0.4f + Roll - leanNow * 12f);
+                // steady when calm; only fear adds a slow drift
+                float bp = Mathf.Sin(Time.time * 1.3f) * 0.08f + (Mathf.PerlinNoise(Time.time * 0.35f, 7f) - 0.5f) * fearK * 0.8f;
+                float by = (Mathf.PerlinNoise(Time.time * 0.3f, 3f) - 0.5f) * fearK * 0.8f;
+                cam.transform.localRotation = Quaternion.Euler(pitch + bp + sn.x * shake * 1.6f, by + sn.y * shake * 1.6f, Mathf.Sin(bobT * 0.5f) * 0.4f + Roll - leanNow * 12f);
                 if (CineShot != null)
-                    cam.transform.SetPositionAndRotation(CineShot.position + shakeOffset, CineShot.rotation * Quaternion.Euler(Random.Range(-1f, 1f) * shake * 2f, Random.Range(-1f, 1f) * shake * 2f, 0));
+                    cam.transform.SetPositionAndRotation(CineShot.position + shakeOffset, CineShot.rotation * Quaternion.Euler(sn.x * shake * 1.6f, sn.y * shake * 1.6f, 0));
             }
         }
     }

@@ -393,9 +393,9 @@ namespace NightBuild.EditorTools
                 var scopeGrey = WornPaint("ScopeGrey", new Color(0.4f, 0.41f, 0.41f));
                 var jackRed = Mat("JackRed", new Color(0.55f, 0.06f, 0.04f), 0f, 0.4f);
                 var steel = Mat("KnobSteel", new Color(0.6f, 0.6f, 0.62f), 0.8f, 0.3f);
-                var lcd = EmissiveMat("ScopeScreen", new Color(0.05f, 0.12f, 0.06f), new Color(0.15f, 0.55f, 0.25f) * 0.5f);
+                var lcd = EmissiveMat("ScopeScreen", new Color(0.01f, 0.02f, 0.015f), new Color(0.02f, 0.06f, 0.03f));   // dark tube, a faint green trace on it
                 var red7 = EmissiveMat("PSUDigits", new Color(0.15f, 0.02f, 0.02f), new Color(1f, 0.12f, 0.05f) * 0.6f);
-                var paperD = Mat("Paper", new Color(0.82f, 0.81f, 0.77f), 0f, 0.1f);
+                var paperD = Mat("Paper", new Color(0.56f, 0.55f, 0.51f), 0f, 0.04f);
                 var servoD = Mat("ServoBlack", new Color(0.05f, 0.05f, 0.055f), 0f, 0.35f);
                 // 1. bench power supply, far left against the wall
                 var psu = Group("PowerSupply", desk).transform; psu.localPosition = new Vector3(-0.8f, 0.76f, 0.1f); psu.localRotation = Quaternion.Euler(0, 6f, 0);
@@ -417,6 +417,13 @@ namespace NightBuild.EditorTools
                 Box("Case", sc, new Vector3(0, 0.085f, 0), new Vector3(0.3f, 0.17f, 0.26f), scopeGrey, false, false);
                 Box("Bezel", sc, new Vector3(-0.04f, 0.09f, -0.131f), new Vector3(0.17f, 0.12f, 0.004f), panel, false, false);
                 Box("Screen", sc, new Vector3(-0.04f, 0.095f, -0.134f), new Vector3(0.13f, 0.09f, 0.002f), lcd, false, false);
+                var trace = EmissiveMat("ScopeTrace", new Color(0.05f, 0.2f, 0.08f), new Color(0.2f, 0.9f, 0.35f) * 0.6f);
+                for (int i = 0; i < 12; i++)
+                {
+                    float x0 = -0.095f + i * 0.0095f, y0 = 0.095f + Mathf.Sin(i * 0.9f) * 0.018f, y1 = 0.095f + Mathf.Sin((i + 1) * 0.9f) * 0.018f;
+                    float ang = Mathf.Atan2(y1 - y0, 0.0095f) * Mathf.Rad2Deg, len = Mathf.Sqrt(0.0095f * 0.0095f + (y1 - y0) * (y1 - y0));
+                    Box("Trace" + i, sc, new Vector3(x0 + 0.00475f, (y0 + y1) * 0.5f, -0.1352f), new Vector3(len, 0.0012f, 0.0004f), trace, false, false, new Vector3(0, 0, ang));
+                }
                 for (int i = 0; i < 6; i++) Prim(PrimitiveType.Cylinder, "Knob" + i, sc, new Vector3(0.08f + (i % 2) * 0.04f, 0.04f + (i / 2) * 0.045f, -0.134f), new Vector3(0.018f, 0.006f, 0.018f), panel, new Vector3(90, 0, 0), false, false);
                 Box("FrontPanel", sc, new Vector3(0.1f, 0.085f, -0.1305f), new Vector3(0.09f, 0.15f, 0.002f), panel, false, false);
                 Box("TrimT", sc, new Vector3(0, 0.171f, -0.124f), new Vector3(0.305f, 0.008f, 0.014f), panel, false, false);
@@ -440,8 +447,6 @@ namespace NightBuild.EditorTools
                 // 5. the green cutting mat in the middle, screwdrivers and parts on it
                 Box("CuttingMat", desk, new Vector3(0.05f, 0.762f, 0.0f), new Vector3(0.6f, 0.003f, 0.45f), CuttingMatMat(), false, false, new Vector3(0, -3, 0));
                 NBPolyHaven.Place("screwdrivers_02", desk, new Vector3(0.0f, 0.764f, 0.06f), 71f, 0f, 0.19f, "Screwdrivers");
-                Box("MatServo1", desk, new Vector3(0.16f, 0.785f, 0.1f), new Vector3(0.04f, 0.04f, 0.022f), servoD, false, false, new Vector3(0, 33f, 0));
-                Box("MatServo2", desk, new Vector3(0.2f, 0.776f, -0.04f), new Vector3(0.04f, 0.022f, 0.04f), servoD, false, false, new Vector3(0, -21f, 0));
                 Box("MatBracket", desk, new Vector3(-0.1f, 0.768f, -0.08f), new Vector3(0.12f, 0.006f, 0.03f), Mat("ArmAlu", new Color(0.55f, 0.56f, 0.58f), 0.7f, 0.3f), false, false, new Vector3(0, 57f, 0));
                 // 6. schematics at the front edge with the pliers on top
                 Box("Schematic1", desk, new Vector3(0.12f, 0.765f, -0.24f), new Vector3(0.297f, 0.001f, 0.21f), paperD, false, false, new Vector3(0, 8f, 0));
@@ -449,15 +454,16 @@ namespace NightBuild.EditorTools
                 PlaceTool("pliers", desk, new Vector3(0.2f, 0.767f, -0.25f), 152f, 0.17f, "DeskPliers");
                 // 7. a few loose sticky notes
                 var nc = new[] { new Color(0.95f, 0.88f, 0.45f), new Color(0.95f, 0.6f, 0.7f), new Color(0.6f, 0.85f, 0.95f) };
-                for (int i = 0; i < 4; i++) Box("DeskNote" + i, desk, new Vector3(-0.15f + i * 0.17f, 0.7615f, -0.29f + (i % 2) * 0.03f), new Vector3(0.075f, 0.001f, 0.075f), Mat("DeskNote" + (i % 3), nc[i % 3], 0f, 0.1f), false, false, new Vector3(0, i * 23f - 20f, 0));
+                for (int i = 0; i < 4; i++) Box("DeskNote" + i, desk, new Vector3(-0.15f + i * 0.17f, 0.7615f, -0.29f + (i % 2) * 0.03f), new Vector3(0.075f, 0.001f, 0.075f), Mat("DeskNote" + (i % 3), nc[i % 3] * 0.68f, 0f, 0.04f), false, false, new Vector3(0, i * 23f - 20f, 0));
                 // 9. the mug by the wall, 11. two servos by the laptop, 10. the rocker power-switch box on the front-right corner
                 if (NBGen.Place("GenProps", "Mug", desk, new Vector3(0.48f, 0.76f, 0.15f), 210f, 0.085f, 0f, "Mug") == null)
                     Prim(PrimitiveType.Cylinder, "Mug", desk, new Vector3(0.48f, 0.81f, 0.15f), new Vector3(0.08f, 0.05f, 0.08f), paintGrey, default, false, false);
-                Box("LapServo1", desk, new Vector3(0.42f, 0.78f, -0.05f), new Vector3(0.04f, 0.04f, 0.022f), servoD, false, false, new Vector3(0, 71f, 0));
-                Box("LapServo2", desk, new Vector3(0.45f, 0.775f, 0.02f), new Vector3(0.04f, 0.022f, 0.04f), servoD, false, false, new Vector3(0, 12f, 0));
                 var sw = Group("SwitchBox", desk).transform; sw.localPosition = new Vector3(0.86f, 0.76f, -0.24f); sw.localRotation = Quaternion.Euler(0, -18f, 0);
                 Box("Body", sw, new Vector3(0, 0.03f, 0), new Vector3(0.1f, 0.06f, 0.08f), panel, false, false);
-                Box("Rocker", sw, new Vector3(0, 0.064f, 0), new Vector3(0.03f, 0.01f, 0.02f), Mat("RockerRed", new Color(0.5f, 0.06f, 0.04f), 0f, 0.3f), false, false, new Vector3(12f, 0, 0));
+                Box("Rocker", sw, new Vector3(0, 0.064f, 0), new Vector3(0.03f, 0.01f, 0.02f), Mat("RockerBlack", new Color(0.03f, 0.03f, 0.03f), 0f, 0.35f), false, false, new Vector3(12f, 0, 0));
+                var swLbl = new GameObject("Label_QUVVAT"); swLbl.transform.SetParent(sw, false);
+                swLbl.transform.localPosition = new Vector3(0, 0.035f, -0.0405f); swLbl.transform.localScale = Vector3.one * 0.0016f;
+                var swTm = swLbl.AddComponent<TextMesh>(); swTm.text = "QUVVAT"; swTm.fontSize = 48; swTm.anchor = TextAnchor.MiddleCenter; swTm.color = new Color(0.75f, 0.72f, 0.62f); swTm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); swLbl.GetComponent<MeshRenderer>().sharedMaterial = swTm.font.material;
             }
             // under the desk: an open shelf with a box and a yellow bin (on the floor here: the snap would lift them onto the top)
             NBPolyHaven.Place("cardboard_box_01", rt, desk.position + new Vector3(-0.5f, 0f, 0.05f), 8f, 0f, 0.4f, "UnderDeskBox");
@@ -861,9 +867,9 @@ namespace NightBuild.EditorTools
             // ---------- post processing ----------
             var baseProfile = MakeProfile(SettingsDir + "/NB_Base.asset", p =>
             {
-                var t = p.Add<Tonemapping>(false); t.mode.Override(TonemappingMode.ACES);
+                var t = p.Add<Tonemapping>(false); t.mode.Override(TonemappingMode.Neutral);   // film look: ACES crushes and saturates the darks
                 var ca = p.Add<ColorAdjustments>(false);
-                ca.postExposure.Override(1.3f); ca.contrast.Override(24f); ca.saturation.Override(-38f);   // near-monochrome cool grey; colour survives only in small objects
+                ca.postExposure.Override(1.1f); ca.contrast.Override(12f); ca.saturation.Override(-22f);   // near-monochrome cool grey; colour survives only in small objects
                 ca.colorFilter.Override(new Color(1f, 1f, 0.99f));   // neutral, no blue
                 var v = p.Add<Vignette>(false); v.intensity.Override(0.16f); v.smoothness.Override(0.5f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.12f); fg.response.Override(0.8f);
@@ -875,9 +881,9 @@ namespace NightBuild.EditorTools
             var fearProfile = MakeProfile(SettingsDir + "/NB_Fear.asset", p =>
             {
                 var v = p.Add<Vignette>(false); v.intensity.Override(0.3f); v.color.Override(new Color(0.03f, 0.02f, 0.02f)); v.smoothness.Override(0.6f);
-                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0.05f);
+                var chr = p.Add<ChromaticAberration>(false); chr.intensity.Override(0f);
                 var fg = p.Add<FilmGrain>(false); fg.type.Override(FilmGrainLookup.Thin1); fg.intensity.Override(0.15f);
-                var ld = p.Add<LensDistortion>(false); ld.intensity.Override(-0.05f);
+                var ld = p.Add<LensDistortion>(false); ld.intensity.Override(0f);
                 var ca = p.Add<ColorAdjustments>(false); ca.saturation.Override(-25f);
             });
             var post = Group("PostFX").transform;

@@ -215,6 +215,63 @@ namespace NightBuild
                 else hipsBone.localPosition = Vector3.Lerp(ctrlHips, hipsBone.localPosition, w);
             }
             Inertialize();
+            PlantFeet();
+        }
+
+        // ---------------- planted freezes and feet on the floor ----------------
+        Transform ankleL, ankleR; float ankleRest = -1f; Vector3 modelBase; bool modelBaseSet; float plantOff;
+        readonly Dictionary<AnimationClip, float[]> plantTimes = new Dictionary<AnimationClip, float[]>();
+
+        void FindAnkles()
+        {
+            if (ankleL != null || bones == null) return;
+            foreach (var b in bones) if (b != null) { if (b.name == "AnkleL") ankleL = b; else if (b.name == "AnkleR") ankleR = b; }
+        }
+
+        /// Keeps the lowest foot on the floor: the whole model slides up/down (never more than 25 cm), so no hovering, no sinking.
+        void PlantFeet()
+        {
+            FindAnkles();
+            if (ankleL == null || ankleR == null || model == null || curClip == null || clipUpper) { if (modelBaseSet && model != null) { plantOff = Mathf.MoveTowards(plantOff, 0f, Time.deltaTime); model.transform.localPosition = modelBase + Vector3.up * plantOff; } return; }
+            if (!modelBaseSet) { modelBase = model.transform.localPosition; modelBaseSet = true; }
+            if (ankleRest < 0f) ankleRest = 0.085f;
+            float floorY = transform.position.y;
+            float low = Mathf.Min(ankleL.position.y, ankleR.position.y) - plantOff;
+            float want = Mathf.Clamp(floorY + ankleRest - low, -0.25f, 0.25f);
+            plantOff = Mathf.Lerp(plantOff, want, 1f - Mathf.Exp(-Time.deltaTime * 20f));
+            model.transform.localPosition = modelBase + Vector3.up * plantOff;
+        }
+
+        /// The moments of a loop where the feet are down (one planted, the other close to the floor): freezes land only on those.
+        float[] PlantTimes(AnimationClip c)
+        {
+            if (plantTimes.TryGetValue(c, out var pt)) return pt;
+            FindAnkles();
+            if (ankleL == null || ankleR == null) return plantTimes[c] = new float[0];
+            const int N = 48; var score = new float[N];
+            for (int i = 0; i < N; i++)
+            {
+                SampleClip(c, c.length * i / N);
+                float l = ankleL.position.y - transform.position.y, rr = ankleR.position.y - transform.position.y;
+                score[i] = Mathf.Max(l, rr) + Mathf.Abs(l - rr) * 0.3f;
+            }
+            var idx = new List<int>(); for (int i = 0; i < N; i++) idx.Add(i);
+            idx.Sort((a, b) => score[a].CompareTo(score[b]));
+            var pick = new List<float>();
+            foreach (int i in idx) { float t = c.length * i / N; bool far = true; foreach (var p in pick) if (Mathf.Abs(Mathf.DeltaAngle(p / c.length * 360f, t / c.length * 360f)) < 50f) far = false; if (far) pick.Add(t); if (pick.Count >= 4) break; }
+            SampleClip(c, clipT);
+            Debug.Log($"NB anim: plant times {c.name} = {string.Join(",", pick.ConvertAll(x => x.ToString("0.00")))}");
+            return plantTimes[c] = pick.ToArray();
+        }
+
+        /// Freeze on the nearest planted frame of the current loop (a real frame of the take, feet down).
+        public void FreezePlanted()
+        {
+            if (curClip == null || !clipLoop) { clipSpeed = 0.0001f; return; }
+            var pt = PlantTimes(curClip);
+            float best = clipT, bd = 9f;
+            foreach (var t in pt) { float d = Mathf.Abs(Mathf.DeltaAngle(t / clipLen * 360f, clipT / clipLen * 360f)); if (d < bd) { bd = d; best = t; } }
+            clipT = best; clipSpeed = 0.0001f;
         }
 
         void ApplyFace()

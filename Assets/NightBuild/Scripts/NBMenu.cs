@@ -68,6 +68,7 @@ namespace NightBuild
                 if (playT < 0f) fade = Mathf.MoveTowards(fade, 0f, dt * 0.5f);
                 Backdrop(dt);
             }
+            MenuExposure(InMenu ? 1f : 0f, dt);
             if (playT >= 0f)
             {
                 playT += dt;
@@ -87,6 +88,21 @@ namespace NightBuild
                 if (Paused) Resume();
                 else if (!night.TerminalOpen) Pause();
             }
+        }
+
+        UnityEngine.Rendering.Volume menuVol;
+        /// The menu shot sits right under the desk lamp: pull its exposure down so the robot's white head isn't blown out.
+        void MenuExposure(float target, float dt)
+        {
+            if (menuVol == null)
+            {
+                var prof = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+                var ca = prof.Add<UnityEngine.Rendering.Universal.ColorAdjustments>(true);
+                ca.postExposure.Override(-0.9f);
+                menuVol = new GameObject("NBMenuExposure").AddComponent<UnityEngine.Rendering.Volume>();
+                menuVol.isGlobal = true; menuVol.priority = 80f; menuVol.sharedProfile = prof; menuVol.weight = 0f;
+            }
+            menuVol.weight = Mathf.MoveTowards(menuVol.weight, target, dt * 1.5f);
         }
 
         void Backdrop(float dt)
@@ -147,7 +163,7 @@ namespace NightBuild
             sTitle = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(54 * k), alignment = TextAnchor.MiddleLeft };
             sTitle.normal.textColor = new Color(0.9f, 0.9f, 0.88f);
             sItem = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(28 * k), alignment = TextAnchor.MiddleLeft };
-            sItem.normal.textColor = new Color(0.62f, 0.63f, 0.64f);
+            sItem.normal.textColor = new Color(0.86f, 0.85f, 0.82f);
             sItemHot = new GUIStyle(sItem); sItemHot.normal.textColor = Color.white;
             sSmall = new GUIStyle { font = mono, fontSize = Mathf.RoundToInt(17 * k), alignment = TextAnchor.LowerLeft };
             sSmall.normal.textColor = new Color(0.55f, 0.55f, 0.55f);
@@ -208,6 +224,9 @@ namespace NightBuild
         void DrawMain(float W, float H, float k)
         {
             float x = W * 0.08f, y = H * 0.3f;
+            // a dark panel under the title and the items: they sit on the bright note wall otherwise
+            for (int g = 0; g < 24; g++) Fill(new Rect(0, y - 150 * k, x + W * 0.36f + g * 8 * k, 54 * k * 5 + 190 * k), new Color(0, 0, 0, 0.62f / 24f * 1.6f));
+            Fill(new Rect(0, y - 150 * k, x + W * 0.36f, 54 * k * 5 + 190 * k), new Color(0, 0, 0, 0.45f));
             GUI.Label(new Rect(x, y - 110 * k, W, 70 * k), NBCredits.GameTitle, sTitle);
             float row = 54 * k; int n = 0;
             if (Paused)
@@ -310,8 +329,13 @@ namespace NightBuild
             var body = new GUIStyle(sLabel) { wordWrap = true, alignment = TextAnchor.UpperLeft };
             body.normal.textColor = new Color(0.91f, 0.894f, 0.855f);
             Fill(new Rect(x - 24 * k, y - 100 * k, W * 0.5f + 48 * k, H * 0.5f + 120 * k), new Color(0f, 0f, 0f, 0.76f));
-            GUI.Label(new Rect(x, y, W * 0.5f, H * 0.5f), NBCredits.GameTitle + "\n\n" + NBLoc.T("ui_devby", NBCredits.Developer) + "\n" + NBCredits.Contact
-                + "\n\n" + NBCredits.ThirdParty + "\nVoices: ElevenLabs", body);
+            body.fontSize = Mathf.RoundToInt(30 * k); body.fontStyle = FontStyle.Bold;
+            GUI.Label(new Rect(x, y, W * 0.5f, 60 * k), NBCredits.GameTitle, body);
+            GUI.Label(new Rect(x, y + 70 * k, W * 0.5f, 50 * k), NBLoc.T("ui_devby", NBCredits.Developer), body);
+            body.fontSize = Mathf.RoundToInt(22 * k); body.fontStyle = FontStyle.Normal;
+            GUI.Label(new Rect(x, y + 130 * k, W * 0.5f, 40 * k), NBCredits.Contact, body);
+            body.fontSize = Mathf.RoundToInt(17 * k); body.normal.textColor = new Color(0.7f, 0.68f, 0.64f);
+            GUI.Label(new Rect(x, y + 210 * k, W * 0.5f, H * 0.3f), NBCredits.ThirdParty, body);
             if (Item(new Rect(x, H * 0.8f, W * 0.4f, 44 * k), NBLoc.T("mn_back"), "back")) screen = Screen_.Main;
         }
     }

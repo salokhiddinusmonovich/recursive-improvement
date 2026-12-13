@@ -27,6 +27,45 @@ namespace NightBuild
         static readonly Vector3 FoldTop = new Vector3(1.22f, 0.755f, -0.55f);      // the white folding table
         static readonly Vector3 Socket = new Vector3(0.25f, 0.95f, 2.985f);        // wall socket on the note wall just above the desk, like the film
 
+        /// Drops a story prop so its lowest point rests on whatever is under it (the coded spots are only approximate).
+        public static void SnapDown(GameObject g)
+        {
+            var rs = g.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return;
+            Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            var hits = Physics.RaycastAll(new Vector3(b.center.x, b.max.y + 0.4f, b.center.z), Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (x, y) => x.distance.CompareTo(y.distance));
+            foreach (var h in hits)
+            {
+                if (h.transform.IsChildOf(g.transform)) continue;
+                if (h.point.y > b.min.y + 0.35f) continue;   // something above it (a shelf over it): look further down
+                g.transform.position += Vector3.up * (h.point.y - b.min.y + 0.001f);
+                return;
+            }
+        }
+
+        /// Slides a prop out of any wall it pokes into (box of its renderers vs big static colliders), sideways only.
+        public static void PushOut(GameObject g)
+        {
+            var rs = g.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return;
+            Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            var tmp = new GameObject("PushProbe"); var bc = tmp.AddComponent<BoxCollider>(); tmp.transform.position = b.center; bc.size = b.size;
+            Physics.SyncTransforms();
+            Vector3 total = Vector3.zero;
+            foreach (var c in Physics.OverlapBox(b.center, b.extents, Quaternion.identity, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (c == bc || c.transform.IsChildOf(g.transform)) continue;
+                var cs = c.bounds.size; int big = (cs.x > 1.4f ? 1 : 0) + (cs.y > 1.4f ? 1 : 0) + (cs.z > 1.4f ? 1 : 0); if (big < 2) continue;
+                if (Physics.ComputePenetration(bc, tmp.transform.position, Quaternion.identity, c, c.transform.position, c.transform.rotation, out var dir, out var dist))
+                {
+                    if (Mathf.Abs(dir.y) > 0.7f) continue;   // floors and table tops are SnapDown's job
+                    dir.y = 0f; Vector3 mv = dir.normalized * (dist + 0.004f);
+                    tmp.transform.position += mv; total += mv;
+                }
+            }
+            Destroy(tmp);
+            if (total.sqrMagnitude > 0f) { g.transform.position += total; Debug.Log($"NB pushout {g.name} {total.magnitude * 100f:0.0}cm"); }
+        }
+
         GameObject MakeCable(Vector3 at)
         {
             var root = new GameObject("PowerCable");
@@ -44,6 +83,7 @@ namespace NightBuild
             plug.transform.SetParent(root.transform, false);
             plug.transform.localPosition = new Vector3(0.11f, 0.02f, 0.02f); plug.transform.localScale = new Vector3(0.05f, 0.03f, 0.035f);
             plug.GetComponent<Renderer>().sharedMaterial = black;
+            SnapDown(root);
             return root;
         }
 
@@ -52,16 +92,32 @@ namespace NightBuild
             var s = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(s.GetComponent<Collider>()); s.name = "WallSocket";
             s.transform.position = Socket; s.transform.localScale = new Vector3(0.08f, 0.08f, 0.015f);
             s.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.62f, 0.61f, 0.58f), 0f, 0.25f);
+            // flush on the wall: find the wall behind it
+            if (Physics.Raycast(Socket - Vector3.forward * 0.4f, Vector3.forward, out var wh, 1f, ~0, QueryTriggerInteraction.Ignore)) s.transform.position = wh.point - Vector3.forward * 0.0075f;
             return s;
         }
 
         GameObject MakeLensBox(out GameObject lens)
         {
-            var box = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(box.GetComponent<Collider>()); box.name = "LensBox";
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube); box.name = "LensBox";   // keeps its collider: the lens sits on it
             box.transform.position = ShelfBox + Vector3.up * 0.04f; box.transform.localScale = new Vector3(0.12f, 0.08f, 0.1f);
             box.transform.rotation = Quaternion.Euler(0, 17f, 0);
             box.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.42f, 0.32f, 0.2f), 0f, 0.05f);   // cardboard
-            lens = Prop("LensModule", PrimitiveType.Cylinder, ShelfBox + Vector3.up * 0.095f, new Vector3(0.045f, 0.012f, 0.045f), new Color(0.08f, 0.08f, 0.09f), 0.3f, 0.6f);
+            SnapDown(box);
+            // masking-tape label, so you know which box: "KO'Z / UNIT-7"
+            var tape = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(tape.GetComponent<Collider>()); tape.name = "LensBoxTape";
+            tape.transform.SetParent(box.transform, false); tape.transform.localPosition = new Vector3(0, 0.1f, -0.505f); tape.transform.localScale = new Vector3(0.8f, 0.45f, 1f);
+            tape.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.78f, 0.72f, 0.55f), 0f, 0.1f);
+            var lg = new GameObject("LensBoxLabel"); lg.transform.SetParent(box.transform, false);
+            lg.transform.localPosition = new Vector3(0, 0.1f, -0.51f); lg.transform.localScale = new Vector3(0.012f / 0.12f, 0.012f / 0.08f, 1f) * 0.9f;
+            var ltm = lg.AddComponent<TextMesh>(); ltm.text = "KO'Z\nUNIT-7"; ltm.fontSize = 40; ltm.anchor = TextAnchor.MiddleCenter; ltm.alignment = TextAlignment.Center; ltm.color = new Color(0.12f, 0.1f, 0.08f);
+            ltm.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); lg.GetComponent<MeshRenderer>().sharedMaterial = ltm.font.material;
+            // a small work light over that shelf
+            var sl = new GameObject("LensShelfLight").AddComponent<Light>(); sl.type = LightType.Spot; sl.color = new Color(1f, 0.85f, 0.65f);
+            sl.intensity = 1.6f; sl.range = 1.6f; sl.spotAngle = 70f; sl.shadows = LightShadows.None;
+            sl.transform.position = box.transform.position + Vector3.up * 0.45f + Vector3.left * 0.0f; sl.transform.rotation = Quaternion.LookRotation(Vector3.down);
+            float topY = box.GetComponent<Renderer>().bounds.max.y;
+            lens = Prop("LensModule", PrimitiveType.Cylinder, new Vector3(box.transform.position.x, topY + 0.012f, box.transform.position.z), new Vector3(0.045f, 0.012f, 0.045f), new Color(0.08f, 0.08f, 0.09f), 0.3f, 0.6f);
             var glass = Prop("Glass", PrimitiveType.Sphere, lens.transform.position + Vector3.up * 0.012f, new Vector3(0.03f, 0.012f, 0.03f), new Color(0.02f, 0.03f, 0.05f), 0.9f);
             glass.transform.SetParent(lens.transform, true);
             return box;
@@ -222,7 +278,6 @@ namespace NightBuild
             if (sm != null) { sm.SetTexture("_BaseMap", oldBase); if (sm.HasProperty("_EmissionMap")) sm.SetTexture("_EmissionMap", oldEm); }
             cam.targetTexture = null; Destroy(camGo); rt.Release();
             NBLaptopTerm.Ensure(night).Show(true);
-            player.Shake(0.12f);
             player.ClearFocus();
             EndSimple();
             yield return new WaitForSeconds(1f);

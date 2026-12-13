@@ -8,10 +8,10 @@ namespace NightBuild
         public const string GameTitle = "RECURSIVE IMPROVEMENT";
         /// Third-party credits that must be shown in game (licences that require attribution).
         public const string ThirdParty =
-            "Sounds: \"Oculus Audio Pack 01\" by Oculus VR, LLC (CC BY 4.0)\n" +
-            "Animations: Quaternius Universal Animation Library (CC0)\n" +
-            "Textures/props: Poly Haven, ambientCG (CC0)\n" +
-            "Eye tracking: MediaPipe Unity Plugin (MIT), Google MediaPipe (Apache 2.0)\n" +
-            "Fonts: DejaVu";
+            "Tovushlar: \"Oculus Audio Pack 01\" — Oculus VR, LLC (CC BY 4.0)\n" +
+            "Animatsiyalar: Quaternius Universal Animation Library (CC0)\n" +
+            "Teksturalar va buyumlar: Poly Haven, ambientCG (CC0)\n" +
+            "Ko'z kuzatuvi: MediaPipe Unity Plugin (MIT), Google MediaPipe (Apache 2.0)\n" +
+            "Shrift: DejaVu  ·  Ovozlar: ElevenLabs";
     }
 }

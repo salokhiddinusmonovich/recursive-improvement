@@ -57,6 +57,11 @@ namespace NightBuild
             if (player == null) player = FindFirstObjectByType<NBPlayer>();
             if (blink == null && player != null) blink = player.GetComponent<NBStreetEyes>();
             cam = player != null ? player.cam : Camera.main;
+            // the baked occlusion data is older than the facades: it culled whole panel walls and left only seams/pipes (the "wireframe" houses)
+            foreach (var c in FindObjectsByType<Camera>(FindObjectsSortMode.None)) c.useOcclusionCulling = false;
+            // a touch more readable fill (grading notes: blacks lifted to 6-9, never murky)
+            foreach (var v in FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
+                if (v.isGlobal && v.profile != null && v.profile.TryGet<UnityEngine.Rendering.Universal.ColorAdjustments>(out var ca)) { ca.postExposure.overrideState = true; ca.postExposure.value += 0.3f; break; }
             NBStreetFinale.KillMark = killMark;
             NBStreetFinale.Player = player;
             NBStreetFinale.Attacked = false;

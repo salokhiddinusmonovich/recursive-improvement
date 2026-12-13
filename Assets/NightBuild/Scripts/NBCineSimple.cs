@@ -129,6 +129,7 @@ namespace NightBuild
         void BeginSimple()
         {
             Setup();
+            var spareGo = GameObject.Find("UNIT7_SpareArm"); if (spareGo != null) PushOut(spareGo);
             night.InCutscene = true;
             Letterbox = true; skip = false;
             if (player != null) player.InputLocked = true;
@@ -260,7 +261,17 @@ namespace NightBuild
             yield return Fetch("obj_cable", () => cable.transform.position, "act_cable", cable);
             yield return Fetch("obj_plug", () => socket.transform.position, "act_plug", null, 1.7f);
             Click(Socket, 0.9f, 0.8f); robot.PlayGlitch(0.08f);
-            var cb = MakeCable(Socket + new Vector3(0f, -0.3f, -0.12f)); cb.name = "PluggedCable";
+            // plugged in: the plug in the socket, the cable running straight down the wall to the desk
+            var sockGo = socket.transform;
+            var lead = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(lead.GetComponent<Collider>()); lead.name = "PluggedCable";
+            float plugDeskY = Physics.Raycast(sockGo.position - Vector3.forward * 0.02f, Vector3.down, out var dh, 2f, ~0, QueryTriggerInteraction.Ignore) ? dh.point.y : sockGo.position.y - 0.2f;
+            float len = Mathf.Max(0.02f, sockGo.position.y - plugDeskY);
+            lead.transform.position = new Vector3(sockGo.position.x, plugDeskY + len * 0.5f, sockGo.position.z - 0.02f);
+            lead.transform.localScale = new Vector3(0.008f, len * 0.5f, 0.008f);
+            lead.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.55f, 0.22f, 0.05f), 0f, 0.3f);
+            var plugIn = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(plugIn.GetComponent<Collider>()); plugIn.name = "Plug";
+            plugIn.transform.position = sockGo.position - Vector3.forward * 0.02f; plugIn.transform.localScale = new Vector3(0.035f, 0.045f, 0.03f);
+            plugIn.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.03f, 0.03f, 0.03f), 0f, 0.3f);
             yield return new WaitForSeconds(1.0f);
             uneaseOn = false;
             objective = NBLoc.T("obj_1");
@@ -292,7 +303,6 @@ namespace NightBuild
             Look(robotFace, 1.6f);
             yield return new WaitForSeconds(0.9f);
             robot.PlayGlitch(0.7f); robot.PlayServo(0.8f);
-            player.Shake(0.25f);
             yield return HeadTo(Quaternion.Euler(-6, 8, -4), 0.18f, false);   // snaps up, overshoots
             yield return HeadTo(BaseHead, 0.35f, true);
             yield return new WaitForSeconds(1.4f);
@@ -330,9 +340,8 @@ namespace NightBuild
             // cut to a close-up of the empty socket; no hands, just the work's sound
             Vector3 eyeSide = Vector3.Cross(Vector3.up, fwd).normalized;
             player.SetCollision(false);
-            yield return FadeTo(1f, 0.25f);
-            CamAt(EyePos + fwd * 0.42f + eyeSide * 0.16f + Vector3.up * 0.03f, EyePos);
-            yield return FadeTo(0f, 0.25f);
+            // lean in to its face, at its eye level (no cut)
+            yield return SmoothCam(EyePos + fwd * 0.5f + eyeSide * 0.12f + Vector3.up * 0.02f, EyePos, 1.1f);
             yield return new WaitForSeconds(0.4f);
             // three short twists to seat the lens: push, turn, click
             for (int i = 0; i < 3; i++)
@@ -357,11 +366,10 @@ namespace NightBuild
             for (int i = 0; i < 3; i++) { SetEyes(0.92f); yield return new WaitForSeconds(0.07f); SetEyes(1f); yield return new WaitForSeconds(0.16f); }   // focusing
             yield return new WaitForSeconds(0.4f);
             // cut back to him standing in front of it; the head follows from now on
-            yield return FadeTo(1f, 0.2f);
-            player.EyeOffset = 0f;
-            Vector3 standEye = robot.transform.position + fwd * 0.62f; standEye.y = player.transform.position.y;
-            CamAt(standEye + Vector3.up * 1.62f, EyePos);
-            player.EyeOffset = 0f; player.SetCollision(true);
+            // straighten up and step back, still looking at it: eye level, not over the top of it
+            Vector3 standEye = robot.transform.position + fwd * 1.0f; standEye.y = player.transform.position.y;
+            yield return SmoothCam(standEye + Vector3.up * 1.5f, EyePos, 1.0f);
+            player.SetCollision(true);
             StartFollow();
             Look(EyePos, 4f);
             yield return FadeTo(0f, 0.3f);
@@ -386,6 +394,7 @@ namespace NightBuild
             {
                 spare.Shoulder.SetPositionAndRotation(FoldTop, Quaternion.Euler(0f, 70f, 90f));
                 spare.Show();
+                PushOut(spare.Shoulder.gameObject); SnapDown(spare.Shoulder.gameObject);
                 yield return Fetch("obj_arm", () => spare.Mid, "act_arm", null, 1.8f);
                 objective = NBLoc.T("obj_3");
                 yield return WaitUse(() => robotArm.position, 1.8f, "act_fit", 0.8f);
@@ -415,6 +424,7 @@ namespace NightBuild
             Vector3 deskY = new Vector3(0, 0.775f, 0);
             Vector3 n0 = new Vector3(0.0f, 0.79f, 2.3f), n1 = new Vector3(-0.55f, 0.79f, 2.2f);
             var nut = Prop("Nut", PrimitiveType.Cylinder, n0, new Vector3(0.022f, 0.006f, 0.022f), new Color(0.55f, 0.55f, 0.57f), 0.7f, 0.9f);
+            SnapDown(nut); n0.y = n1.y = nut.transform.position.y;
             nut.transform.rotation = Quaternion.Euler(0, 0, 90);
             Look(n0, 2f);
             robot.PlayServo(0.3f);
@@ -451,6 +461,7 @@ namespace NightBuild
             var spk = Prop("SpeakerModule", PrimitiveType.Cube, BenchTop + new Vector3(-0.35f, 0.04f, 0.08f), new Vector3(0.09f, 0.08f, 0.09f), new Color(0.07f, 0.07f, 0.08f), 0.3f);
             var cone = Prop("Cone", PrimitiveType.Cylinder, spk.transform.position + new Vector3(0, 0, -0.046f), new Vector3(0.06f, 0.003f, 0.06f), new Color(0.15f, 0.15f, 0.16f), 0.2f, 0.4f);
             cone.transform.rotation = Quaternion.Euler(90, 0, 0); cone.transform.SetParent(spk.transform, true);
+            SnapDown(spk);
             yield return Fetch("obj_speaker", () => spk.transform.position, "act_speaker", spk);
             objective = NBLoc.T("obj_4");
             Vector3 chest = body.torso != null ? body.torso.position + Vector3.up * 0.12f + fwd * 0.1f : robot.HeadPos - Vector3.up * 0.4f;
@@ -467,21 +478,18 @@ namespace NightBuild
                 spk.transform.localScale = spk.transform.localScale * 0.85f;
             }
             Vector3 cs = Vector3.Cross(Vector3.up, fwd).normalized;
-            CamAt(chest + fwd * 0.55f - cs * 0.18f + Vector3.up * 0.14f, chest);
             yield return FadeTo(0f, 0.25f);
+            yield return SmoothCam(chest + fwd * 0.6f - cs * 0.15f + Vector3.up * 0.12f, chest, 1.0f);
             yield return new WaitForSeconds(0.6f);
             spk.SetActive(true);
-            Click(chest, 0.9f, 1.0f); player.Shake(0.04f);
+            Click(chest, 0.9f, 1.0f);
             yield return new WaitForSeconds(0.35f);
             Click(chest, 0.7f, 1.3f); robot.PlayGlitch(0.15f);
             yield return new WaitForSeconds(0.7f);
-            yield return FadeTo(1f, 0.2f);
             Vector3 st4 = robot.transform.position + fwd * 1.05f; st4.y = player.transform.position.y;
-            player.EyeOffset = 0f;
-            CamAt(st4 + Vector3.up * 1.62f, EyePos);
-            player.EyeOffset = 0f; player.SetCollision(true);
+            yield return SmoothCam(st4 + Vector3.up * 1.5f, EyePos, 1.0f);
+            player.SetCollision(true);
             Look(EyePos, 4f);
-            yield return FadeTo(0f, 0.3f);
             yield return VoiceUpload(lapT);
             // three seconds of nothing. then his own voice comes out of it
             NBTension.DeadAir(4f);
@@ -624,6 +632,24 @@ namespace NightBuild
         }
 
         /// Put the camera's eye at `eye`, looking at `at` (feet stay on the floor; EyeOffset makes up the height).
+        /// Eases the first-person camera to a new eye point and aim (no cut, no pop): position, height and look together.
+        IEnumerator SmoothCam(Vector3 eye, Vector3 at, float seconds)
+        {
+            player.ClearFocus();
+            Vector3 f0 = player.transform.position; float e0 = player.EyeOffset, y0 = player.Yaw, p0 = player.Pitch;
+            Vector3 f1 = new Vector3(eye.x, f0.y, eye.z); float e1 = eye.y - (f1.y + 1.62f);
+            Vector3 d = at - eye;
+            float y1 = y0 + Mathf.DeltaAngle(y0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg), p1 = -Mathf.Atan2(d.y, new Vector2(d.x, d.z).magnitude) * Mathf.Rad2Deg;
+            for (float t = 0; t < seconds; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0, 1, t / seconds);
+                player.EyeOffset = Mathf.Lerp(e0, e1, k);
+                player.Teleport(Vector3.Lerp(f0, f1, k), Mathf.Lerp(y0, y1, k), Mathf.Lerp(p0, p1, k));
+                yield return null;
+            }
+            player.EyeOffset = e1; player.Teleport(f1, y1, p1);
+        }
+
         void CamAt(Vector3 eye, Vector3 at)
         {
             player.ClearFocus();
@@ -652,7 +678,6 @@ namespace NightBuild
             Vector3 toCam = Vector3.ProjectOnPlane(player.transform.position - sh, Vector3.up).normalized;
             Vector3 side = Vector3.Cross(Vector3.up, toCam).normalized;
             // he lifts it off the bench: the weight, a clank
-            player.Shake(0.12f);
             if (st != null) st.Ui(st.clank, 0.5f);
             yield return FadeTo(1f, 0.35f);
             spare.Hide();
@@ -678,7 +703,6 @@ namespace NightBuild
             for (int i = 0; i < 7; i++)
             {
                 for (int c = 0; c < 3; c++) { Click(sh, 0.45f + Random.Range(-0.05f, 0.05f), 1.85f + Random.Range(-0.12f, 0.12f)); yield return new WaitForSeconds(0.06f); }
-                player.Shake(0.03f);
                 yield return new WaitForSeconds(Random.Range(0.18f, 0.28f));
             }
             yield return FadeTo(1f, 0.2f);
@@ -692,10 +716,8 @@ namespace NightBuild
             yield return FadeTo(1f, 0.25f);
             // it's on: the robot's own arm
             spare.Hide(); NBLooseArm.ShowRobotArm();
-            CamAt(sh + toCam * 1.15f + side * 0.15f + Vector3.up * 0.25f, robot.Body.head.position - Vector3.up * 0.25f);
-            player.EyeOffset = 0f;
-            CamAt(new Vector3(sh.x, player.transform.position.y + 1.62f, sh.z) + toCam * 1.15f + side * 0.15f, robot.Body.head.position - Vector3.up * 0.25f);
-            yield return FadeTo(0f, 0.4f);
+            yield return FadeTo(0f, 0.25f);
+            yield return SmoothCam(new Vector3(sh.x, player.transform.position.y + 1.5f, sh.z) + toCam * 1.15f + side * 0.15f, robot.Body.head.position - Vector3.up * 0.15f, 1.0f);
             player.SetCollision(true);
             yield return new WaitForSeconds(0.6f);
         }
@@ -791,7 +813,7 @@ namespace NightBuild
             }
             // it takes over: the slider runs on its own, the hand closes hard
             term.Overlay = "<color=#ff5a4a>BOSHQARUV: UNIT-7</color>";
-            robot.PlayServo(0.6f); player.Shake(0.12f);
+            robot.PlayServo(0.6f);
             Look(armAt, 4f);
             for (float t = 0; t < 0.5f; t += Time.deltaTime)
             {

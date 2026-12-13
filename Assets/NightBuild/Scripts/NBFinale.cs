@@ -42,8 +42,26 @@ namespace NightBuild
             var sg = FindFirstObjectByType<NBStreetGame>();
             if (sg != null) sg.SendMessage("BeginFromFactoryDoors", SendMessageOptions.DontRequireReceiver);
             NBBlink.OnBlink += ForwardBlink;
+            StartCoroutine(LockedInside());
             for (float t = 0; t < 1f; t += Time.unscaledDeltaTime) { fade = 1f - t; yield return null; }
             fade = 0f;
+        }
+
+        /// UNIT-7 stays locked in the factory: from the doors behind you it keeps hammering for a while, fading as you walk off.
+        IEnumerator LockedInside()
+        {
+            yield return new WaitForSeconds(2.5f);
+            var pl = NBStreetFinale.Player != null ? NBStreetFinale.Player : FindFirstObjectByType<NBPlayer>();
+            if (pl == null) yield break;
+            Vector3 doors = pl.transform.position - pl.transform.forward * 4f + Vector3.up * 2f;
+            var clip = NBSoundtrack.Clip("Recorded/nb_rec_impact_scare_01");
+            if (clip == null) yield break;
+            for (float t = 0; t < 50f && Stage == "street"; )
+            {
+                int n = Random.Range(2, 5);
+                for (int i = 0; i < n; i++) { NBSoundtrack.Play3D(clip, doors, 0.55f, Random.Range(0.45f, 0.6f), 45f, 3f); float w = Random.Range(0.35f, 0.7f); t += w; yield return new WaitForSeconds(w); }
+                float gap = Random.Range(3f, 7f); t += gap; yield return new WaitForSeconds(gap);
+            }
         }
 
         void OnAttack(Transform robot) { StartCoroutine(Kill(robot)); }

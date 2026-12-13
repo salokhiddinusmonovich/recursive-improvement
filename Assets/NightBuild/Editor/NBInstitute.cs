@@ -65,7 +65,7 @@ namespace NightBuild.EditorTools
             instBeige = Mat("InstBeige", new Color(0.66f, 0.62f, 0.52f), 0f, 0.4f);
             instCRT = EmissiveMat("InstCRTScreen", new Color(0.04f, 0.06f, 0.05f), new Color(0.25f, 0.4f, 0.3f));
             instCCTV = EmissiveMat("InstCCTVScreen", new Color(0.03f, 0.04f, 0.05f), new Color(0.12f, 0.15f, 0.17f));
-            instPaper = Mat("InstPaper", new Color(0.78f, 0.76f, 0.68f), 0f, 0.1f);
+            instPaper = Mat("InstPaper", new Color(0.5f, 0.49f, 0.45f), 0f, 0.04f);   // matte, dimmer: paper, not a lit card
             instCab = Mat("InstCabinet", new Color(0.4f, 0.43f, 0.38f), 0.4f, 0.35f);
             instRaised = Mat("InstRaisedFloor", new Color(0.33f, 0.34f, 0.36f), 0.1f, 0.4f);
             instRack = Mat("InstRackBody", new Color(0.06f, 0.065f, 0.075f), 0.5f, 0.45f);
@@ -484,6 +484,51 @@ namespace NightBuild.EditorTools
         }
 
         /// Real CC0 props around the institute (positions kept clear of doors and walkways).
+        /// If a prop pokes into a wall (any big static collider) along x or z, slide it out so its back sits 3 mm off the face.
+        static bool Unsink(Transform t)
+        {
+            var rs = t.GetComponentsInChildren<Renderer>(); if (rs.Length == 0) return false;
+            Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+            var own = new HashSet<Collider>(t.GetComponentsInChildren<Collider>());
+            bool moved = false;
+            foreach (var d in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+            {
+                if (Vector3.Dot(d, -t.forward) < 0.7f) continue;   // only toward its back: the wall it hangs on / stands against
+                Vector3 o = new Vector3(b.center.x, Mathf.Clamp(b.center.y, b.min.y + 0.05f, b.max.y - 0.05f), b.center.z) - d * (Vector3.Dot(b.extents, new Vector3(Mathf.Abs(d.x), 0, Mathf.Abs(d.z))) + 0.05f);   // from in front of it
+                var hs = Physics.RaycastAll(o, d, 1.4f, ~0, QueryTriggerInteraction.Ignore);
+                System.Array.Sort(hs, (x, y) => x.distance.CompareTo(y.distance));
+                foreach (var h in hs)
+                {
+                    if (own.Contains(h.collider)) continue;
+                    var cs = h.collider.bounds.size; int big = (cs.x > 1.4f ? 1 : 0) + (cs.y > 1.4f ? 1 : 0) + (cs.z > 1.4f ? 1 : 0);
+                    if (big < 2 || Vector3.Dot(h.normal, -d) < 0.9f) continue;
+
+                    float plane = Vector3.Dot(h.point, d), far = Vector3.Dot(b.center, d) + Vector3.Dot(b.extents, new Vector3(Mathf.Abs(d.x), Mathf.Abs(d.y), Mathf.Abs(d.z)));
+                    float over = far - plane + 0.003f;
+                    if (over > 0.004f && over < 0.6f) { t.position -= d * over; b.center -= d * over; moved = true; }
+                    break;
+                }
+            }
+            if (moved) Physics.SyncTransforms();
+            return moved;
+        }
+
+        /// A Soviet OP-5 style extinguisher: red body, black valve and hose, on a wall bracket. No foreign text.
+        static void InstExtinguisher(Transform p, Vector3 floorAt, float yaw)
+        {
+            var g = Group("Extinguisher", p).transform; g.position = floorAt; g.rotation = Quaternion.Euler(0, yaw, 0);
+            var black = instDarkMetal;
+            Prim(PrimitiveType.Cylinder, "Body", g, new Vector3(0, 0.62f, 0), new Vector3(0.15f, 0.22f, 0.15f), instRed, default, false);
+            Prim(PrimitiveType.Sphere, "Dome", g, new Vector3(0, 0.84f, 0), new Vector3(0.15f, 0.06f, 0.15f), instRed, default, false);
+            Prim(PrimitiveType.Cylinder, "Valve", g, new Vector3(0, 0.9f, 0), new Vector3(0.04f, 0.03f, 0.04f), black, default, false);
+            Box("Handle", g, new Vector3(0, 0.935f, 0.02f), new Vector3(0.025f, 0.012f, 0.11f), black, false);
+            Prim(PrimitiveType.Cylinder, "Hose", g, new Vector3(0.085f, 0.7f, 0), new Vector3(0.018f, 0.2f, 0.018f), black, default, false);
+            Prim(PrimitiveType.Cylinder, "Nozzle", g, new Vector3(0.085f, 0.47f, 0), new Vector3(0.03f, 0.04f, 0.03f), black, default, false);
+            Box("Band", g, new Vector3(0, 0.7f, -0.078f), new Vector3(0.12f, 0.02f, 0.004f), black, false);
+            Box("Bracket", g, new Vector3(0, 0.7f, -0.09f), new Vector3(0.06f, 0.12f, 0.02f), black, false);
+            var lab = Box("Label", g, new Vector3(0, 0.6f, 0.0752f), new Vector3(0.09f, 0.12f, 0.001f), Mat("InstExtLabel", new Color(0.62f, 0.58f, 0.48f), 0f, 0.1f), false);
+        }
+
         static void InstDressing(Transform root, System.Random rnd)
         {
             var g = Group("Dressing", root).transform;
@@ -491,6 +536,15 @@ namespace NightBuild.EditorTools
             {
                 var m = NBPolyHaven.Place(slug, g, at, yaw, h, w);
                 if (m == null) return;
+                if (slug == "power_box_01")
+                    foreach (var mr in m.GetComponentsInChildren<MeshRenderer>()) if (mr.name.Contains("door")) mr.transform.localRotation = Quaternion.identity;   // shut: its open door swung back into the wall
+                if (slug == "wall_clock")
+                {
+                    // the three hands share one plane in the model: stack them 1.5 mm apart so they don't flicker
+                    int k = 0;
+                    foreach (var mr in m.GetComponentsInChildren<MeshRenderer>())
+                        if (mr.name.Contains("hand")) mr.transform.position += m.transform.rotation * Vector3.forward * (-0.0015f * ++k) * (yaw == 180f ? 1f : 1f);
+                }
                 var b = NBPolyHaven.LocalBounds(m.transform, m);
                 bool wall = slug.Contains("clock") || slug.Contains("alarm") || slug.Contains("extinguisher") || slug.Contains("power_box") || slug.Contains("gas_mask") || slug.Contains("caged");
                 if (b.size.y > 0.5f && !wall)
@@ -508,7 +562,7 @@ namespace NightBuild.EditorTools
             }
             // corridors: clocks, alarms, extinguishers, power boxes
             foreach (float x in new[] { 14f, 30f, 46f }) { P("wall_clock", new Vector3(x, 2.1f, -0.7f), 180f, 0.32f); P("fire_alarm", new Vector3(x + 3f, 1.4f, -0.7f), 180f, 0.15f); }
-            foreach (float x in new[] { 20f, 38f, 50f }) P("korean_fire_extinguisher_01", new Vector3(x, 0.9f, -0.72f), 180f, 0.66f);
+            foreach (float x in new[] { 20f, 38f, 50f }) InstExtinguisher(g, new Vector3(x, 0f, -0.86f), 180f);
             foreach (float x in new[] { 12f, 28f, 52f }) P("power_box_01", new Vector3(x, 1.3f, -3.2f), 0f, 0.5f);
             P("utility_box_01", new Vector3(6f, 0f, -3.0f), 0f, 1.12f);
             // security post
@@ -521,7 +575,7 @@ namespace NightBuild.EditorTools
             var keys = Group("InstKeyRing", g).transform; keys.position = new Vector3(36.4f, 0.4f, 5.0f);   // snapped onto the crate at runtime
             var ringM = Mat("InstKeySteel", new Color(0.55f, 0.52f, 0.45f), 0.55f, 0.85f);
             for (int k = 0; k < 10; k++) { float a = k * 36f * Mathf.Deg2Rad; Box("Ring", keys, new Vector3(Mathf.Cos(a) * 0.035f, 0.004f, Mathf.Sin(a) * 0.035f), new Vector3(0.022f, 0.005f, 0.006f), ringM, false, false).transform.localRotation = Quaternion.Euler(0, -k * 36f + 90f, 0); }
-            for (int k = 0; k < 4; k++) { var kk = Box("Key", keys, new Vector3(0.06f + k * 0.012f, 0.004f, -0.03f + k * 0.02f), new Vector3(0.075f, 0.004f, 0.016f), ringM, false, false); kk.transform.localRotation = Quaternion.Euler(0, -25f + k * 18f, 0); }
+            for (int k = 0; k < 4; k++) { var kk = Box("Key", keys, new Vector3(0.06f + k * 0.012f, 0.004f + k * 0.0025f, -0.03f + k * 0.02f), new Vector3(0.075f, 0.004f, 0.016f), ringM, false, false); kk.transform.localRotation = Quaternion.Euler(0, -25f + k * 18f, 0); }
             Box("Tag", keys, new Vector3(-0.07f, 0.004f, 0.01f), new Vector3(0.05f, 0.003f, 0.03f), instRed, false, false);
             // assembly hall: drums, crates, a hand truck, a chalkboard
             foreach (var p in new[] { new Vector3(13f, 0, -7.5f), new Vector3(13.7f, 0, -7.9f), new Vector3(13.2f, 0, -8.6f), new Vector3(40.8f, 0, -28.6f) }) P("Barrel_01", p, InstR(rnd, 0, 360), 0.88f);
@@ -983,7 +1037,7 @@ namespace NightBuild.EditorTools
                 (new Vector3(14f, 3f, -28f), 0.3f), (new Vector3(56f, 2.2f, -20f), 0.25f), (new Vector3(60f, 3f, -7.5f), 0.25f),
                 (new Vector3(20f, -2f, -42.5f), 0.2f), (new Vector3(32.5f, -2f, -34f), 0.2f) };
             int fb = 0;
-            foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 1.4f, 10f);   // a whisper of bounce: the blacks stay black
+            foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 4.5f, 11f);   // a whisper of bounce: the blacks stay black
             InstPracticals(root);
             InstDressing(root, rnd);
 
@@ -1011,6 +1065,17 @@ namespace NightBuild.EditorTools
                 { 2.5f, -4f, -32f }, { 2.5f, -4f, -40f }, { 15f, -4f, -42.5f }, { 28f, -4f, -42.5f }, { 32.5f, -4f, -34f },
                 { 20f, -4f, -27.5f }, { 8f, -4f, -27.5f }, { 18f, -4f, -35f }, { 8f, -4f, -34.5f } };
             for (int i = 0; i < pts.GetLength(0); i++) InstPatrol(pp, pts[i, 0], pts[i, 1], pts[i, 2]);
+
+            // ---------- nothing sunk into a wall ----------
+            Physics.SyncTransforms();
+            int unsunk = 0;
+            foreach (var grp in new[] { "Dressing" })
+            {
+                var gt = root.Find(grp); if (gt == null) continue;
+                foreach (Transform c in gt) if (Unsink(c)) { unsunk++; Debug.Log("NBINST unsink " + c.name + " at " + c.position); }
+            }
+            foreach (var t in root.GetComponentsInChildren<Transform>()) if (t.name.StartsWith("HideLocker_") || t.name.StartsWith("Cabinet") || t.name.StartsWith("Extinguisher")) if (Unsink(t)) unsunk++;
+            Debug.Log($"NBINST unsunk={unsunk}");
 
             // ---------- report ----------
             var rends = root.GetComponentsInChildren<Renderer>();

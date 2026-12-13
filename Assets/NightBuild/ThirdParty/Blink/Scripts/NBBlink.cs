@@ -307,9 +307,9 @@ namespace NightBuild
         [Tooltip("face_landmarker_v2_with_blendshapes.bytes (TextAsset). If empty, loaded from Resources.")]
         [SerializeField] TextAsset modelAsset;
         [SerializeField] string resourcesPath = "NBBlink/face_landmarker_v2_with_blendshapes";
-        [SerializeField] int requestWidth = 640, requestHeight = 480, requestFps = 30;
+        [SerializeField] int requestWidth = 640, requestHeight = 480, requestFps = 60;
         [Tooltip("Width of the image fed to MediaPipe. 320-480 is plenty for a face at desk distance.")]
-        [SerializeField] int processWidth = 384;
+        [SerializeField] int processWidth = 256;   // small frame = fast landmarks (eyes still ~20 px tall at desk distance)
         [SerializeField] float maxDetectHz = 30f;
         [SerializeField] string preferredDeviceName = "";
 
@@ -327,6 +327,8 @@ namespace NightBuild
         double _submitTime;
 
         readonly object _lock = new object();
+        readonly System.Collections.Generic.List<float> _lat = new System.Collections.Generic.List<float>();
+        int _frames, _faces; float _noFaceSince; bool _flipAlt;
         bool _hasResult; float _resultEar; double _resultTime; string _workerError;
 
         long _lastTsMs;
@@ -366,7 +368,20 @@ namespace NightBuild
             lock (_lock)
             {
                 if (_workerError != null) { NBBlink.LastError = _workerError; _workerError = null; StopCapture(); return; }
-                if (_hasResult) { _hasResult = false; NBBlink.Core.Push(_resultTime, _resultEar); }
+                if (_hasResult)
+                {
+                    _hasResult = false; NBBlink.Core.Push(_resultTime, _resultEar);
+                    // no face for a while: the picture may be upside down for this driver/graphics API, try the other way
+                    _frames++; if (_resultEar >= 0f) { _faces++; _noFaceSince = Time.realtimeSinceStartup; }
+                    else if (Time.realtimeSinceStartup - _noFaceSince > 2.5f && _faces == 0) { _flipAlt = !_flipAlt; _noFaceSince = Time.realtimeSinceStartup; Debug.Log($"[NBBlink] no face in {_frames} frames, trying flip={_flipAlt}"); }
+                    _lat.Add((float)(Time.realtimeSinceStartupAsDouble - _resultTime) * 1000f);
+                    if (_frames % 60 == 0)
+                    {
+                        _lat.Sort(); float p50 = _lat[_lat.Count / 2], p95 = _lat[Mathf.Min(_lat.Count - 1, (int)(_lat.Count * 0.95f))];
+                        Debug.Log($"[NBBlink] frames={_frames} faces={_faces} flipAlt={_flipAlt} latency(submit->event) p50={p50:0}ms p95={p95:0}ms cam={_cam?.requestedFPS}fps {_cam?.width}x{_cam?.height}");
+                        _lat.Clear();
+                    }
+                }
             }
             NBBlink.Core.Tick(Time.realtimeSinceStartupAsDouble);
             NBBlink.Publish();
@@ -400,7 +415,7 @@ namespace NightBuild
                 var options = new FaceLandmarkerOptions(baseOptions,
                     runningMode: Mediapipe.Tasks.Vision.Core.RunningMode.VIDEO,
                     numFaces: 1,
-                    minFaceDetectionConfidence: 0.5f, minFacePresenceConfidence: 0.5f, minTrackingConfidence: 0.5f,
+                    minFaceDetectionConfidence: 0.35f, minFacePresenceConfidence: 0.35f, minTrackingConfidence: 0.35f,   // dim or washed-out rooms
                     outputFaceBlendshapes: false);
                 _landmarker = FaceLandmarker.CreateFromOptions(options);
                 _result = FaceLandmarkerResult.Alloc(1);
@@ -479,6 +494,7 @@ namespace NightBuild
                 _rt = new RenderTexture(pw, ph, 0, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.DontSave };
             }
             bool flip = !(src == _cam && _cam.videoVerticallyMirrored);
+            if (_flipAlt) flip = !flip;
             // MediaPipe wants top row first; Unity readback gives bottom row first, so flip vertically in the blit.
             if (flip) Graphics.Blit(src, _rt, new Vector2(1f, -1f), new Vector2(0f, 1f));
             else Graphics.Blit(src, _rt);
