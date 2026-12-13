@@ -372,7 +372,9 @@ namespace NightBuild
                 l.cookie = Cookie(w / (2f * half), h * cosT / (2f * half));
                 l.shadows = LightShadows.None; l.shadowStrength = 0.9f; l.shadowBias = 0.02f; l.shadowNormalBias = 0.2f;
                 // shadows only if the wall behind the pane is really open (else the wall would block it)
-                bool open = !Physics.Raycast(pos, dir, C.moonDist - 0.12f, ~(1 << 2), QueryTriggerInteraction.Ignore);
+                bool open = true;   // the exterior card and the glass itself don't count as wall
+                foreach (var hh in Physics.RaycastAll(pos, dir, C.moonDist - 0.12f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                    if (!hh.collider.name.StartsWith("Win")) { open = false; break; }
                 if (!open) g.name = "NBLookMoon_cookieOnly";
                 if (C.volumetric) HazeLight(l, C.moonHaze, 0.45f, 0.1f);
                 moons.Add(l);
