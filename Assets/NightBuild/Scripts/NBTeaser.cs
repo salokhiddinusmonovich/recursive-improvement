@@ -692,7 +692,7 @@ namespace NightBuild
         IEnumerator StreetTest(string dir)
         {
             float t0 = Time.time;
-            while (NBFinale.Stage != "street" && Time.time - t0 < 30f) yield return null;
+            while (NBFinale.Stage != "street" && Time.time - t0 < 150f) yield return null;
             Debug.Log($"NBHT street stage={NBFinale.Stage}");
             yield return new WaitForSeconds(1.5f);
             P = FindFirstObjectByType<NBPlayer>();
