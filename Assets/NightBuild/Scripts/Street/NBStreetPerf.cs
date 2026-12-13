@@ -14,10 +14,10 @@ namespace NightBuild
     ///  - particles and fog cards scaled down by tier.
     public class NBStreetPerf : MonoBehaviour
     {
-        static PropertyInfo tierProp; static FieldInfo tierField; static bool looked;
+        static PropertyInfo tierProp, budgetProp; static FieldInfo tierField; static bool looked;
         static readonly int[] MaxLights = { 2, 4, 6, 8, 8 };          // NBPerf's maxAdditionalLights
-        static readonly int[] Shadows = { 0, 1, 2, 4, 8 };            // NBPerf.ShadowBudget
-        static readonly float[] LightDist = { 30f, 40f, 55f, 75f, 95f };
+        static readonly int[] Shadows = { 0, 0, 1, 3, 6 };            // fallback for NBPerf.ShadowBudget
+        static readonly float[] LightDist = { 24f, 36f, 55f, 75f, 95f };
         static readonly float[] ParticleK = { 0.3f, 0.5f, 0.75f, 1f, 1f };
         static readonly float[] FarClip = { 45f, 70f, 0f, 0f, 0f };    // NBPerf.ApplyCameras on tiers 0/1
         static readonly float[] CardDist = { 22f, 35f, 0f, 0f, 0f };   // fog cards beyond this are hidden (0 = all)
@@ -39,6 +39,7 @@ namespace NightBuild
                         var t = a.GetType("NightBuild.NBPerf"); if (t == null) continue;
                         tierProp = t.GetProperty("Tier", BindingFlags.Public | BindingFlags.Static);
                         if (tierProp == null) tierField = t.GetField("Tier", BindingFlags.Public | BindingFlags.Static);
+                        budgetProp = t.GetProperty("ShadowBudget", BindingFlags.Public | BindingFlags.Static);
                         break;
                     }
                 }
@@ -46,6 +47,18 @@ namespace NightBuild
                 return v is int i ? Mathf.Clamp(i, 0, 4) : 3;
             }
         }
+        /// shadowed lights allowed: the game's NBPerf.ShadowBudget, else the same table; never any on tier 0
+        public static int ShadowBudget
+        {
+            get
+            {
+                int t = Tier;
+                if (t == 0) return 0;
+                if (ForceTier < 0 && budgetProp != null && budgetProp.GetValue(null) is int b) return Mathf.Max(0, b);
+                return Shadows[t];
+            }
+        }
+
         public static bool HasNBPerf { get { int _ = Tier; return tierProp != null || tierField != null; } }
 
         struct LightInfo { public Light l; public LightShadows shadows; public NBStreetLamp lamp; public bool porch; }
@@ -92,7 +105,7 @@ namespace NightBuild
                     var m = ps.main; m.maxParticles = Mathf.Max(1, Mathf.RoundToInt(max * k));
                     var e = ps.emission; e.rateOverTimeMultiplier = rate * k;
                 }
-                Debug.Log($"NB street perf: tier {t}, shadows {Shadows[t]}, lights {MaxLights[t] + 2} within {LightDist[t]} m, particles x{k}");
+                Debug.Log($"NB street perf: tier {t}, shadows {ShadowBudget}, lights {MaxLights[t] + (t == 0 ? 0 : 2)} within {LightDist[t]} m, particles x{k}");
             }
             next -= Time.unscaledDeltaTime;
             if (next > 0f) return;
@@ -110,7 +123,7 @@ namespace NightBuild
             for (int i = 0; i < lights.Count; i++)
                 if (lights[i].l != null) order.Add(((lights[i].l.transform.position - c).sqrMagnitude, i));
             order.Sort((a, b) => a.d.CompareTo(b.d));
-            int shadowLeft = Shadows[t], lightLeft = MaxLights[t] + 2;     // the per-object cap is URP's; this is the scene's
+            int shadowLeft = ShadowBudget, lightLeft = MaxLights[t] + (t == 0 ? 0 : 2);     // the per-object cap is URP's; this is the scene's
             float maxD = LightDist[t] * LightDist[t];
             int active = 0;
             foreach (var (d, i) in order)
