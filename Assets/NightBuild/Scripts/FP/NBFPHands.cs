@@ -49,6 +49,8 @@ namespace NightBuild
             internal Func<Vector3> tGrip, tAlong, tPalm; internal Vector3 fGrip, fAlong, fPalm; internal float moveT = 1f, moveDur, arc;
             internal float[] fCurl = new float[6], tCurl = new float[6]; internal float curlT = 1f, curlDur = 0.1f;
             internal float wTarget, wSpeed = 6f;
+            // clip drive (NBFPClip): set every frame by RunClip; entry blend from wherever the hand was
+            internal bool driven; internal float entryT = 1f; internal Vector3 eG, eA, eP; internal readonly float[] eC = new float[5];
             public Hand(int s) { side = s; }
             public bool Busy => Weight > 0.01f || wTarget > 0f;
         }
@@ -137,6 +139,7 @@ namespace NightBuild
         void Tick(Hand h, float dt)
         {
             h.Weight = Mathf.MoveTowards(h.Weight, h.wTarget, dt * h.wSpeed);
+            if (h.driven) return;   // RunClip sets grip, frame and curls itself
             if (h.tGrip != null)
             {
                 h.moveT = h.moveDur <= 0f ? 1f : Mathf.Min(1f, h.moveT + dt / h.moveDur);
@@ -172,6 +175,7 @@ namespace NightBuild
                 for (int i = 0; i < 5; i++) { h.fCurl[i] = h.tCurl[i] = h.Curl[i] = eng != null ? eng.FingerCurl(h.side, i) : Poses[0][i]; }
                 h.fCurl[5] = h.tCurl[5] = h.Spread = 0f;
             }
+            h.driven = false;
             h.tGrip = null; h.tAlong = null; h.tPalm = null; h.moveT = 1f;
             h.wTarget = 1f; h.wSpeed = 12f; h.Weight = 1f;   // the hand is AT its current pose, so full weight is no jump
             h.Tremor = 0f;
@@ -181,6 +185,7 @@ namespace NightBuild
         /// Move the grip toward a (possibly moving) target over `dur`. along/palm may be null (keep the current ones).
         public void MoveTo(Hand h, Func<Vector3> grip, Func<Vector3> along, Func<Vector3> palm, float dur, float arc = 0.02f)
         {
+            Undrive(h);
             h.fGrip = h.Grip; h.fAlong = h.Along; h.fPalm = h.Palm;
             h.tGrip = grip; h.tAlong = along; h.tPalm = palm; h.moveDur = dur; h.moveT = dur <= 0f ? 1f : 0f; h.arc = arc;
         }
@@ -198,6 +203,7 @@ namespace NightBuild
 
         public void Pose(Hand h, Fingers f, float blend = 0.1f)
         {
+            Undrive(h);
             for (int i = 0; i < 5; i++) h.fCurl[i] = h.Curl[i];
             h.fCurl[5] = h.Spread;
             var p = Poses[(int)f];
@@ -207,6 +213,7 @@ namespace NightBuild
         /// One finger only (a thumb flick, an index press), degrees.
         public void Finger(Hand h, int finger, float curl, float blend = 0.06f)
         {
+            Undrive(h);
             for (int i = 0; i < 5; i++) h.fCurl[i] = h.Curl[i];
             h.fCurl[5] = h.Spread;
             for (int i = 0; i < 6; i++) h.tCurl[i] = i < 5 ? h.Curl[i] : h.Spread;
@@ -217,6 +224,7 @@ namespace NightBuild
         public IEnumerator End(Hand h, int owner, float dur = 0.25f)
         {
             if (h.owner != owner) yield break;
+            NBFPCamera.ClearAct();
             Pose(h, Fingers.Relaxed, 0.15f);
             Vector3 lp = new Vector3(h.side == 0 ? -0.26f : 0.26f, -0.55f, 0.22f);
             HoldInView(h, lp, new Vector3(0, 0.35f, 1f), new Vector3(h.side == 0 ? 1f : -1f, -0.6f, 0f), dur, -0.02f);
@@ -227,12 +235,122 @@ namespace NightBuild
         }
 
         /// Release instantly (cancel: the player ran off). The hand springs back to NBEngineer's pose.
-        public void Drop(Hand h, int owner) { if (h.owner != owner) return; h.wTarget = 0f; h.wSpeed = 5f; h.tGrip = null; Pose(h, Fingers.Relaxed, 0.15f); }
+        public void Drop(Hand h, int owner) { if (h.owner != owner) return; Undrive(h); h.wTarget = 0f; h.wSpeed = 5f; h.tGrip = null; Pose(h, Fingers.Relaxed, 0.15f); }
 
         public bool Owns(Hand h, int owner) => h.owner == owner;
 
         /// Wait helper that keeps going while the hand is still ours.
         public static IEnumerator Wait(float s) { for (float t = 0; t < s; t += Time.deltaTime) yield return null; }
+
+        // ---------------- ready-made clips (NBFPClip) ----------------
+
+        /// Put the hand on a clip pose this frame (grip, finger direction, palm, curls). The first frames blend
+        /// from wherever the hand was, so a clip never pops in.
+        public void Drive(Hand h, NBFPClip.Pose p, float entry = 0.22f)
+        {
+            if (!h.driven)
+            {
+                h.driven = true; h.entryT = 0f; h.eG = h.Grip; h.eA = h.Along; h.eP = h.Palm;
+                for (int i = 0; i < 5; i++) h.eC[i] = h.Curl[i];
+                h.tGrip = null;
+            }
+            h.entryT = Mathf.Min(1f, h.entryT + Time.deltaTime / Mathf.Max(0.01f, entry));
+            float k = Mathf.SmoothStep(0f, 1f, h.entryT);
+            h.Grip = Vector3.Lerp(h.eG, p.grip, k);
+            h.Along = Vector3.Slerp(h.eA, p.along, k).normalized;
+            h.Palm = Vector3.Slerp(h.eP, p.palm, k).normalized;
+            for (int i = 0; i < 5; i++) h.Curl[i] = Mathf.Lerp(h.eC[i], p.Curl(i), k);
+        }
+
+        /// Stop driving from a clip: the authored API (MoveTo, Pose, End) takes over from the current pose.
+        public void Undrive(Hand h)
+        {
+            if (!h.driven) return;
+            h.driven = false;
+            for (int i = 0; i < 5; i++) h.fCurl[i] = h.tCurl[i] = h.Curl[i];
+            h.fCurl[5] = h.tCurl[5] = h.Spread; h.curlT = 1f;
+            h.fGrip = h.Grip; h.fAlong = h.Along; h.fPalm = h.Palm; h.moveT = 1f; h.tGrip = null;
+        }
+
+        /// Blend a finger pose from the library over a clip's fingers by weight w (a pinch on a fuse, a fist on a lever).
+        public static NBFPClip.Pose WithFingers(NBFPClip.Pose p, Fingers f, float w)
+        {
+            if (w <= 0f) return p;
+            var q = Poses[(int)f];
+            p.c0 = Mathf.Lerp(p.c0, q[0], w); p.c1 = Mathf.Lerp(p.c1, q[1], w); p.c2 = Mathf.Lerp(p.c2, q[2], w); p.c3 = Mathf.Lerp(p.c3, q[3], w); p.c4 = Mathf.Lerp(p.c4, q[4], w);
+            return p;
+        }
+
+        /// One hand's part in a clip: which hand, the target it lands on around the contact window
+        /// (tIn -> tContact eases onto it, held until tRelease, eases off by tOut; clip seconds), how much of the
+        /// actor's own motion survives while in contact, and the finger pose blended in during contact.
+        public class Track
+        {
+            public Hand hand; public int owner;
+            public Func<NBFPClip.Pose> target;           // null = pure clip (no warp)
+            public float tIn, tContact, tRelease, tOut = -1f;
+            public float residual = 1f;
+            public Fingers? fingers; public float fingerW = 1f;
+            public Vector3 extra;                        // world offset added on top (a push, a wiggle)
+        }
+
+        /// Play a clip on one or two hands with a shared clock. from/to in clip seconds (to &lt; 0 = end).
+        /// cam: how much of the actor's head motion the camera gets (additive, small, clamped; 0 in danger).
+        /// onT is called each frame with the clip time; pause(t) true = the clip clock stops (still breathing).
+        /// cancel() true = stop now (the caller then ends or drops the hands).
+        public IEnumerator RunClip(NBFPClip.Clip clip, float from, float to, float speed, Track a, Track b = null,
+            float cam = 0.3f, Action<float> onT = null, Func<float, bool> pause = null, Func<bool> cancel = null)
+        {
+            if (clip == null) yield break;
+            if (to < 0f) to = NBFPClip.Length(clip);
+            float t = from;
+            var c = Cam;
+            Quaternion BodyRot() { var cc = Cam; if (cc == null) return Quaternion.identity; Vector3 f = Vector3.ProjectOnPlane(cc.forward, Vector3.up); return f.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(f.normalized) : Quaternion.Euler(0, cc.eulerAngles.y, 0); }
+            while (true)
+            {
+                if (cancel != null && cancel()) break;
+                if ((a != null && a.hand.owner != a.owner) && (b == null || b.hand.owner != b.owner)) break;
+                c = Cam; if (c == null) break;
+                Quaternion body = BodyRot();
+                Vector3 eye = c.position;
+                // the actor's head: a share of its dip/lean and glance goes to the camera (additive only)
+                NBFPClip.Head(clip, t, out Vector3 hoff, out float hp, out float hy);
+                NBFPClip.Head(clip, from, out Vector3 hoff0, out float hp0, out float hy0);
+                float camK = cam * (NBFPActions.Danger() ? 0f : 1f);
+                NBFPCamera.ActOffset = (hoff - hoff0) * camK * 0.5f;
+                NBFPCamera.ActPitch = -(hp - hp0) * camK * 0.25f;
+                NBFPCamera.ActYaw = (hy - hy0) * camK * 0.2f;
+                foreach (var tr in new[] { a, b })
+                {
+                    if (tr == null || tr.hand.owner != tr.owner) continue;
+                    // the clip pose relative to the camera as it is now (the hand follows the head, like a body)
+                    var now = NBFPClip.Sample(clip, tr.hand.side, t, eye, body);
+                    float w = 0f;
+                    if (tr.target != null)
+                    {
+                        float tOut = tr.tOut < 0f ? to + 1f : tr.tOut;
+                        w = NBFPClip.Window(t, tr.tIn, tr.tContact, tr.tRelease, tOut);
+                        if (t >= tr.tContact && t <= tr.tRelease) w = 1f;
+                        if (w > 0f)
+                        {
+                            var atC = NBFPClip.Sample(clip, tr.hand.side, tr.tContact, eye, body);
+                            now = NBFPClip.Warp(now, atC, tr.target(), w, tr.residual);
+                        }
+                    }
+                    if (tr.fingers.HasValue)
+                    {
+                        float fw = tr.target != null ? w : 1f;
+                        now = WithFingers(now, tr.fingers.Value, fw * tr.fingerW);
+                    }
+                    now.grip += tr.extra;
+                    Drive(tr.hand, now);
+                }
+                onT?.Invoke(t);
+                if (t >= to) break;
+                if (pause == null || !pause(t)) t = Mathf.Min(to, t + Time.deltaTime * speed);
+                yield return null;
+            }
+        }
 
         // ---------------- props in the hand ----------------
         /// The prop rides in the hand: its grip socket (localGrip, localRot in the hand frame) eases from where it is

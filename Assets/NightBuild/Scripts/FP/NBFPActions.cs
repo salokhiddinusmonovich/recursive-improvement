@@ -30,88 +30,158 @@ namespace NightBuild
         /// Right shoulder, roughly (camera space), for the reach limit.
         static Vector3 Shoulder(Transform cam) => cam.position + Vector3.down * 0.2f + Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized * 0.18f - Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized * 0.06f;
 
+        /// The robot can move and is close: actions go fast, no head motion, no inspect (never trap the player).
+        public static bool Danger()
+        {
+            var h = NBHunter.Current; var p = NBPlayer.Instance;
+            return h != null && h.Active && p != null && Vector3.Distance(h.transform.position, p.transform.position) < 15f;
+        }
+
+        static Quaternion BodyYaw(Transform cam) { Vector3 f = Vector3.ProjectOnPlane(cam.forward, Vector3.up); return f.sqrMagnitude > 1e-4f ? Quaternion.LookRotation(f.normalized) : Quaternion.identity; }
+
+        /// When the clip's hand is furthest from where it started (in the first 75 %): the reach/contact moment.
+        public static float ContactTime(NBFPClip.Clip c, int side)
+        {
+            if (c == null) return 0f;
+            var sd = side == 0 ? c.L : c.R; int n = Mathf.Max(2, Mathf.RoundToInt(c.frames * 0.75f)); float best = -1f; int bi = 0;
+            Vector3 p0 = new Vector3(sd.p[0], sd.p[1], sd.p[2]);
+            for (int f = 0; f < n; f++) { float d = (new Vector3(sd.p[f * 3], sd.p[f * 3 + 1], sd.p[f * 3 + 2]) - p0).sqrMagnitude; if (d > best) { best = d; bi = f; } }
+            return bi / c.fps;
+        }
+
+        /// A warp target: land the grip on `grip`, keep the clip's own hand orientation at the contact frame
+        /// (optionally turned toward along/palm by `turn`).
+        static System.Func<NBFPClip.Pose> Target(NBFPClip.Clip c, int side, float tC, System.Func<Vector3> grip, System.Func<Vector3> along = null, System.Func<Vector3> palm = null, float turn = 1f)
+        {
+            return () =>
+            {
+                var cam = Cam;
+                var at = cam != null ? NBFPClip.Sample(c, side, tC, cam.position, BodyYaw(cam)) : default;
+                at.grip = grip();
+                if (along != null && palm != null && turn > 0f)
+                {
+                    Quaternion want = Quaternion.LookRotation(along(), -palm());
+                    Quaternion r = Quaternion.Slerp(at.Rot, want, turn);
+                    at.along = r * Vector3.forward; at.palm = -(r * Vector3.up);
+                }
+                return at;
+            };
+        }
+
         // ------------------------------------------------------------------------------------------------
-        /// 3.2 Pickup: R reaches with an open hand, closes on the item (pinch or grip by size), brings it up in
-        /// front of the eyes, turns it once, then pockets it. Moving the mouse puts it away early. ~1.6 s.
+        /// 3.2 Pickup on mocap: the reach is a real person's (CC0 UAL "PickUp_Table" for low things, Mixamo
+        /// "Picking Up Object" for things at chest height), warped so the fingers close exactly on the item.
+        /// Then an inspect look: it comes up in front of you, the head glances down at it, the wrist turns it once.
+        /// Moving the mouse cuts the inspect short; with the robot near it is a quick grab and straight to the pocket.
         public static IEnumerator Pickup(NBPlayer p, Transform item, string sound = null)
         {
             var cam = Cam; if (item == null || cam == null) yield break;
             var hands = H; var R = hands.R; var L = hands.L;
             int me = hands.Begin(R);
             Bounds b = WorldBounds(item);
-            float size = b.size.magnitude;
-            bool small = size < 0.12f;
+            bool small = b.size.magnitude < 0.12f;
             Vector3 itemC = b.center;
+            bool danger = Danger();
+            float height = itemC.y - cam.position.y;
+            var clip = height < -0.55f ? NBFPClip.Pick("pickup_low") : NBFPClip.Pick("pickup_high", "pickup_low");
             Quaternion cam0 = cam.rotation;
             bool Cancel() => Quaternion.Angle(cam0, cam.rotation) > 25f || !hands.Owns(R, me);
 
-            // where the hand meets it: the item if it is within reach, else the closest reachable point toward it
-            // (the item covers the rest of the way, hidden by the closing hand)
+            // within reach: the item; else the closest reachable point (the item covers the rest, hidden by the fingers)
             Vector3 sh = Shoulder(cam);
             Vector3 meet = itemC;
-            if (Vector3.Distance(sh, meet) > 0.58f) meet = sh + (meet - sh).normalized * 0.58f;
-            float height = itemC.y - cam.position.y;
-            Vector3 fwdFlat = Vector3.ProjectOnPlane(itemC - cam.position, Vector3.up).normalized;
-            if (fwdFlat.sqrMagnitude < 0.01f) fwdFlat = Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized;
-            // from above for low things, from the side for things at chest height and up
-            float side01 = Mathf.Clamp01((height + 0.45f) / 0.4f);
-            Vector3 palm = Vector3.Slerp(Vector3.down, (fwdFlat - Vector3.Cross(Vector3.up, fwdFlat) * 0.8f).normalized, side01).normalized;
-            Vector3 along = Vector3.Slerp((fwdFlat + Vector3.down * 0.5f).normalized, (fwdFlat + Vector3.up * 0.25f).normalized, side01);
-            Vector3 approach = meet + Vector3.up * 0.06f * (1f - side01) - fwdFlat * 0.04f;
-
-            hands.Pose(R, NBFPHands.Fingers.OpenReach, 0.12f);
-            hands.MoveTo(R, approach - palm * 0.01f, along, palm, 0.26f, 0.03f);
-            if (sound != null) Snd(sound, itemC, 0.6f);
-            Vector3 i0 = item.position;
-            for (float t = 0; t < 0.26f; t += Time.deltaTime)
-            {
-                // an out-of-reach item slides in to meet the fingers over the last part of the reach
-                float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.26f, t));
-                item.position = i0 + (meet - itemC) * k;
-                yield return null;
-            }
-            // contact: fingers close, the item rides in the fingers from here
-            hands.Pose(R, small ? NBFPHands.Fingers.FusePinch : NBFPHands.Fingers.PowerGrip, 0.08f);
-            Tick(item.position, 0.35f, small ? 1.9f : 1.2f);
+            if (Vector3.Distance(sh, meet) > 0.6f) meet = sh + (meet - sh).normalized * 0.6f;
             Vector3 pinch = small ? new Vector3(0f, -0.03f, 0.065f) : new Vector3(0f, -0.04f, 0.035f);   // hand frame: z fingers, -y palm side
-            Quaternion inHand = Quaternion.Inverse(NFRot(R)) * item.rotation;
-            hands.Attach(item, R, me, Vector3.zero, inHand, pinch, 0.18f);
-            yield return null;
-            // lift it up in front of the eyes (lagged camera frame: it trails a turn a little)
-            hands.HoldInView(R, new Vector3(0.07f, -0.11f, 0.33f), new Vector3(-0.15f, 0.55f, 0.8f), new Vector3(-0.85f, 0.35f, -0.1f), 0.32f, 0.04f);
+            if (sound != null) Snd(sound, itemC, 0.6f);
+
+            if (clip != null)
+            {
+                float tC = ContactTime(clip, 1);
+                float spd = danger ? 1.9f : 1.15f;
+                var tr = new NBFPHands.Track { hand = R, owner = me, tIn = tC * 0.25f, tContact = tC, tRelease = tC, tOut = tC + 0.35f, residual = 0.6f,
+                    fingers = small ? NBFPHands.Fingers.FusePinch : NBFPHands.Fingers.PowerGrip, fingerW = 0f };
+                Vector3 grabAt = meet;
+                tr.target = Target(clip, 1, tC, () => grabAt - (R.Along * pinch.z - R.Palm * pinch.y) * 0.6f);
+                Vector3 i0 = item.position; bool attached = false;
+                yield return hands.RunClip(clip, 0f, Mathf.Min(NBFPClip.Length(clip), tC + 0.35f), spd, tr, null, danger ? 0f : 0.35f, t =>
+                {
+                    // an out-of-reach item slides the last bit to the fingers while they close
+                    float k = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tC * 0.6f, tC, t));
+                    if (!attached) item.position = i0 + (meet - itemC) * k;
+                    tr.fingerW = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tC - 0.12f, tC, t));
+                    if (!attached && t >= tC)
+                    {
+                        attached = true;
+                        Tick(item.position, 0.35f, small ? 1.9f : 1.2f);
+                        hands.Attach(item, R, me, Vector3.zero, Quaternion.Inverse(NFRot(R)) * item.rotation, pinch, 0.14f);
+                    }
+                });
+                if (!attached) { hands.Attach(item, R, me, Vector3.zero, Quaternion.Inverse(NFRot(R)) * item.rotation, pinch, 0.1f); }
+                hands.Pose(R, small ? NBFPHands.Fingers.FusePinch : NBFPHands.Fingers.PowerGrip, 0.05f);
+            }
+            else
+            {
+                hands.Pose(R, NBFPHands.Fingers.OpenReach, 0.12f);
+                hands.MoveTo(R, meet, (Vector3.ProjectOnPlane(itemC - cam.position, Vector3.up).normalized + Vector3.down * 0.4f).normalized, Vector3.down, 0.3f, 0.03f);
+                yield return NBFPHands.Wait(0.3f);
+                hands.Pose(R, small ? NBFPHands.Fingers.FusePinch : NBFPHands.Fingers.PowerGrip, 0.08f);
+                hands.Attach(item, R, me, Vector3.zero, Quaternion.Inverse(NFRot(R)) * item.rotation, pinch, 0.16f);
+                Tick(item.position, 0.35f, small ? 1.9f : 1.2f);
+            }
+
             int meL = 0;
-            bool cancelled = false;
-            for (float t = 0; t < 0.32f; t += Time.deltaTime) { if (Cancel()) { cancelled = true; break; } yield return null; }
-            if (cancelled) goto pocket;
-            // the left hand comes in a few frames later and helps turn it (only for bigger things)
-            if (!small)
+            if (!danger && hands.Owns(R, me))
             {
-                yield return NBFPHands.Wait(0.06f);
-                meL = hands.Begin(L);
-                hands.Pose(L, NBFPHands.Fingers.OpenReach, 0.1f);
-                hands.HoldInView(L, new Vector3(-0.05f, -0.13f, 0.34f), new Vector3(0.3f, 0.5f, 0.8f), new Vector3(0.9f, 0.2f, 0f), 0.25f, 0.03f);
+                // inspect look: up in front of the eyes, the head dips to it, the wrist turns it, the left hand helps with big things
+                hands.HoldInView(R, new Vector3(0.07f, -0.12f, 0.34f), new Vector3(-0.15f, 0.55f, 0.8f), new Vector3(-0.85f, 0.35f, -0.1f), 0.34f, 0.04f);
+                yield return Inspect(R, me, new Vector3(0.07f, -0.12f, 0.34f), small ? 0.9f : 1.2f, Cancel, () =>
+                {
+                    if (!small && meL == 0)
+                    {
+                        meL = hands.Begin(L);
+                        hands.Pose(L, NBFPHands.Fingers.OpenReach, 0.1f);
+                        hands.HoldInView(L, new Vector3(-0.05f, -0.14f, 0.35f), new Vector3(0.3f, 0.5f, 0.8f), new Vector3(0.9f, 0.2f, 0f), 0.25f, 0.03f);
+                    }
+                });
             }
-            // turn it once: wrist roll (palm swings), a slow look over it
-            for (float t = 0; t < 0.85f; t += Time.deltaTime)
-            {
-                if (Cancel()) break;
-                float a = Mathf.Sin(t / 0.85f * Mathf.PI) * 55f;
-                hands.HoldInView(R, new Vector3(0.07f, -0.11f + Mathf.Sin(t * 2.2f) * 0.006f, 0.33f), new Vector3(-0.15f, 0.55f, 0.8f), Quaternion.AngleAxis(a, new Vector3(-0.15f, 0.55f, 0.8f)) * new Vector3(-0.85f, 0.35f, -0.1f), 0f);
-                if (meL != 0 && t > 0.15f) hands.Pose(L, NBFPHands.Fingers.LensHold, 0.12f);
-                yield return null;
-            }
-            pocket:
+            NBFPCamera.ClearAct();
             if (meL != 0) yield return hands.End(L, meL, 0.2f);
             // into the pocket: down and out to the right, with a cloth rustle
             if (hands.Owns(R, me))
             {
-                hands.HoldInView(R, new Vector3(0.3f, -0.6f, 0.15f), new Vector3(0f, -0.3f, 1f), new Vector3(-0.6f, -0.6f, 0f), 0.24f, 0.02f);
+                hands.HoldInView(R, new Vector3(0.3f, -0.6f, 0.15f), new Vector3(0f, -0.3f, 1f), new Vector3(-0.6f, -0.6f, 0f), danger ? 0.16f : 0.24f, 0.02f);
                 Cloth();
-                yield return NBFPHands.Wait(0.24f);
+                yield return NBFPHands.Wait(danger ? 0.16f : 0.24f);
             }
             hands.Detach(item);
             if (item != null) Object.Destroy(item.gameObject);
             yield return hands.End(R, me, 0.1f);
+        }
+
+        /// "Inspect look" (salokh): the held thing is looked over. The head glances down at it (additive, the camera
+        /// is still yours), the wrist turns it one way and back, a small settle. midway() runs once at 15 %.
+        /// local = where it is held in the lagged camera frame (right, up, forward).
+        public static IEnumerator Inspect(NBFPHands.Hand h, int owner, Vector3 local, float secs, System.Func<bool> cancel, System.Action midway = null)
+        {
+            var hands = H; bool mid = false;
+            Vector3 al = new Vector3(-0.15f, 0.55f, 0.8f), pa = new Vector3(-0.85f, 0.35f, -0.1f);
+            float glanceP = Mathf.Atan2(-local.y, local.z) * Mathf.Rad2Deg * 0.45f, glanceY = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg * 0.4f;
+            for (float t = 0; t < secs; t += Time.deltaTime)
+            {
+                if (cancel != null && cancel()) break;
+                if (!hands.Owns(h, owner)) break;
+                float u = t / secs;
+                float look = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u * 4f)) * Mathf.SmoothStep(1f, 0f, Mathf.Clamp01((u - 0.8f) * 5f));
+                NBFPCamera.ActPitch = glanceP * look; NBFPCamera.ActYaw = glanceY * look;
+                // turn it one way, a beat, then back a little: a real look, not a spin
+                float a = Mathf.Sin(Mathf.Clamp01(u * 1.15f) * Mathf.PI) * 50f - Mathf.Sin(Mathf.Clamp01((u - 0.6f) * 2.5f) * Mathf.PI) * 15f;
+                float tilt = Mathf.Sin(u * Mathf.PI * 2f) * 12f;
+                Vector3 alR = Quaternion.AngleAxis(tilt, Vector3.right) * al;
+                hands.HoldInView(h, local + new Vector3(0f, Mathf.Sin(t * 2.2f) * 0.005f, 0f), alR, Quaternion.AngleAxis(a, alR) * pa, 0f);
+                if (!mid && u > 0.15f) { mid = true; midway?.Invoke(); }
+                yield return null;
+            }
+            NBFPCamera.ActPitch = 0f; NBFPCamera.ActYaw = 0f;
         }
 
         static Quaternion NFRot(NBFPHands.Hand h) => NBFPHands.HandRot(h);
@@ -127,40 +197,75 @@ namespace NightBuild
             Vector3 s = socket.position;
             Vector3 toCam = cam.position - s; toCam.y = 0f; toCam = toCam.sqrMagnitude > 1e-4f ? toCam.normalized : Vector3.back;
             Vector3 inward = -toCam, right = Vector3.Cross(Vector3.up, inward).normalized;
+            bool danger = Danger();
             p.MoveLocked = true;
             int me = hands.Begin(R);
+            try
+            {
+                var fuse = MakeFuse(index);
+                fuse.rotation = Quaternion.LookRotation(Vector3.up, toCam) * Quaternion.Euler(90f, 0, 0);
+                fuse.position = R.Grip;
+                Vector3 pinch = new Vector3(0f, -0.025f, 0.075f);
+                Quaternion inHand = Quaternion.Inverse(Quaternion.LookRotation(inward, right)) * fuse.rotation;   // fingers into the panel, back of the hand to the right
+                Cloth();
+                Vector3 GripFor(Vector3 fusePos) => fusePos - (Quaternion.LookRotation(inward, right) * pinch);
+                float depth = 0.04f;   // how far out of the clip the fuse is
+                hands.Attach(fuse, R, me, Vector3.zero, inHand, pinch, 0.05f);
 
-            var fuse = MakeFuse(index);
-            fuse.rotation = Quaternion.LookRotation(Vector3.up, toCam) * Quaternion.Euler(90f, 0, 0);
-            // the fuse starts in the hand, below the frame; the hand brings it up
-            Vector3 handStart = R.Grip;
-            fuse.position = handStart;
-            Vector3 pinch = new Vector3(0f, -0.025f, 0.075f);
-            Quaternion inHand = Quaternion.Inverse(Quaternion.LookRotation(inward, right)) * fuse.rotation;   // hand frame at the slot: fingers into the panel, back of the hand to the right
-            hands.Pose(R, NBFPHands.Fingers.FusePinch, 0.05f);
-            Cloth();
-            // 0.0-0.4: up to 4 cm in front of the clip, rotating the last 15 degrees to match the slot
-            Vector3 front = s + toCam * 0.04f;
-            Vector3 GripFor(Vector3 fusePos) => fusePos - (Quaternion.LookRotation(inward, -(-right)) * pinch);
-            hands.MoveTo(R, () => GripFor(front), () => inward, () => -right, 0.4f, 0.04f);
-            hands.Attach(fuse, R, me, Vector3.zero, inHand, pinch, 0.05f);
-            for (float t = 0; t < 0.4f; ) { if (Facing(cam, s)) t += Time.deltaTime; yield return null; }
-            yield return NBFPHands.Wait(0.12f);
-            // 0.6: push 3 cm in 0.12 s, stops 3 mm short (it resists)
-            hands.MoveTo(R, () => GripFor(s + toCam * 0.004f), () => inward, () => -right, 0.12f, 0f);
-            for (float t = 0; t < 0.12f; ) { if (Facing(cam, s)) t += Time.deltaTime; yield return null; }
-            R.Tremor = 0.0015f;
-            yield return NBFPHands.Wait(0.08f);
-            R.Tremor = 0f;
-            // the snap: the last 3 mm in 0.03 s, the index finger gives it an extra press
-            hands.MoveTo(R, () => GripFor(s), () => inward, () => -right, 0.03f, 0f);
-            hands.Finger(R, 0, 20f, 0.04f);
-            yield return NBFPHands.Wait(0.04f);
-            hands.Detach(fuse);
-            fuse.position = s; fuse.SetParent(socket, true);
-            Tick(s, 1f, 0.55f);
-            if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.6f);
-            // spark + buzz, then the lamp goes red -> amber -> green
+                var clip = NBFPClip.Pick("press", "interact");
+                if (clip != null)
+                {
+                    // a real button press (Mixamo "Button Pushing" / CC0 UAL "Interact"): its reach, its little
+                    // hesitation at the panel, its retreat; the push and the snap are ours, at the contact frame
+                    float tC = ContactTime(clip, 1), len = NBFPClip.Length(clip);
+                    var tr = new NBFPHands.Track { hand = R, owner = me, tIn = tC * 0.3f, tContact = tC, tRelease = tC + 0.05f, tOut = Mathf.Min(len, tC + 0.6f), residual = 0.2f, fingers = NBFPHands.Fingers.FusePinch };
+                    tr.target = Target(clip, 1, tC, () => GripFor(s + toCam * depth), () => inward, () => -right, 0.85f);
+                    bool held = false, done = false;
+                    yield return hands.RunClip(clip, 0f, len, danger ? 1.8f : 1.25f, tr, null, danger ? 0f : 0.25f, null, t =>
+                    {
+                        if (t < tC || done) return false;
+                        if (!held) { held = true; hands.StartCoroutine(Push()); }
+                        return true;
+                    });
+                    IEnumerator Push()
+                    {
+                        // push 3.6 cm in 0.12 s, it stops 3 mm short (resists, a tremor), then the snap
+                        for (float t = 0; t < 0.12f; t += Time.deltaTime) { depth = Mathf.Lerp(0.04f, 0.003f, Mathf.SmoothStep(0, 1, t / 0.12f)); yield return null; }
+                        R.Tremor = 0.0015f; yield return NBFPHands.Wait(danger ? 0.03f : 0.09f); R.Tremor = 0f;
+                        depth = 0f; Seat();
+                        yield return NBFPHands.Wait(danger ? 0.05f : 0.3f);   // he checks it a beat
+                        depth = 0.05f; done = true;
+                    }
+                }
+                else
+                {
+                    hands.Pose(R, NBFPHands.Fingers.FusePinch, 0.05f);
+                    hands.MoveTo(R, () => GripFor(s + toCam * 0.04f), () => inward, () => -right, 0.4f, 0.04f);
+                    yield return NBFPHands.Wait(0.45f);
+                    hands.MoveTo(R, () => GripFor(s), () => inward, () => -right, 0.12f, 0f);
+                    yield return NBFPHands.Wait(0.14f);
+                    Seat();
+                    yield return NBFPHands.Wait(0.3f);
+                }
+
+                void Seat()
+                {
+                    if (fuse == null || fuse.parent == socket) return;
+                    hands.Detach(fuse);
+                    fuse.position = s; fuse.SetParent(socket, true);
+                    Tick(s, 1f, 0.55f);
+                    if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.6f);
+                    hands.StartCoroutine(Spark(socket, s, toCam, index));
+                }
+                Seat();
+                yield return hands.End(R, me, 0.25f);
+            }
+            finally { p.MoveLocked = false; NBFPCamera.ClearAct(); }
+            Debug.Log($"NBFPACTIONS fuse {index} seated (mocap hands)");
+        }
+
+        static IEnumerator Spark(Transform socket, Vector3 s, Vector3 toCam, int index)
+        {
             var spark = new GameObject("Spark").AddComponent<Light>(); spark.type = LightType.Point; spark.color = new Color(0.75f, 0.85f, 1f); spark.range = 1.2f; spark.intensity = 3f;
             spark.transform.position = s + toCam * 0.03f;
             Snd("Recorded/nb_rec_buzz_electric_01", s, 0.35f, 1.2f);
@@ -169,14 +274,8 @@ namespace NightBuild
             var lamp = SlotLamp(socket, s, toCam, index);
             var lm = lamp.GetComponent<Renderer>().sharedMaterial;
             lm.SetColor("_EmissionColor", new Color(1.4f, 0.8f, 0.1f));
-            // the hand hovers a moment: he checks it
-            hands.Pose(R, NBFPHands.Fingers.Relaxed, 0.12f);
-            hands.MoveTo(R, () => GripFor(s) + toCam * 0.05f, () => inward, () => -right, 0.18f, 0f);
-            yield return NBFPHands.Wait(0.4f);
-            lm.SetColor("_EmissionColor", new Color(0.3f, 1.4f, 0.3f));
-            yield return hands.End(R, me, 0.25f);
-            p.MoveLocked = false;
-            Debug.Log($"NBFPACTIONS fuse {index} seated (hands)");
+            yield return new WaitForSeconds(0.4f);
+            if (lm != null) lm.SetColor("_EmissionColor", new Color(0.3f, 1.4f, 0.3f));
         }
 
         static bool Facing(Transform cam, Vector3 s) => Vector3.Dot(cam.forward, (s - cam.position).normalized) > 0.5f;
@@ -213,56 +312,89 @@ namespace NightBuild
         {
             var cam = Cam; if (cam == null) yield break;
             var hands = H; var R = hands.R; var L = hands.L;
-            int me = hands.Begin(R);
+            bool danger = Danger();
+            int me = hands.Begin(R), meL = 0;
             Vector3 n = doorNormal.normalized, inward = -n;
             Vector3 right = Vector3.Cross(Vector3.up, inward).normalized;
             var key = MakeKey();
             key.rotation = Quaternion.LookRotation(inward, Vector3.up);
             key.position = R.Grip;
-            // bow between thumb and bent index: the key's bow sits ~6 cm in front of the palm centre
-            Vector3 pinch = new Vector3(0f, -0.02f, 0.06f);
-            hands.Pose(R, NBFPHands.Fingers.KeyPinch, 0.06f);
+            Vector3 pinch = new Vector3(0f, -0.02f, 0.06f);   // the bow between thumb and bent index
             Snd("Recorded/nb_rec_keys_jingle_01", cam.position, 0.25f);
-            float angle = 0f; float depth = 0.14f; Vector3 wig = Vector3.zero;
+            float angle = 0f, depth = 0.05f; Vector3 wig = Vector3.zero;
             Vector3 Pal() => Quaternion.AngleAxis(angle, inward) * -right;
-            Vector3 KeyPos() => keyhole + n * (depth + 0.012f) + wig;
-            Vector3 GripFor() => KeyPos() - (Quaternion.LookRotation(inward, -Pal()) * pinch) - inward * 0.0f;
+            Vector3 GripFor() => keyhole + n * (depth + 0.012f) + wig - (Quaternion.LookRotation(inward, -Pal()) * pinch);
             Quaternion inHand = Quaternion.Inverse(Quaternion.LookRotation(inward, right)) * key.rotation;
-            hands.MoveTo(R, GripFor, () => inward, Pal, 0.4f, 0.04f);
             hands.Attach(key, R, me, Vector3.zero, inHand, pinch, 0.05f);
-            yield return NBFPHands.Wait(0.4f);
-            // the tip finds the hole: two small circles
-            depth = 0.03f;
-            hands.MoveTo(R, GripFor, () => inward, Pal, 0.1f, 0f);
-            for (float t = 0; t < 0.25f; t += Time.deltaTime) { float a = t / 0.25f * Mathf.PI * 4f; wig = (right * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a)) * 0.004f * (1f - t / 0.25f); yield return null; }
-            wig = Vector3.zero; Tick(keyhole, 0.3f, 2.2f);
-            // the second hand braces flat on the door next to the lock, a few frames later
-            int meL = hands.Begin(L);
-            hands.Pose(L, NBFPHands.Fingers.FlatPush, 0.1f);
-            Vector3 brace = keyhole - right * 0.2f + Vector3.up * 0.05f + n * 0.03f;
-            hands.MoveTo(L, () => brace, () => (Vector3.up * 0.8f + inward * 0.3f).normalized, () => inward, 0.3f, 0.03f);
-            // slide in 2.5 cm
-            for (float t = 0; t < 0.2f; t += Time.deltaTime) { depth = Mathf.Lerp(0.03f, 0f, t * t / 0.04f); yield return null; }
-            depth = 0f; Tick(keyhole, 0.35f, 1.6f); Tick(keyhole, 0.25f, 1.9f);
-            // turn: 0-60 over 0.18 s, sticks, 60-90 over 0.12 s
-            for (float t = 0; t < 0.18f; t += Time.deltaTime) { angle = Mathf.SmoothStep(0f, 60f, t / 0.18f); KeyRot(key, inward, angle); yield return null; }
-            Tick(keyhole, 0.9f, 0.8f);
-            R.Tremor = 0.0012f; yield return NBFPHands.Wait(0.08f); R.Tremor = 0f;
-            for (float t = 0; t < 0.12f; t += Time.deltaTime) { angle = Mathf.SmoothStep(60f, 90f, t / 0.12f); KeyRot(key, inward, angle); yield return null; }
-            angle = 90f; KeyRot(key, inward, angle);
-            Tick(keyhole, 0.9f, 0.5f);
-            Snd("Recorded/nb_rec_hatch_close_01", keyhole, 0.45f, 1.3f);   // the latch
-            if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.8f);
-            yield return NBFPHands.Wait(0.25f);
-            // back and out
-            for (float t = 0; t < 0.15f; t += Time.deltaTime) { angle = Mathf.SmoothStep(90f, 0f, t / 0.15f); KeyRot(key, inward, angle); yield return null; }
-            angle = 0f; Tick(keyhole, 0.3f, 1.4f);
-            yield return hands.End(L, meL, 0.22f);
-            for (float t = 0; t < 0.15f; t += Time.deltaTime) { depth = Mathf.Lerp(0f, 0.05f, t / 0.15f); yield return null; }
-            hands.HoldInView(R, new Vector3(0.3f, -0.6f, 0.15f), new Vector3(0f, -0.3f, 1f), new Vector3(-0.6f, -0.6f, 0f), 0.25f, 0.02f);
-            Cloth();
-            yield return NBFPHands.Wait(0.25f);
-            hands.Detach(key); Object.Destroy(key.gameObject);
+            var clip = NBFPClip.Pick("press", "interact");
+            try
+            {
+                if (clip != null)
+                {
+                    float tC = ContactTime(clip, 1), len = NBFPClip.Length(clip);
+                    var tr = new NBFPHands.Track { hand = R, owner = me, tIn = tC * 0.3f, tContact = tC, tRelease = tC + 0.05f, tOut = Mathf.Min(len, tC + 0.6f), residual = 0.15f, fingers = NBFPHands.Fingers.KeyPinch };
+                    tr.target = Target(clip, 1, tC, GripFor, () => inward, Pal, 0.9f);
+                    bool started = false, done = false;
+                    yield return hands.RunClip(clip, 0f, len, danger ? 1.8f : 1.25f, tr, null, danger ? 0f : 0.25f, null, t =>
+                    {
+                        if (t < tC || done) return false;
+                        if (!started) { started = true; hands.StartCoroutine(Turn()); }
+                        return true;
+                    });
+                    IEnumerator Turn()
+                    {
+                        // the tip finds the hole (two small circles), slides in, turns 0-60, sticks, 60-90, the latch, back, out
+                        depth = 0.03f;
+                        if (!danger) for (float t = 0; t < 0.25f; t += Time.deltaTime) { float a2 = t / 0.25f * Mathf.PI * 4f; wig = (right * Mathf.Cos(a2) + Vector3.up * Mathf.Sin(a2)) * 0.004f * (1f - t / 0.25f); yield return null; }
+                        wig = Vector3.zero; Tick(keyhole, 0.3f, 2.2f);
+                        if (!danger)
+                        {
+                            meL = hands.Begin(L);
+                            hands.Pose(L, NBFPHands.Fingers.FlatPush, 0.1f);
+                            Vector3 brace = keyhole - right * 0.2f + Vector3.up * 0.05f + n * 0.03f;
+                            hands.MoveTo(L, () => brace, () => (Vector3.up * 0.8f + inward * 0.3f).normalized, () => inward, 0.3f, 0.03f);
+                        }
+                        for (float t = 0; t < 0.2f; t += Time.deltaTime) { depth = Mathf.Lerp(0.03f, 0f, t * t / 0.04f); yield return null; }
+                        depth = 0f; Tick(keyhole, 0.35f, 1.6f); Tick(keyhole, 0.25f, 1.9f);
+                        for (float t = 0; t < 0.18f; t += Time.deltaTime) { angle = Mathf.SmoothStep(0f, 60f, t / 0.18f); yield return null; }
+                        Tick(keyhole, 0.9f, 0.8f);
+                        R.Tremor = 0.0012f; yield return NBFPHands.Wait(danger ? 0.03f : 0.08f); R.Tremor = 0f;
+                        for (float t = 0; t < 0.12f; t += Time.deltaTime) { angle = Mathf.SmoothStep(60f, 90f, t / 0.12f); yield return null; }
+                        angle = 90f; Tick(keyhole, 0.9f, 0.5f);
+                        Snd("Recorded/nb_rec_hatch_close_01", keyhole, 0.45f, 1.3f);   // the latch
+                        if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.8f);
+                        yield return NBFPHands.Wait(danger ? 0.08f : 0.25f);
+                        for (float t = 0; t < 0.15f; t += Time.deltaTime) { angle = Mathf.SmoothStep(90f, 0f, t / 0.15f); yield return null; }
+                        angle = 0f; Tick(keyhole, 0.3f, 1.4f);
+                        if (meL != 0) hands.StartCoroutine(hands.End(L, meL, 0.22f));
+                        for (float t = 0; t < 0.15f; t += Time.deltaTime) { depth = Mathf.Lerp(0f, 0.06f, t / 0.15f); yield return null; }
+                        done = true;
+                    }
+                }
+                else
+                {
+                    hands.Pose(R, NBFPHands.Fingers.KeyPinch, 0.06f);
+                    hands.MoveTo(R, GripFor, () => inward, Pal, 0.4f, 0.04f);
+                    yield return NBFPHands.Wait(0.4f);
+                    depth = 0f; yield return NBFPHands.Wait(0.2f);
+                    for (float t = 0; t < 0.3f; t += Time.deltaTime) { angle = Mathf.SmoothStep(0f, 90f, t / 0.3f); yield return null; }
+                    Tick(keyhole, 0.9f, 0.5f);
+                    Snd("Recorded/nb_rec_hatch_close_01", keyhole, 0.45f, 1.3f);
+                    yield return NBFPHands.Wait(0.25f);
+                }
+                // into the pocket
+                if (hands.Owns(R, me))
+                {
+                    hands.HoldInView(R, new Vector3(0.3f, -0.6f, 0.15f), new Vector3(0f, -0.3f, 1f), new Vector3(-0.6f, -0.6f, 0f), 0.25f, 0.02f);
+                    Cloth();
+                    yield return NBFPHands.Wait(0.25f);
+                }
+            }
+            finally
+            {
+                hands.Detach(key); if (key != null) Object.Destroy(key.gameObject);
+                NBFPCamera.ClearAct();
+            }
             yield return hands.End(R, me, 0.1f);
         }
 

@@ -37,6 +37,13 @@ namespace NightBuild
         public Vector2 LookRate => lookRate;
         /// Short pitch kick in degrees (effort, impacts). Rotation only, returns by itself.
         public void Kick(float pitchDeg) { kickP.Kick(pitchDeg * 18f); }
+
+        /// Action body language (from the mocap clips and "inspect looks"): an additive head offset (camera space,
+        /// metres) and a glance (pitch/yaw degrees). Purely additive on top of the player's own aim, clamped small,
+        /// eased by a spring, and zeroed by the action when it ends: the camera is never locked or turned for you.
+        public static Vector3 ActOffset; public static float ActPitch, ActYaw;
+        Vector3 actPos, actPosV; Vector2 actRot, actRotV;
+        public static void ClearAct() { ActOffset = Vector3.zero; ActPitch = ActYaw = 0f; }
         /// 0..1 how far the lean is out right now (signed).
         public float LeanNow => leanEff;
 
@@ -209,10 +216,19 @@ namespace NightBuild
             float nt = clock * 14f;
             Vector3 shakeRot = new Vector3(Noise(nt, 11.3f) * shakePitch, Noise(nt, 23.9f) * shakeYaw, Noise(nt, 37.1f) * shakeRoll) * s2;
 
+            // ---- action body language (clamped, spring 3 Hz critically damped) ----
+            {
+                Vector3 wantP = Vector3.ClampMagnitude(ActOffset, 0.18f);
+                Vector2 wantR = new Vector2(Mathf.Clamp(ActPitch, -14f, 14f), Mathf.Clamp(ActYaw, -10f, 10f));
+                float w = 2f * Mathf.PI * 3f;
+                actPosV += (-w * w * (actPos - wantP) - 2f * w * actPosV) * dt; actPos += actPosV * dt;
+                actRotV += (-w * w * (actRot - wantR) - 2f * w * actRotV) * dt; actRot += actRotV * dt;
+            }
+
             // ---- compose ----
             Vector3 motionOff = (bob + new Vector3(lookLagX, brY, wz) * motion) + new Vector3(0f, ly, 0f);
             MotionOffset = motionOff;
-            Vector3 pos = basePos + Vector3.up * stepOffset + motionOff + leanPos;
+            Vector3 pos = basePos + Vector3.up * stepOffset + motionOff + leanPos + actPos;
             cam.localPosition = pos;
 
             Quaternion aim = Quaternion.Euler(pitch, 0f, 0f);
@@ -221,8 +237,8 @@ namespace NightBuild
             Vector3 toFocus = focus - (basePos + Vector3.up * stepOffset + motionOff);
             Quaternion stab = Quaternion.LookRotation(toFocus.normalized, aim * Vector3.up);
             float rollAll = Mathf.Clamp(roll + (bobRoll + strafeTilt + tr) * motion - leanEff * leanRollDeg + shakeRot.z, -25f, 25f);
-            float pitchAdd = (lp + kp) + (brP + stopNod + tP) * motion + shakeRot.x;
-            float yawAdd = (tY + driftY) * motion + shakeRot.y;
+            float pitchAdd = (lp + kp) + (brP + stopNod + tP) * motion + shakeRot.x + actRot.x;
+            float yawAdd = (tY + driftY) * motion + shakeRot.y + actRot.y;
             cam.localRotation = stab * Quaternion.Euler(pitchAdd, yawAdd, rollAll);
         }
     }

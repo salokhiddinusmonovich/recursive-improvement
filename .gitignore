@@ -26,3 +26,7 @@ __pycache__/
 VoiceSource/
 Tools/.venv_whisper/
 Backup/
+
+# Mixamo-derived FP hand clips: licence forbids redistribution, kept local on the build PC only
+/Assets/NightBuild/Resources/NB_FPClipsMx.json
+/Assets/NightBuild/Resources/NB_FPClipsMx.json.meta

@@ -60,9 +60,11 @@ namespace NightBuild
             return root;
         }
 
-        /// Step A: the eye. ~4.2 s. Both hands bring the lens up, line it up with the three notches (a small
-        /// searching twist), push it in (resists, then the bayonet click), twist to lock (second click), the left
-        /// hand steadies the mask; hands back off; silence; then the lens wakes and focuses on you.
+        /// Step A: the eye, on real mocap (Mixamo "Working On Device", CC0 UAL "Fixing_Kneeling" fallback).
+        /// The hands keep the actor's timing, small corrections and finger work; they are warped onto the lens and
+        /// the porcelain cheek, and the story beats ride on the clip clock: up with the lens (he glances at it),
+        /// line up the three notches (a searching twist), push (resists), bayonet click, twist to lock (second click),
+        /// the index presses the ribbon home, hands hover back, silence, the lens wakes and focuses on you, a flinch.
         IEnumerator FPEyeInstall()
         {
             var hands = NBFPHands.Ensure(); var R = hands.R; var L = hands.L;
@@ -71,88 +73,90 @@ namespace NightBuild
             Vector3 head = robot.Body.head.position;
             Vector3 fwd = Vector3.ProjectOnPlane(robot.transform.forward, Vector3.up).normalized;
             Vector3 axis = (Vector3.ProjectOnPlane(socket - head, Vector3.up).normalized * 0.4f + fwd * 0.6f).normalized;   // out of the face
-            Vector3 side = Vector3.Cross(Vector3.up, axis).normalized;   // to the robot's left = our right when facing it
+            Vector3 side = Vector3.Cross(Vector3.up, axis).normalized;
             SetEyes(0f);
             player.SetCollision(false);
-
-            // lean in: eye level, a little to our right of the socket so the right hand has room
             var camLean = StartCoroutine(SmoothCam(socket + axis * 0.42f + side * 0.07f + Vector3.up * 0.03f, socket, 1.0f));
-            // R brings the lens up from below the frame (as if from the pocket of the overalls)
-            int oR = hands.Begin(R);
+            int oR = hands.Begin(R), oL = hands.Begin(L);
             var lens = MakeLensModule(d);
             lens.position = R.Grip; lens.rotation = Quaternion.LookRotation(axis, Vector3.up);
-            float spin = 25f, depth = 0.16f, twist = 0f;
-            // the lens pose follows these numbers; the right hand rides with it (fingertips on the rim)
+            float spin = 25f, depth = 0.16f, twist = 0f; bool lensIn = false;
             Quaternion LensRot() => Quaternion.AngleAxis(-(spin + twist), axis) * Quaternion.LookRotation(axis, Vector3.up);
             Vector3 LensPos() => socket + axis * depth;
-            Vector3 handAlong = (-axis * 0.75f + Vector3.up * 0.35f - side * 0.2f).normalized;   // fingers toward the face
+            Vector3 handAlong = (-axis * 0.75f + Vector3.up * 0.35f - side * 0.2f).normalized;
             Vector3 HandPalm() => Quaternion.AngleAxis(-(spin + twist), axis) * (-side * 0.9f + Vector3.up * 0.2f).normalized;
-            Vector3 pinch = new Vector3(0f, -d * 0.5f - 0.012f, 0.072f);   // lens centre: fingertips on the right rim
-            Vector3 GripFor() => LensPos() - Quaternion.LookRotation(handAlong, -HandPalm()) * pinch;
-            hands.Pose(R, NBFPHands.Fingers.LensHold, 0.1f);
-            hands.MoveTo(R, GripFor, () => handAlong, HandPalm, 0.6f, 0.05f);
+            Vector3 pinch = new Vector3(0f, -d * 0.5f - 0.012f, 0.072f);
+            Vector3 lensGrip() => LensPos() - Quaternion.LookRotation(handAlong, -HandPalm()) * pinch;
+            Vector3 ribbon = socket - Vector3.up * (d * 0.45f) + side * (d * 0.35f);
+            Vector3 ribAlong = (-axis * 0.75f + Vector3.up * 0.2f).normalized;
+            Vector3 ribbonGrip() => ribbon - ribAlong * 0.085f + axis * 0.01f;
+            Vector3 cheek = socket - Vector3.up * (d * 0.9f + 0.03f) - side * 0.02f + axis * 0.035f;
+            float rib = 0f, hover = 0f;   // 0..1 blends: lens -> ribbon press, hands backing off
+            Vector3 RGrip() => Vector3.Lerp(lensGrip(), ribbonGrip(), rib) + axis * hover * 0.14f - Vector3.up * hover * 0.04f;
+            Vector3 RAlong() => Vector3.Slerp(handAlong, ribAlong, rib).normalized;
+            Vector3 RPalm() => Vector3.Slerp(HandPalm(), Vector3.down, rib).normalized;
+            Vector3 LGrip() => cheek + axis * hover * 0.13f - Vector3.up * hover * 0.05f;
             Quaternion inHand = Quaternion.Inverse(Quaternion.LookRotation(handAlong, -HandPalm())) * LensRot();
             hands.Attach(lens, R, oR, Vector3.zero, inHand, pinch, 0.12f);
-            Click(socket, 0.15f, 2.6f);   // glass/metal tick
-            yield return NBFPHands.Wait(0.6f);
-            // L joins 3 frames later, fingertips under the barrel (it steadies, it doesn't mirror)
-            int oL = hands.Begin(L);
-            hands.Pose(L, NBFPHands.Fingers.OpenReach, 0.1f);
-            Vector3 LGrip() => LensPos() - side * (d * 0.5f + 0.05f) - Vector3.up * 0.04f + axis * 0.03f;
-            hands.MoveTo(L, LGrip, () => (-axis * 0.6f + Vector3.up * 0.5f + side * 0.3f).normalized, () => (side * 0.8f + Vector3.up * 0.4f).normalized, 0.35f, 0.03f);
-            yield return camLean;
-            // 1.2 align: 4 cm out, the lens turns to find the notches (25 -> 0, overshoot back 5)
-            for (float t = 0; t < 0.3f; t += Time.deltaTime) { depth = Mathf.Lerp(0.16f, 0.04f, Mathf.SmoothStep(0, 1, t / 0.3f)); yield return null; }
-            hands.Pose(L, NBFPHands.Fingers.LensHold, 0.1f);
-            for (float t = 0; t < 0.3f; t += Time.deltaTime) { spin = Mathf.Lerp(25f, -5f, Mathf.SmoothStep(0, 1, t / 0.3f)); yield return null; }
-            Click(socket, 0.12f, 2.2f);
-            for (float t = 0; t < 0.12f; t += Time.deltaTime) { spin = Mathf.Lerp(-5f, 0f, t / 0.12f); yield return null; }
-            spin = 0f;
-            // L lets go of the lens and steadies the mask: fingertips on the porcelain cheek below the socket
-            hands.Pose(L, NBFPHands.Fingers.FlatPush, 0.12f);
-            Vector3 cheek = socket - Vector3.up * (d * 0.9f + 0.03f) - side * 0.02f + axis * 0.035f;
-            hands.MoveTo(L, () => cheek, () => (Vector3.up * 0.7f - axis * 0.5f + side * 0.2f).normalized, () => -axis, 0.25f, 0.01f);
-            // 1.6 push in: 1.5 cm in 0.2 s, stops 2 mm short, then the bayonet click
-            for (float t = 0; t < 0.2f; t += Time.deltaTime) { depth = Mathf.Lerp(0.04f, 0.017f, Mathf.SmoothStep(0, 1, t / 0.2f)); yield return null; }
-            R.Tremor = 0.001f; yield return NBFPHands.Wait(0.08f); R.Tremor = 0f;
-            for (float t = 0; t < 0.04f; t += Time.deltaTime) { depth = Mathf.Lerp(0.017f, 0.012f, t / 0.04f); yield return null; }
-            depth = 0.012f;
-            Click(socket, 0.7f, 1.9f); robot.PlayServo(0.12f);
-            if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.4f);
-            // twist 20 degrees clockwise to lock: second click
-            hands.Pose(R, NBFPHands.Fingers.KeyPinch, 0.08f);
-            for (float t = 0; t < 0.25f; t += Time.deltaTime) { twist = Mathf.SmoothStep(0f, 20f, t / 0.25f); depth = Mathf.Lerp(0.012f, 0.006f, t / 0.25f); yield return null; }
-            Click(socket, 0.8f, 1.6f);
-            yield return NBFPHands.Wait(0.15f);
-            // the real eye takes over exactly where the module sits (no growth, no pop)
-            hands.Detach(lens);
-            SetEyes(1f);
-            lens.gameObject.SetActive(false);
-            // 2.1 the index finger presses the ribbon home behind it
-            hands.Pose(R, NBFPHands.Fingers.Point, 0.08f);
-            Vector3 ribbon = socket - Vector3.up * (d * 0.45f) + side * (d * 0.35f);
-            hands.MoveTo(R, () => ribbon - (-axis * 0.75f + Vector3.up * 0.2f).normalized * 0.085f + axis * 0.01f, () => (-axis * 0.75f + Vector3.up * 0.2f).normalized, () => Vector3.down, 0.2f, 0.01f);
-            yield return NBFPHands.Wait(0.22f);
-            Click(socket, 0.35f, 2.4f);
-            yield return NBFPHands.Wait(0.12f);
-            // 2.5 both hands back off ~15 cm and hover: he waits. Silence.
-            hands.Pose(R, NBFPHands.Fingers.Relaxed, 0.15f); hands.Pose(L, NBFPHands.Fingers.Relaxed, 0.15f);
-            hands.MoveTo(R, R.Grip + axis * 0.15f - Vector3.up * 0.05f, R.Along, R.Palm, 0.35f, 0f);
-            yield return NBFPHands.Wait(0.05f);
-            hands.MoveTo(L, L.Grip + axis * 0.14f - Vector3.up * 0.06f, L.Along, L.Palm, 0.35f, 0f);
-            NBTension.DeadAir(1f);
-            yield return NBFPHands.Wait(0.75f);
-            // 3.1 the lens wakes: whirr, it focuses (two small iris pulses), a stepped servo turn toward you
-            var whir = new GameObject("Whir").AddComponent<AudioSource>(); whir.transform.position = socket;
-            whir.clip = NBAudio.Servo(); whir.pitch = 2.2f; whir.volume = 0.3f; whir.spatialBlend = 1f; whir.Play(); Destroy(whir.gameObject, 1.6f);
-            for (int i = 0; i < 2; i++) { SetEyes(0.93f); yield return new WaitForSeconds(0.06f); SetEyes(1f); yield return new WaitForSeconds(0.14f); }
-            robot.PlayServo(0.3f);
-            // the hero flinches back a hair (breath catch), the hands drop out of frame
-            if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(-0.6f);
+            Click(socket, 0.15f, 2.6f);
+
+            var clip = NBFPClip.Pick("work", "fix_kneel");
+            if (clip == null) { Debug.LogWarning("NBFPASSEMBLY: no work clip"); }
+            float tR = clip != null ? Mathf.Max(0.35f, NBFPActions.ContactTime(clip, 1) * 0.5f) : 0.6f;   // R lands on its working pose
+            float tL = tR + 0.25f;                                                                          // L a beat later (no twinning)
+            // timeline on the clip clock (seconds)
+            const float tAlign = 1.0f, tSpin = 1.35f, tPush = 1.75f, tClick = 2.05f, tTwist = 2.15f, tLock = 2.45f, tRib = 2.6f, tRibClick = 2.95f, tHover = 3.1f, tWake = 3.9f, tEnd = 4.6f;
+            var trR = new NBFPHands.Track { hand = R, owner = oR, tIn = 0.05f, tContact = tR, tRelease = tEnd, tOut = tEnd + 0.4f, residual = 0.3f, fingers = NBFPHands.Fingers.LensHold };
+            trR.target = () => { var at = NBFPClip.Sample(clip, 1, tR, player.cam.transform.position, Quaternion.Euler(0, player.cam.transform.eulerAngles.y, 0)); at.grip = RGrip(); Quaternion q = Quaternion.LookRotation(RAlong(), -RPalm()); at.along = q * Vector3.forward; at.palm = -(q * Vector3.up); return at; };
+            var trL = new NBFPHands.Track { hand = L, owner = oL, tIn = 0.2f, tContact = tL, tRelease = tEnd, tOut = tEnd + 0.4f, residual = 0.25f, fingers = NBFPHands.Fingers.FlatPush };
+            Vector3 lAlong = (Vector3.up * 0.7f - axis * 0.5f + side * 0.2f).normalized;
+            trL.target = () => { var at = NBFPClip.Sample(clip, 0, tL, player.cam.transform.position, Quaternion.Euler(0, player.cam.transform.eulerAngles.y, 0)); at.grip = LGrip(); Quaternion q = Quaternion.LookRotation(lAlong, axis); at.along = q * Vector3.forward; at.palm = -axis; return at; };
+            bool clicked = false, locked = false, swapped = false, ribbed = false, woke = false, flinched = false;
+            System.Action<float> beats = t =>
+            {
+                // he looks at the lens on the way up (inspect glance), then at the socket
+                NBFPCamera.ActPitch = -6f * NBFPClip.Window(t, 0.1f, 0.45f, 0.7f, 1.0f);
+                if (t > tR && t < tAlign) depth = Mathf.Lerp(0.16f, 0.04f, Mathf.SmoothStep(0, 1, (t - tR) / (tAlign - tR)));
+                if (t >= tAlign && t < tSpin) spin = Mathf.Lerp(25f, -5f, Mathf.SmoothStep(0, 1, (t - tAlign) / (tSpin - tAlign)));
+                if (t >= tSpin && t < tPush) { if (spin < -4.5f) Click(socket, 0.12f, 2.2f); spin = Mathf.Lerp(-5f, 0f, (t - tSpin) / 0.12f); depth = 0.04f; }
+                if (t >= tPush && t < tClick) { spin = 0f; depth = Mathf.Lerp(0.04f, 0.017f, Mathf.SmoothStep(0, 1, (t - tPush) / 0.2f)); R.Tremor = t > tPush + 0.2f ? 0.001f : 0f; }
+                if (t >= tClick && !clicked) { clicked = true; R.Tremor = 0f; depth = 0.012f; Click(socket, 0.7f, 1.9f); robot.PlayServo(0.12f); if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(0.4f); trR.fingers = NBFPHands.Fingers.KeyPinch; }
+                if (t >= tTwist && t < tLock) { twist = Mathf.SmoothStep(0f, 20f, (t - tTwist) / (tLock - tTwist)); depth = Mathf.Lerp(0.012f, 0.006f, (t - tTwist) / (tLock - tTwist)); }
+                if (t >= tLock && !locked) { locked = true; twist = 20f; Click(socket, 0.8f, 1.6f); }
+                if (t >= tLock + 0.12f && !swapped) { swapped = true; hands.Detach(lens); SetEyes(1f); lens.gameObject.SetActive(false); lensIn = true; trR.fingers = NBFPHands.Fingers.Point; }
+                if (t >= tRib && t < tRibClick) rib = Mathf.SmoothStep(0f, 1f, (t - tRib) / (tRibClick - tRib));
+                if (t >= tRibClick && !ribbed) { ribbed = true; rib = 1f; Click(socket, 0.35f, 2.4f); }
+                if (t >= tHover) { hover = Mathf.SmoothStep(0f, 1f, (t - tHover) / 0.4f); trR.fingers = NBFPHands.Fingers.Relaxed; trL.fingers = NBFPHands.Fingers.Relaxed; }
+                if (t >= tHover + 0.05f && hover < 0.2f) NBTension.DeadAir(1f);
+                if (t >= tWake && !woke) { woke = true; StartCoroutine(Wake()); }
+                if (t >= tEnd - 0.15f && !flinched) { flinched = true; if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(-0.6f); }
+            };
+            if (clip != null)
+            {
+                var run = StartCoroutine(hands.RunClip(clip, 0f, tEnd, 1f, trR, trL, 0f, beats));
+                yield return camLean;
+                yield return run;
+            }
+            else
+            {
+                yield return camLean;
+                for (float t = 0; t < tEnd; t += Time.deltaTime) { beats(t); hands.MoveTo(R, RGrip, RAlong, RPalm, 0f); hands.MoveTo(L, LGrip, () => lAlong, () => -axis, 0f); yield return null; }
+            }
+            if (!swapped) { hands.Detach(lens); SetEyes(1f); }
+            NBFPCamera.ClearAct();
             StartCoroutine(hands.End(R, oR, 0.3f));
             yield return NBFPHands.Wait(0.06f);
             yield return hands.End(L, oL, 0.3f);
             Destroy(lens.gameObject);
+
+            IEnumerator Wake()
+            {
+                // the lens wakes: whirr, it focuses (two small iris pulses), a stepped servo turn toward you
+                var whir = new GameObject("Whir").AddComponent<AudioSource>(); whir.transform.position = socket;
+                whir.clip = NBAudio.Servo(); whir.pitch = 2.2f; whir.volume = 0.3f; whir.spatialBlend = 1f; whir.Play(); Destroy(whir.gameObject, 1.6f);
+                for (int i = 0; i < 2; i++) { SetEyes(0.93f); yield return new WaitForSeconds(0.06f); SetEyes(1f); yield return new WaitForSeconds(0.14f); }
+                robot.PlayServo(0.3f);
+            }
         }
 
         // ---------------- the arm ----------------
@@ -203,6 +207,24 @@ namespace NightBuild
             }
             if (NBFPCamera.Instance != null) NBFPCamera.Instance.Kick(1.5f);
             yield return camGo;
+            // inspect look (salokh): he looks the arm over before fitting it. The head glances along it to the
+            // elbow and back, the hands turn it a little (roll about its own axis, a tilt), a breath; then the fit.
+            {
+                Vector3 armAxis0 = ArmDir();
+                float roll = 0f; float t0 = 0f, dur = Short ? 0.9f : 1.4f;
+                for (; t0 < dur; t0 += Time.deltaTime)
+                {
+                    float u = t0 / dur;
+                    float look = NBFPClip.Window(u, 0f, 0.25f, 0.7f, 1f);
+                    NBFPCamera.ActPitch = -5f * look; NBFPCamera.ActYaw = 7f * Mathf.Sin(u * Mathf.PI) * Mathf.Sign(Vector3.Dot(armAxis0, player.cam.transform.right));
+                    roll = Mathf.Sin(u * Mathf.PI * 2f) * 11f; tilt = 12f + Mathf.Sin(u * Mathf.PI) * 6f;
+                    sag = -0.02f + Mathf.Sin(t0 * 2.4f) * 0.004f;   // the weight: he re-takes it once
+                    spare.Shoulder.SetPositionAndRotation(ArmPos(), Quaternion.AngleAxis(roll, armAxis0) * ArmRot());
+                    yield return null;
+                }
+                NBFPCamera.ClearAct(); tilt = 12f; sag = 0f;
+                spare.Shoulder.SetPositionAndRotation(ArmPos(), ArmRot());
+            }
             // 1.5 slide along the socket axis, stops 1 cm short (misaligned)
             for (float t = 0; t < 0.5f; t += Time.deltaTime)
             {

@@ -35,26 +35,38 @@ namespace NightBuild
             cc = P.GetComponent<CharacterController>();
             NBPlayer.ActionControls = true;
             P.InputLocked = true;   // nobody at the keys: this test drives yaw/pitch/velocity itself
-            yaw = P.Yaw; pitch = 0f;
-            // walk toward the most open direction
-            float best = 0f; float bestYaw = yaw;
-            for (int k = 0; k < 8; k++)
+            P.MoveLocked = false;
+            // a lit test stage far from the level (the first run started inside the intro, facing a wall, with
+            // collision off: nothing moved and the hands reached into the wall). Grey floor, a table, a shelf,
+            // a soft key light and a fill, so the hands read clearly.
+            Vector3 O = new Vector3(600f, 0f, 600f);
+            var stage = new GameObject("FPT_Stage").transform;
+            GameObject Box(string n, Vector3 pos, Vector3 size, Color c)
             {
-                float y = k * 45f; Vector3 d = Quaternion.Euler(0, y, 0) * Vector3.forward;
-                float free = Physics.Raycast(P.transform.position + Vector3.up, d, out var h, 20f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? h.distance : 20f;
-                if (free > best) { best = free; bestYaw = y; }
+                var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = n; g.transform.SetParent(stage, false);
+                g.transform.position = pos; g.transform.localScale = size; g.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(c, 0f, 0.35f); return g;
             }
-            yaw = bestYaw; driving = true;
-            Debug.Log($"NBFPT: start at {P.transform.position} yaw {yaw} free {best:0.0} m");
+            Box("Floor", O + Vector3.down * 0.05f, new Vector3(60f, 0.1f, 60f), new Color(0.32f, 0.32f, 0.33f));
+            Box("BackWall", O + new Vector3(0f, 1.5f, 24f), new Vector3(60f, 3f, 0.2f), new Color(0.45f, 0.46f, 0.48f));
+            void Lamp(Vector3 pos, float range, float inten, Color c) { var l = new GameObject("FPT_Light").AddComponent<Light>(); l.transform.SetParent(stage, false); l.transform.position = pos; l.type = LightType.Point; l.range = range; l.intensity = inten; l.color = c; l.shadows = LightShadows.Soft; }
+            Lamp(O + new Vector3(0.8f, 2.6f, 1.2f), 9f, 3.2f, new Color(1f, 0.97f, 0.92f));
+            Lamp(O + new Vector3(-2f, 2.2f, -1.5f), 10f, 1.2f, new Color(0.8f, 0.86f, 1f));
+            P.Teleport(O + Vector3.up * 0.05f, 0f, 0f);
+            cc.enabled = true; P.SetCollision(true);
+            yaw = 0f; pitch = 0f; driving = true;
+            for (int i = 0; i < 5; i++) yield return null;
+            Debug.Log($"NBFPT: stage at {P.transform.position} cc={cc.enabled} clips: pickup_high={NBFPClip.Has("pickup_high")} press={NBFPClip.Has("press")} work={NBFPClip.Has("work")}");
             StartCoroutine(Capture());
+            StartCoroutine(Watchdog());
 
-            yield return Seg("idle_look_ahead", 1.5f, 0f, 0f);
+            yield return Seg("idle_look_ahead", 1.0f, 0f, 0f);
             yield return Seg("walk", 3f, 2.0f, 0f);
             yield return Seg("walk_look_down", 2.5f, 2.0f, 62f);
             yield return Seg("stand_look_down", 2f, 0f, 62f);
             yield return Seg("turn_back", 1f, 0f, 0f);
             yaw += 180f;
-            yield return Seg("sprint", 2f, 4.4f, 0f);
+            yield return Seg("sprint", 1.6f, 4.4f, 0f);
+            yaw += 180f;
             yield return Seg("stop_settle", 1.2f, 0f, 0f);
             // jump: a vertical kick through the controller
             Mark("jump_land");
@@ -85,6 +97,17 @@ namespace NightBuild
             Mark("pickup_big");
             yield return NBFPActions.Pickup(P, box.transform);
             Destroy(table);
+            // a shelf at chest height: the Mixamo "Picking Up Object" reach (CC0 fallback if absent)
+            pitch = 5f;
+            var shelf = GameObject.CreatePrimitive(PrimitiveType.Cube); shelf.name = "FPT_Shelf";
+            shelf.transform.position = P.transform.position + f * 0.7f + Vector3.up * 1.15f; shelf.transform.localScale = new Vector3(0.8f, 0.04f, 0.35f); shelf.transform.rotation = Quaternion.LookRotation(f);
+            var can = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Destroy(can.GetComponent<Collider>()); can.name = "FPT_Can";
+            can.transform.localScale = new Vector3(0.07f, 0.06f, 0.07f); can.transform.position = shelf.transform.position + Vector3.up * 0.08f - f * 0.05f;
+            can.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.55f, 0.2f, 0.15f), 0.6f, 0.5f);
+            yield return new WaitForSeconds(0.4f);
+            Mark("pickup_shelf");
+            yield return NBFPActions.Pickup(P, can.transform);
+            Destroy(shelf);
             // a wall panel ahead at chest height: fuse socket + keyhole
             pitch = 8f;
             var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.name = "FPT_Wall";
@@ -115,6 +138,14 @@ namespace NightBuild
             Flush();
             Debug.Log($"NBFPT: done frames={frame} sheets={sheetNo}");
             Application.Quit();
+        }
+
+        // never run blind to a timeout again: a stuck action ends the test with what it has
+        IEnumerator Watchdog()
+        {
+            for (float t = 0; t < 120f; t += Time.unscaledDeltaTime) yield return null;
+            Debug.Log($"NBFPT: WATCHDOG at frame {frame}: an action never finished; quitting");
+            Flush(); Application.Quit();
         }
 
         string seg; float segSpeed, segPitch;

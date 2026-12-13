@@ -55,7 +55,10 @@ Models and textures from [Poly Haven](https://polyhaven.com), licensed [CC0 1.0]
 
 ## The engineer (player body and hands)
 
-- Built with MakeHuman / MPFB2 for Blender (https://static.makehumancommunity.org, https://extensions.blender.org/add-ons/mpfb/) from the "MakeHuman system assets" pack: base body, young_asian_male skin, eyes, eyebrow006, eyelashes02, short02 hair, male_worksuit01 overalls, shoes06. Assets and exported models: CC0 1.0. Rig: MPFB "game_engine". Animation is procedural (NBEngineer.cs).
+- Built with MakeHuman / MPFB2 for Blender (https://static.makehumancommunity.org, https://extensions.blender.org/add-ons/mpfb/) from the "MakeHuman system assets" pack: base body, young_asian_male skin, eyes, eyebrow006, eyelashes02, short02 hair, male_worksuit01 overalls, shoes06. Assets and exported models: CC0 1.0. Rig: MPFB "game_engine". Walking and idle are procedural (NBEngineer.cs).
+- First-person hand actions (pick up, button/fuse, key, robot eye install) are retargeted from motion capture by `Tools/fpclips/bake.py`:
+  - Universal Animation Library 1 and 2 by Quaternius (quaternius.com), CC0 1.0: PickUp_Table, Interact, Fixing_Kneeling, Walk_Carry_Loop, Chest_Open.
+  - Mixamo (mixamo.com) animations by Adobe, used under the Mixamo terms (royalty-free in games; raw files not redistributed, so the baked data is kept out of git): Picking Up Object, Button Pushing, Pulling Lever, Opening A Lid, Putting Down, Box Idle, Working On Device.
 
 ## Voices
 
