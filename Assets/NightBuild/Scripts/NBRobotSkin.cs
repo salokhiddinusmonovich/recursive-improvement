@@ -88,6 +88,7 @@ namespace NightBuild
                 if (c != null && c.name.EndsWith(name))
                 {
                     if (loop && curClip == c && clipLoop) { stopT = -1f; return true; }
+                    if (curClip != null && curClip != c && lastOut != null && Application.isPlaying) { snap = (Quaternion[])lastOut.Clone(); snapHips = lastHips; xfade = 0f; }   // inertial blend from the pose we were in
                     curClip = c; clipT = 0f; clipLen = c.length; clipUpper = upperOnly; clipWeight = weight;
                     clipLoop = loop; clipHipsRig = hipsFromRig; stopT = -1f;
                     clipSpeed = duration > 0f && c.length > 0f ? c.length / duration : 1f;
@@ -95,6 +96,23 @@ namespace NightBuild
                     return true;
                 }
             return false;
+        }
+
+        Quaternion[] lastOut, snap; Vector3 lastHips, snapHips; float xfade = 9f;
+        const float XFade = 0.25f;
+        /// Clip-to-clip changes ease out of the previous final pose over 0.25 s (no snapping between takes).
+        void Inertialize()
+        {
+            if (lastOut == null || lastOut.Length != bones.Length) lastOut = new Quaternion[bones.Length];
+            if (snap != null && xfade < XFade)
+            {
+                xfade += Time.deltaTime;
+                float k = Mathf.Clamp01(xfade / XFade); k = k * k * (3f - 2f * k);
+                for (int i = 0; i < bones.Length; i++) if (bones[i] != null && i < snap.Length) bones[i].localRotation = Quaternion.Slerp(snap[i], bones[i].localRotation, k);
+                if (hipsBone != null) hipsBone.localPosition = Vector3.Lerp(snapHips, hipsBone.localPosition, k);
+            }
+            for (int i = 0; i < bones.Length; i++) if (bones[i] != null) lastOut[i] = bones[i].localRotation;
+            if (hipsBone != null) lastHips = hipsBone.localPosition;
         }
 
         public void SetSpeed(float k) { clipSpeed *= k; }
@@ -196,6 +214,7 @@ namespace NightBuild
                 else if (clipHipsRig) hipsBone.localPosition = new Vector3(ctrlHips.x, Mathf.Lerp(ctrlHips.y, hipsBone.localPosition.y, w), ctrlHips.z);
                 else hipsBone.localPosition = Vector3.Lerp(ctrlHips, hipsBone.localPosition, w);
             }
+            Inertialize();
         }
 
         void ApplyFace()

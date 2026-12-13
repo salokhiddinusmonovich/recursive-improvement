@@ -108,7 +108,8 @@ namespace NightBuild
             objective = null;
             yield return new WaitForSeconds(0.3f);
             DeathText = null;
-            night.EndStory(NBLoc.T("h_escaped"), NBLoc.T("tbc"));
+            if (game != null && NBFinale.StreetAvailable) NBFinale.Begin();   // out of the gate, onto the night street
+            else night.EndStory(NBLoc.T("h_escaped"), NBLoc.T("tbc"));
         }
 
         // ---------------- webcam blink mode ----------------

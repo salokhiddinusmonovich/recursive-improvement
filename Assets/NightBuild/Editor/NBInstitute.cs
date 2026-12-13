@@ -511,7 +511,12 @@ namespace NightBuild.EditorTools
             P("standing_chalkboard_01", new Vector3(23f, 0f, 1.0f), 45f, 1.5f);
             // archive
             for (int k = 0; k < 3; k++) P("wooden_bookshelf_worn", new Vector3(31.2f + k * 1.5f, 0f, 7.6f), 180f, 2.0f);
-            P("old_military_crate", new Vector3(36.5f, 0f, 2.5f), 15f, 0f, 1.6f);
+            P("old_military_crate", new Vector3(36.4f, 0f, 5.0f), 80f, 0f, 1.6f);
+            var keys = Group("InstKeyRing", g).transform; keys.position = new Vector3(36.4f, 0.4f, 5.0f);   // snapped onto the crate at runtime
+            var ringM = Mat("InstKeySteel", new Color(0.55f, 0.52f, 0.45f), 0.55f, 0.85f);
+            for (int k = 0; k < 10; k++) { float a = k * 36f * Mathf.Deg2Rad; Box("Ring", keys, new Vector3(Mathf.Cos(a) * 0.035f, 0.004f, Mathf.Sin(a) * 0.035f), new Vector3(0.022f, 0.005f, 0.006f), ringM, false, false).transform.localRotation = Quaternion.Euler(0, -k * 36f + 90f, 0); }
+            for (int k = 0; k < 4; k++) { var kk = Box("Key", keys, new Vector3(0.06f + k * 0.012f, 0.004f, -0.03f + k * 0.02f), new Vector3(0.075f, 0.004f, 0.016f), ringM, false, false); kk.transform.localRotation = Quaternion.Euler(0, -25f + k * 18f, 0); }
+            Box("Tag", keys, new Vector3(-0.07f, 0.004f, 0.01f), new Vector3(0.05f, 0.003f, 0.03f), instRed, false, false);
             // assembly hall: drums, crates, a hand truck, a chalkboard
             foreach (var p in new[] { new Vector3(13f, 0, -7.5f), new Vector3(13.7f, 0, -7.9f), new Vector3(13.2f, 0, -8.6f), new Vector3(40.8f, 0, -28.6f) }) P("Barrel_01", p, InstR(rnd, 0, 360), 0.88f);
             P("old_military_crate", new Vector3(40.4f, 0f, -7.2f), 90f, 0f, 1.8f);
@@ -741,7 +746,7 @@ namespace NightBuild.EditorTools
             const float HH = 8f;
             var ah = InstRoom(root, "AssemblyHall", 12f, -30f, 42f, -5f, 0f, HH, instConcFloor, instCeil, 7.5f);
             InstWX("AH_N", ah, -5f, 12f, 42f, 0f, HH, D, instHallHi, InstOpen(16f, 18.6f), InstOpen(36f, 38.6f));
-            InstWX("AH_S", ah, -30f, 12f, 42f, 0f, HH, D, instHallHi, InstOpen(25f, 29f, 4f));
+            InstWX("AH_S", ah, -30f, 12f, 42f, 0f, HH, D, instHallHi, InstOpen(24.5f, 29.5f, 6f));
             InstWZ("AH_W", ah, 12f, -30f, -5f, 0f, HH, D, instHallHi, new InstGap(-23.3f, -20.7f, 2.4f, 0));
             InstWZ("AH_E", ah, 42f, -30f, -5f, 0f, HH, D, instHallHi, InstOpen(-21.3f, -18.7f));
             for (int i = 0; i < 7; i++)
@@ -783,27 +788,73 @@ namespace NightBuild.EditorTools
             InstLocker(ah, new Vector3(12.35f, 0, -10.65f), 90f);
             InstCheckpoint(ah, new Vector3(13.2f, 0, -22f), 90f);
 
-            // ---------- 7. exit gate in the hall's south wall + fenced yard ----------
+            // ---------- 7. loading dock: riveted double factory doors, 5 m x 6 m, in the hall's south wall; a foggy yard behind ----------
             var gate = InstG("InstExitGate", ah, new Vector3(27f, 0, -30f), 0f);
             var gcol = gate.gameObject.AddComponent<BoxCollider>();
-            gcol.center = new Vector3(0, 2f, 0); gcol.size = new Vector3(4f, 4f, 0.4f);
-            var gl = InstG("GateLeft", gate, new Vector3(-2f, 0, 0), 0f);
-            var gr = InstG("GateRight", gate, new Vector3(2f, 0, 0), 0f);
-            Box("Panel", gl, new Vector3(1f, 2f, 0), new Vector3(1.98f, 3.98f, 0.12f), instPanel, false, false);
-            Box("Panel", gr, new Vector3(-1f, 2f, 0), new Vector3(1.98f, 3.98f, 0.12f), instPanel, false, false);
-            for (int i = 0; i < 4; i++)
+            gcol.center = new Vector3(0, 3f, 0); gcol.size = new Vector3(5f, 6f, 0.4f);
+            var doorMat = Mat("InstDockDoor", new Color(0.24f, 0.27f, 0.25f), 0.35f, 0.55f);
+            var rivetMat = Mat("InstDockRivet", new Color(0.16f, 0.15f, 0.14f), 0.45f, 0.7f);
+            for (int side = -1; side <= 1; side += 2)
             {
-                Box("Rib", gl, new Vector3(1f, 0.5f + i, 0.08f), new Vector3(1.9f, 0.08f, 0.04f), instDarkMetal, false, false);
-                Box("Rib", gr, new Vector3(-1f, 0.5f + i, 0.08f), new Vector3(1.9f, 0.08f, 0.04f), instDarkMetal, false, false);
+                // each leaf hinges on its outer edge and swings out into the yard
+                var leaf = InstG(side < 0 ? "GateLeft" : "GateRight", gate, new Vector3(2.5f * side, 0, 0), 0f);
+                float cx = -1.25f * side;
+                Box("Panel", leaf, new Vector3(cx, 3f, 0), new Vector3(2.48f, 5.96f, 0.1f), doorMat, false, false);
+                // a heavy frame and cross bracing, both faces
+                foreach (float fz in new[] { -0.07f, 0.07f })
+                {
+                    Box("FrameT", leaf, new Vector3(cx, 5.88f, fz), new Vector3(2.48f, 0.18f, 0.04f), doorMat, false, false);
+                    Box("FrameB", leaf, new Vector3(cx, 0.12f, fz), new Vector3(2.48f, 0.22f, 0.04f), doorMat, false, false);
+                    Box("FrameM", leaf, new Vector3(cx, 3f, fz), new Vector3(2.48f, 0.16f, 0.04f), doorMat, false, false);
+                    Box("FrameO", leaf, new Vector3(cx - 1.16f * side * -1f, 3f, fz), new Vector3(0.16f, 5.96f, 0.04f), doorMat, false, false);
+                    Box("FrameI", leaf, new Vector3(cx + 1.16f * side * -1f, 3f, fz), new Vector3(0.16f, 5.96f, 0.04f), doorMat, false, false);
+                    for (int k = 0; k < 2; k++)
+                    {
+                        var brc = Box("Brace", leaf, new Vector3(cx, 1.55f + k * 2.9f, fz), new Vector3(0.12f, 3.2f, 0.035f), doorMat, false, false);
+                        brc.transform.localRotation = Quaternion.Euler(0, 0, side * 38f);
+                    }
+                    // rivet rows along the frame
+                    for (int k = 0; k < 14; k++)
+                    {
+                        float yy = 0.3f + k * 0.42f;
+                        Box("Rivet", leaf, new Vector3(cx - 1.16f, yy, fz * 1.5f), new Vector3(0.035f, 0.035f, 0.02f), rivetMat, false, false);
+                        Box("Rivet", leaf, new Vector3(cx + 1.16f, yy, fz * 1.5f), new Vector3(0.035f, 0.035f, 0.02f), rivetMat, false, false);
+                    }
+                    for (int k = 0; k < 7; k++)
+                    {
+                        float xx = cx - 1.05f + k * 0.35f;
+                        Box("Rivet", leaf, new Vector3(xx, 5.88f, fz * 1.5f), new Vector3(0.035f, 0.035f, 0.02f), rivetMat, false, false);
+                        Box("Rivet", leaf, new Vector3(xx, 3f, fz * 1.5f), new Vector3(0.035f, 0.035f, 0.02f), rivetMat, false, false);
+                        Box("Rivet", leaf, new Vector3(xx, 0.12f, fz * 1.5f), new Vector3(0.035f, 0.035f, 0.02f), rivetMat, false, false);
+                    }
+                    // hinge straps on the outer edge
+                    for (int k = 0; k < 3; k++) Box("Hinge", leaf, new Vector3(cx - 0.95f * side * -1f, 0.8f + k * 2.2f, fz * 1.4f), new Vector3(0.6f, 0.12f, 0.03f), rivetMat, false, false);
+                    // D-handles near the meeting edge (the bar goes through these on the yard side)
+                    Box("HandleBar", leaf, new Vector3(-0.22f * side, 1.35f, fz * 2.4f), new Vector3(0.04f, 0.42f, 0.04f), rivetMat, false, false);
+                    Box("HandleArmT", leaf, new Vector3(-0.22f * side, 1.54f, fz * 1.75f), new Vector3(0.04f, 0.04f, 0.1f), rivetMat, false, false);
+                    Box("HandleArmB", leaf, new Vector3(-0.22f * side, 1.16f, fz * 1.75f), new Vector3(0.04f, 0.04f, 0.1f), rivetMat, false, false);
+                }
+                Box("Stencil", leaf, new Vector3(cx, 4.3f, -0.09f), new Vector3(1.4f, 0.32f, 0.005f), instYellow, false, false);
             }
-            Box("Bar", gl, new Vector3(1.6f, 1.2f, 0.11f), new Vector3(0.6f, 0.12f, 0.06f), instYellow, false, false);
-            var yd = InstRoom(root, "Yard", 23f, -34f, 31f, -30f, 0f, H, instConcFloor, null);
-            InstWX("YD_S", yd, -34f, 23f, 31f, 0f, H, instBaseLo, instBaseHi);
-            InstWZ("YD_W", yd, 23f, -34f, -30f, 0f, H, instBaseLo, instBaseHi);
-            InstWZ("YD_E", yd, 31f, -34f, -30f, 0f, H, instBaseLo, instBaseHi);
-            Box("SodiumLamp", yd, new Vector3(27f, 2.85f, -33.75f), new Vector3(0.4f, 0.12f, 0.3f), instSodium, false);
-            InstLight("YardLamp", yd, new Vector3(27f, 2.6f, -33.4f), new Color(1f, 0.6f, 0.25f), 6f, 8f);
-            Group("InstExitPoint", yd).transform.localPosition = new Vector3(27f, 0f, -32.5f);
+            Box("Lock", gate, new Vector3(0, 1.45f, 0.12f), new Vector3(0.22f, 0.3f, 0.1f), instDarkMetal, false, false);
+            Box("DockLintel", ah, new Vector3(27f, 6.2f, -30f), new Vector3(5.6f, 0.4f, 0.5f), instDarkMetal, false);
+            Box("DockPostL", ah, new Vector3(24.3f, 3f, -30f), new Vector3(0.4f, 6f, 0.5f), instDarkMetal, false);
+            Box("DockPostR", ah, new Vector3(29.7f, 3f, -30f), new Vector3(0.4f, 6f, 0.5f), instDarkMetal, false);
+            Box("DockStripes", ah, new Vector3(27f, 0.005f, -29.2f), new Vector3(5f, 0.01f, 1.2f), instYellow, false);
+            var yd = InstRoom(root, "Yard", 21f, -40f, 33f, -30f, 0f, 7f, instConcFloor, null);
+            InstWX("YD_S", yd, -40f, 21f, 33f, 0f, 7f, instBaseLo, instBaseHi);
+            InstWZ("YD_W", yd, 21f, -40f, -30f, 0f, 7f, instBaseLo, instBaseHi);
+            InstWZ("YD_E", yd, 33f, -40f, -30f, 0f, 7f, instBaseLo, instBaseHi);
+            Box("SodiumLamp", yd, new Vector3(27f, 5.6f, -39.7f), new Vector3(0.5f, 0.15f, 0.35f), instSodium, false);
+            InstLight("YardLamp", yd, new Vector3(27f, 5.3f, -39.2f), new Color(1f, 0.6f, 0.25f), 6f, 14f);
+            var moon = MakeLight("YardMoon", yd, LightType.Spot, new Vector3(27f, 9f, -36f), new Color(0.5f, 0.6f, 0.9f), 30f, 20f, LightShadows.None);
+            moon.spotAngle = 70f; moon.transform.rotation = Quaternion.LookRotation(new Vector3(0, -1f, 0.35f));
+            // a steel crowbar leaning by the doors on the yard side (the cinematic picks it up)
+            var bar = InstG("InstCrowbar", yd, new Vector3(30.6f, 0f, -30.5f), 0f);
+            var shaft = Box("Shaft", bar, new Vector3(0, 0.62f, 0), new Vector3(0.035f, 1.25f, 0.035f), instRust, false, false);
+            shaft.transform.localRotation = Quaternion.Euler(12f, 0, 0);
+            Group("InstExitPoint", yd).transform.localPosition = new Vector3(27f, 0f, -28.6f);   // in front of the doors, inside
+            Group("InstDockOutside", yd).transform.localPosition = new Vector3(27f, 0f, -32f);
 
             // ---------- east corridor hall -> server hall (loop 4): x 42..64.6, z -21.3..-18.7; then north x 62..64.6 ----------
             var he = InstRoom(root, "EastCorridor", 42f, -21.3f, 64.6f, -18.7f, 0f, H, instTerrazzo, instCeil);
@@ -919,7 +970,7 @@ namespace NightBuild.EditorTools
             // ---------- CCTV cameras (empties looking where the robot walks) ----------
             var cams = Group("CCTV", root).transform;
             InstCam(cams, 1, new Vector3(29.5f, 2.7f, -0.95f), new Vector3(20f, 0.9f, -1.95f));
-            InstCam(cams, 2, new Vector3(9f, 2.7f, 10.3f), new Vector3(26f, 0.9f, 9.3f));
+            InstCam(cams, 2, new Vector3(37.7f, 2.7f, 7.7f), new Vector3(36.4f, 0.3f, 5.0f));   // the archive: where the guard's keys lie
             InstCam(cams, 3, new Vector3(12.4f, 6.5f, -5.4f), new Vector3(24f, 0.9f, -15f));
             InstCam(cams, 4, new Vector3(41.6f, 6.5f, -29.6f), new Vector3(30f, 0.9f, -21f));
             InstCam(cams, 5, new Vector3(54.4f, 4.1f, 4.6f), new Vector3(68f, 0.5f, 2.5f));

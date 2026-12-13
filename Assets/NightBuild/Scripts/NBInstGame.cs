@@ -12,7 +12,9 @@ namespace NightBuild
         public static NBInstGame Instance { get; private set; }
         public int Fuses { get; private set; }        // carried
         public int Inserted { get; private set; }     // in the breaker
-        public bool GateOpen { get; private set; }
+        public bool GateOpen { get; private set; }     // the gate motor has power (3 fuses in)
+        public bool HasKeys { get; private set; }      // the guard's key ring
+        public Transform KeyRing => keyRing;
         public bool Done { get; private set; }
         public bool Hidden { get; private set; }
         public Vector3 Checkpoint { get; private set; }
@@ -25,7 +27,8 @@ namespace NightBuild
         /// What the player needs next: a fuse still lying somewhere, or the breaker once they carry them.
         public Transform NextObjective()
         {
-            if (GateOpen) return exitPoint;
+            if (GateOpen && HasKeys) return exitPoint;
+            if (!HasKeys && keyRing != null && Inserted >= 3) return keyRing;
             if (Fuses > 0 && Inserted + Fuses >= 3) return breaker;
             Transform best = null; float bd = float.MaxValue;
             foreach (var f in fuses) if (f.gameObject.activeSelf) { float d = Vector3.Distance(f.position, player.transform.position); if (d < bd) { bd = d; best = f; } }
@@ -35,7 +38,7 @@ namespace NightBuild
         // ---------------- terminals: UNIT-7 types to you on every screen ----------------
         readonly List<TextMesh> screens = new List<TextMesh>();
         string termText; float termT;
-        public void Terminal(string text) { termText = "> " + text; termT = 0f; foreach (var t in screens) if (t != null) t.gameObject.SetActive(true); Debug.Log("NBINSTGAME terminal " + text); }
+        public void Terminal(string text) { termText = "ZARYA-OS v9.4 // 2040\n> " + text; termT = 0f; foreach (var t in screens) if (t != null) t.gameObject.SetActive(true); Debug.Log("NBINSTGAME terminal " + text); }
 
         void SetupTerminals(Transform root)
         {
@@ -55,8 +58,43 @@ namespace NightBuild
             }
         }
 
+        // Tashkent, 2040: the old institute still stands. Faded signage, and CCTV clocks that never stopped.
+        readonly List<(TextMesh tm, int n)> stamps = new List<(TextMesh, int)>();
+        void SetupSigns()
+        {
+            TextMesh Sign(string text, Vector3 pos, float yaw, float size, Color c)
+            {
+                var go = new GameObject("Sign_" + text.Replace(' ', '_')); go.transform.position = pos; go.transform.rotation = Quaternion.Euler(0, yaw, 0);
+                var tm = go.AddComponent<TextMesh>(); tm.text = text; tm.fontSize = 64; tm.characterSize = size; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = c;
+                return tm;
+            }
+            if (gate != null)
+            {
+                Sign("НИИ «ЗАРЯ»", gate.position + new Vector3(0, 7.05f, 0.27f), 180f, 0.085f, new Color(0.55f, 0.5f, 0.38f));
+                Sign("ПОГРУЗОЧНЫЙ ЦЕХ  ·  YUK ORTISH SEXI", gate.position + new Vector3(0, 6.62f, 0.27f), 180f, 0.03f, new Color(0.45f, 0.42f, 0.33f));
+            }
+            Sign("НИИ «ЗАРЯ»\nТАШКЕНТ · 1974", new Vector3(3.2f, 2.45f, -1.95f + 0.0f), -90f, 0.03f, new Color(0.5f, 0.46f, 0.36f));
+            foreach (var t in screens)
+            {
+                var sc = t.transform.parent; if (sc == null || !sc.name.StartsWith("CCTVScreen_")) continue;
+                int n = int.Parse(sc.name.Substring(11));
+                var go = new GameObject("CctvStamp"); go.transform.SetParent(sc, false);
+                go.transform.localScale = t.transform.localScale; go.transform.localRotation = Quaternion.identity; go.transform.localPosition = new Vector3(0f, -0.4f, -0.01f);
+                var tm = go.AddComponent<TextMesh>(); tm.fontSize = 48; tm.characterSize = 0.006f; tm.anchor = TextAnchor.MiddleCenter; tm.color = new Color(0.9f, 0.9f, 0.85f);
+                stamps.Add((tm, n));
+            }
+        }
+
+        void UpdateStamps()
+        {
+            float secs = 3 * 3600 + 14 * 60 + Time.timeSinceLevelLoad;
+            string clock = $"{(int)(secs / 3600) % 24:00}:{(int)(secs / 60) % 60:00}:{(int)secs % 60:00}";
+            foreach (var (tm, n) in stamps) if (tm != null) tm.text = $"CAM {n:00}  2040-11-17  {clock}";
+        }
+
         void UpdateTerminals()
         {
+            UpdateStamps();
             if (termText == null) return;
             termT += Time.deltaTime;
             int n = Mathf.Min(termText.Length, (int)(termT * 14f));
@@ -75,7 +113,7 @@ namespace NightBuild
         NBPlayer player; NBHunt hunt;
         readonly List<Transform> fuses = new List<Transform>(), lockers = new List<Transform>(), checkpoints = new List<Transform>(), patrol = new List<Transform>();
         readonly List<Light> flicker = new List<Light>(); readonly List<float> flickerBase = new List<float>();
-        Transform breaker, gate, gateL, gateR, exitPoint, hidingIn;
+        Transform breaker, gate, gateL, gateR, exitPoint, hidingIn, keyRing, crowbar;
         readonly List<(Camera cam, RenderTexture rt)> cctv = new List<(Camera, RenderTexture)>();
         Transform secPost; int cctvTurn;
 
@@ -95,21 +133,26 @@ namespace NightBuild
                 else if (n == "InstBreaker") breaker = t;
                 else if (n == "InstExitGate") gate = t;
                 else if (n == "InstExitPoint") exitPoint = t;
+                else if (n == "InstKeyRing") keyRing = t;
+                else if (n == "InstCrowbar") crowbar = t;
                 else if (n == "SecurityPost") secPost = t;
                 else if (n.StartsWith("FlickerLight_")) { var l = t.GetComponent<Light>(); if (l != null) { flicker.Add(l); flickerBase.Add(l.intensity); } }
             }
             if (gate != null) { gateL = gate.Find("GateLeft"); gateR = gate.Find("GateRight"); }
+            if (keyRing != null && Physics.Raycast(keyRing.position + Vector3.up * 0.5f, Vector3.down, out var kh, 2f, ~(1 << 2), QueryTriggerInteraction.Ignore)) keyRing.position = kh.point + Vector3.up * 0.003f;
             Checkpoint = new Vector3(-0.6f, 0f, 1.6f);
             workshopAmbient = RenderSettings.ambientLight;
             SetupCctv(root);
             SetupTerminals(root);
+            SetupSigns();
             StartCoroutine(Flicker());
             Debug.Log($"NBINSTGAME fuses={fuses.Count} lockers={lockers.Count} checkpoints={checkpoints.Count} patrol={patrol.Count} cctv={cctv.Count} breaker={(breaker != null)} gate={(gate != null)} flicker={flicker.Count}");
         }
 
         public string Objective()
         {
-            if (GateOpen) return NBLoc.T("i_obj_gate");
+            if (GateOpen && HasKeys) return NBLoc.T("i_obj_gate");
+            if (GateOpen) return NBLoc.T("i_obj_keys");
             if (Inserted + Fuses >= 3 && Fuses > 0) return NBLoc.T("i_obj_breaker");
             return string.Format(NBLoc.T("i_obj_fuses"), Inserted + Fuses);
         }
@@ -189,8 +232,19 @@ namespace NightBuild
                     var front = l.Find("Front");
                     if (front != null && Vector3.Distance(p, front.position) < 1.0f) { Prompt = NBLoc.T("i_hide"); if (NBInput.Pressed(NBKey.E)) Hide(l); break; }
                 }
-            // the way out
-            if (GateOpen && exitPoint != null && Vector3.Distance(Flat(p), Flat(exitPoint.position)) < 1.6f) Done = true;
+            // the guard's keys
+            if (Prompt == null && !HasKeys && keyRing != null && Near(keyRing.position, 1.9f))
+            {
+                Prompt = NBLoc.T("i_take_keys");
+                if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) TakeKeys();
+            }
+            // the way out: the loading-dock doors
+            if (Prompt == null && !escaping && exitPoint != null && Vector3.Distance(Flat(p), Flat(exitPoint.position)) < 1.8f)
+            {
+                if (!GateOpen) Prompt = NBLoc.T("i_gate_nopower");
+                else if (!HasKeys) Prompt = NBLoc.T("i_gate_locked");
+                else { Prompt = NBLoc.T("i_gate_open"); if (NBInput.Pressed(NBKey.E) || NBHunt.Auto) StartCoroutine(Escape()); }
+            }
             UpdateCctv(p);
         }
 
@@ -240,6 +294,23 @@ namespace NightBuild
             if (Inserted >= 3 && !GateOpen) StartCoroutine(OpenGate());
         }
 
+        bool escaping;
+        void TakeKeys()
+        {
+            HasKeys = true; keyRing.gameObject.SetActive(false);
+            NBBrain.Hear(keyRing.position, 9f, "keys");
+            Click(1f);
+            Debug.Log("NBINSTGAME keys taken");
+        }
+
+        IEnumerator Escape()
+        {
+            escaping = true; Prompt = null;
+            Debug.Log("NBINSTGAME escape cinematic");
+            yield return NBEscape.Run(this, player, gate, gateL, gateR, crowbar);
+            Done = true;
+        }
+
         IEnumerator OpenGate()
         {
             GateOpen = true;
@@ -250,15 +321,18 @@ namespace NightBuild
             // the whole building knows: every light stutters, the gate motor groans somewhere far up
             foreach (var l in flicker) l.intensity = 0f;
             yield return new WaitForSeconds(0.6f);
-            if (gate != null) { var c = gate.GetComponent<Collider>(); if (c != null) c.enabled = false; NBHuntAudio.Spatial(NBAudio.Servo(), gate.position + Vector3.up * 2f, 1f, 0.45f, 40f); }
-            for (float t = 0; t < 3f; t += Time.deltaTime)
+            // the dock motor wakes: a groan and a shudder from the doors far away (they stay locked: the guard has the keys)
+            if (gate != null) NBHuntAudio.Spatial(NBAudio.Servo(), gate.position + Vector3.up * 2f, 1f, 0.45f, 40f);
+            for (float t = 0; t < 0.8f; t += Time.deltaTime)
             {
-                float a = Mathf.SmoothStep(0, 1, t / 3f);
-                if (gateL != null) gateL.localRotation = Quaternion.Euler(0, -100f * a, 0);
-                if (gateR != null) gateR.localRotation = Quaternion.Euler(0, 100f * a, 0);
+                float a = Mathf.Sin(t * 30f) * (1f - t / 0.8f) * 1.2f;
+                if (gateL != null) gateL.localRotation = Quaternion.Euler(0, a, 0);
+                if (gateR != null) gateR.localRotation = Quaternion.Euler(0, -a, 0);
                 yield return null;
             }
-            Debug.Log("NBINSTGAME gate open");
+            if (gateL != null) gateL.localRotation = Quaternion.identity; if (gateR != null) gateR.localRotation = Quaternion.identity;
+            Debug.Log("NBINSTGAME gate powered");
+            if (!HasKeys) Terminal(NBLoc.T("h_ai_keys"));
         }
 
         public static bool BotHoldBreath;

@@ -27,7 +27,7 @@ namespace NightBuild.EditorTools
         {
             var opts = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = File.Exists("Assets/NightBuild/Scenes/Street.unity") ? new[] { ScenePath, "Assets/NightBuild/Scenes/Street.unity" } : new[] { ScenePath },
                 locationPathName = OutDir() + "/RecursiveImprovement.x86_64",
                 target = BuildTarget.StandaloneLinux64,
                 options = BuildOptions.None
@@ -47,7 +47,7 @@ namespace NightBuild.EditorTools
             PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
             var opts = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = File.Exists("Assets/NightBuild/Scenes/Street.unity") ? new[] { ScenePath, "Assets/NightBuild/Scenes/Street.unity" } : new[] { ScenePath },
                 locationPathName = dir + "/RecursiveImprovement.exe",
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.CompressWithLz4HC

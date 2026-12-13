@@ -86,7 +86,7 @@ namespace NightBuild.EditorTools
             // ---------- game ----------
             var gameGo = new GameObject("StreetGame");
             var game = gameGo.AddComponent<NBStreetGame>();
-            game.player = player; game.blink = player.GetComponent<NBBlink>(); game.robot = robot;
+            game.player = player; game.blink = player.GetComponent<NBStreetEyes>(); game.robot = robot;
             game.lamps = lamps.ToArray(); game.robotSpots = spots.ToArray(); game.busLamp = busLamp;
             var bs = new GameObject("BusStopPoint").transform; bs.SetParent(gameGo.transform, false); bs.position = new Vector3(6.2f, 0.15f, BusZ + 0.8f);
             game.busStop = bs;
@@ -863,7 +863,7 @@ namespace NightBuild.EditorTools
             var cd = camGo.AddComponent<UniversalAdditionalCameraData>(); cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             camGo.AddComponent<AudioListener>();
             var p = go.AddComponent<NBPlayer>(); p.cam = cam; p.walkSpeed = 1.75f; p.sprintSpeed = 2.9f;
-            go.AddComponent<NBBlink>();
+            go.AddComponent<NBStreetEyes>();
             return p;
         }
 

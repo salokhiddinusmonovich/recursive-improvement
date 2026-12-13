@@ -17,7 +17,7 @@ namespace NightBuild
 
         [Header("Scene (filled by NBStreetBuilder)")]
         public NBPlayer player;
-        public NBBlink blink;
+        public NBStreetEyes blink;
         public NBStreetRobot robot;
         public NBStreetLamp[] lamps;          // the street lights, ordered from the gate to the far end
         public Transform[] robotSpots;        // one per lamp: where it stands under that lamp
@@ -46,7 +46,7 @@ namespace NightBuild
 
         static string T_Objective => "Bekatga bor";
         static string T_Wait => "Avtobusni kut";
-        static string T_Hint => "[B] — ko'zni yumib-ochish";
+        static string T_Hint => NBHunt.BlinkMode ? "Ko'z yumsang — u yuradi" : "Ko'zingni uzsang — u yuradi";
         static string T_End => "Davomi bor...";
         static string T_Pause => "PAUZA";
         static string T_Resume => "[Esc] davom etish";
@@ -55,7 +55,7 @@ namespace NightBuild
         void Awake()
         {
             if (player == null) player = FindFirstObjectByType<NBPlayer>();
-            if (blink == null && player != null) blink = player.GetComponent<NBBlink>();
+            if (blink == null && player != null) blink = player.GetComponent<NBStreetEyes>();
             cam = player != null ? player.cam : Camera.main;
             NBStreetFinale.KillMark = killMark;
             NBStreetFinale.Player = player;

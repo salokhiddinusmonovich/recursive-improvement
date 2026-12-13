@@ -7,11 +7,11 @@ namespace NightBuild
 {
     /// The player's eyes. They dry out and blink on their own; B (or the right mouse button) blinks on purpose.
     /// While the eyelids are shut the robot is free to move. Drawn as two soft eyelids over the screen.
-    public class NBBlink : MonoBehaviour
+    public class NBStreetEyes : MonoBehaviour
     {
         public float dryTime = 9f;           // seconds of open eyes before a forced blink
         public float closeTime = 0.09f, shutTime = 0.12f, openTime = 0.16f;
-        public bool allowManual = true;
+        public bool allowManual = false;   // B/RMB off: RMB is the camera flash; real blinks come from the webcam (NBBlink)
 
         /// 0 open .. 1 fully shut
         public float Closed { get; private set; }
@@ -26,7 +26,7 @@ namespace NightBuild
         public bool HoldShut { get; set; }
         public bool Suppress { get; set; }
 
-        float openFor, phaseT = -1f, nextDry;
+        float openFor, phaseT = -1f, nextDry; bool webShut;
         Texture2D lid, black;
 
         void Awake()
@@ -60,6 +60,16 @@ namespace NightBuild
             if (Time.timeScale <= 0f) return;
             float dt = Time.deltaTime;
             if (HoldShut) { Closed = Mathf.MoveTowards(Closed, 1f, dt / closeTime); openFor = 0f; return; }
+
+            // webcam blink mode (same as the NII hunt): the player's real eyelids drive these
+            if (NBHunt.BlinkMode && !Suppress)
+            {
+                bool shut = NBBlink.EyesClosed;
+                if (shut && !webShut) { BlinkCount++; OnShut?.Invoke(); }
+                webShut = shut; phaseT = -1f; openFor = 0f;
+                Closed = Mathf.MoveTowards(Closed, shut ? 1f : 0f, dt / (shut ? closeTime : openTime));
+                return;
+            }
 
             if (phaseT < 0f)
             {

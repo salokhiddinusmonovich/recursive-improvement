@@ -286,6 +286,7 @@ namespace NightBuild
             at = Vector3.zero;
             if (game == null) return false;
             Transform t = game.NextObjective();
+            if (!game.HasKeys && game.KeyRing != null && Random.value < 0.45f) t = game.KeyRing;   // it guards the keys
             if (t == null) return false;
             Vector3 p = t.position + Random.insideUnitSphere * 3f; p.y = t.position.y;
             if (!NavMesh.SamplePosition(p, out var nh, 3f, NavMesh.AllAreas)) return false;

@@ -320,16 +320,31 @@ namespace NightBuild
                 for (int i = 0; i < 8; i++) yield return null;
                 Grab(Path.Combine(dir, "inst_gate.jpg"));
                 Debug.Log($"NBHT inst fuses_in={g.Inserted} gate={g.GateOpen}");
+                // the guard's keys in the archive (the robot guards them), then the dock doors
+                var kr = g.KeyRing;
+                if (kr != null)
+                {
+                    Vector3 kp = kr.position + new Vector3(-1.2f, 0, 0);
+                    if (UnityEngine.AI.NavMesh.SamplePosition(new Vector3(kp.x, 0, kp.z), out var knh, 2f, UnityEngine.AI.NavMesh.AllAreas)) kp = knh.position;
+                    P.Teleport(kp, Yaw(kp, kr.position), PitchTo(kp, kr.position));
+                    for (int i = 0; i < 60 && !g.HasKeys; i++) yield return null;
+                    Debug.Log($"NBHT inst keys={g.HasKeys}");
+                }
                 var ex = GameObject.Find("InstExitPoint").transform.position;
-                for (int i = 0; i < 600 && !g.Done; i++)
+                P.Teleport(ex + new Vector3(0, 0, 1.5f), 180f, 0f);
+                int cine0 = frame;
+                for (int i = 0; i < 600 && !g.Done && !NBEscape.Running; i++)
                 {
                     Vector3 p = Vector3.MoveTowards(P.transform.position, new Vector3(ex.x, P.transform.position.y, ex.z), Time.deltaTime * 3f);
                     P.Teleport(p, 180f, 0f); yield return null;
                 }
-                Debug.Log($"NBHT inst done={g.Done}");
+                while (!g.Done && NBEscape.Running) yield return null;
+                for (int i = 0; i < 1200 && !g.Done; i++) yield return null;
+                Debug.Log($"NBHT inst done={g.Done} cinematic_frames={cine0}-{frame}");
                 float t3 = Time.time;
                 while (night.State != NBNightManager.GameState.Ending && Time.time - t3 < 8f) yield return null;
                 Debug.Log($"NBHT end state={night.State} escaped={NBHunt.Instance.Escaped} frame={frame}");
+                if (NBFinale.Instance != null) { yield return StreetTest(dir); yield break; }
                 yield return new WaitForSeconds(2f);
                 rec = false; yield return null;
                 WriteWav(Path.Combine(dir, "audio.wav"));
@@ -354,6 +369,51 @@ namespace NightBuild
             yield return new WaitForSeconds(2f);
             rec = false; yield return null;
             WriteWav(Path.Combine(dir, "audio.wav"));
+            Application.Quit();
+        }
+
+        /// The street finale, played by a bot: walk to the bus stop, glance back, blink now and then; the robot attacks.
+        IEnumerator StreetTest(string dir)
+        {
+            float t0 = Time.time;
+            while (NBFinale.Stage != "street" && Time.time - t0 < 30f) yield return null;
+            Debug.Log($"NBHT street stage={NBFinale.Stage}");
+            yield return new WaitForSeconds(1.5f);
+            P = FindFirstObjectByType<NBPlayer>();
+            var sg = FindFirstObjectByType<NBStreetGame>();
+            if (P == null || sg == null || sg.busStop == null) { Debug.Log("NBHT street missing player/game"); Application.Quit(); yield break; }
+            double et = 0; float nextBlink = Time.time + 4f, closeUntil = -1f; int shot = 0; string lastPhase = "";
+            Vector3 goal = sg.busStop.position;
+            yield return new WaitForSeconds(3f);
+            Grab(Path.Combine(dir, "street_0_start.jpg"));
+            float walkT = Time.time;
+            while (!NBFinale.Done && Time.time - t0 < 200f)
+            {
+                // synthetic eyes (the hunt that fed them is gone with its scene)
+                et += Time.deltaTime;
+                if (Time.time > nextBlink) { closeUntil = Time.time + 0.35f; nextBlink = Time.time + Random.Range(3f, 6f); }
+                NBBlink.FeedSyntheticEAR(Time.time < closeUntil ? 0.08f : 0.30f, et);
+                string ph = sg.State.ToString();
+                if (ph != lastPhase) { Debug.Log($"NBHT street phase={ph} z={P.transform.position.z:0.0} t={Time.time - t0:0.0} finale={NBFinale.Stage}"); lastPhase = ph; Grab(Path.Combine(dir, $"street_{++shot}_{ph}.jpg")); }
+                if (sg.State == NBStreetGame.Phase.Walk || sg.State == NBStreetGame.Phase.Glimpse || sg.State == NBStreetGame.Phase.Stalk)
+                {
+                    Vector3 p = P.transform.position;
+                    Vector3 to = new Vector3(goal.x, p.y, goal.z);
+                    // the pavement first, then cut across to the shelter
+                    if (Mathf.Abs(goal.z - p.z) > 6f) to = new Vector3(Mathf.Lerp(p.x, goal.x, 0.02f), p.y, goal.z);
+                    p = Vector3.MoveTowards(p, to, Time.deltaTime * 3.2f);
+                    if (Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out var hit, 6f, ~(1 << 2), QueryTriggerInteraction.Ignore)) p.y = hit.point.y;
+                    bool back = ((int)((Time.time - walkT) / 3f)) % 4 == 3;
+                    P.Teleport(p, back ? 180f : 0f, 0f);
+                }
+                if (NBFinale.Stage == "attack" && shot < 50) { shot = 50; }
+                if (NBFinale.Stage == "attack") { if ((Time.frameCount % 6) == 0 && shot < 58) Grab(Path.Combine(dir, $"street_kill_{shot++ - 50}.jpg")); }
+                if (NBFinale.Stage == "tbc" && shot < 60) { shot = 60; yield return new WaitForSeconds(1.6f); Grab(Path.Combine(dir, "street_tbc.jpg")); }
+                if (NBFinale.Stage == "credits" && shot < 61) { shot = 61; yield return new WaitForSeconds(4f); Grab(Path.Combine(dir, "street_credits.jpg")); }
+                yield return null;
+            }
+            Debug.Log($"NBHT street end done={NBFinale.Done} attacked={NBStreetFinale.Attacked} stage={NBFinale.Stage} t={Time.time - t0:0.0}");
+            rec = false; yield return null;
             Application.Quit();
         }
 
@@ -861,6 +921,8 @@ namespace NightBuild
 
         void Grab(string path)
         {
+            if (P == null) P = FindFirstObjectByType<NBPlayer>();
+            if (P == null || P.cam == null) return;
             var cam = P.cam;
             if (rt == null) { rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32); tex = new Texture2D(1280, 720, TextureFormat.RGB24, false); }
             var prev = cam.targetTexture;
