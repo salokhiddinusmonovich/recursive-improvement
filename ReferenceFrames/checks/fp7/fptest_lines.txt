@@ -1,0 +1,31 @@
+NB: arms palm sign hand_l -1 (down test said -1)
+NB: arms palm sign hand_r 1 (down test said 1)
+NBENGDIAG arms=Auto torch=0.00 cine=False sit=0.00 hide=False hR=(-0.23, -0.32, 0.22) hL=(-0.61, -0.31, 0.21) uaR=(0.19, -0.27, -0.05) wR=0.00 body=(0.00, -1.62, -0.06) near=0.05 smr[act=True en=True vis=False b=(-0.21, -0.29, 0.09) ext=1.79 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBFPCLIP loaded 14 clips: pickup_low,fix_kneel,interact,carry_walk,chest_open,torch_idle,pickup_high,press,lever,lid,put_down,hold_box,work,tablet_hold
+NBFPT: stage at (600.00, 0.05, 600.00) cc=True clips: pickup_high=True press=True work=True
+NBFPT seg idle_look_ahead frame 0 sheet 0 tile 0
+NBFPT torch: flashlight=True
+NBFPT seg torch_out frame 43 sheet 0 tile 11
+NBFPT seg torch_away frame 80 sheet 0 tile 20
+NBFPT seg walk frame 124 sheet 0 tile 31
+NBFPT seg walk_look_down frame 215 sheet 1 tile 6
+NBFPT seg stand_look_down frame 291 sheet 1 tile 25
+NBFPT seg turn_back frame 352 sheet 1 tile 40
+NBFPT seg sprint frame 382 sheet 2 tile 0
+NBFPT seg stop_settle frame 431 sheet 2 tile 12
+NBFPT seg jump_land frame 467 sheet 2 tile 21
+NBFPT seg lean frame 509 sheet 2 tile 32
+NBENGDIAG arms=Auto torch=0.00 cine=False sit=0.00 hide=False hR=(0.48, -0.83, -0.02) hL=(-0.09, -0.75, -0.01) uaR=(0.46, -0.34, -0.04) wR=0.00 body=(0.09, -1.61, -0.06) near=0.05 smr[act=True en=True vis=True b=(0.23, -0.55, -0.03) ext=1.39 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBFPT seg shake frame 582 sheet 3 tile 2
+NBFPT seg pickup_small frame 634 sheet 3 tile 15
+NBFPT seg pickup_big frame 707 sheet 3 tile 33
+NBFPT seg pickup_shelf frame 795 sheet 4 tile 7
+NBFPT seg read_paper frame 911 sheet 4 tile 36
+NBFPT seg fuse_seat frame 1056 sheet 5 tile 24
+NBFPACTIONS fuse 0 seated (mocap hands)
+NBFPT seg key_turn frame 1168 sheet 6 tile 4
+NBFPT seg tablet frame 1312 sheet 6 tile 40
+NBENGDIAG arms=Auto torch=0.00 cine=False sit=0.00 hide=False hR=(0.13, -0.25, 0.39) hL=(-0.21, -0.28, 0.38) uaR=(0.19, -0.29, 0.15) wR=1.00 body=(0.00, -1.59, 0.27) near=0.05 smr[act=True en=True vis=True b=(-0.02, -0.28, 0.27) ext=1.39 mat=Universal Render Pipeline/Lit layer=0 camMask=1 scale=1.109]
+NBFPT seg tablet_turn frame 1502 sheet 7 tile 40
+NBFPT seg end frame 1596 sheet 8 tile 15
+NBFPT: done frames=1603 sheets=9
