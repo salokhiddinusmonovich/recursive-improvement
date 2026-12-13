@@ -1,0 +1,12 @@
+NB: first-person arms in use, scale 1.109
+NB: arms palm sign hand_l -1 (down test said -1)
+NB: arms palm sign hand_r 1 (down test said 1)
+NBBEAT 1 0_coldopen
+NBBEAT 672 title
+NBBEAT 839 1_power
+NBBEAT 2401 2_eye
+ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection.
+NBBEAT 3609 3_arm
+NBBEAT 4270 4_voice
+NBBEAT 4990 5_breaker
+NBBEAT 5574 hunt
