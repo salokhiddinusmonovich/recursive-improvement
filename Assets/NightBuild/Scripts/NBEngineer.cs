@@ -52,6 +52,7 @@ namespace NightBuild
         float guard, lastFear, legPhase, typeT, reachT;
         Vector3 reachPt;
         Transform torch; Light fill;
+        SkinnedMeshRenderer armsSmr;
         float torchRaise, smackT, nextSmack, eyeDrop; Vector3 torchMean; bool torchMeanOk;
         NBNightManager night; NBPlayer player;
         float cineYaw; Vector3 cineFeet;
@@ -65,6 +66,11 @@ namespace NightBuild
             model.localScale = Vector3.one * scale;
             foreach (var t in model.GetComponentsInChildren<Transform>(true)) { all.Add(t); bind[t] = t.localRotation; }
             if (armsModel != null && !SetupArms()) { armsModel.gameObject.SetActive(false); armsModel = null; }
+            if (armsModel != null)
+            {
+                armsSmr = armsModel.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (armsSmr != null) { armsSmr.updateWhenOffscreen = false; armsSmr.allowOcclusionWhenDynamic = false; }
+            }
             head = F("head"); neck = F("neck_01"); spine3 = F("spine_03"); pelvis = F("pelvis");
             clavL = F("clavicle_l"); clavR = F("clavicle_r");
             uaL = F("upperarm_l"); laL = F("lowerarm_l"); hL = F("hand_l");
@@ -564,6 +570,15 @@ namespace NightBuild
             Hand(hR, fingR, chainR, fcR, spR[0]);
             UpdateTablet(pose, eye, vf, vr, vu);
             if (fph != null && !Cinematic) fph.PostPose(this);   // props in authored hands follow the REAL hand bones
+            // fp5: the arms' renderer kept bounds at the feet (vis=False while the hands were in view), so it was culled.
+            // Keep its bounds on the shoulders and hands every frame.
+            if (armsSmr != null && uaR != null)
+            {
+                var rb = armsSmr.rootBone != null ? armsSmr.rootBone : armsSmr.transform;
+                Vector3 c = (uaL.position + uaR.position + hL.position + hR.position) * 0.25f;
+                float sc = Mathf.Max(1e-4f, rb.lossyScale.x);
+                armsSmr.localBounds = new Bounds(rb.InverseTransformPoint(c), Vector3.one * (1.6f / sc));
+            }
             if (diag && Time.unscaledTime >= diagNext) { diagNext = Time.unscaledTime + 2f; Diag(cam, fph); }
             if (torch != null)
             {

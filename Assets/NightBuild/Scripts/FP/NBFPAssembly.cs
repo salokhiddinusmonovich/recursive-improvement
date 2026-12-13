@@ -77,7 +77,7 @@ namespace NightBuild
             SetEyes(0f);
             player.SetCollision(false);
             // a little above and back from the socket, looking down at the work (fp2: at 42 cm, eye level, the forearm filled 60 % of the frame)
-            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.52f - side * 0.07f + Vector3.up * 0.14f, socket - side * 0.03f, 1.0f));
+            var camLean = StartCoroutine(SmoothCam(socket + axis * 0.5f + side * 0.09f + Vector3.up * 0.13f, socket - side * 0.04f, 1.0f));
             int oR = hands.Begin(R), oL = hands.Begin(L);
             var lens = MakeLensModule(d);
             lens.position = R.Grip; lens.rotation = Quaternion.LookRotation(axis, Vector3.up);
@@ -87,7 +87,9 @@ namespace NightBuild
             // fp3 (salokh: "the hand comes out over the hand"): the hand came from the screen centre straight along the
             // view line and covered the socket. Now the wrist sits low-right (camera right is -side), the fingers reach
             // up-left to the lens and pinch it at the tips, palm toward the face: the socket stays in view.
-            Vector3 handAlong = (-axis * 0.45f + Vector3.up * 0.55f + side * 0.6f).normalized;
+            // fp5 log: with the old angle the wrist sat dead centre, 44 cm out: it hid the socket. The camera now looks from
+            // a little to the left (+side) and the hand comes in from the right, almost sideways, fingers first.
+            Vector3 handAlong = (-axis * 0.25f + Vector3.up * 0.38f + side * 0.89f).normalized;
             Vector3 HandPalm() => Quaternion.AngleAxis(-(spin + twist) * 0.6f, handAlong) * Vector3.ProjectOnPlane(-axis + Vector3.up * 0.15f, handAlong).normalized;
             Vector3 pinch = new Vector3(0f, -d * 0.5f - 0.012f, 0.072f);
             Vector3 lensGrip() => LensPos() - Quaternion.LookRotation(handAlong, -HandPalm()) * pinch;
