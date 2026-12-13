@@ -399,6 +399,7 @@ namespace NightBuild
                 foreach (var hh in Physics.RaycastAll(pos, dir, C.moonDist - 0.12f, ~(1 << 2), QueryTriggerInteraction.Ignore))
                     if (!hh.collider.name.StartsWith("Win")) { open = false; break; }
                 if (!open) g.name = "NBLookMoon_cookieOnly";
+                Debug.Log($"NBLOOK moon {(t.parent != null ? t.parent.name : "-")}/{t.name} at {c} in={inward} w={w:0.00} h={h:0.00} angle={l.spotAngle:0.0} open={open}");
                 if (C.volumetric) HazeLight(l, C.moonHaze, 0.45f, 0.1f);
                 moons.Add(l);
                 // the moonlit patch on the floor lights the room around it, so the window wall is not a black slab
@@ -570,6 +571,8 @@ namespace NightBuild
             (new Vector3(13f, 0, 11.2f), new Vector3(10.5f, 1.0f, 13.5f), "office_side"),
             (new Vector3(30f, 0, 9.3f), new Vector3(55f, 1.4f, 9.3f), "office_corr"),
             (new Vector3(12.6f, 0, 14.0f), new Vector3(13.2f, 0f, 10.8f), "office_moon"),   // the window light on the floor
+            (new Vector3(12.0f, 0, 11.0f), new Vector3(12.0f, 1.2f, 14.6f), "office_win"),
+            (new Vector3(48.5f, 0, 8.4f), new Vector3(52f, 0.3f, 10.2f), "oc_win"),
             (new Vector3(14f, 0, -7f), new Vector3(36f, 2.5f, -24f), "hall"),
             (new Vector3(38f, 0, -18f), new Vector3(20f, 1.5f, -10f), "hall_back"),
             (new Vector3(56f, 0, -7f), new Vector3(68f, 1.5f, 3f), "servers"),
