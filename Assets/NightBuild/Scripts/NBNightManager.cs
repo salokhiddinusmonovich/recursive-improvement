@@ -732,7 +732,7 @@ namespace NightBuild
             float fw = State == GameState.Caught ? 1f : Mathf.Clamp01(Flash + target * 0.12f);
             if (fearVolume != null) fearVolume.weight = Mathf.Lerp(fearVolume.weight, fw, dt * 3f);
             // lamp off: a faint cool fill so the room and his silhouette still read
-            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, AmbientOverride.HasValue ? AmbientOverride.Value : LampOn ? new Color(0.055f, 0.055f, 0.055f) : new Color(0.035f, 0.036f, 0.04f), dt * 2f);
+            if (!NBLook.Active) RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, AmbientOverride.HasValue ? AmbientOverride.Value : LampOn ? new Color(0.055f, 0.055f, 0.055f) : new Color(0.035f, 0.036f, 0.04f), dt * 2f);
             duck = Mathf.MoveTowards(duck, DuckTarget, dt * (DuckTarget < duck ? 6f : 0.8f));   // drops fast, creeps back
             if (hum != null && State != GameState.Caught) hum.volume = (LampOn ? 0.028f + Awareness * 0.03f : 0.008f) * duck;
             if (room != null && State != GameState.Caught) room.volume = 0.035f * duck;

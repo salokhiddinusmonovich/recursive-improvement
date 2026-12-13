@@ -320,6 +320,12 @@ namespace NightBuild
                 var g = NBInstGame.Instance;
                 var hunter = robot.GetComponent<NBHunter>();
                 hunter.Active = false;   // the tour is about the place, not dying
+                if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbZones") >= 0)
+                {
+                    robot.transform.position = new Vector3(-2f, 0f, -2.4f);
+                    yield return NBLook.Tour(dir, P);   // the lighting thread's per-zone capture (all views, flashlight on/off, each -nbLookCfg)
+                    Application.Quit(); yield break;
+                }
                 if (NBFlashlight.Instance != null) NBFlashlight.Instance.ForceOn();   // as you'd play it
                 robot.transform.position = new Vector3(-2f, 0f, -2.4f);
                 (Vector3 at, Vector3 look, string n)[] views =

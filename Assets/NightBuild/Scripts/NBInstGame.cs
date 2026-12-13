@@ -234,7 +234,7 @@ namespace NightBuild
 
         void Update()
         {
-            if (player != null) UpdateAmbient(player.transform.position);
+            if (player != null && !NBLook.Active) UpdateAmbient(player.transform.position);   // NBLook owns ambient/grade when present
             if (hunt == null || hunt.Dead) { Prompt = null; return; }
             Vector3 p = player.transform.position;
             Prompt = null;
