@@ -226,9 +226,10 @@ namespace NightBuild.EditorTools
         {
             Vector3 S(float len, float hh) => alongX ? new Vector3(len, hh, 0.28f) : new Vector3(0.28f, hh, len);
             Vector3 P(float a, float y) => alongX ? new Vector3(a, y, c) : new Vector3(c, y, a);
-            Box(name + "_J0", p, P(g.a - 0.04f, y0 + g.h * 0.5f), S(0.08f, g.h), instWood, false);
-            Box(name + "_J1", p, P(g.b + 0.04f, y0 + g.h * 0.5f), S(0.08f, g.h), instWood, false);
-            Box(name + "_H", p, P((g.a + g.b) * 0.5f, y0 + g.h + 0.04f), S(g.b - g.a + 0.16f, 0.08f), instWood, false);
+            // 4 mm proud of every wall face it touches (jamb faces vs the wall ends, header bottom vs the lintel bottom were coplanar: flicker)
+            Box(name + "_J0", p, P(g.a - 0.036f, y0 + g.h * 0.5f - 0.002f), S(0.08f, g.h - 0.004f), instWood, false);
+            Box(name + "_J1", p, P(g.b + 0.036f, y0 + g.h * 0.5f - 0.002f), S(0.08f, g.h - 0.004f), instWood, false);
+            Box(name + "_H", p, P((g.a + g.b) * 0.5f, y0 + g.h + 0.036f), S(g.b - g.a + 0.16f, 0.08f), instWood, false);
             // a room plate beside the door, both faces of the wall (Soviet enamel plate: diegetic Russian)
             if (instPlate == null) { instPlate = Mat("InstPlate", new Color(0.72f, 0.7f, 0.62f), 0.1f, 0.45f); }
             string no = (y0 < -2f ? "П-" : "") + (++instRoomNo);

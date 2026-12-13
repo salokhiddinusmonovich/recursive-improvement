@@ -123,8 +123,39 @@ namespace NightBuild
                     if (!ia.Intersects(B.b)) continue;
                     nz++; if (nz < 60) log.Append($"  ZFIGHT {Path(A.r.transform)} <> {Path(B.r.transform)}\n");
                 }
-            Debug.Log($"NBAUDIT {label} float={nf} sunk={ns} zfight={nz}\n{log}");
-            return nf + ns + nz;
+            int nd = Doorways(log);
+            Debug.Log($"NBAUDIT {label} float={nf} sunk={ns} zfight={nz} doorblock={nd}\n{log}");
+            return nf + ns + nz + nd;
         }
+
+        /// Every framed doorway: nothing may stand in the opening below 1.2 m (a mis-placed band/prop read as a slab across the door).
+        static int Doorways(System.Text.StringBuilder log)
+        {
+            int n = 0, doors = 0;
+            foreach (var j0 in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (!j0.name.EndsWith("_J0")) continue;
+                var j1 = j0.parent != null ? j0.parent.Find(j0.name.Substring(0, j0.name.Length - 3) + "_J1") : null;
+                if (j1 == null) continue;
+                doors++;
+                Vector3 a = j0.position, b = j1.position; Vector3 along = (b - a); along.y = 0f; float w = along.magnitude; if (w < 0.3f) continue; along /= w;
+                Vector3 nrm = Vector3.Cross(Vector3.up, along);
+                // renderer bounds, not colliders: a visual-only band across the opening is exactly what we're after
+                float fy = FloorUnder(Vector3.Lerp(a, b, 0.5f));
+                var box = new Bounds(Vector3.Lerp(a, b, 0.5f), Vector3.zero);
+                box.center = new Vector3(box.center.x, fy + 0.7f, box.center.z);
+                box.size = new Vector3(Mathf.Abs(along.x) * (w - 0.25f) + Mathf.Abs(nrm.x) * 0.8f, 0.9f, Mathf.Abs(along.z) * (w - 0.25f) + Mathf.Abs(nrm.z) * 0.8f);
+                foreach (var r in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None))
+                {
+                    if (!r.enabled || r.name.Contains("_J") || r.name.EndsWith("_H")) continue;
+                    var rb = r.bounds; if (!rb.Intersects(box)) continue;
+                    if (rb.max.y < fy + 0.2f || rb.min.y > fy + 1.2f) continue;   // floor slabs, lintels
+                    if (rb.size.magnitude > 30f) continue;                         // whole-room shells
+                    n++; if (n < 30) log.Append($"  DOORBLOCK {Path(j0)} by {Path(r.transform)}\n");
+                }
+            log.Append($"  doors checked: {doors}\n");
+            return n;
+        }
+        static float FloorUnder(Vector3 p) => Physics.Raycast(p + Vector3.up * 0.5f, Vector3.down, out var h, 4f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? h.point.y : p.y - 1.1f;
     }
 }

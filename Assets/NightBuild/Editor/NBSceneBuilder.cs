@@ -337,7 +337,12 @@ namespace NightBuild.EditorTools
             Box("Grime_N", rt, new Vector3(0, 0.3f, RoomD / 2 - 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
             Box("Grime_S", rt, new Vector3(0, 0.3f, -RoomD / 2 + 0.005f), new Vector3(RoomW, 0.6f, 0.01f), wallLow, false);
             Box("Grime_W", rt, new Vector3(-RoomW / 2 + 0.005f, 0.3f, 0), new Vector3(0.01f, 0.6f, RoomD), wallLow, false);
-            Box("Grime_E", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, 0), new Vector3(0.01f, 0.6f, RoomD), wallLow, false);
+            // east band stops at the doorway (z -2.45..-1.45): it used to run straight across the opening as a dark slab
+            Box("Grime_E", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, (-1.45f + RoomD / 2) / 2f), new Vector3(0.01f, 0.6f, RoomD / 2 + 1.45f), wallLow, false);
+            Box("Grime_ES", rt, new Vector3(RoomW / 2 - 0.005f, 0.3f, (-RoomD / 2 - 2.45f) / 2f), new Vector3(0.01f, 0.6f, RoomD / 2 - 2.45f), wallLow, false);
+            // the storage corner had no key light: one caged bulb over the shelves (a practical, warm pool)
+            MakeLight("ShelfBulb", rt, LightType.Point, new Vector3(-1.9f, 2.35f, 0.7f), new Color(1f, 0.78f, 0.5f), 0.9f, 3.2f, LightShadows.Soft);
+            { var cage = Prim(PrimitiveType.Sphere, "ShelfBulbGlass", rt, new Vector3(-1.9f, 2.42f, 0.7f), Vector3.one * 0.07f, Mat("BulbGlow", new Color(1f, 0.85f, 0.6f), 0f, 0.6f), default, false); }
             // cinderblock mortar lines (thin dark strips)
             var mortar = Mat("Mortar", new Color(0.3f, 0.29f, 0.27f), 0f, 0.05f);
             for (float y = 0.8f; y < 0f; y += 0.2f)   // off: the film's room is plain plaster (these read as stripes/planks)
@@ -470,6 +475,25 @@ namespace NightBuild.EditorTools
             Box("YellowBin", rt, desk.position + new Vector3(0.1f, 0.11f, 0.05f), new Vector3(0.38f, 0.22f, 0.28f), Mat("BinYellow", new Color(0.75f, 0.6f, 0.08f), 0f, 0.3f), false, false, new Vector3(0, -6f, 0));
 
             if (deskModel != null) SnapOntoTable(desk, deskModel);
+            // the QUVVAT switch box hung half off the table edge: keep it fully on the top, 3 cm in from every edge
+            {
+                var swT = desk.Find("SwitchBox");
+                if (swT != null && deskModel != null)
+                {
+                    Bounds tb = new Bounds(deskModel.transform.position, Vector3.zero); bool any = false;
+                    foreach (var r in deskModel.GetComponentsInChildren<Renderer>()) { if (!any) { tb = r.bounds; any = true; } else tb.Encapsulate(r.bounds); }
+                    Bounds sb = new Bounds(swT.position, Vector3.zero); bool sAny = false;
+                    foreach (var r in swT.GetComponentsInChildren<MeshRenderer>()) { if (!sAny) { sb = r.bounds; sAny = true; } else sb.Encapsulate(r.bounds); }
+                    if (any && sAny)
+                    {
+                        Vector3 shift = Vector3.zero; const float m = 0.03f;
+                        if (sb.max.x > tb.max.x - m) shift.x = tb.max.x - m - sb.max.x; if (sb.min.x < tb.min.x + m) shift.x = tb.min.x + m - sb.min.x;
+                        if (sb.max.z > tb.max.z - m) shift.z = tb.max.z - m - sb.max.z; if (sb.min.z < tb.min.z + m) shift.z = tb.min.z + m - sb.min.z;
+                        swT.position += shift;
+                        Debug.Log($"NB: switch box kept on the desk, shift {shift}");
+                    }
+                }
+            }
             // ---------- laptop ----------
             var laptop = Group("Laptop").transform;
             laptop.position = new Vector3(-0.08f, 0.76f, 2.5f);  // the film: at the desk's right end, by the robot

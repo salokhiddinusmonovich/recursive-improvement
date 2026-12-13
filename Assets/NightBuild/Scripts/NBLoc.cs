@@ -345,7 +345,7 @@ namespace NightBuild
             ["act_count"] = new[] { "[E] Count", "[E] Посчитать", "[E] Sanash" },
             ["act_archive"] = new[] { "[E] Open ARCHIVE", "[E] Открыть АРХИВ", "[E] ARXIVni ochish" },
             ["title_card"] = new[] { "I spent two years building it. Tonight I turn it on.", "Я собирал его два года. Сегодня я его включу.", "Uni ikki yil yig'dim. Bugun uni yoqaman." },
-            ["obj_1"] = new[] { "Turn on UNIT-7", "Включи UNIT-7", "UNIT-7 ni yoq" },
+            ["obj_1"] = new[] { "Turn on UNIT-7", "Включи UNIT-7", "UNIT-7 ni yoq — noutbukda yozing: unit7.boot" },
             ["obj_2"] = new[] { "Install the eye", "Поставь глаз", "Ko'zni o'rnat" },
             ["obj_3"] = new[] { "Bolt on the arm", "Прикрути руку", "Qo'lni burab mahkamla" },
             ["obj_4"] = new[] { "Connect the voice", "Подключи голос", "Ovozni ula" },

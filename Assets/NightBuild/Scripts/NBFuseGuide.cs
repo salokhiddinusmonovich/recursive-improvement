@@ -50,12 +50,62 @@ namespace NightBuild
                 glints.Add(g);
             }
             BuildPlan(breaker, startPos, startFwd);
+            this.breaker = breaker;
+            // big painted floor numbers at the stairwell (review item 27)
+            Paint(new Vector3(11.2f, 1.7f, -22f), "1\nQAVAT", new Color(0.75f, 0.68f, 0.5f));
+            Paint(new Vector3(5.5f, -2.3f, -22f), "-1\nPODVAL", new Color(0.7f, 0.18f, 0.12f));
             Debug.Log($"NBFUSEGUIDE landmarks={fuses.Count} buzz={(buzzClip != null)}");
+        }
+
+        Transform breaker; Vector3 trailTo = Vector3.positiveInfinity; readonly List<GameObject> trail = new List<GameObject>(); float trailT;
+        /// Light breadcrumbs: dim emergency floor lamps every ~7 m along the walkable path to the next objective.
+        void UpdateTrail()
+        {
+            trailT -= Time.deltaTime; if (trailT > 0f) return; trailT = 2f;
+            var g = NBInstGame.Instance; if (g == null) return;
+            Vector3? goal = null;
+            if (g.Fuses > 0 && g.Inserted + g.Fuses >= 3 && breaker != null) goal = breaker.position;
+            else foreach (var f in fuses) if (f != null && f.gameObject.activeSelf) { goal = f.position; break; }
+            if (goal == null) { Clear(); return; }
+            if ((goal.Value - trailTo).sqrMagnitude < 0.01f) return;
+            trailTo = goal.Value; Clear();
+            var path = new NavMeshPath();
+            if (!NavMesh.SamplePosition(player.transform.position, out var a, 3f, NavMesh.AllAreas) || !NavMesh.SamplePosition(goal.Value, out var b, 3f, NavMesh.AllAreas)) return;
+            if (!NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, path) || path.corners.Length < 2) return;
+            float acc = 3f;
+            for (int i = 1; i < path.corners.Length; i++)
+            {
+                Vector3 p0 = path.corners[i - 1], p1 = path.corners[i]; float len = Vector3.Distance(p0, p1);
+                for (float d = acc; d < len; d += 7f)
+                {
+                    var l = new GameObject("TrailLamp").AddComponent<Light>(); l.type = LightType.Point; l.range = 1.4f; l.intensity = 0.5f; l.color = new Color(1f, 0.25f, 0.12f); l.shadows = LightShadows.None;
+                    l.transform.position = Vector3.Lerp(p0, p1, d / len) + Vector3.up * 0.12f; trail.Add(l.gameObject);
+                    acc = d;
+                }
+                acc = Mathf.Max(0f, acc + 7f - len) % 7f;
+            }
+            Debug.Log($"NBFUSEGUIDE trail {trail.Count} lamps to {trailTo}");
+        }
+        void Clear() { foreach (var t in trail) if (t != null) Destroy(t); trail.Clear(); }
+
+        void Paint(Vector3 at, string text, Color c)
+        {
+            foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+                if (Physics.Raycast(at, dir, out var h, 3.5f, ~(1 << 2), QueryTriggerInteraction.Ignore) && Mathf.Abs(h.normal.y) < 0.2f)
+                {
+                    var tm = new GameObject("FloorNumber").AddComponent<TextMesh>();
+                    tm.text = text; tm.fontSize = 96; tm.characterSize = 0.05f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center; tm.color = c;
+                    var f = Resources.Load<Font>("NBMono"); if (f != null) { tm.font = f; tm.GetComponent<MeshRenderer>().sharedMaterial = f.material; }
+                    tm.transform.position = h.point + h.normal * 0.01f; tm.transform.rotation = Quaternion.LookRotation(-h.normal);
+                    Debug.Log($"NBFUSEGUIDE floor number '{text.Replace("\n", " ")}' at {h.point}");
+                    return;
+                }
         }
 
         void Update()
         {
             if (player == null || player.cam == null) return;
+            UpdateTrail();
             var cam = player.cam.transform;
             for (int i = 0; i < fuses.Count; i++)
             {

@@ -100,7 +100,9 @@ namespace NightBuild
         public IEnumerator Run(string want, bool auto)
         {
             Show(true);
-            expect = want; input = ""; done = false; typing = true;
+            expect = want; input = ""; done = false; typing = true; wrong = 0;
+            // never leave the player guessing: the command for this step is on screen from the start
+            Print("yozing: " + want + "   (Tab — to'ldirish, Enter — bajarish)", "#8a9a8a");
             if (auto)
             {
                 yield return new WaitForSeconds(0.8f);
@@ -119,11 +121,41 @@ namespace NightBuild
             NBSoundtrack.Play3D(c, at, Random.Range(0.35f, 0.5f), Random.Range(0.92f, 1.1f), 6f, 0.4f);
         }
 
+        int wrong;
+        static string Norm(string x) => new string(System.Array.FindAll(x.ToLowerInvariant().ToCharArray(), ch => char.IsLetterOrDigit(ch)));
+        static readonly System.Collections.Generic.Dictionary<string, string[]> Synonyms = new System.Collections.Generic.Dictionary<string, string[]>
+        {
+            ["unit7.boot"] = new[] { "unit7", "unit", "boot", "yoq", "yoqish", "ishgatushir", "start", "run", "on", "power", "unit7start", "unit7on", "yunit7" },
+            ["ko'z.kalibrlash"] = new[] { "koz", "kalibrlash", "kalibr", "eye", "kozkalibr", "calibrate" },
+            ["qo'l.test"] = new[] { "qol", "test", "arm", "qoltest", "hand" },
+            ["ovoz.yuklash"] = new[] { "ovoz", "yuklash", "voice", "upload", "ovozyukla" },
+        };
+        /// Natural variants count: spacing/punctuation ignored, step synonyms, and up to 2 typos.
+        bool Accepts(string cmd)
+        {
+            if (string.IsNullOrEmpty(cmd)) return false;
+            if (cmd == expect) return true;
+            string n = Norm(cmd), e = Norm(expect);
+            if (n.Length == 0) return false;
+            if (n == e) return true;
+            if (Synonyms.TryGetValue(expect, out var syn)) foreach (var sy in syn) if (n == sy) return true;
+            return Lev(n, e) <= 2;
+        }
+        static int Lev(string a, string b)
+        {
+            var d = new int[a.Length + 1, b.Length + 1];
+            for (int i = 0; i <= a.Length; i++) d[i, 0] = i; for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+            for (int i = 1; i <= a.Length; i++) for (int j = 1; j <= b.Length; j++)
+                    d[i, j] = Mathf.Min(Mathf.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            return d[a.Length, b.Length];
+        }
+
         void Submit()
         {
             string cmd = input.Trim().ToLowerInvariant(); input = "";
             lines.Add("<color=#b8ffc4>&gt; " + cmd + "</color>");
-            if (cmd == expect) { done = true; Debug.Log("NBTERM ran " + cmd); return; }
+            if (cmd == "" && wrong >= 2) cmd = expect;   // the greyed hint: Enter accepts it
+            if (Accepts(cmd)) { done = true; Debug.Log("NBTERM ran " + cmd + " (for " + expect + ")"); return; }
             switch (cmd)
             {
                 case "": break;
@@ -137,7 +169,8 @@ namespace NightBuild
                     break;
                 default:
                     if (System.Array.IndexOf(Commands, cmd) >= 0) Print("hozir emas.", "#c9a24a");
-                    else Print("buyruq topilmadi: " + cmd, "#c9a24a");
+                    else { Print("buyruq topilmadi: " + cmd, "#c9a24a"); Print("balki: " + expect + " ?", "#7fd88f"); }
+                    wrong++;
                     break;
             }
         }
@@ -151,7 +184,8 @@ namespace NightBuild
             if (e.keyCode == KeyCode.Backspace) { if (input.Length > 0) input = input.Substring(0, input.Length - 1); Key(); e.Use(); return; }
             if (e.keyCode == KeyCode.Tab)
             {
-                foreach (var c in Commands) if (input.Length > 0 && c.StartsWith(input.ToLowerInvariant())) { input = c; break; }
+                if (input.Length == 0 || expect.StartsWith(input.ToLowerInvariant())) input = expect;
+                else foreach (var c in Commands) if (c.StartsWith(input.ToLowerInvariant())) { input = c; break; }
                 Key(); e.Use(); return;
             }
             char ch = e.character;
@@ -176,7 +210,7 @@ namespace NightBuild
             var sb = new System.Text.StringBuilder();
             foreach (var l in lines) sb.Append(l).Append('\n');
             if (!string.IsNullOrEmpty(Overlay)) sb.Append(Overlay).Append('\n');
-            if (typing) sb.Append("<color=#b8ffc4>&gt; ").Append(input).Append(Mathf.Repeat(Time.time, 1f) < 0.55f ? "█" : " ").Append("</color>");
+            if (typing) { sb.Append("<color=#b8ffc4>&gt; ").Append(input).Append(Mathf.Repeat(Time.time, 1f) < 0.55f ? "█" : " ").Append("</color>"); if (wrong >= 2 && input.Length == 0) sb.Append("<color=#5f6f5f>").Append(expect).Append("  [Enter]</color>"); }
             tm.text = sb.ToString().Replace("&gt;", ">");
             cam.Render();
         }
