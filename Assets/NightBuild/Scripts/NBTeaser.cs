@@ -250,9 +250,48 @@ namespace NightBuild
                 foreach (var v in views)
                 {
                     P.Teleport(v.at, Yaw(v.at + Vector3.up * 1.6f, v.look), PitchTo(v.at, v.look));
-                    for (int i = 0; i < 8; i++) yield return null;
+                    for (int i = 0; i < 40; i++) yield return null;
                     Grab(Path.Combine(dir, "inst_" + v.n + ".jpg"));
                     Debug.Log("NBHT still " + v.n);
+                }
+                // the brain: hide in the same locker three times; it should learn to check it first
+                if (NBBrain.Instance != null)
+                {
+                    Transform lk = null;
+                    foreach (var t in g.Lockers) if (t.name == "HideLocker_2") lk = t;
+                    if (lk == null && g.Lockers.Count > 0) lk = g.Lockers[0];
+                    var front = lk.Find("Front").position;
+                    for (int rnd2 = 0; rnd2 < 3; rnd2++)
+                    {
+                        while (NBHunt.Instance.Dead) yield return null;
+                        hunter.ResetTo(g.FarPoint(front, 16f));
+                        hunter.Active = true;
+                        P.Teleport(front, lk.eulerAngles.y + 180f, 0f);
+                        for (int i = 0; i < 10; i++) yield return null;
+                        Vector3 shout = front;
+                        if (rnd2 == 2) { var np = front + new Vector3(10f, 0, 0); if (UnityEngine.AI.NavMesh.SamplePosition(np, out var sh, 4f, UnityEngine.AI.NavMesh.AllAreas)) shout = sh.position; }
+                        g.HideIn(lk);
+                        NBBrain.Hear(shout, 60f, "bot noise");
+                        float tr = Time.time; bool died = false;
+                        while (Time.time - tr < 40f)
+                        {
+                            NBInstGame.BotHoldBreath = rnd2 == 2 && Vector3.Distance(robot.transform.position, front) < 3.5f;
+                            if (NBHunt.Instance.Dead) { died = true; break; }
+                            yield return null;
+                        }
+                        NBInstGame.BotHoldBreath = false;
+                        Debug.Log($"NBHT brain rnd2={rnd2} died={died} t={Time.time - tr:0.0} {NBBrain.Stats()}");
+                        if (rnd2 == 2) Grab(Path.Combine(dir, "inst_terminal.jpg"));
+                        if (!died) g.LeaveLocker();
+                        while (NBHunt.Instance.Dead) yield return null;
+                        for (int i = 0; i < 30; i++) yield return null;
+                    }
+                    hunter.Active = false;
+                    robot.transform.position = new Vector3(-2f, 0f, -2.4f);
+                    // a still of a monitor with its message
+                    P.Teleport(new Vector3(25.9f, 0, 3.5f), Yaw(new Vector3(25.9f, 1.6f, 3.5f), new Vector3(27.3f, 1.45f, 3.5f)), 8f);
+                    for (int i = 0; i < 20; i++) yield return null;
+                    Grab(Path.Combine(dir, "inst_cctv_msg.jpg"));
                 }
                 foreach (var t in GameObject.Find("Institute").GetComponentsInChildren<Transform>(true))
                     if (t.name.StartsWith("FusePickup_"))

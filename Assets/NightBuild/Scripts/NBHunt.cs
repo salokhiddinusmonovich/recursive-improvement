@@ -78,7 +78,9 @@ namespace NightBuild
             night.InCutscene = false;
             player.InputLocked = false;
             game = NBInstGame.Present ? gameObject.AddComponent<NBInstGame>() : null;
-            if (game != null) game.Init(this, player);
+            if (game != null) { game.Init(this, player); hunter.EnableBrain(); }
+            // no floating first-person fist: the torch beam is the only sign of your hands
+            if (NBEngineer.Instance != null) foreach (var er in NBEngineer.Instance.GetComponentsInChildren<Renderer>(true)) er.enabled = false;
             objective = game != null ? game.Objective() : NBLoc.T("h_obj_door");
             hint = NBLoc.T("h_rule"); hintAlpha = 1f;
             StartCoroutine(Blinks());
@@ -191,6 +193,7 @@ namespace NightBuild
         {
             yield return new WaitForSeconds(0.2f);
             player.ClearFocus(); player.Roll = 0f;
+            if (NBBrain.Instance != null) NBBrain.Instance.OnPlayerDied();
             if (game != null)
             {
                 game.ForceUnhide();
@@ -351,6 +354,30 @@ namespace NightBuild
         public float runSpeed = 3.9f, walkSpeed = 1.6f, nearSpeed = 2.8f;
         float unseenFor, unseenFor0, grace; bool wasClosed;
 
+        /// Opening a locker: it stands at the door, the door creaks open a crack, it looks in... and either drags you out or leaves.
+        void PeekStep(Transform locker)
+        {
+            var front = locker.Find("Front");
+            Vector3 at = front != null ? front.position : locker.position;
+            Vector3 dir = locker.position - robot.transform.position; dir.y = 0;
+            if (Flat(robot.transform.position, at) > 0.3f) robot.transform.position = Vector3.MoveTowards(robot.transform.position, new Vector3(at.x, robot.transform.position.y, at.z), Time.deltaTime * 1.2f);
+            if (dir.sqrMagnitude > 1e-4f) robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, Quaternion.LookRotation(dir.normalized), 0.2f);
+            var door = locker.Find("Door");
+            peekAnimT += Time.deltaTime;
+            if (door != null) door.localRotation = Quaternion.Euler(0, -Mathf.Lerp(0f, 35f, Mathf.Clamp01(peekAnimT / 1.2f)), 0);
+            if (peekAnimT < 0.05f && NBSoundtrack.Instance != null) NBSoundtrack.Play3D(NBSoundtrack.Clip("Recorded/nb_rec_hinge_metal_01"), locker.position + Vector3.up, 0.9f, 1f, 15f, 1f);
+            int res = brain.PeekResult();
+            if (res == 0) return;
+            peekAnimT = 0f;
+            if (res > 0)
+            {
+                NBInstGame.Instance.LeaveLocker();
+                if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.Screamer(0.05f);
+                StartCoroutine(Kill());
+            }
+            else if (door != null) door.localRotation = Quaternion.identity;
+        }
+
         /// The moment your eyes shut it is suddenly a step or two closer.
         void BlinkJump(Vector3 me, Vector3 you, float d)
         {
@@ -379,6 +406,8 @@ namespace NightBuild
             Debug.Log("NBHUNT locomotion " + (skinLoco ? "UNIT7 takes" : motion != null ? "Quaternius" : "procedural"));
             lastKnown = p.transform.position; lastKnownT = Time.time;
         }
+        public void EnableBrain() { if (brain == null && NBInstGame.Instance != null) { brain = gameObject.AddComponent<NBBrain>(); brain.Init(player, robot); Debug.Log("NBHUNT brain on"); } }
+        NBBrain brain; float peekAnimT;
 
         public void ResetTo(Vector3 feet)
         {
@@ -401,12 +430,13 @@ namespace NightBuild
             float d = Flat(me, you);
 
             Seen = robot.IsSeenByPlayer() && !(NBHunt.BlinkMode && NBBlink.EyesClosed);
-            if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) BlinkJump(me, you, d);
+            if (brain != null) brain.Sense(dt, me, you, d, Seen);
+            if (NBHunt.BlinkMode && NBBlink.EyesClosed && !wasClosed) { if (brain != null) brain.OnBlink(); BlinkJump(me, you, d); }
             wasClosed = NBHunt.BlinkMode && NBBlink.EyesClosed;
             var skin = robot.GetComponentInChildren<NBRobotSkin>();
             if (!Seen) unseenFor0 = unseenFor + dt;
             unseenFor = Seen ? 0f : unseenFor + dt;
-            if (!Seen && unseenFor < 0.22f) return;   // a beat of reaction before it goes
+            if (!Seen && unseenFor < (brain != null ? brain.ReactionDelay : 0.22f)) return;   // a beat of reaction before it goes (shorter as it gets bolder)
             if (Seen)
             {
                 // the rule: dead still and dead silent while you look
@@ -425,22 +455,42 @@ namespace NightBuild
                 return;
             }
 
-            // where are you? it always knows roughly; noise and line of sight make it exact
-            Vector3 head = robot.HeadPos, eye = player.cam.transform.position;
-            bool los = !Physics.Linecast(head, eye, ~(1 << 2), QueryTriggerInteraction.Ignore);
-            var g = NBInstGame.Instance;
-            bool hidden = g != null && g.Hidden;
-            if (hidden) los = false;
-            if (!hidden && (los || player.Noise * 18f > d || d < 4f)) { lastKnown = you; lastKnownT = Time.time; }
-            if (g != null)
+            float speed;
+            bool hidden;
+            if (brain != null)
             {
-                // a big building: lose you for long enough and it goes back to walking its rounds
-                if (Time.time - lastKnownT > 14f || Flat(me, lastKnown) < 0.8f && !los) { lastKnown = Random.value < 0.4f && !hidden ? you : g.RandomPatrol(); lastKnownT = Time.time - 4f; }
+                brain.Think(dt, me, you, d);
+                hidden = NBInstGame.Instance != null && NBInstGame.Instance.Hidden;
+                lastKnown = brain.Target; State = brain.State.ToString().ToLowerInvariant(); speed = brain.Speed;
+                if (brain.State == NBBrain.S.Peek && brain.PeekLocker != null) { PeekStep(brain.PeekLocker); return; }
+                if (brain.Hold)
+                {
+                    if (Moving) { Moving = false; var sk1 = robot.GetComponentInChildren<NBRobotSkin>(); if (sk1 != null) sk1.Speed = 0.0001f; }
+                    if (NBSoundtrack.Instance != null) NBSoundtrack.Instance.RobotServo(robot.transform, false);
+                    if (anims != null) anims.StareAtPlayer(false, 0.7f);
+                    if (d < 0.95f && !hidden) StartCoroutine(Kill());
+                    return;
+                }
             }
-            else if (Time.time - lastKnownT > 10f) { lastKnown = you + Random.insideUnitSphere * 3f; lastKnownT = Time.time; }   // it drifts toward you anyway
-            State = los ? "chase" : "hunt";
+            else
+            {
+                // where are you? it always knows roughly; noise and line of sight make it exact
+                Vector3 head = robot.HeadPos, eye = player.cam.transform.position;
+                bool los = !Physics.Linecast(head, eye, ~(1 << 2), QueryTriggerInteraction.Ignore);
+                var g = NBInstGame.Instance;
+                hidden = g != null && g.Hidden;
+                if (hidden) los = false;
+                if (!hidden && (los || player.Noise * 18f > d || d < 4f)) { lastKnown = you; lastKnownT = Time.time; }
+                if (g != null)
+                {
+                    // a big building: lose you for long enough and it goes back to walking its rounds
+                    if (Time.time - lastKnownT > 14f || Flat(me, lastKnown) < 0.8f && !los) { lastKnown = Random.value < 0.4f && !hidden ? you : g.RandomPatrol(); lastKnownT = Time.time - 4f; }
+                }
+                else if (Time.time - lastKnownT > 10f) { lastKnown = you + Random.insideUnitSphere * 3f; lastKnownT = Time.time; }   // it drifts toward you anyway
+                State = los ? "chase" : "hunt";
 
-            float speed = State == "chase" ? (d > 5f ? runSpeed : nearSpeed) : walkSpeed * 1.6f;
+                    speed = State == "chase" ? (d > 5f ? runSpeed : nearSpeed) : walkSpeed * 1.6f;
+            }
             if (!Moving) { Moving = true; Debug.Log($"NBHUNT move d={d:0.0} {State}"); }
 
             // stop-motion: it only updates every few frames, so it jumps from pose to pose
@@ -510,6 +560,17 @@ namespace NightBuild
         // ---------------- the kill: it grabs you and eats the lens ----------------
         class Jaw { public Transform root, hinge; public Light glow; }
         Jaw jaw; Light eyeGlow;
+
+        /// Moves the whole robot so its real head sits `dist` in front of the camera at eye height
+        /// (the attack take rears up and drops low; this keeps the face, not the skull-top, in frame).
+        void HoldHead(Transform head, float dist)
+        {
+            if (head == null) return;
+            var c = player.cam.transform;
+            Vector3 f = c.forward; f.y = 0; f.Normalize();
+            Vector3 want = c.position + f * dist - Vector3.up * 0.04f;
+            robot.transform.position += (want - head.position) * 0.45f;
+        }
 
         void Track(Transform head, ref float yaw, ref float pitch)
         {
@@ -612,6 +673,7 @@ namespace NightBuild
                 b.head.localRotation = Quaternion.Euler(-6f * a, 0, 18f * a);
                 b.neck.localRotation = Quaternion.identity;
                 eyeGlow.intensity = a * 1.6f;
+                if (take && t > snap) HoldHead(headT, 0.6f);
                 yield return null;
             }
 
@@ -627,7 +689,7 @@ namespace NightBuild
                 jaw.hinge.localRotation = Quaternion.Euler(70f * (1f - Mathf.Pow(1f - o, 3f)) + Random.Range(-3f, 3f), 0, 0);
                 jaw.glow.intensity = 2.5f * o;
                 float l = Mathf.Clamp01((t - 0.08f) / 0.3f);
-                robot.transform.position = r0 + face * (0.3f * l * l);   // stops with its mouth ~0.2 m from the lens: it fills the frame
+                HoldHead(headT, Mathf.Lerp(0.6f, 0.24f, l * l));   // its face comes at the lens, centred, at eye height
                 Track(headT, ref yaw1, ref pitch1);
                 player.Teleport(player.transform.position, Mathf.LerpAngle(player.Yaw, yaw1, 0.5f), Mathf.Lerp(player.Pitch, pitch1, 0.5f));
                 b.head.localRotation = Quaternion.Euler(-6f - 14f * l, Random.Range(-4f, 4f), 18f - 10f * l);   // chin up: the open mouth comes at the lens

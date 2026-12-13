@@ -60,16 +60,16 @@ namespace NightBuild.EditorTools
             instLocker = Mat("InstLocker", new Color(0.32f, 0.38f, 0.36f), 0.5f, 0.35f);
             instHousing = Mat("InstHousing", new Color(0.7f, 0.7f, 0.66f), 0.3f, 0.4f);
             instTubeDead = Mat("InstTubeDead", new Color(0.42f, 0.42f, 0.4f), 0f, 0.6f);
-            instTubeOn = EmissiveMat("InstTubeOn", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 1.6f);
-            instTubeFlicker = EmissiveMat("InstTubeFlicker", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 1.6f);
+            instTubeOn = EmissiveMat("InstTubeOn", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 5f);
+            instTubeFlicker = EmissiveMat("InstTubeFlicker", new Color(0.9f, 0.95f, 0.95f), new Color(0.85f, 0.95f, 1f) * 5f);
             instBeige = Mat("InstBeige", new Color(0.66f, 0.62f, 0.52f), 0f, 0.4f);
-            instCRT = EmissiveMat("InstCRTScreen", new Color(0.04f, 0.06f, 0.05f), new Color(0.08f, 0.13f, 0.1f));
+            instCRT = EmissiveMat("InstCRTScreen", new Color(0.04f, 0.06f, 0.05f), new Color(0.25f, 0.4f, 0.3f));
             instCCTV = EmissiveMat("InstCCTVScreen", new Color(0.03f, 0.04f, 0.05f), new Color(0.12f, 0.15f, 0.17f));
             instPaper = Mat("InstPaper", new Color(0.78f, 0.76f, 0.68f), 0f, 0.1f);
             instCab = Mat("InstCabinet", new Color(0.4f, 0.43f, 0.38f), 0.4f, 0.35f);
             instRaised = Mat("InstRaisedFloor", new Color(0.33f, 0.34f, 0.36f), 0.1f, 0.4f);
             instRack = Mat("InstRackBody", new Color(0.06f, 0.065f, 0.075f), 0.5f, 0.45f);
-            instLED = EmissiveMat("InstLEDBlue", new Color(0.02f, 0.05f, 0.12f), new Color(0.15f, 0.45f, 1.6f));
+            instLED = EmissiveMat("InstLEDBlue", new Color(0.02f, 0.05f, 0.12f), new Color(0.15f, 0.45f, 1.6f) * 3f);
             instLEDAmber = EmissiveMat("InstLEDAmber", new Color(0.1f, 0.05f, 0f), new Color(1.2f, 0.5f, 0.05f));
             instBlueLamp = EmissiveMat("InstBlueLamp", new Color(0.2f, 0.3f, 0.5f), new Color(0.3f, 0.5f, 1.3f));
             instCableBlack = Mat("InstCableBlack", new Color(0.03f, 0.03f, 0.03f), 0f, 0.4f);
@@ -80,8 +80,8 @@ namespace NightBuild.EditorTools
             instCardboard = Mat("InstCardboard", new Color(0.48f, 0.36f, 0.22f), 0f, 0.15f);
             instRackOrange = Mat("InstRackOrange", new Color(0.55f, 0.25f, 0.06f), 0.3f, 0.4f);
             instRobot = Mat("InstRobotShell", new Color(0.55f, 0.56f, 0.55f), 0.6f, 0.45f);
-            instBulbOn = EmissiveMat("InstBulbWarm", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 2f);
-            instBulbFlicker = EmissiveMat("InstBulbFlicker", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 2f);
+            instBulbOn = EmissiveMat("InstBulbWarm", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 6f);
+            instBulbFlicker = EmissiveMat("InstBulbFlicker", new Color(1f, 0.8f, 0.55f), new Color(1f, 0.55f, 0.2f) * 6f);
             instBulbDead = Mat("InstBulbDead", new Color(0.3f, 0.28f, 0.25f), 0f, 0.8f);
             instPipe = Mat("InstPipe", new Color(0.3f, 0.32f, 0.3f), 0.6f, 0.35f);
             instRust = Mat("InstPipeRust", new Color(0.35f, 0.18f, 0.1f), 0.3f, 0.25f);
@@ -90,9 +90,9 @@ namespace NightBuild.EditorTools
             instExitGreen = EmissiveMat("InstExitSign", new Color(0.05f, 0.3f, 0.1f), new Color(0.1f, 1.2f, 0.3f));
             instNightGlass = EmissiveMat("InstNightGlass", new Color(0.02f, 0.03f, 0.05f), new Color(0.015f, 0.025f, 0.05f));
             instRadiator = Mat("InstRadiator", new Color(0.6f, 0.6f, 0.56f), 0.3f, 0.4f);
-            instHighBayOn = EmissiveMat("InstHighBayOn", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 2f);
-            instHighBayFlicker = EmissiveMat("InstHighBayFlicker", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 2f);
-            instNestCore = EmissiveMat("InstNestGlow", new Color(0.05f, 0.1f, 0.25f), new Color(0.2f, 0.5f, 1.8f));
+            instHighBayOn = EmissiveMat("InstHighBayOn", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 6f);
+            instHighBayFlicker = EmissiveMat("InstHighBayFlicker", new Color(0.9f, 0.95f, 0.9f), new Color(0.8f, 0.95f, 0.9f) * 6f);
+            instNestCore = EmissiveMat("InstNestGlow", new Color(0.05f, 0.1f, 0.25f), new Color(0.2f, 0.5f, 1.8f) * 2.5f);
             instFuseBody = Mat("InstFuseBody", new Color(0.85f, 0.82f, 0.72f), 0f, 0.6f);
             instFuseCap = Mat("InstFuseCap", new Color(0.75f, 0.7f, 0.5f), 0.9f, 0.7f);
             instSodium = EmissiveMat("InstSodium", new Color(1f, 0.6f, 0.25f), new Color(1f, 0.5f, 0.15f) * 2f);
@@ -112,7 +112,7 @@ namespace NightBuild.EditorTools
             var sh = LightShadows.None;
             if (shadow && instShadows < 4) { sh = LightShadows.Soft; instShadows++; }
             instLights++;
-            return MakeLight(name, p, LightType.Point, pos, c, intensity * 1.7f, Mathf.Min(range * 1.25f, 13f), sh);   // readable dark, not black
+            return MakeLight(name, p, LightType.Point, pos, c, intensity, Mathf.Min(range, 14f), sh);
         }
 
         static void InstFloor(string name, Transform p, float x0, float z0, float x1, float z1, float y, Material m, float tile)
@@ -207,13 +207,13 @@ namespace NightBuild.EditorTools
             if (state == 0) { Box("TubeDead_" + n, p, pos - Vector3.up * 0.02f, ts, instTubeDead, false); return; }
             if (state == 2)
             {
-                var l = InstLight("FlickerLight_" + (++instFlick), p, pos - Vector3.up * 0.12f, InstTubeCol, 1.3f, 6.5f);
+                var l = InstLight("FlickerLight_" + (++instFlick), p, pos - Vector3.up * 0.12f, InstTubeCol, 3.0f, 5.5f);
                 Box("Tube", l.transform, new Vector3(0, 0.1f, 0), ts, instTubeFlicker, false, false);
             }
             else
             {
                 Box("Tube_" + n, p, pos - Vector3.up * 0.02f, ts, instTubeOn, false);
-                InstLight("TubeLight_" + n, p, pos - Vector3.up * 0.12f, InstTubeCol, 1.4f, 6.5f);
+                InstLight("TubeLight_" + n, p, pos - Vector3.up * 0.12f, InstTubeCol, 3.2f, 5.5f);
             }
         }
 
@@ -242,13 +242,13 @@ namespace NightBuild.EditorTools
             Box("BulbCageRing_" + n, p, pos - Vector3.up * 0.09f, new Vector3(0.15f, 0.008f, 0.15f), instDarkMetal, false);
             if (state == 2)
             {
-                var l = InstLight("FlickerLight_" + (++instFlick), p, pos, InstWarm, 1.2f, 6f);
+                var l = InstLight("FlickerLight_" + (++instFlick), p, pos, InstWarm, 2.6f, 4.5f);
                 Prim(PrimitiveType.Sphere, "Bulb", l.transform, Vector3.zero, Vector3.one * 0.1f, instBulbFlicker, default, false, false);
             }
             else
             {
                 Prim(PrimitiveType.Sphere, "Bulb_" + n, p, pos, Vector3.one * 0.1f, state == 1 ? instBulbOn : instBulbDead, default, false);
-                if (state == 1) InstLight("BulbLight_" + n, p, pos - Vector3.up * 0.08f, InstWarm, 1.2f, 6f);
+                if (state == 1) InstLight("BulbLight_" + n, p, pos - Vector3.up * 0.08f, InstWarm, 2.8f, 4.5f);
             }
         }
 
@@ -262,13 +262,13 @@ namespace NightBuild.EditorTools
             var ds = new Vector3(0.55f, 0.01f, 0.55f);
             if (state == 2)
             {
-                var l = InstLight("FlickerLight_" + (++instFlick), p, new Vector3(x, 6.7f, z), col, 2f, 10f, shadow);
+                var l = InstLight("FlickerLight_" + (++instFlick), p, new Vector3(x, 6.7f, z), col, 22f, 13f, shadow);
                 Prim(PrimitiveType.Cylinder, "Lamp", l.transform, new Vector3(0, 0.45f, 0), ds, instHighBayFlicker, default, false, false);
             }
             else
             {
                 Prim(PrimitiveType.Cylinder, "HighBayLamp", p, new Vector3(x, 7.15f, z), ds, state == 1 ? instHighBayOn : instTubeDead, default, false);
-                if (state == 1) InstLight("HighBayLight", p, new Vector3(x, 6.7f, z), col, 2.2f, 10f, shadow);
+                if (state == 1) InstLight("HighBayLight", p, new Vector3(x, 6.7f, z), col, 26f, 13f, shadow);
             }
         }
 
@@ -289,6 +289,18 @@ namespace NightBuild.EditorTools
             Group("Front", t).transform.localPosition = new Vector3(0, 0, 0.8f);
         }
 
+        /// Puts a real CC0 model in place of a primitive group: the boxes keep their colliders (navmesh, hiding) but stop rendering.
+        static GameObject InstModel(Transform group, string slug, Vector3 localPos, float yaw, float height, float width = 0f)
+        {
+            var m = NBPolyHaven.Place(slug, group, localPos, yaw, height, width, slug);
+            if (m == null) return null;
+            foreach (var mr in group.GetComponentsInChildren<MeshRenderer>(true))
+                if (!mr.transform.IsChildOf(m.transform) && mr.GetComponentInParent<TextMesh>() == null) mr.enabled = false;
+            instModels++;
+            return m;
+        }
+        static int instModels;
+
         static void InstPatrol(Transform p, float x, float y, float z) => Group("PatrolPoint_" + (++instPatrol), p).transform.localPosition = new Vector3(x, y, z);
         static void InstCheckpoint(Transform p, Vector3 pos, float yaw) => InstG("Checkpoint_" + (++instCheckpoints), p, pos, yaw);
 
@@ -301,6 +313,7 @@ namespace NightBuild.EditorTools
                 Box("Leg" + i, t, new Vector3(i % 2 == 0 ? -0.65f : 0.65f, 0.355f, i < 2 ? -0.3f : 0.3f), new Vector3(0.05f, 0.71f, 0.05f), instDarkWood);
             Box("Drawer", t, new Vector3(0.45f, 0.64f, 0), new Vector3(0.4f, 0.14f, 0.6f), instWood, false);
             Group("Under", t).transform.localPosition = new Vector3(0, 0.35f, 0);
+            InstModel(t, "metal_office_desk", Vector3.zero, 0f, 0.75f);
             return t;
         }
 
@@ -311,6 +324,7 @@ namespace NightBuild.EditorTools
             Box("Back", t, new Vector3(0, 0.75f, -0.2f), new Vector3(0.42f, 0.5f, 0.03f), instWood, false);
             for (int i = 0; i < 4; i++)
                 Box("Leg" + i, t, new Vector3(i % 2 == 0 ? -0.19f : 0.19f, 0.215f, i < 2 ? -0.18f : 0.18f), new Vector3(0.03f, 0.43f, 0.03f), instDarkMetal, false);
+            InstModel(t, "SchoolChair_01", Vector3.zero, 180f, 0.95f);
         }
 
         /// old CRT monitor + keyboard; pos = base on the surface, screen faces local +z
@@ -321,6 +335,11 @@ namespace NightBuild.EditorTools
             Box("Back", t, new Vector3(0, 0.17f, -0.31f), new Vector3(0.28f, 0.26f, 0.1f), instBeige, false);
             Box("Screen", t, new Vector3(0, 0.2f, 0.145f), new Vector3(0.3f, 0.24f, 0.01f), instCRT, false);
             Box("Keyboard", t, new Vector3(0, 0.015f, 0.28f), new Vector3(0.42f, 0.03f, 0.14f), instBeige, false);
+            if (InstModel(t, "television_02", new Vector3(0, 0, -0.05f), 0f, 0.4f) != null)
+            {
+                // the model's own screen is dark glass: keep a faint phosphor glow and the keyboard visible
+                foreach (var mr in t.GetComponentsInChildren<MeshRenderer>(true)) if (mr.name == "Keyboard") mr.enabled = true;
+            }
         }
 
         static void InstCabinet(Transform p, Vector3 pos, float yaw)
@@ -332,6 +351,7 @@ namespace NightBuild.EditorTools
                 Box("Drawer" + i, t, new Vector3(0, 0.18f + i * 0.31f, 0.302f), new Vector3(0.4f, 0.27f, 0.01f), instMetal, false);
                 Box("Pull" + i, t, new Vector3(0, 0.25f + i * 0.31f, 0.315f), new Vector3(0.12f, 0.02f, 0.02f), instDarkMetal, false);
             }
+            InstModel(t, "drawer_cabinet", Vector3.zero, 0f, 1.3f);
         }
 
         static void InstPapers(Transform p, Vector3 c, float r, int n, System.Random rnd)
@@ -428,6 +448,92 @@ namespace NightBuild.EditorTools
 
         // ================================================================= the institute
         /// builds the institute, returns its root
+        /// Bright practicals so every view has something bright (film p95 90-210) and pools with dark gaps:
+        /// a working tube at each corridor end, moonlight through the high hall windows, emergency lamps on the stairs.
+        static void InstPracticals(Transform root)
+        {
+            var g = Group("Practicals", root).transform;
+            InstTube(g, new Vector3(53.3f, 2.85f, -1.95f), false, 1);    // main corridor, far east end
+            InstTube(g, new Vector3(8.6f, 2.85f, 9.3f), false, 1);       // office corridor, west end
+            InstTube(g, new Vector3(59.4f, 2.85f, 9.3f), false, 1);      // office corridor, east end
+            InstTube(g, new Vector3(63.3f, 2.85f, -20f), false, 1);      // east corridor end
+            // moonlight: tall windows high in the hall's east wall, cold shafts falling across the floor
+            var moonGlass = EmissiveMat("InstMoonGlass", new Color(0.1f, 0.12f, 0.18f), new Color(0.35f, 0.45f, 0.75f) * 1.6f);
+            foreach (float z in new[] { -9f, -15.5f, -22f, -27.5f })
+            {
+                Box("CeilMoonWindow", g, new Vector3(41.93f, 6.1f, z), new Vector3(0.04f, 2.2f, 1.6f), moonGlass, false);
+                for (int k = 0; k < 3; k++) Box("CeilMoonMullion", g, new Vector3(41.9f, 5.2f + k * 0.9f, z), new Vector3(0.05f, 0.05f, 1.7f), instDarkMetal, false);
+                var sp = MakeLight("MoonShaft", g, LightType.Spot, new Vector3(41.2f, 6.6f, z), new Color(0.55f, 0.65f, 0.95f), 45f, 18f, LightShadows.None);
+                sp.spotAngle = 32f; sp.innerSpotAngle = 14f;
+                sp.transform.rotation = Quaternion.LookRotation(new Vector3(-1f, -1.15f, 0.15f));
+                instLights++;
+            }
+            // emergency lamps: small red-amber boxes, the only light on the stairs
+            var emer = EmissiveMat("InstEmergency", new Color(0.4f, 0.08f, 0.04f), new Color(1.6f, 0.35f, 0.12f) * 2f);
+            foreach (var p in new[] { new Vector3(11.9f, 2.4f, -22f), new Vector3(4.2f, -1.6f, -22f), new Vector3(1.2f, -1.6f, -30f) })
+            {
+                Box("EmergencyLamp", g, p, new Vector3(0.06f, 0.12f, 0.3f), emer, false);
+                InstLight("EmergencyLight", g, p + new Vector3(p.x > 6f ? -0.3f : 0.3f, -0.1f, 0), new Color(1f, 0.32f, 0.15f), 2.2f, 4.5f);
+            }
+        }
+
+        /// Real CC0 props around the institute (positions kept clear of doors and walkways).
+        static void InstDressing(Transform root, System.Random rnd)
+        {
+            var g = Group("Dressing", root).transform;
+            void P(string slug, Vector3 at, float yaw, float h, float w = 0f)
+            {
+                var m = NBPolyHaven.Place(slug, g, at, yaw, h, w);
+                if (m == null) return;
+                var b = NBPolyHaven.LocalBounds(m.transform, m);
+                bool wall = slug.Contains("clock") || slug.Contains("alarm") || slug.Contains("extinguisher") || slug.Contains("power_box") || slug.Contains("gas_mask") || slug.Contains("caged");
+                if (b.size.y > 0.5f && !wall)
+                { var bc = m.AddComponent<BoxCollider>(); bc.center = b.center; bc.size = b.size; }   // floor props block the robot and the player
+            }
+            for (int i = 0; i < 8; i++)
+            {
+                float x0 = 10f + 4f * i;
+                P("wooden_bookshelf_worn", new Vector3(x0 + 0.33f, 0, 13.9f), 90f, 1.85f);
+                P("wall_clock", new Vector3(x0 + 3f, 2.05f, 10.66f), 0f, 0.3f);
+                if (i % 2 == 1) P("clipboard", new Vector3(x0 + 2.0f, 0.752f, 13.4f), InstR(rnd, -30, 30), 0f, 0.3f);
+                if (i == 1 || i == 5) P("vintage_microscope", new Vector3(x0 + 1.9f, 0.752f, 13.75f), 160f, 0.38f);
+                if (i == 5) P("bunsen_burner", new Vector3(x0 + 2.9f, 0.752f, 13.8f), 0f, 0.17f);
+                if (i == 2 || i == 6) P("binder_notebook", new Vector3(x0 + 2.6f, 0.752f, 13.3f), InstR(rnd, -20, 20), 0f, 0.55f);
+            }
+            // corridors: clocks, alarms, extinguishers, power boxes
+            foreach (float x in new[] { 14f, 30f, 46f }) { P("wall_clock", new Vector3(x, 2.1f, -0.7f), 180f, 0.32f); P("fire_alarm", new Vector3(x + 3f, 1.4f, -0.7f), 180f, 0.15f); }
+            foreach (float x in new[] { 20f, 38f, 50f }) P("korean_fire_extinguisher_01", new Vector3(x, 0.9f, -0.72f), 180f, 0.66f);
+            foreach (float x in new[] { 12f, 28f, 52f }) P("power_box_01", new Vector3(x, 1.3f, -3.2f), 0f, 0.5f);
+            P("utility_box_01", new Vector3(6f, 0f, -3.0f), 0f, 1.12f);
+            // security post
+            P("russian_food_cans_01", new Vector3(26.0f, 0.752f, 4.1f), 30f, 0.085f);
+            P("old_gas_mask", new Vector3(22.15f, 1.0f, 6.5f), 90f, 0f, 0.3f);
+            P("standing_chalkboard_01", new Vector3(23f, 0f, 1.0f), 45f, 1.5f);
+            // archive
+            for (int k = 0; k < 3; k++) P("wooden_bookshelf_worn", new Vector3(31.2f + k * 1.5f, 0f, 7.6f), 180f, 2.0f);
+            P("old_military_crate", new Vector3(36.5f, 0f, 2.5f), 15f, 0f, 1.6f);
+            // assembly hall: drums, crates, a hand truck, a chalkboard
+            foreach (var p in new[] { new Vector3(13f, 0, -7.5f), new Vector3(13.7f, 0, -7.9f), new Vector3(13.2f, 0, -8.6f), new Vector3(40.8f, 0, -28.6f) }) P("Barrel_01", p, InstR(rnd, 0, 360), 0.88f);
+            P("old_military_crate", new Vector3(40.4f, 0f, -7.2f), 90f, 0f, 1.8f);
+            P("old_military_crate", new Vector3(40.4f, 0.3f, -7.2f), 84f, 0f, 1.8f);
+            P("hand_truck", new Vector3(39.6f, 0f, -12.5f), -60f, 1.4f);
+            P("standing_chalkboard_01", new Vector3(14f, 0f, -13f), 100f, 1.5f);
+            // server hall / east corridor
+            P("utility_box_01", new Vector3(55f, 0f, -8.7f), 0f, 1.12f);
+            P("power_box_01", new Vector3(63.0f, 1.3f, -18.75f), 0f, 0.5f);
+            // basement: pipes and valves along the tunnels, boxes at the breaker, drums by the pumps
+            const float BY = -4f;
+            foreach (float x in new[] { 6f, 12f, 24f, 30f }) P("modular_industrial_pipes_01", new Vector3(x, BY, -43.75f), 0f, 1.9f);
+            foreach (float z in new[] { -38f, -33f, -26f }) P("modular_industrial_pipes_01", new Vector3(1.25f, BY, z), 90f, 1.9f);
+            P("power_box_01", new Vector3(14.25f, BY + 1.2f, -32f), 90f, 0.5f);
+            P("power_box_01", new Vector3(14.25f, BY + 1.2f, -38f), 90f, 0.5f);
+            P("utility_box_01", new Vector3(21.6f, BY, -31f), -90f, 1.12f);
+            P("Barrel_01", new Vector3(5f, BY, -37f), 20f, 0.88f);
+            P("Barrel_01", new Vector3(5.7f, BY, -36.6f), 80f, 0.88f);
+            P("caged_hanging_light", new Vector3(18f, BY + 2.3f, -35f), 0f, 0.6f);
+            Debug.Log($"NBINST dressing models={g.childCount} replaced={instModels}");
+        }
+
         static Transform BuildInstitute(Transform rt)
         {
             var old = rt.Find("Passage");
@@ -582,7 +688,7 @@ namespace NightBuild.EditorTools
             foreach (var bp in blue)
             {
                 Box("BlueLamp", sh, bp + Vector3.up * 0.1f, new Vector3(0.25f, 0.05f, 1.2f), instBlueLamp, false);
-                InstLight("ServerLight", sh, bp - Vector3.up * 0.1f, InstBlue, 1.3f, 7f);
+                InstLight("ServerLight", sh, bp - Vector3.up * 0.1f, InstBlue, 5f, 6f);
             }
             // the robot's cable nest, NE corner x 68..72, z 1..5
             var nest = Group("CableNest", sh).transform;
@@ -615,7 +721,7 @@ namespace NightBuild.EditorTools
             for (int i = 0; i < 6; i++)   // cables from the last full rack row over into the nest
                 Rod("FeedCable", nest, new Vector3(65f, 2.1f, -0.5f + i * 0.3f), new Vector3(InstR(rnd, 68.5f, 70.5f), 0.1f, InstR(rnd, 1.5f, 3.5f)), 0.025f, cm[i % 4]);
             Prim(PrimitiveType.Sphere, "NestGlow", nest, new Vector3(70.2f, 0.4f, 3.2f), Vector3.one * 0.25f, instNestCore, default, false);
-            InstLight("NestLight", nest, new Vector3(70f, 1.4f, 3f), InstBlue, 2.2f, 7f, true);
+            InstLight("NestLight", nest, new Vector3(70f, 1.4f, 3f), InstBlue, 7f, 6f, true);
             InstFuse(sh, 2, new Vector3(68.5f, 0.017f, 1.5f));
             InstLocker(sh, new Vector3(54.35f, 0, -7f), 90f);
             InstLocker(sh, new Vector3(54.35f, 0, -6.35f), 90f);
@@ -696,7 +802,7 @@ namespace NightBuild.EditorTools
             InstWZ("YD_W", yd, 23f, -34f, -30f, 0f, H, instBaseLo, instBaseHi);
             InstWZ("YD_E", yd, 31f, -34f, -30f, 0f, H, instBaseLo, instBaseHi);
             Box("SodiumLamp", yd, new Vector3(27f, 2.85f, -33.75f), new Vector3(0.4f, 0.12f, 0.3f), instSodium, false);
-            InstLight("YardLamp", yd, new Vector3(27f, 2.6f, -33.4f), new Color(1f, 0.6f, 0.25f), 1f, 7f);
+            InstLight("YardLamp", yd, new Vector3(27f, 2.6f, -33.4f), new Color(1f, 0.6f, 0.25f), 6f, 8f);
             Group("InstExitPoint", yd).transform.localPosition = new Vector3(27f, 0f, -32.5f);
 
             // ---------- east corridor hall -> server hall (loop 4): x 42..64.6, z -21.3..-18.7; then north x 62..64.6 ----------
@@ -785,7 +891,7 @@ namespace NightBuild.EditorTools
             Box("Lever", brk, new Vector3(0.95f, -0.2f, 0.06f), new Vector3(0.06f, 0.35f, 0.06f), instRed, false);
             Box("LeverBase", brk, new Vector3(0.95f, -0.35f, 0.02f), new Vector3(0.16f, 0.12f, 0.05f), instDarkMetal, false);
             Prim(PrimitiveType.Cylinder, "Gauge", brk, new Vector3(-0.8f, 0.6f, 0.01f), new Vector3(0.16f, 0.01f, 0.16f), instBeige, new Vector3(90, 0, 0), false);
-            InstLight("BreakerLight", br, new Vector3(18f, -1.4f, -35f), InstWarm, 1.6f, 8f, true);
+            InstLight("BreakerLight", br, new Vector3(18f, -1.4f, -35f), InstWarm, 8f, 6f, true);
             InstLocker(br, new Vector3(14.35f, BY, -32f), 90f);
             // pump room: tanks and a pump block
             for (int i = 0; i < 2; i++)
@@ -806,7 +912,9 @@ namespace NightBuild.EditorTools
                 (new Vector3(14f, 3f, -28f), 0.3f), (new Vector3(56f, 2.2f, -20f), 0.25f), (new Vector3(60f, 3f, -7.5f), 0.25f),
                 (new Vector3(20f, -2f, -42.5f), 0.2f), (new Vector3(32.5f, -2f, -34f), 0.2f) };
             int fb = 0;
-            foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 2.4f, 10f);
+            foreach (var f in fills) InstLight("Bounce_" + (++fb), root, f.p, InstBounceCol, f.i * 0.5f, 9f);   // a whisper of bounce: the blacks stay black
+            InstPracticals(root);
+            InstDressing(root, rnd);
 
             // ---------- CCTV cameras (empties looking where the robot walks) ----------
             var cams = Group("CCTV", root).transform;

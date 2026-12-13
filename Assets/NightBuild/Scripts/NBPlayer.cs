@@ -210,6 +210,7 @@ namespace NightBuild
             if (grounded && !wasGrounded && wasAirTime > 0.18f)
             {
                 landDip = -Mathf.Clamp(wasAirTime * 0.25f, 0.04f, 0.12f);   // landing: the camera dips and settles
+                if (wasAirTime > 0.25f) NBBrain.Hear(transform.position, 7f + wasAirTime * 10f, "landing");
                 if (feet != null && stepClip != null) { feet.pitch = 0.7f; feet.PlayOneShot(stepClip, 1f); }
             }
             if (grounded) wasAirTime = 0f;

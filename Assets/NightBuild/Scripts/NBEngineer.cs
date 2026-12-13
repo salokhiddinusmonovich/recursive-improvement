@@ -210,8 +210,8 @@ namespace NightBuild
             // a ~20 cm matte black aluminium torch: knurled grip, wider head, recessed lens (no glare toward the camera)
             torch = new GameObject("HeldFlashlight").transform;
             torch.SetParent(hR, false);
-            var alu = new Material(Shader.Find("Universal Render Pipeline/Lit")); alu.SetColor("_BaseColor", new Color(0.035f, 0.035f, 0.038f)); alu.SetFloat("_Smoothness", 0.28f); alu.SetFloat("_Metallic", 0.55f);
-            var knurl = new Material(Shader.Find("Universal Render Pipeline/Lit")); knurl.SetColor("_BaseColor", new Color(0.02f, 0.02f, 0.022f)); knurl.SetFloat("_Smoothness", 0.12f); knurl.SetFloat("_Metallic", 0.3f);
+            var alu = new Material(Shader.Find("Universal Render Pipeline/Lit")); alu.SetColor("_BaseColor", new Color(0.2f, 0.2f, 0.21f)); alu.SetFloat("_Smoothness", 0.42f); alu.SetFloat("_Metallic", 0.6f);   // dark anodised grey: reads against the dark, still matte
+            var knurl = new Material(Shader.Find("Universal Render Pipeline/Lit")); knurl.SetColor("_BaseColor", new Color(0.09f, 0.09f, 0.095f)); knurl.SetFloat("_Smoothness", 0.12f); knurl.SetFloat("_Metallic", 0.3f);
             void Part(string n, float dia, float len, float z, Material m)
             {
                 var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder); g.name = n;

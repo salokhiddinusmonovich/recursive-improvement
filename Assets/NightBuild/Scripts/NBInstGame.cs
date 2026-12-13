@@ -17,6 +17,60 @@ namespace NightBuild
         public bool Hidden { get; private set; }
         public Vector3 Checkpoint { get; private set; }
         public string Prompt { get; private set; }
+        public IReadOnlyList<Transform> Lockers => lockers;
+        public Transform HidingIn => hidingIn;
+        public bool HoldingBreath { get; private set; }
+        public float Breath { get; private set; } = 1f;     // hold Space while hidden; it runs out
+
+        /// What the player needs next: a fuse still lying somewhere, or the breaker once they carry them.
+        public Transform NextObjective()
+        {
+            if (GateOpen) return exitPoint;
+            if (Fuses > 0 && Inserted + Fuses >= 3) return breaker;
+            Transform best = null; float bd = float.MaxValue;
+            foreach (var f in fuses) if (f.gameObject.activeSelf) { float d = Vector3.Distance(f.position, player.transform.position); if (d < bd) { bd = d; best = f; } }
+            return best ?? breaker;
+        }
+
+        // ---------------- terminals: UNIT-7 types to you on every screen ----------------
+        readonly List<TextMesh> screens = new List<TextMesh>();
+        string termText; float termT;
+        public void Terminal(string text) { termText = "> " + text; termT = 0f; foreach (var t in screens) if (t != null) t.gameObject.SetActive(true); Debug.Log("NBINSTGAME terminal " + text); }
+
+        void SetupTerminals(Transform root)
+        {
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                bool cctv = t.name.StartsWith("CCTVScreen_"), crt = t.name == "Screen" && t.parent != null && t.parent.name == "CRT";
+                if (!cctv && !crt) continue;
+                var go = new GameObject("TerminalText"); go.transform.SetParent(t, false);
+                var tm = go.AddComponent<TextMesh>();
+                tm.fontSize = 48; tm.characterSize = 0.012f; tm.anchor = TextAnchor.MiddleCenter; tm.color = new Color(0.5f, 1f, 0.55f);
+                // the text sits just in front of the glass, scaled against the screen's own scale
+                var ls = t.lossyScale; go.transform.localScale = new Vector3(1f / Mathf.Max(0.001f, ls.x), 1f / Mathf.Max(0.001f, ls.y), 1f / Mathf.Max(0.001f, ls.z)) * 0.02f;
+                go.transform.localPosition = cctv ? new Vector3(0, 0, -0.01f) : new Vector3(0, 0, 0.6f);
+                go.transform.localRotation = cctv ? Quaternion.identity : Quaternion.Euler(0, 180f, 0);
+                go.SetActive(false);
+                screens.Add(tm);
+            }
+        }
+
+        void UpdateTerminals()
+        {
+            if (termText == null) return;
+            termT += Time.deltaTime;
+            int n = Mathf.Min(termText.Length, (int)(termT * 14f));
+            string shown = termText.Substring(0, n) + ((int)(termT * 3f) % 2 == 0 ? "_" : " ");
+            foreach (var t in screens) if (t != null) t.text = Wrap(shown, 18);
+            if (termT > 14f) { foreach (var t in screens) if (t != null) t.gameObject.SetActive(false); termText = null; }
+        }
+
+        static string Wrap(string s, int w)
+        {
+            var sb = new System.Text.StringBuilder(); int col = 0;
+            foreach (var word in s.Split(' ')) { if (col + word.Length > w && col > 0) { sb.Append('\n'); col = 0; } else if (col > 0) { sb.Append(' '); col++; } sb.Append(word); col += word.Length; }
+            return sb.ToString();
+        }
 
         NBPlayer player; NBHunt hunt;
         readonly List<Transform> fuses = new List<Transform>(), lockers = new List<Transform>(), checkpoints = new List<Transform>(), patrol = new List<Transform>();
@@ -46,7 +100,9 @@ namespace NightBuild
             }
             if (gate != null) { gateL = gate.Find("GateLeft"); gateR = gate.Find("GateRight"); }
             Checkpoint = new Vector3(-0.6f, 0f, 1.6f);
+            workshopAmbient = RenderSettings.ambientLight;
             SetupCctv(root);
+            SetupTerminals(root);
             StartCoroutine(Flicker());
             Debug.Log($"NBINSTGAME fuses={fuses.Count} lockers={lockers.Count} checkpoints={checkpoints.Count} patrol={patrol.Count} cctv={cctv.Count} breaker={(breaker != null)} gate={(gate != null)} flicker={flicker.Count}");
         }
@@ -72,18 +128,45 @@ namespace NightBuild
 
         public Vector3 RandomPatrol() => patrol.Count > 0 ? patrol[Random.Range(0, patrol.Count)].position : Vector3.zero;
 
+        Color workshopAmbient;
+        UnityEngine.Rendering.Volume crush;
+        void UpdateAmbient(Vector3 p)
+        {
+            if (crush == null)
+            {
+                // the institute's blacks go to film level (p5 ~7): a global volume that only weighs in outside the workshop
+                var prof = ScriptableObject.CreateInstance<UnityEngine.Rendering.VolumeProfile>();
+                var lgg = prof.Add<UnityEngine.Rendering.Universal.LiftGammaGain>(true);
+                lgg.lift.Override(new Vector4(1f, 1f, 1f, -0.045f));
+                lgg.gamma.Override(new Vector4(1f, 1f, 1f, 0.02f));
+                var go = new GameObject("NBInstituteGrade"); crush = go.AddComponent<UnityEngine.Rendering.Volume>();
+                crush.isGlobal = true; crush.priority = 50f; crush.sharedProfile = prof; crush.weight = 0f;
+            }
+            // the workshop keeps its film-matched fill; the institute gets none: light comes from its practicals only
+            bool inWorkshop = p.x < 2.7f && p.y > -2f;
+            Color want = inWorkshop ? workshopAmbient : new Color(0.008f, 0.009f, 0.012f);
+            RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, want, Time.deltaTime * 3f);
+            crush.weight = Mathf.MoveTowards(crush.weight, inWorkshop ? 0f : 1f, Time.deltaTime * 1.5f);
+        }
+
         void Update()
         {
+            if (player != null) UpdateAmbient(player.transform.position);
             if (hunt == null || hunt.Dead) { Prompt = null; return; }
             Vector3 p = player.transform.position;
             Prompt = null;
 
+            UpdateTerminals();
             if (Hidden)
             {
-                Prompt = NBLoc.T("i_leave");
-                if (NBInput.Pressed(NBKey.E)) Unhide();
+                Prompt = NBLoc.T(Breath > 0.05f ? "i_leave_breath" : "i_leave");
+                bool hold = (NBInput.Held(NBKey.Space) || BotHoldBreath) && Breath > 0f;
+                HoldingBreath = hold;
+                Breath = Mathf.Clamp01(Breath + (hold ? -Time.deltaTime / 6f : Time.deltaTime / 10f));
+                if (!BotHoldBreath && NBInput.Pressed(NBKey.E)) Unhide();
                 return;
             }
+            HoldingBreath = false; Breath = Mathf.Clamp01(Breath + Time.deltaTime / 10f);
             // checkpoints
             foreach (var c in checkpoints) if (Vector3.Distance(p, c.position) < 2.2f && Vector3.Distance(Checkpoint, c.position) > 0.1f) { Checkpoint = c.position; Debug.Log("NBINSTGAME checkpoint " + c.name); }
 
@@ -131,6 +214,7 @@ namespace NightBuild
         void TakeFuse(Transform f)
         {
             f.gameObject.SetActive(false); Fuses++;
+            NBBrain.Hear(f.position, 7f, "fuse");
             Click(0.8f);
             Debug.Log($"NBINSTGAME fuse {f.name} carried={Fuses}");
         }
@@ -138,6 +222,7 @@ namespace NightBuild
         IEnumerator Insert()
         {
             int n = Fuses; Fuses = 0;
+            NBBrain.Hear(breaker.position, 16f, "breaker");
             for (int i = 0; i < n; i++)
             {
                 Inserted++;
@@ -158,6 +243,7 @@ namespace NightBuild
         IEnumerator OpenGate()
         {
             GateOpen = true;
+            NBBrain.Hear(gate != null ? gate.position : player.transform.position, 60f, "gate");
             var night = NBNightManager.Instance;
             if (night != null) night.Spike(0.8f);
             NBSoundtrack.Play2D("Ambience/nb_os_power_on", 0.9f);
@@ -175,6 +261,9 @@ namespace NightBuild
             Debug.Log("NBINSTGAME gate open");
         }
 
+        public static bool BotHoldBreath;
+        public void HideIn(Transform locker) { if (!Hidden) Hide(locker); }
+        public void LeaveLocker() { if (Hidden) Unhide(); }
         void Hide(Transform locker)
         {
             hidingIn = locker; Hidden = true;

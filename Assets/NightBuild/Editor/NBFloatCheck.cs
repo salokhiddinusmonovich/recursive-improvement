@@ -12,7 +12,7 @@ namespace NightBuild.EditorTools
         static void FloatCheck(Transform root, string label)
         {
             int checkedN = 0, snapped = 0, lifted = 0, unsupported = 0;
-            string[] props = { "Chair", "CRT", "FilingCabinet", "HideDesk_", "HideLocker_", "Paper", "Crate", "Rack_", "Pump", "HoseCabinet", "RobotPart", "Phone", "FusePickup_", "Barrel", "Bucket", "Toolbox", "Box_", "Cart", "Bench", "Table", "Stool", "Bin" };
+            string[] props = { "Chair", "CRT", "FilingCabinet", "HideDesk_", "HideLocker_", "Paper", "Crate", "Rack_", "Pump", "HoseCabinet", "RobotPart", "Phone", "FusePickup_", "Barrel", "Bucket", "Toolbox", "Box_", "Cart", "Bench", "Table", "Stool", "Bin", "wooden_bookshelf", "clipboard", "vintage_microscope", "bunsen", "binder", "old_military_crate", "hand_truck", "standing_chalkboard", "utility_box", "russian_food", "SchoolChair", "television", "drawer_cabinet", "metal_office_desk" };
             var list = new List<Transform>();
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
                 foreach (var pn in props) if (t.name.StartsWith(pn)) { list.Add(t); break; }
