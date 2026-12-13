@@ -108,6 +108,18 @@ namespace NightBuild
             Mark("pickup_shelf");
             yield return NBFPActions.Pickup(P, can.transform);
             Destroy(shelf);
+            // a newspaper on a low bench: reach, open with both hands, read 2.5 s, fold, put back
+            pitch = 30f;
+            var bench = GameObject.CreatePrimitive(PrimitiveType.Cube); bench.name = "FPT_Bench";
+            bench.transform.position = P.transform.position + f * 0.7f + Vector3.up * 0.25f; bench.transform.localScale = new Vector3(0.9f, 0.5f, 0.4f); bench.transform.rotation = Quaternion.LookRotation(f);
+            var paper = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(paper.GetComponent<Collider>()); paper.name = "FPT_Paper";
+            paper.transform.localScale = new Vector3(0.36f, 0.004f, 0.27f); paper.transform.position = bench.transform.position + Vector3.up * 0.255f; paper.transform.rotation = Quaternion.LookRotation(f) * Quaternion.Euler(0, 12f, 0);
+            paper.GetComponent<Renderer>().sharedMaterial = NBMat.Lit(new Color(0.78f, 0.76f, 0.7f), 0f, 0.3f);
+            yield return new WaitForSeconds(0.4f);
+            Mark("read_paper");
+            float readT = 0f;
+            yield return NBFPActions.ReadPaper(P, paper.transform, () => (readT += Time.deltaTime) < 3.5f);
+            Destroy(bench); Destroy(paper);
             // a wall panel ahead at chest height: fuse socket + keyhole
             pitch = 8f;
             var wall = GameObject.CreatePrimitive(PrimitiveType.Cube); wall.name = "FPT_Wall";

@@ -184,6 +184,121 @@ namespace NightBuild
             NBFPCamera.ActPitch = 0f; NBFPCamera.ActYaw = 0f;
         }
 
+        /// Newspaper / leaflet (street, salokh 16:47): reach for it on real mocap (low: from a bin or the bench,
+        /// high: from a board or a shelf), the right hand brings it up, the left hand comes in and they open it
+        /// in front of you (a rustle, it unfolds), it is read while held with a person's drift (Mixamo "Texting While
+        /// Standing" between the two hands), the head glances down the page; then it folds and goes back where it was.
+        /// keepOpen() false = close (E/Esc, a look away, moving, a threat: the caller decides). opened() fires once the
+        /// page is up and readable (show the close-up text from then). Never locks the camera. With the robot near: no reading.
+        public static IEnumerator ReadPaper(NBPlayer p, Transform paper, System.Func<bool> keepOpen, System.Action opened = null, AudioClip rustle = null)
+        {
+            var cam = Cam; if (paper == null || cam == null) yield break;
+            var hands = H; var R = hands.R; var L = hands.L;
+            if (Danger()) yield break;
+            Vector3 home = paper.position; Quaternion homeRot = paper.rotation; Vector3 homeScale = paper.localScale; Transform homeParent = paper.parent;
+            Bounds b = WorldBounds(paper);
+            float width = Mathf.Clamp(Mathf.Max(b.size.x, b.size.z), 0.18f, 0.6f);
+            int me = hands.Begin(R), meL = 0;
+            void Rustle(float v) { if (rustle != null) AudioSource.PlayClipAtPoint(rustle, paper != null ? paper.position : cam.position, v); else Cloth(); }
+            try
+            {
+                // 1) reach and take it by one edge
+                var clip = b.center.y - cam.position.y < -0.55f ? NBFPClip.Pick("pickup_low") : NBFPClip.Pick("pickup_high", "pickup_low");
+                Vector3 edge = b.center + Vector3.ProjectOnPlane(cam.right, Vector3.up).normalized * width * 0.3f;
+                Vector3 sh = Shoulder(cam); if (Vector3.Distance(sh, edge) > 0.62f) edge = sh + (edge - sh).normalized * 0.62f;
+                Vector3 pinch = new Vector3(0f, -0.02f, 0.07f);
+                Rustle(0.35f);
+                if (clip != null)
+                {
+                    float tC = ContactTime(clip, 1);
+                    var tr = new NBFPHands.Track { hand = R, owner = me, tIn = tC * 0.25f, tContact = tC, tRelease = tC, tOut = tC + 0.3f, residual = 0.6f, fingers = NBFPHands.Fingers.KeyPinch, fingerW = 0f };
+                    tr.target = Target(clip, 1, tC, () => edge);
+                    bool got = false;
+                    yield return hands.RunClip(clip, 0f, Mathf.Min(NBFPClip.Length(clip), tC + 0.3f), 1.2f, tr, null, 0.35f, t =>
+                    {
+                        tr.fingerW = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(tC - 0.12f, tC, t));
+                        if (!got && t >= tC) { got = true; Tick(edge, 0.2f, 2.4f); paper.SetParent(null, true); hands.Attach(paper, R, me, Vector3.zero, Quaternion.Inverse(NFRot(R)) * paper.rotation, pinch, 0.16f); }
+                    }, null, () => keepOpen != null && !keepOpen());
+                    if (!got) { paper.SetParent(null, true); hands.Attach(paper, R, me, Vector3.zero, Quaternion.Inverse(NFRot(R)) * paper.rotation, pinch, 0.1f); }
+                }
+                else { paper.SetParent(null, true); hands.Attach(paper, R, me, Vector3.zero, Quaternion.Inverse(NFRot(R)) * paper.rotation, pinch, 0.2f); }
+                if (keepOpen != null && !keepOpen()) goto putBack;
+
+                // 2) up in front of the eyes; the left hand takes the other edge a few frames later; it opens
+                Vector3 hold = new Vector3(0f, -0.1f, 0.42f);
+                float half = width * 0.5f;
+                // the page faces the eyes, top tipped back 20 degrees; hands at its side edges, thumbs in front
+                Quaternion pageRot() => hands.LagRot * Quaternion.Euler(20f, 180f, 0f);
+                hands.Detach(paper);
+                Vector3 p0 = paper.position; Quaternion r0 = paper.rotation;
+                hands.Pose(R, NBFPHands.Fingers.KeyPinch, 0.1f);
+                hands.HoldInView(R, hold + new Vector3(half * 0.9f, 0f, 0f), new Vector3(-0.25f, 0.85f, 0.3f), new Vector3(-0.95f, 0f, 0.2f), 0.35f, 0.04f);
+                yield return NBFPHands.Wait(0.08f);
+                meL = hands.Begin(L);
+                hands.Pose(L, NBFPHands.Fingers.KeyPinch, 0.12f);
+                hands.HoldInView(L, hold + new Vector3(-half * 0.9f, 0f, 0f), new Vector3(0.25f, 0.85f, 0.3f), new Vector3(0.95f, 0f, 0.2f), 0.3f, 0.03f);
+                Rustle(0.5f);
+                var holdClip = NBFPClip.Get("tablet_hold");
+                Vector3 mean = Vector3.zero;
+                if (holdClip != null) { int n = 0; for (float u = 2.4f; u < 20.4f; u += 0.5f, n++) mean += (NBFPClip.Sample(holdClip, 0, u, Vector3.zero, Quaternion.identity).grip + NBFPClip.Sample(holdClip, 1, u, Vector3.zero, Quaternion.identity).grip) * 0.5f; mean /= Mathf.Max(1, n); }
+                bool told = false; float tt = 0f;
+                while (true)
+                {
+                    tt += Time.deltaTime;
+                    float open = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((tt - 0.15f) / 0.3f));   // unfolds once both hands have it
+                    Vector3 drift = Vector3.zero;
+                    if (holdClip != null)
+                    {
+                        float u = 2.4f + Mathf.Repeat(tt, 18f);
+                        drift = ((NBFPClip.Sample(holdClip, 0, u, Vector3.zero, Quaternion.identity).grip + NBFPClip.Sample(holdClip, 1, u, Vector3.zero, Quaternion.identity).grip) * 0.5f - mean) * 0.5f;
+                    }
+                    Vector3 c = hold + drift;
+                    float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tt / 0.35f));
+                    paper.SetPositionAndRotation(Vector3.Lerp(p0, hands.CamPoint(c), k), Quaternion.Slerp(r0, pageRot(), k));
+                    paper.localScale = new Vector3(homeScale.x * Mathf.Lerp(0.55f, 1f, open), homeScale.y, homeScale.z);
+                    hands.HoldInView(R, c + new Vector3(half * Mathf.Lerp(0.55f, 0.95f, open), 0f, -0.01f), new Vector3(-0.25f, 0.85f, 0.3f), new Vector3(-0.95f, 0f, 0.2f), 0f);
+                    if (tt > 0.12f) hands.HoldInView(L, c + new Vector3(-half * Mathf.Lerp(0.55f, 0.95f, open), 0f, -0.01f), new Vector3(0.25f, 0.85f, 0.3f), new Vector3(0.95f, 0f, 0.2f), 0f);
+                    // reading: the eyes go down the page slowly, then back up (additive glance)
+                    NBFPCamera.ActPitch = -3f * open + Mathf.Sin(tt * 0.35f) * 1.5f * open;
+                    if (!told && open >= 1f) { told = true; opened?.Invoke(); }
+                    if (Danger() || (keepOpen != null && !keepOpen() && tt > 0.3f)) break;
+                    yield return null;
+                }
+                NBFPCamera.ClearAct();
+                // fold it
+                Rustle(0.4f);
+                for (float t = 0; t < 0.18f; t += Time.deltaTime) { paper.localScale = new Vector3(homeScale.x * Mathf.Lerp(1f, 0.55f, t / 0.18f), homeScale.y, homeScale.z); yield return null; }
+                if (meL != 0) { hands.StartCoroutine(hands.End(L, meL, 0.2f)); meL = 0; }
+                hands.Attach(paper, R, me, Vector3.zero, Quaternion.Inverse(NFRot(R)) * paper.rotation, pinch, 0.05f);
+            putBack:
+                // 3) back where it was: the hand lowers it to its spot and lets go
+                if (hands.Owns(R, me))
+                {
+                    bool quick = Danger();
+                    float dur = quick ? 0.15f : 0.4f;
+                    Vector3 from = paper.position; Quaternion fromR = paper.rotation;
+                    hands.Detach(paper);
+                    for (float t = 0; t < dur; t += Time.deltaTime)
+                    {
+                        float k = Mathf.SmoothStep(0f, 1f, t / dur);
+                        Vector3 pos = Vector3.Lerp(from, home, k) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 0.05f;
+                        paper.SetPositionAndRotation(pos, Quaternion.Slerp(fromR, homeRot, k));
+                        paper.localScale = Vector3.Lerp(paper.localScale, homeScale, k);
+                        Vector3 gp = pos + (cam.position - pos).normalized * 0.06f; hands.MoveTo(R, () => gp, null, null, 0f);
+                        yield return null;
+                    }
+                    Tick(home, 0.15f, 2.0f);
+                }
+            }
+            finally
+            {
+                if (paper != null) { hands.Detach(paper); paper.SetParent(homeParent, true); paper.SetPositionAndRotation(home, homeRot); paper.localScale = homeScale; }
+                NBFPCamera.ClearAct();
+            }
+            if (meL != 0) hands.StartCoroutine(hands.End(L, meL, 0.2f));
+            yield return hands.End(R, me, 0.2f);
+        }
+
         static Quaternion NFRot(NBFPHands.Hand h) => NBFPHands.HandRot(h);
 
         // ------------------------------------------------------------------------------------------------
