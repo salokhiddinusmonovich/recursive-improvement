@@ -65,7 +65,7 @@ namespace NightBuild
             if (NBHunt.BlinkMode && !Suppress)
             {
                 bool shut = NBBlink.EyesClosed;
-                if (shut && !webShut) { BlinkCount++; OnShut?.Invoke(); }
+                if (shut && !webShut) { BlinkCount++; OnShut?.Invoke(); NBStreetGame.NotifyBlink(); }
                 webShut = shut; phaseT = -1f; openFor = 0f;
                 Closed = Mathf.MoveTowards(Closed, shut ? 1f : 0f, dt / (shut ? closeTime : openTime));
                 return;

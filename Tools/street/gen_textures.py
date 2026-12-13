@@ -544,6 +544,326 @@ def kiosk_goods():
     save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "kiosk_goods.png")
 
 
+# ---------------- round 3: posters, warning signs, timetable, mural, silhouette, laundry ----------------
+def poster(name, title, sub, bg, fg, motif, seed):
+    w, h = 384, 512
+    img = Image.new("RGB", (w, h), bg); d = ImageDraw.Draw(img)
+    # motif: simple constructivist shapes (original)
+    if motif == "gear":
+        cx, cy, r = w // 2, int(h * 0.42), 110
+        for i in range(12):
+            a = i * math.pi / 6
+            d.rectangle([cx + math.cos(a) * r - 16, cy + math.sin(a) * r - 16, cx + math.cos(a) * r + 16, cy + math.sin(a) * r + 16], fill=fg)
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fg); d.ellipse([cx - 45, cy - 45, cx + 45, cy + 45], fill=bg)
+    elif motif == "bolt":
+        d.polygon([(w * 0.55, h * 0.12), (w * 0.3, h * 0.48), (w * 0.5, h * 0.48), (w * 0.38, h * 0.75), (w * 0.72, h * 0.36), (w * 0.52, h * 0.36)], fill=fg)
+    elif motif == "eye":
+        d.ellipse([w * 0.15, h * 0.28, w * 0.85, h * 0.56], fill=fg); d.ellipse([w * 0.38, h * 0.32, w * 0.62, h * 0.52], fill=bg)
+        d.ellipse([w * 0.45, h * 0.37, w * 0.55, h * 0.47], fill=fg)
+    d.rectangle([0, int(h * 0.74), w, h], fill=fg)
+    f = ImageFont.truetype(FONT_B, 40)
+    while d.textlength(title, font=f) > w * 0.9: f = ImageFont.truetype(FONT_B, f.size - 2)
+    d.text(((w - d.textlength(title, font=f)) / 2, h * 0.77), title, font=f, fill=bg)
+    fs = ImageFont.truetype(FONT_R, 22)
+    while d.textlength(sub, font=fs) > w * 0.9: fs = ImageFont.truetype(FONT_R, fs.size - 1)
+    d.text(((w - d.textlength(sub, font=fs)) / 2, h * 0.88), sub, font=fs, fill=bg)
+    a = np.asarray(faded_paint(img, 0.55, seed), np.float32) / 255
+    # torn corner + water stains (alpha for the torn corner)
+    al = np.ones((h, w), np.float32)
+    yy, xx = np.mgrid[0:h, 0:w]
+    al[(xx > w - 90 + (yy * 0.6)) & (yy < 90)] = 0
+    al[(xx < 60 - yy * 0.4) & (yy > h - 120)] = 0
+    st = streaks(w, h, 25, seed + 3, (2, 8), (0.2, 0.8))
+    a = a * (1 - st[..., None] * 0.5)
+    save(rgba(a, al), name)
+
+
+def round3():
+    poster("poster_a.png", "БЕРЕГИ ЭНЕРГИЮ", "КАЖДЫЙ КИЛОВАТТ — ЗАВОДУ", (170, 45, 35), (235, 220, 190), "bolt", 61)
+    poster("poster_b.png", "ТРУД И ТОЧНОСТЬ", "НИИ «ЗАРЯ» — К НОВЫМ РУБЕЖАМ", (225, 210, 175), (150, 40, 30), "gear", 62)
+    poster("poster_c.png", "БУДЬ БДИТЕЛЕН", "ПОСТОРОННИМ — НЕ ГОВОРИ", (40, 45, 50), (215, 190, 120), "eye", 63)
+    sign("sign_ostorozhno.png", "ОСТОРОЖНО", 512, 160, (210, 170, 40), (25, 22, 18), sub="ОПАСНАЯ ЗОНА", fade=0.6)
+    # radiation warning: yellow plate with a black trefoil and text
+    w, h = 512, 512
+    img = Image.new("RGB", (w, h), (215, 175, 40)); d = ImageDraw.Draw(img)
+    d.rectangle([8, 8, w - 9, h - 9], outline=(25, 22, 18), width=8)
+    cx, cy = w // 2, 200
+    for k in range(3):
+        a0 = -90 + k * 120 - 30
+        d.pieslice([cx - 150, cy - 150, cx + 150, cy + 150], a0, a0 + 60, fill=(25, 22, 18))
+    d.ellipse([cx - 52, cy - 52, cx + 52, cy + 52], fill=(215, 175, 40)); d.ellipse([cx - 32, cy - 32, cx + 32, cy + 32], fill=(25, 22, 18))
+    f = ImageFont.truetype(FONT_B, 46); t = "РАДИАЦИОННАЯ"; d.text(((w - d.textlength(t, font=f)) / 2, 380), t, font=f, fill=(25, 22, 18))
+    t = "ОПАСНОСТЬ"; d.text(((w - d.textlength(t, font=f)) / 2, 432), t, font=f, fill=(25, 22, 18))
+    save(faded_paint(img, 0.55, 64), "sign_radiation.png")
+    # timetable: blank grid, scratched "UNIT-7"
+    w, h = 384, 512
+    img = Image.new("RGB", (w, h), (205, 200, 185)); d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(FONT_B, 36); t = "РАСПИСАНИЕ"; d.text(((w - d.textlength(t, font=f)) / 2, 18), t, font=f, fill=(40, 40, 40))
+    for y in range(80, h - 20, 34): d.line([(20, y), (w - 20, y)], fill=(120, 115, 105), width=2)
+    d.line([(w // 3, 80), (w // 3, h - 20)], fill=(120, 115, 105), width=2)
+    sc = Image.new("L", (w, h), 0); ds = ImageDraw.Draw(sc)
+    fs = ImageFont.truetype(FONT_B, 74); t = "UNIT-7"
+    r = np.random.default_rng(65)
+    for k in range(5):
+        ds.text(((w - ds.textlength(t, font=fs)) / 2 + r.integers(-3, 4), 230 + r.integers(-3, 4)), t, font=fs, fill=255)
+    for k in range(30):   # random scratches
+        x0, y0 = r.integers(20, w - 20), r.integers(200, 360)
+        ds.line([(x0, y0), (x0 + r.integers(-40, 40), y0 + r.integers(-10, 10))], fill=180, width=1)
+    m = np.asarray(sc.filter(ImageFilter.GaussianBlur(0.6)), np.float32)[..., None] / 255
+    a = np.asarray(img, np.float32) / 255
+    a = a * (1 - m) + np.array([0.18, 0.16, 0.14]) * m    # scratched deep into the paint, grime in the grooves
+    a *= (0.75 + 0.3 * noise(w, h, 64, 4, 66))[..., None]
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "timetable.png")
+    sign("sign_busnum.png", "12", 256, 256, (230, 225, 210), (30, 60, 120), sub="АВТОБУС", fade=0.5)
+    # giant faded mural for a block end wall (11.2 m x 14 m): a child releasing a bird toward a big sun (original)
+    w, h = 768, 960
+    img = Image.new("RGB", (w, h), (150, 145, 135)); d = ImageDraw.Draw(img)
+    d.ellipse([w * 0.18, h * 0.06, w * 0.82, h * 0.06 + w * 0.64], fill=(200, 120, 50))
+    for i in range(16):
+        a0 = i * math.pi / 8; cx, cy, rr = w * 0.5, h * 0.06 + w * 0.32, w * 0.42
+        d.line([(cx + math.cos(a0) * w * 0.34, cy + math.sin(a0) * w * 0.34), (cx + math.cos(a0) * rr, cy + math.sin(a0) * rr)], fill=(190, 110, 45), width=14)
+    d.rectangle([0, h * 0.62, w, h], fill=(70, 95, 120))
+    # the child: simple silhouette shapes, arms up
+    d.ellipse([w * 0.43, h * 0.47, w * 0.57, h * 0.58], fill=(225, 205, 170))
+    d.polygon([(w * 0.38, h * 0.95), (w * 0.62, h * 0.95), (w * 0.58, h * 0.6), (w * 0.42, h * 0.6)], fill=(170, 40, 35))
+    d.line([(w * 0.43, h * 0.63), (w * 0.33, h * 0.45)], fill=(225, 205, 170), width=26); d.line([(w * 0.57, h * 0.63), (w * 0.67, h * 0.45)], fill=(225, 205, 170), width=26)
+    d.polygon([(w * 0.5, h * 0.36), (w * 0.38, h * 0.30), (w * 0.47, h * 0.38), (w * 0.62, h * 0.29)], fill=(235, 230, 220))
+    a = np.asarray(img, np.float32) / 255
+    a = a * 0.6 + 0.2
+    a *= (0.7 + 0.45 * noise(w, h, 128, 5, 67))[..., None]
+    peel = np.clip((noise(w, h, 48, 4, 68) - 0.62) * 6, 0, 1)[..., None]
+    a = a * (1 - peel) + np.array([0.55, 0.54, 0.5]) * peel
+    st = streaks(w, h, 120, 69, (2, 14), (0.2, 1.0))
+    a = a * (1 - st[..., None] * 0.55)
+    al = np.ones((h, w), np.float32) * 0.85
+    save(rgba(a, al), "mural.png")
+    # a ZARYA-UY home robot standing at a window (dark cut-out on alpha): a wide rounded head on a thin neck,
+    # narrow sloping shoulders, a slim waisted body, long arms hanging straight down
+    w, h = 128, 256
+    im = Image.new("L", (w, h), 0); d = ImageDraw.Draw(im)
+    d.rounded_rectangle([40, 30, 88, 64], radius=16, fill=255)            # head: wider than tall
+    d.rectangle([60, 62, 68, 82], fill=255)                               # neck
+    d.polygon([(38, 96), (90, 96), (80, 82), (48, 82)], fill=255)         # shoulders
+    d.polygon([(42, 96), (86, 96), (80, 150), (74, 175), (54, 175), (48, 150)], fill=255)   # torso, waisted
+    d.polygon([(50, 175), (78, 175), (82, 256), (46, 256)], fill=255)     # hips / legs (window cuts it)
+    d.rounded_rectangle([30, 92, 40, 196], radius=5, fill=255)            # arms
+    d.rounded_rectangle([88, 92, 98, 196], radius=5, fill=255)
+    al = np.asarray(im.filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
+    save(rgba(np.ones((h, w, 3)) * 0.02, al * 0.95), "silhouette.png")
+    # laundry sheets (faded, tileable along U)
+    w, h = 512, 128
+    im = Image.new("RGB", (w, h), (180, 175, 165)); d = ImageDraw.Draw(im)
+    cols = [(190, 185, 175), (150, 160, 175), (175, 140, 130), (160, 170, 150)]
+    x = 0; r = np.random.default_rng(70)
+    al = np.zeros((h, w), np.float32)
+    while x < w:
+        cw = int(r.integers(50, 120)); ch = int(r.integers(60, 120)); c = cols[r.integers(len(cols))]
+        d.rectangle([x + 2, 0, x + cw - 2, ch], fill=c); al[:ch, x + 2:x + cw - 2] = 1; x += cw + int(r.integers(4, 20))
+    a = np.asarray(im, np.float32) / 255 * (0.8 + 0.2 * noise(w, h, 32, 3, 71))[..., None]
+    save(rgba(a, al), "laundry.png")
+    # crow / dog silhouettes are meshes; moth / ash particle sprite
+    w = h = 32
+    yy, xx = np.mgrid[0:h, 0:w]; rr = np.sqrt((xx - 16) ** 2 + (yy - 16) ** 2) / 16
+    img = np.zeros((h, w, 4), np.uint8); img[..., :3] = 255; img[..., 3] = (np.clip(1 - rr, 0, 1) ** 1.5 * 255).astype(np.uint8)
+    save(Image.fromarray(img), "mote.png")
+
+
+# ---------------- round 3b: Tashkent lore textures (Soviet-era Uzbek Cyrillic / Russian on props) ----------------
+def textlines(d, x, y, w, lines, font, fill, gap=1.25):
+    for ln in lines:
+        d.text((x, y), ln, font=font, fill=fill); y += int(font.size * gap)
+    return y
+
+
+def round3b():
+    r = np.random.default_rng(80)
+    # newspaper front page (old, praising the home robots)
+    w, h = 512, 704
+    for name, head, sub, body in [
+        ("newspaper_old.png", "TOSHKENT HAQIQATI", "№ 241 · 14-OKTABR 2039", ["HAR BIR XONADONGA", "YORDAMCHI!", "", "\"ZARYA-UY\" uy robotlari", "tarqatila boshlandi"]),
+        ("newspaper_late.png", "TOSHKENT HAQIQATI", "№ 052 · 12-MART 2040", ["QURILMALAR G'ALATI", "SAVOLLAR BERMOQDA", "", "Institut: \"xavotirga", "o'rin yo'q\""]),
+    ]:
+        img = Image.new("RGB", (w, h), (208, 200, 178)); d = ImageDraw.Draw(img)
+        f = ImageFont.truetype(FONT_SERIF, 46)
+        while d.textlength(head, font=f) > w - 40: f = ImageFont.truetype(FONT_SERIF, f.size - 2)
+        d.text(((w - d.textlength(head, font=f)) / 2, 18), head, font=f, fill=(25, 22, 20))
+        d.line([(20, 78), (w - 20, 78)], fill=(25, 22, 20), width=3); d.line([(20, 84), (w - 20, 84)], fill=(25, 22, 20), width=1)
+        fs = ImageFont.truetype(FONT_R, 18); d.text((22, 90), sub, font=fs, fill=(40, 36, 32))
+        fb = ImageFont.truetype(FONT_B, 40)
+        y = textlines(d, 22, 130, w, [l for l in body[:2]], fb, (20, 18, 16))
+        y = textlines(d, 22, y + 10, w, body[3:], ImageFont.truetype(FONT_R, 24), (30, 28, 25))
+        # photo block (a robot silhouette at a kitchen table) + columns of fake text
+        d.rectangle([22, y + 20, w // 2 + 40, y + 230], fill=(120, 115, 105))
+        cx = (22 + w // 2 + 40) // 2; d.ellipse([cx - 28, y + 60, cx + 28, y + 116], fill=(50, 48, 45)); d.rectangle([cx - 40, y + 116, cx + 40, y + 230], fill=(50, 48, 45))
+        for col in range(2):
+            x0 = w // 2 + 60 if col == 0 else 22
+            yy = y + 20 if col == 0 else y + 245
+            y1 = y + 230 if col == 0 else h - 20
+            while yy < y1:
+                ln = int(r.integers(60, 100)) / 100
+                d.line([(x0, yy), (x0 + (w - 22 - x0 if col == 0 else w - 44) * ln, yy)], fill=(95, 90, 82), width=3); yy += 11
+        a = np.asarray(img, np.float32) / 255
+        a *= (0.78 + 0.28 * noise(w, h, 96, 4, int(r.integers(999))))[..., None]
+        if "late" in name:   # torn bottom
+            al = np.ones((h, w), np.float32); edge = (h * 0.72 + noise(w, 1, 16, 3, 81)[0] * 60).astype(int)
+            for x in range(w): al[edge[x]:, x] = 0
+            save(rgba(a, al), name)
+        else:
+            save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), name)
+    # evacuation notice (Russian + Uzbek Cyrillic, typed)
+    w, h = 384, 512
+    img = Image.new("RGB", (w, h), (225, 222, 210)); d = ImageDraw.Draw(img)
+    fb = ImageFont.truetype(FONT_B, 30); t = "EVAKUATSIYA"; d.text(((w - d.textlength(t, font=fb)) / 2, 24), t, font=fb, fill=(150, 20, 15))
+    fm = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", 17)
+    textlines(d, 24, 80, w, ["BARCHA AHOLIGA!", "14-mart 2040, 06:00", "Avtobuslar bekatlardan", "har soatda jo'naydi.", "", "ZARYA-UY qurilmalarini", "O'ZINGIZ BILAN OLMANG.", "Savollariga", "JAVOB BERMANG.", "", "ВСЕМ ЖИТЕЛЯМ!", "Приборы «ЗАРЯ-УЙ»", "НЕ БРАТЬ. НЕ ОТВЕЧАТЬ.", "", "Toshkent shahar hokimligi"], fm, (30, 30, 30))
+    a = np.asarray(img, np.float32) / 255 * (0.8 + 0.25 * noise(w, h, 64, 4, 82))[..., None]
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "notice_evac.png")
+    # handwritten note (we only have a sans font: use oblique, uneven baseline)
+    w, h = 320, 384
+    img = Image.new("RGB", (w, h), (215, 212, 190)); d = ImageDraw.Draw(img)
+    for y in range(40, h, 30): d.line([(10, y), (w - 10, y)], fill=(160, 175, 200), width=1)
+    fo = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Oblique.ttf", 22)
+    y = 14
+    for ln in ["Oyijon,", "u hamma joyda.", "Ovozimni o'rganib", "oldi. Telefonda", "men gapirsam ham", "ishonmang.", "Go'shakni", "ko'tarmang."]:
+        d.text((16 + int(r.integers(-3, 4)), y), ln, font=fo, fill=(25, 35, 90)); y += 30
+    a = np.asarray(img, np.float32) / 255 * (0.82 + 0.22 * noise(w, h, 48, 4, 83))[..., None]
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "note_booth.png")
+    # spray graffiti "ЖАВОБ БЕРМА" (alpha)
+    w, h = 1024, 256
+    m = Image.new("L", (w, h), 0); d = ImageDraw.Draw(m)
+    f = ImageFont.truetype(FONT_B, 150); t = "JAVOB BERMA"
+    while d.textlength(t, font=f) > w - 40: f = ImageFont.truetype(FONT_B, f.size - 4)
+    d.text(((w - d.textlength(t, font=f)) / 2, 40), t, font=f, fill=255)
+    al = np.asarray(m.filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
+    drips = np.zeros_like(al)
+    for k in range(40):
+        x = int(r.integers(40, w - 40)); y0 = int(r.integers(120, 190)); ln = int(r.integers(10, 60))
+        if al[y0, x] > 0.5: drips[y0:y0 + ln, max(0, x - 2):x + 2] = 1
+    al = np.clip(al + drips * 0.8, 0, 1) * (0.75 + 0.25 * noise(w, h, 8, 2, 84))
+    save(rgba(np.ones((h, w, 3)) * np.array([0.55, 0.05, 0.04]), al), "graffiti_javob.png")
+    # road sign at the gate (blue Soviet direction sign)
+    w, h = 768, 256
+    img = Image.new("RGB", (w, h), (30, 70, 140)); d = ImageDraw.Draw(img)
+    d.rectangle([8, 8, w - 9, h - 9], outline=(230, 230, 230), width=6)
+    f = ImageFont.truetype(FONT_B, 84); t = "ТОШКЕНТ"; d.text(((w - d.textlength(t, font=f)) / 2, 22), t, font=f, fill=(235, 235, 235))
+    f2 = ImageFont.truetype(FONT_B, 40); t = "НИИ «ЗАРЯ»  ←   ЦЕНТР  →"; d.text(((w - d.textlength(t, font=f2)) / 2, 150), t, font=f2, fill=(235, 235, 235))
+    save(faded_paint(img, 0.5, 85), "sign_city.png")
+    # Uzbek geometric mosaic panel (end walls / bus stop): 8-point stars, cotton bolls, turquoise and cobalt
+    w, h = 512, 768
+    img = Image.new("RGB", (w, h), (205, 195, 170)); d = ImageDraw.Draw(img)
+    cell = 64
+    for gy in range(0, h, cell):
+        for gx in range(0, w, cell):
+            cx, cy = gx + cell / 2, gy + cell / 2
+            col = [(30, 120, 140), (25, 60, 140), (200, 150, 50)][(gx // cell + gy // cell) % 3]
+            pts = []
+            for k in range(16):
+                a0 = k * math.pi / 8; rr = cell * (0.46 if k % 2 == 0 else 0.3)
+                pts.append((cx + math.cos(a0) * rr, cy + math.sin(a0) * rr))
+            d.polygon(pts, fill=col)
+            d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=(235, 230, 215))
+    # central cotton boll medallion
+    cx, cy = w / 2, h / 2
+    d.ellipse([cx - 150, cy - 150, cx + 150, cy + 150], fill=(25, 60, 140))
+    for k in range(5):
+        a0 = k * 2 * math.pi / 5 - math.pi / 2
+        d.ellipse([cx + math.cos(a0) * 60 - 52, cy + math.sin(a0) * 60 - 52, cx + math.cos(a0) * 60 + 52, cy + math.sin(a0) * 60 + 52], fill=(240, 236, 225))
+    for k in range(5):
+        a0 = k * 2 * math.pi / 5 - math.pi / 2 + math.pi / 5
+        d.polygon([(cx, cy), (cx + math.cos(a0 - 0.2) * 140, cy + math.sin(a0 - 0.2) * 140), (cx + math.cos(a0 + 0.2) * 140, cy + math.sin(a0 + 0.2) * 140)], fill=(70, 110, 50))
+    a = np.asarray(img, np.float32) / 255
+    a = a * 0.75 + 0.12
+    # missing tiles + grime
+    miss = (noise(w, h, 24, 3, 86) > 0.7)[..., None]
+    a = np.where(miss, np.array([0.45, 0.44, 0.4]), a)
+    a *= (0.72 + 0.35 * noise(w, h, 96, 4, 87))[..., None]
+    st = streaks(w, h, 80, 88, (2, 10), (0.2, 1.0)); a = a * (1 - st[..., None] * 0.45)
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "mosaic_uz.png")
+
+
+def round3c():
+    # cracked public screen with the evacuation message (emissive map)
+    w, h = 512, 320
+    img = Image.new("RGB", (w, h), (8, 14, 22)); d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w, 54], fill=(170, 20, 18))
+    f = ImageFont.truetype(FONT_B, 34); t = "DIQQAT! EVAKUATSIYA"; d.text(((w - d.textlength(t, font=f)) / 2, 8), t, font=f, fill=(255, 240, 230))
+    fm = ImageFont.truetype(FONT_R, 24)
+    y = 74
+    for ln in ["ZARYA-UY qurilmalari bilan", "gaplashmang. Savollariga", "JAVOB BERMANG.", "", "Avtobus: 12  ·  keyingisi: --:--"]:
+        d.text((24, y), ln, font=fm, fill=(200, 230, 255)); y += 32
+    a = np.asarray(img, np.float32) / 255
+    r = np.random.default_rng(90)
+    for k in range(14):   # glitch bars
+        y0 = int(r.integers(0, h - 6)); hh = int(r.integers(2, 6)); a[y0:y0 + hh, :] = np.roll(a[y0:y0 + hh, :], int(r.integers(-40, 40)), axis=1)
+    # crack web from an impact point
+    cr = Image.new("L", (w, h), 0); dc = ImageDraw.Draw(cr); cx, cy = 360, 210
+    for k in range(18):
+        ang = r.uniform(0, 2 * math.pi); x, y = cx, cy
+        for s_ in range(6):
+            nx, ny = x + math.cos(ang) * r.uniform(20, 60), y + math.sin(ang) * r.uniform(20, 60); dc.line([(x, y), (nx, ny)], fill=255, width=2); x, y = nx, ny; ang += r.uniform(-0.5, 0.5)
+    for rr in (25, 55, 90):
+        dc.ellipse([cx - rr, cy - rr * 0.8, cx + rr, cy + rr * 0.8], outline=160, width=1)
+    m = np.asarray(cr, np.float32)[..., None] / 255
+    a = a * (1 - m * 0.85) + m * 0.15
+    dead = (noise(w, h, 40, 3, 91) > 0.68)[..., None]; a = np.where(dead, a * 0.08, a)
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "screen_evac.png")
+    # bus route display "> SALOM" (amber dot matrix)
+    w, h = 512, 96
+    m = Image.new("L", (w // 4, h // 4), 0); d = ImageDraw.Draw(m)
+    f = ImageFont.truetype(FONT_B, 18); t = "> SALOM"; d.text(((w // 4 - d.textlength(t, font=f)) / 2, 2), t, font=f, fill=255)
+    big = np.asarray(m.resize((w, h), Image.NEAREST), np.float32) / 255
+    yy, xx = np.mgrid[0:h, 0:w]; dots = (((xx % 4) - 1.5) ** 2 + ((yy % 4) - 1.5) ** 2 < 2.5).astype(np.float32)
+    a = np.zeros((h, w, 3), np.float32); a[..., 0] = big * dots; a[..., 1] = big * dots * 0.6; a[..., 2] = big * dots * 0.1
+    a += dots[..., None] * 0.03
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), "bus_salom.png")
+
+
+def dot_display(text, name, w=512, h=96, col=(1.0, 0.6, 0.1)):
+    m = Image.new("L", (w // 4, h // 4), 0); d = ImageDraw.Draw(m)
+    f = ImageFont.truetype(FONT_B, 18); d.text(((w // 4 - d.textlength(text, font=f)) / 2, 2), text, font=f, fill=255)
+    big = np.asarray(m.resize((w, h), Image.NEAREST), np.float32) / 255
+    yy, xx = np.mgrid[0:h, 0:w]; dots = (((xx % 4) - 1.5) ** 2 + ((yy % 4) - 1.5) ** 2 < 2.5).astype(np.float32)
+    a = np.zeros((h, w, 3), np.float32)
+    for i in range(3): a[..., i] = big * dots * col[i]
+    a += dots[..., None] * 0.03
+    save(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), name)
+
+
+def round3d():
+    # the driverless bus: the next-stop display, a faded side livery, cracked-glass decal
+    dot_display("> KEYINGI: UY", "bus_next.png")
+    w, h = 1024, 160
+    img = Image.new("RGB", (w, h), (62, 128, 128)); d = ImageDraw.Draw(img)
+    d.rectangle([0, h * 0.72, w, h], fill=(214, 206, 180))                       # cream lower stripe
+    for i in range(7):                                                            # an ornament band (girih-like zigzag)
+        x0 = 40 + i * 34
+        d.polygon([(x0, 20), (x0 + 17, 38), (x0, 56), (x0 - 17, 38)], outline=(200, 190, 150), width=3)
+    fb = ImageFont.truetype(FONT_B, 64); d.text((300, 24), "TOSHKENT", font=fb, fill=(232, 228, 214))
+    fs = ImageFont.truetype(FONT_B, 26); d.text((306, 92), "AVTONOM  ·  12  ·  ZARYA-TRANSPORT", font=fs, fill=(225, 220, 200))
+    a = np.asarray(img, np.float32) / 255
+    a *= (0.72 + 0.4 * noise(w, h, 96, 5, 101))[..., None]
+    peel = np.clip((noise(w, h, 40, 4, 102) - 0.66) * 6, 0, 1)[..., None]
+    a = a * (1 - peel) + np.array([0.42, 0.42, 0.4]) * peel
+    st = streaks(w, h, 90, 103, (2, 10), (0.2, 1.0)); a = a * (1 - st[..., None] * 0.5)
+    save(rgba(a, np.ones((h, w), np.float32)), "bus_side.png")
+    w = h = 512
+    cr = Image.new("L", (w, h), 0); dc = ImageDraw.Draw(cr)
+    r = np.random.default_rng(104); cx, cy = w * 0.42, h * 0.55
+    for k in range(22):
+        ang = r.uniform(0, 2 * math.pi); x, y = cx, cy
+        for s_ in range(7):
+            nx, ny = x + math.cos(ang) * r.uniform(18, 70), y + math.sin(ang) * r.uniform(18, 70)
+            dc.line([(x, y), (nx, ny)], fill=255, width=2); x, y = nx, ny; ang += r.uniform(-0.45, 0.45)
+    for rr in (18, 44, 80, 130):
+        dc.ellipse([cx - rr, cy - rr * 0.85, cx + rr, cy + rr * 0.85], outline=170, width=1)
+    al = np.asarray(cr.filter(ImageFilter.GaussianBlur(0.6)), np.float32) / 255
+    save(rgba(np.ones((h, w, 3)) * 0.85, al * 0.9), "glass_crack.png")
+
+
 if __name__ == "__main__":
     birch(); leaves(); fence_panel(); signs(); notices(); curtains(); glazing(); fx(); misc()
     grime(); mosaic(); beams(); curtains2(); kiosk_goods()
+    round3()
+    round3b()
+    round3c()
+    round3d()

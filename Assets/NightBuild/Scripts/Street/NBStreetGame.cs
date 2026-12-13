@@ -17,8 +17,24 @@ namespace NightBuild
 
         [Header("Scene (filled by NBStreetBuilder)")]
         public NBPlayer player;
-        public NBStreetEyes blink;
+        public static NBStreetGame Instance { get; private set; }
+        /// Raised whenever the player blinks (fed by the main game's webcam blink through NotifyBlink).
+        public static event System.Action Blinked;
+        /// Call this from the blink system (e.g. the webcam) at the moment the eyes close: UNIT-7 gets a step,
+        /// exactly like when you look away. Safe to call any time, from any scene; it does nothing off the street.
+        public static void NotifyBlink()
+        {
+            Blinked?.Invoke();
+            if (Instance != null) Instance.pendingBlink = true;
+        }
+        bool pendingBlink; float blindUntil;
+        /// The robot the street uses for the stalk moments, the bus reflection and the attack. With unit7EscapesLater off
+        /// (salokh's choice: UNIT-7 stays locked in the factory) it is a ZARYA-UY home robot; the escape path is kept
+        /// switchable for later.
         public NBStreetRobot robot;
+        public NBStreetRobot unit7, zarya;
+        [Tooltip("Off (final): UNIT-7 stays locked in the factory; the city's ZARYA-UY robots are the threat. On: the old escape – the factory window shatters and UNIT-7 stalks you down the street.")]
+        public bool unit7EscapesLater = false;
         public NBStreetLamp[] lamps;          // the street lights, ordered from the gate to the far end
         public Transform[] robotSpots;        // one per lamp: where it stands under that lamp
         public Transform busStop;             // centre of the pavilion
@@ -31,6 +47,50 @@ namespace NightBuild
         public float busRadius = 4f;
         public float waitAtStop = 5f;
         public int shadowLamps = 3;
+        [Tooltip("The payphone beat (NBStreetBeats) starts the glimpse; the z trigger is only a fallback further on.")]
+        public bool storyGlimpse = true;
+
+        /// Shows UNIT-7 under a far lamp (legacy beat; the final order starts the stalk from behind instead).
+        public void BeginGlimpse() { if (State == Phase.Walk) StartGlimpse(); }
+
+        public NBStreetBeats beats;
+        public enum EndingMode { Bus, Windows }
+        /// Bus (default, chosen by salokh): sit at the stop, a driverless bus comes, the robot is aboard.
+        /// Windows: the payphone rings, reaching for it is the attack. Both end with the CCTV epilogue if it exists.
+        public EndingMode ending = EndingMode.Bus;
+        public NBStreetEnding endingSeq;
+        public Transform factoryDoorSpawn;     // "StreetSpawn_FactoryDoor"
+        public float lampTimer = 17f;           // after the crash, a lamp behind you dies this often anyway
+        float lampClock;
+
+        /// Entry from the facility's door cinematic (additive load): puts the player outside the jammed doors and runs
+        /// the street from beat 0 (pounding, silence, the yard). Safe to call once the Street scene is loaded.
+        public static void BeginFromFactoryDoors()
+        {
+            var g = Instance != null ? Instance : FindFirstObjectByType<NBStreetGame>();
+            if (g == null) return;
+            if (g.player != null && g.factoryDoorSpawn != null)
+            {
+                g.player.Teleport(g.factoryDoorSpawn.position, g.factoryDoorSpawn.eulerAngles.y, 0f);
+            }
+            g.skipFade = true;
+            if (g.beats != null) g.beats.StartDoors();
+        }
+        bool skipFade;
+
+        /// It got out another way: from now on it follows from behind (freeze-when-seen), lamps dying behind you.
+        public void BeginStalkFromBehind()
+        {
+            if (State != Phase.Walk && State != Phase.Glimpse) return;
+            State = Phase.Stalk;
+            stalkStartZ = PZ;
+            moveCooldown = 3f; unseenFor = 0f; lampClock = lampTimer;
+            if (robot != null) { robot.Hide(); }
+        }
+
+        /// Called by the payphone at the bus stop: the player reaches for the receiver and it is right behind.
+        public void PhoneReached() { phoneReached = true; }
+        bool phoneReached;
 
         public Phase State { get; private set; } = Phase.Intro;
 
@@ -39,6 +99,7 @@ namespace NightBuild
         Texture2D white;
         string objective = "", hint = "", endText = "";
         float objectiveA, hintA, fade = 1f, endA;
+        public float Fade { get => fade; set => fade = value; }
         float seenFor, unseenFor, moveCooldown, stalkStartZ, glimpseT;
         bool glimpseSeen, paused, headSnapped, musicOn;
         int lastSpot = -1;
@@ -46,7 +107,7 @@ namespace NightBuild
 
         static string T_Objective => "Bekatga bor";
         static string T_Wait => "Avtobusni kut";
-        static string T_Hint => NBHunt.BlinkMode ? "Ko'z yumsang — u yuradi" : "Ko'zingni uzsang — u yuradi";
+        static string T_Hint => "";
         static string T_End => "Davomi bor...";
         static string T_Pause => "PAUZA";
         static string T_Resume => "[Esc] davom etish";
@@ -55,11 +116,14 @@ namespace NightBuild
         void Awake()
         {
             if (player == null) player = FindFirstObjectByType<NBPlayer>();
-            if (blink == null && player != null) blink = player.GetComponent<NBStreetEyes>();
+            Instance = this;
+            if (unit7 != null || zarya != null)
+            {
+                robot = unit7EscapesLater ? (unit7 != null ? unit7 : zarya) : (zarya != null ? zarya : unit7);
+                var other = robot == unit7 ? zarya : unit7;
+                if (other != null) other.gameObject.SetActive(false);
+            }
             cam = player != null ? player.cam : Camera.main;
-            // a touch more readable fill (grading notes: blacks lifted to 6-9, never murky)
-            foreach (var v in FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsSortMode.None))
-                if (v.isGlobal && v.profile != null && v.profile.TryGet<UnityEngine.Rendering.Universal.ColorAdjustments>(out var ca)) { ca.postExposure.overrideState = true; ca.postExposure.value += 0.3f; break; }
             NBStreetFinale.KillMark = killMark;
             NBStreetFinale.Player = player;
             NBStreetFinale.Attacked = false;
@@ -73,7 +137,6 @@ namespace NightBuild
             white = Texture2D.whiteTexture;
             Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false;
             if (robot != null) { robot.Place(hiddenSpot != null ? hiddenSpot.position : new Vector3(0, -50, 0), Vector3.zero); robot.Hide(); }
-            if (blink != null) blink.OnShut += OnBlinkShut;
             StartCoroutine(Intro());
             StartCoroutine(ShadowPicker());
         }
@@ -82,15 +145,14 @@ namespace NightBuild
         {
             State = Phase.Intro;
             if (player != null) player.InputLocked = true;
-            if (blink != null) blink.Suppress = true;
             yield return new WaitForSeconds(0.6f);
-            for (float t = 0; t < 2.5f; t += Time.deltaTime) { fade = 1f - t / 2.5f; yield return null; }
+            if (!skipFade) for (float t = 0; t < 2.5f; t += Time.deltaTime) { fade = 1f - t / 2.5f; yield return null; }
             fade = 0f;
             if (player != null) player.InputLocked = false;
-            if (blink != null) blink.Suppress = false;
             State = Phase.Walk;
             objective = T_Objective;
             hint = T_Hint;
+            if (beats != null && !beats.DoorsStarted) beats.StartDoors();
             yield return new WaitForSeconds(9f);
             hint = "";
         }
@@ -106,14 +168,31 @@ namespace NightBuild
             hintA = Mathf.MoveTowards(hintA, string.IsNullOrEmpty(hint) ? 0f : 0.8f, dt * 0.8f);
             moveCooldown -= dt;
 
-            bool seen = robot != null && !robot.Hidden && !(blink != null && blink.IsShut) && robot.SeenBy(cam);
+            if (pendingBlink)
+            {
+                pendingBlink = false;
+                blindUntil = Time.time + 0.25f;            // the eyes are shut for a moment: nothing is seen
+                OnBlinkShut();
+            }
+            bool seen = robot != null && !robot.Hidden && Time.time >= blindUntil && robot.SeenBy(cam);
             if (seen) { seenFor += dt; unseenFor = 0f; } else { unseenFor += dt; if (unseenFor > 0.4f) seenFor = 0f; }
 
             switch (State)
             {
                 case Phase.Walk:
                     if (PZ > 4f && !musicOn && NBStreetAudio.Instance != null) { musicOn = true; NBStreetAudio.Instance.StartMusic(); }
-                    if (PZ > glimpseZ) StartGlimpse();
+                    if (!storyGlimpse && PZ > glimpseZ) StartGlimpse();
+                    if (unit7EscapesLater)
+                    {
+                        if (storyGlimpse && PZ > 70f) BeginStalkFromBehind();      // fallback if the window crash beat never fired
+                    }
+                    else
+                    {
+                        // no chase: the lamps behind you still give up one by one, and the stop ends it
+                        if (PZ > 30f) { lampClock -= dt; if (lampClock <= 0f) { lampClock = lampTimer; KillLampBehind(22f); } }
+                        if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.SetStrongWind(Mathf.InverseLerp(BusZ - 60f, BusZ, PZ));
+                        if (BusStopReached()) StartCoroutine(BusStopRoutine());
+                    }
                     break;
                 case Phase.Glimpse:
                     glimpseT += dt;
@@ -124,7 +203,11 @@ namespace NightBuild
                     break;
                 case Phase.Stalk:
                     if (seen && seenFor > 4f && !headSnapped && Dist(robot.transform) < 30f) { headSnapped = true; robot.SnapHead(); }
-                    if (!seen && unseenFor > 2.5f && moveCooldown <= 0f) StalkMove(false);
+                    bool reading = NBReadable.AnyOpen && PZ < 120f;                 // early on, reading is safe; later it is not
+                    bool nearEnd = PZ > BusZ - 45f;                                 // it breaks into a run near the stop
+                    if (!reading && !seen && unseenFor > (nearEnd ? 1.2f : 2.5f) && moveCooldown <= 0f) StalkMove(false);
+                    lampClock -= dt;
+                    if (lampClock <= 0f) { lampClock = lampTimer; KillLampBehind(22f); }
                     if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.SetStrongWind(Mathf.InverseLerp(BusZ - 60f, BusZ, PZ));
                     if (BusStopReached()) StartCoroutine(BusStopRoutine());
                     break;
@@ -144,7 +227,7 @@ namespace NightBuild
         void OnBlinkShut()
         {
             if (State == Phase.Glimpse && glimpseSeen) { EndGlimpse(); return; }
-            if (State == Phase.Stalk && moveCooldown <= 0f) StalkMove(true);
+            if (State == Phase.Stalk && moveCooldown <= 0f && !(NBReadable.AnyOpen && PZ < 120f)) StalkMove(true);
         }
 
         // ---------- the glimpse: it stands under a far lamp, in the middle of the road ----------
@@ -202,7 +285,7 @@ namespace NightBuild
             pos.x += Random.Range(-0.6f, 0.6f);
             robot.Place(Ground(pos), player.transform.position);
             lastSpot = best;
-            moveCooldown = duringBlink ? 3f : 4.5f;
+            moveCooldown = (duringBlink ? 3f : 4.5f) * (PZ > BusZ - 45f ? 0.45f : 1f);
             seenFor = 0f;
             if (robot.steps != null && robot.steps.Length > 0)
             {
@@ -220,6 +303,18 @@ namespace NightBuild
             }
             if (kill != null) kill.Kill(Random.Range(0.8f, 1.6f), NBStreetAudio.Instance != null ? NBStreetAudio.Instance.lampPop : null);
             Debug.Log($"NB street: robot -> lamp {best} d={Vector3.Distance(pos, player.transform.position):0.0} blink={duringBlink}");
+        }
+
+        void KillLampBehind(float minBehind)
+        {
+            NBStreetLamp kill = null; float kz = -1e9f;
+            foreach (var l in lamps)
+            {
+                if (l == null || l == busLamp || l.mode == NBStreetLamp.Mode.Dead) continue;
+                float lz = l.transform.position.z;
+                if (lz < PZ - minBehind && lz > kz) { kz = lz; kill = l; }
+            }
+            if (kill != null) kill.Kill(Random.Range(0.8f, 1.6f), NBStreetAudio.Instance != null ? NBStreetAudio.Instance.lampPop : null);
         }
 
         bool InView(Vector3 p)
@@ -240,12 +335,22 @@ namespace NightBuild
         {
             State = Phase.BusStop;
             robot.Hide();
+            if (ending == EndingMode.Bus && endingSeq != null) { yield return endingSeq.RunBus(this); yield break; }
             objective = T_Wait;
+            phoneReached = false;
+            if (beats != null) beats.RingFinal();
             yield return new WaitForSeconds(waitAtStop * 0.5f);
             if (NBStreetAudio.Instance != null) NBStreetAudio.Instance.Duck(0.2f, 2.5f);
-            yield return new WaitForSeconds(waitAtStop * 0.5f);
+            // the payphone keeps ringing; reaching for it (E) is the end. Waiting too long ends it as well.
+            for (float t = 0; t < 14f && !phoneReached; t += Time.deltaTime) yield return null;
             objective = "";
-            if (blink != null) blink.Suppress = true;
+            if (phoneReached)
+            {
+                if (busLamp != null) busLamp.Kill(0.25f, NBStreetAudio.Instance != null ? NBStreetAudio.Instance.lampPop : null);
+                yield return new WaitForSeconds(0.45f);
+                yield return Attack();
+                yield break;
+            }
             // the lamp above starts to fail
             if (busLamp != null)
             {
@@ -273,14 +378,21 @@ namespace NightBuild
 
         static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.forward; }
 
-        IEnumerator Attack()
+        IEnumerator Attack() { return Attack(true); }
+
+        /// The attack. placeBehind=false when the robot is already where it should be (inside the bus).
+        public IEnumerator Attack(bool placeBehind)
         {
             State = Phase.Attack;
             Vector3 fwd = Flat(cam.transform.forward);
             // it is right behind you
             Vector3 p = player.transform.position - fwd * 1.5f;
-            if (killMark != null) { killMark.position = Ground(p); killMark.rotation = Quaternion.LookRotation(fwd, Vector3.up); }
-            robot.Place(Ground(p), player.transform.position);
+            if (placeBehind)
+            {
+                if (killMark != null) { killMark.position = Ground(p); killMark.rotation = Quaternion.LookRotation(fwd, Vector3.up); }
+                robot.Place(Ground(p), player.transform.position);
+            }
+            else if (killMark != null) killMark.SetPositionAndRotation(robot.transform.position, robot.transform.rotation);
             if (NBStreetFinale.RaiseAttack(robot.transform)) { State = Phase.End; yield break; }
 
             // fallback attack: yank the camera round, lunge, hard cut
@@ -300,6 +412,7 @@ namespace NightBuild
             AudioListener.volume *= 1f;
             State = Phase.End;
             yield return new WaitForSeconds(2.2f);
+            if (endingSeq != null) { yield return endingSeq.Epilogue(this); fade = 1f; }
             endText = T_End;
             for (float t = 0; t < 1.5f; t += Time.deltaTime) { endA = t / 1.5f; yield return null; }
             endA = 1f;
@@ -397,6 +510,6 @@ namespace NightBuild
             GUI.color = Color.white;
         }
 
-        void OnDestroy() { if (blink != null) blink.OnShut -= OnBlinkShut; Time.timeScale = 1f; AudioListener.pause = false; }
+        void OnDestroy() { if (Instance == this) Instance = null; Time.timeScale = 1f; AudioListener.pause = false; }
     }
 }

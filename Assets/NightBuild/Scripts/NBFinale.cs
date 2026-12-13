@@ -26,7 +26,7 @@ namespace NightBuild
 
         void Awake() { Done = false; font = Resources.Load<Font>("NBMono"); NBStreetFinale.OnAttack += OnAttack; StartCoroutine(GoStreet()); }
         void OnDestroy() { NBStreetFinale.OnAttack -= OnAttack; NBBlink.OnBlink -= ForwardBlink; if (Instance == this) Instance = null; }
-        static void ForwardBlink() { var sg = FindFirstObjectByType<NBStreetGame>(); if (sg != null) sg.SendMessage("NotifyBlink", SendMessageOptions.DontRequireReceiver); }
+        static void ForwardBlink() { NBStreetGame.NotifyBlink(); }
 
         IEnumerator GoStreet()
         {
@@ -39,10 +39,8 @@ namespace NightBuild
             Stage = "street";
             Debug.Log("NBFINALE street loaded");
             // the street thread's entry: spawn outside the factory doors (newer street builds); the webcam blink is forwarded too
-            var sg = FindFirstObjectByType<NBStreetGame>();
-            if (sg != null) sg.SendMessage("BeginFromFactoryDoors", SendMessageOptions.DontRequireReceiver);
+            NBStreetGame.BeginFromFactoryDoors();   // round 3: static entry, beat 0 = UNIT-7 pounding behind the jammed doors
             NBBlink.OnBlink += ForwardBlink;
-            StartCoroutine(LockedInside());
             for (float t = 0; t < 1f; t += Time.unscaledDeltaTime) { fade = 1f - t; yield return null; }
             fade = 0f;
         }
