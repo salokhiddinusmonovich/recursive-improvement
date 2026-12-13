@@ -1206,7 +1206,7 @@ namespace NightBuild.EditorTools
             GameObject cart = null;   // the green tool cart is gone
             // a long folding table in the middle of the back half: grey top, thin steel legs, odds and ends
             var ft = Group("FoldingTable", clutter).transform; ft.localPosition = new Vector3(1.2f, 0f, -0.75f);
-            var ftTop = Mat("FoldTop", new Color(0.72f, 0.72f, 0.69f), 0f, 0.15f);   // the film's white folding table
+            var ftTop = Mat("FoldTop", new Color(0.55f, 0.55f, 0.53f), 0f, 0.15f);   // the film's white folding table
             var ftLeg = Mat("FoldLeg", new Color(0.35f, 0.36f, 0.37f), 0.6f, 0.3f);
             Box("Top", ft, new Vector3(0, 0.72f, 0), new Vector3(0.7f, 0.035f, 1.8f), ftTop);
             foreach (var lz in new[] { -0.8f, 0.8f })
@@ -1322,6 +1322,13 @@ namespace NightBuild.EditorTools
                     o = hit.point + Vector3.down * 0.03f;
                 }
             }
+            {
+                var fl = new GameObject("ShelfFill").AddComponent<Light>();
+                fl.type = LightType.Point; fl.shadows = LightShadows.None; fl.color = new Color(1f, 0.96f, 0.9f);
+                fl.range = 1.0f; fl.intensity = 0.25f;
+                fl.transform.SetParent(shelves, false);
+                fl.transform.localPosition = new Vector3(b.center.x, b.center.y + 0.1f, b.max.z + 0.45f);   // local +z faces the room
+            }
             levels.Sort();
             Debug.Log($"NB: shelf levels {string.Join(", ", levels.Select(l => l.ToString("0.00")))} bounds {b}");
             var used = new List<float>();
@@ -1330,12 +1337,14 @@ namespace NightBuild.EditorTools
             for (int s = 0; s < used.Count; s++)
             {
                 float y = used[s];
-                float x = b.min.x + 0.08f;
+                for (int row = 0; row < 2; row++)
+                {
+                float x = b.min.x + 0.08f + row * 0.05f;
                 while (x < b.max.x - 0.2f)
                 {
                     // crammed like the film: mostly cardboard boxes (some stacked), rusty cans, coils of cable, a crate; few gaps
                     int kind = rnd.Next(10); float w;
-                    float zj = b.center.z + (float)(rnd.NextDouble() - 0.5) * 0.08f;
+                    float zj = b.center.z + (row == 0 ? -0.09f : 0.07f) + (float)(rnd.NextDouble() - 0.5) * 0.04f;   // a back row, then a front row
                     float room = (s + 1 < used.Count ? used[s + 1] : b.max.y) - y - 0.04f;
                     if (kind < 5)
                     {
@@ -1369,6 +1378,7 @@ namespace NightBuild.EditorTools
                     else w = 0.04f + (float)rnd.NextDouble() * 0.06f; // small gap
                     x += w + 0.015f;
                     if (s == 0 && rnd.Next(4) == 0) { NBPolyHaven.Place(rnd.Next(2) == 0 ? "metal_toolbox" : "metal_jerrycan", shelves, new Vector3(x + 0.15f, y, zj), 90f + (float)rnd.NextDouble() * 20f, Mathf.Min(0.28f, room), 0f, "BottomCase"); x += 0.32f; }
+                }
                 }
             }
         }
