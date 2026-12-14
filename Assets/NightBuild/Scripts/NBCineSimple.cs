@@ -531,7 +531,9 @@ namespace NightBuild
             NBTension.DeadAir(4f);
             yield return new WaitForSeconds(Short ? 1.6f : 3f);
             var rv = night.RobotVoice;
-            var me = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/p_comeon");
+            // salokh's own recorded voice is the robot's first words (falls back to the old line if missing)
+            var me = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/r_salokh1");
+            if (me == null) me = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/p_comeon");
             if (rv != null && me != null) { rv.PlayRaw(me, 0.97f); yield return new WaitForSeconds(me.length + 0.5f); }
             var laugh = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/p_laugh");
             if (rv != null && laugh != null) { rv.PlayRaw(laugh, 0.95f); yield return new WaitForSeconds(Mathf.Min(laugh.length, 2.5f) + 0.5f); }

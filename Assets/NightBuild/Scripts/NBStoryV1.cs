@@ -153,7 +153,8 @@ namespace NightBuild
             r.PlayServo(0.4f);
             yield return WaitFor(2.5f);
             // the first thing it says, through the new speaker: his own voice
-            var clip = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/p_n214");
+            var clip = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/r_salokh1");   // salokh's recorded robot voice
+            if (clip == null) clip = Resources.Load<AudioClip>("Voice/" + NBLoc.Code + "/player/p_n214");
             if (night.RobotVoice != null) night.RobotVoice.PlayRaw(clip, 1f);
             yield return WaitFor(clip != null ? clip.length + 0.6f : 2f);
             NBStingers.At(NBAudio.KeyClick(), r.HeadPos, 0.6f, 6f, 0.8f);
