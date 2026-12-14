@@ -466,7 +466,7 @@ namespace NightBuild
             "Shahar: Toshkent, 2040", "",
             "Ovozlar", "ElevenLabs (o'zbek tilida)", "",
             "Modellar va teksturalar", "Poly Haven (CC0) · MakeHuman / MPFB (CC0)",
-            "Sketchfab (CC BY 4.0): quizzes · GameDev Nick · sMoKi", "olegolegperepelica · Cnodax · Richard Speight", "",
+            "Sketchfab (CC BY 4.0): quizzes · GameDev Nick · sMoKi", "olegolegperepelica · Cnodax · Richard Speight · MrUnity", "",
             "Shriftlar", "URW Nimbus Sans Narrow · DejaVu Serif · URW Z003", "",
             "Tovushlar", "CREDITS.md faylida", "",
             "O'ynaganingiz uchun rahmat."

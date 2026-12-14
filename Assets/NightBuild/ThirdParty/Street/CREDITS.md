@@ -145,4 +145,5 @@ Downloaded unmodified as glTF (GLB); in the game they are rescaled and placed. T
 | VAZ-2104 FREE | sMoKi | https://sketchfab.com/3d-models/none-ba563a31b4754a66a5f0e7f893145922 |
 | Abandoned Soviet Garages Pack Game-Ready | olegolegperepelica | https://sketchfab.com/3d-models/none-fcf453872c2d4cfbad12197d072fbfc4 |
 | Kiosk K67 | Cnodax | https://sketchfab.com/3d-models/none-cb9ff244c8cd4c1aad7fc47184e91c21 |
+| Old Soviet Bench Rework | MrUnity | https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8 |
 | Old Soviet Payphone | Richard Speight | https://sketchfab.com/3d-models/none-5dbd7fd069744e55869c66566c981d4c |

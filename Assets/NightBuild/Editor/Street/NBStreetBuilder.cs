@@ -196,15 +196,17 @@ namespace NightBuild.EditorTools
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             var ca = prof.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(2.35f); ca.contrast.Override(14f); ca.saturation.Override(-32f);
+            ca.postExposure.Override(2.35f); ca.contrast.Override(24f); ca.saturation.Override(-14f);   // readable, not mud: colour kept, contrast up
             ca.colorFilter.Override(Color.white);
-            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-6f); wb.tint.Override(3f);
+            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-9f); wb.tint.Override(-3f);   // cold, a touch of Pripyat green
             // cool blue-grey lift in the shadows, never pure black; sodium pools stay warm (no green cast)
             var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.05f, 0.015f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
-            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.96f, 0.99f, 1.05f, 0f)); smh.highlights.Override(new Vector4(1.04f, 1.0f, 0.95f, 0f));
+            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.9f, 0.97f, 1.12f, 0f)); smh.highlights.Override(new Vector4(1.1f, 1.0f, 0.86f, 0.02f));
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(0.28f); vig.smoothness.Override(0.55f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Thin2); fg.intensity.Override(0.16f); fg.response.Override(0.75f);
-            var bl = prof.Add<Bloom>(true); bl.threshold.Override(3f); bl.intensity.Override(0.04f); bl.scatter.Override(0.5f);
+            var bl = prof.Add<Bloom>(true); bl.threshold.Override(1.8f); bl.intensity.Override(0.1f); bl.scatter.Override(0.6f); bl.tint.Override(new Color(1f, 0.78f, 0.55f));   // sodium lamps bleed warm into the fog
+            // the look: warm sodium pools against cold blue-green shadows (Soviet night, Chernobyl stills)
+            var st = prof.Add<SplitToning>(true); st.shadows.Override(new Color(0.3f, 0.42f, 0.55f)); st.highlights.Override(new Color(1f, 0.7f, 0.42f)); st.balance.Override(-18f);
             var chr = prof.Add<ChromaticAberration>(true); chr.intensity.Override(0.05f);
             AssetDatabase.CreateAsset(prof, pp);
             foreach (var comp in prof.components) { comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy; AssetDatabase.AddObjectToAsset(comp, prof); }   // or they are lost in the player
@@ -934,6 +936,8 @@ namespace NightBuild.EditorTools
             }
             P("abandoned_soviet_garages_pack_game-ready", new Vector3(WalkInR + 13f, 0.08f, 162f), -90f, 0f, 16f);
             P("kiosk_k67", new Vector3(WalkInL + 0.9f, 0.08f, 151f), 90f, 2.6f);
+            // old Soviet benches along the left walk, backs to the blocks, facing the road
+            foreach (var z in new[] { 34f, 112f, 236f }) P("old_soviet_bench_rework", new Vector3(WalkInL + 0.6f, 0.08f, z), 90f, 0f, 1.9f);
             // the taksofon on the booth's back wall, over the old placeholder box
             var booth = GameObject.Find("PhoneBooth");
             if (booth != null)
