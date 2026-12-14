@@ -78,6 +78,7 @@ namespace NightBuild.EditorTools
             BuildRightSide(buildings, props);
             BuildTrees(trees);
             BuildClutter(props);
+            BuildSketchfab(props);
             BuildFog(fx);
             BuildBounds(world);
             var story = BuildStory(world, props, fx, lamps);
@@ -195,15 +196,17 @@ namespace NightBuild.EditorTools
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             var ca = prof.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(2.35f); ca.contrast.Override(14f); ca.saturation.Override(-32f);
+            ca.postExposure.Override(2.35f); ca.contrast.Override(24f); ca.saturation.Override(-14f);   // readable, not mud: colour kept, contrast up
             ca.colorFilter.Override(Color.white);
-            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-6f); wb.tint.Override(3f);
+            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-9f); wb.tint.Override(-3f);   // cold, a touch of Pripyat green
             // cool blue-grey lift in the shadows, never pure black; sodium pools stay warm (no green cast)
             var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.05f, 0.015f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
-            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.96f, 0.99f, 1.05f, 0f)); smh.highlights.Override(new Vector4(1.04f, 1.0f, 0.95f, 0f));
+            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.9f, 0.97f, 1.12f, 0f)); smh.highlights.Override(new Vector4(1.1f, 1.0f, 0.86f, 0.02f));
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(0.28f); vig.smoothness.Override(0.55f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Thin2); fg.intensity.Override(0.16f); fg.response.Override(0.75f);
-            var bl = prof.Add<Bloom>(true); bl.threshold.Override(3f); bl.intensity.Override(0.04f); bl.scatter.Override(0.5f);
+            var bl = prof.Add<Bloom>(true); bl.threshold.Override(1.8f); bl.intensity.Override(0.1f); bl.scatter.Override(0.6f); bl.tint.Override(new Color(1f, 0.78f, 0.55f));   // sodium lamps bleed warm into the fog
+            // the look: warm sodium pools against cold blue-green shadows (Soviet night, Chernobyl stills)
+            var st = prof.Add<SplitToning>(true); st.shadows.Override(new Color(0.3f, 0.42f, 0.55f)); st.highlights.Override(new Color(1f, 0.7f, 0.42f)); st.balance.Override(-18f);
             var chr = prof.Add<ChromaticAberration>(true); chr.intensity.Override(0.05f);
             AssetDatabase.CreateAsset(prof, pp);
             foreach (var comp in prof.components) { comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy; AssetDatabase.AddObjectToAsset(comp, prof); }   // or they are lost in the player
@@ -885,6 +888,99 @@ namespace NightBuild.EditorTools
         }
 
         // ======================= clutter =======================
+        /// Downloaded Soviet pieces (Sketchfab, CC BY 4.0, credited in ThirdParty/Street/CREDITS.md). They add to the street
+        /// rather than replace story props (the stop, the booth and the kiosk carry scripted beats): a row of khrushchevkas
+        /// filling the empty lots seen from the bus, a second Soviet shelter across the road, Zhiguli at the kerb, a garage
+        /// row, a K67 kiosk, a real taksofon inside the booth. Each is scaled to a real size and sat on the ground by Place.
+        static void BuildSketchfab(Transform props)
+        {
+            int n = 0;
+            GameObject P(string key, Vector3 pos, float yaw, float h, float w = 0f, bool col = true)
+            {
+                var g = NBStreetKit.Place(key, props, pos, yaw, h, w, key, col);
+                if (g != null) { n++; groundProps.Add(g.transform); }
+                else Debug.LogWarning("NB street: Sketchfab model missing: " + key);
+                return g;
+            }
+            // khrushchevkas behind the right-side wall: the windows of the bus no longer look onto a flat void
+            foreach (var z in new[] { 214f, 284f })
+                P("khrushchevka", new Vector3(WalkInR + 17f, 0.0f, z), -90f, 15f, 0f, false);
+            P("old_soviet_bus_stop", new Vector3(WalkInL + 0.7f, 0.08f, BusZ + 16f), 90f, 2.7f);
+            var car1 = P("vaz-2104_free", new Vector3(-RoadHalf + 1.0f, 0.0f, 58f), 0f, 0f, 4.1f);
+            var car2 = P("vaz-2104_free", new Vector3(-RoadHalf + 1.0f, 0.0f, 171f), 183f, 0f, 4.1f);
+            // no number plates (they were foreign): a copy of the body texture with blank plates
+            var body = AssetDatabase.LoadAssetAtPath<Texture2D>(NBStreetKit.ThirdDir + "/Sketchfab/vaz-2104_free/vaz_body_noplates.jpg");
+            if (body != null)
+            {
+                Material swap = null;
+                foreach (var car in new[] { car1, car2 })
+                {
+                    if (car == null) continue;
+                    foreach (var r in car.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var ms = r.sharedMaterials;
+                        for (int i = 0; i < ms.Length; i++)
+                            if (ms[i] != null && ms[i].name.StartsWith("Body"))
+                            {
+                                if (swap == null)
+                                {
+                                    swap = new Material(ms[i]) { name = "SF_VazBody" };
+                                    swap.SetTexture("_BaseMap", body); if (swap.HasProperty("baseColorTexture")) swap.SetTexture("baseColorTexture", body);
+                                    AssetDatabase.CreateAsset(swap, NBStreetKit.Root + "/Gen/Mats/SF_VazBody.mat");
+                                }
+                                ms[i] = swap;
+                            }
+                        r.sharedMaterials = ms;
+                    }
+                }
+            }
+            P("abandoned_soviet_garages_pack_game-ready", new Vector3(WalkInR + 13f, 0.08f, 162f), -90f, 0f, 16f);
+            P("kiosk_k67", new Vector3(WalkInL + 0.9f, 0.08f, 151f), 90f, 2.6f);
+            // old Soviet benches along the left walk, backs to the blocks, facing the road
+            foreach (var z in new[] { 34f, 112f, 236f }) P("old_soviet_bench_rework", new Vector3(WalkInL + 0.6f, 0.08f, z), 90f, 0f, 1.9f);
+            // ---- second batch: the courtyard, the dead transport, the evacuation leftovers ----
+            P("rusty_soviet_slide", new Vector3(-27.5f, 0.0f, 88.5f), 40f, 2.2f);
+            P("seesaw_type-1", new Vector3(-20.5f, 0.0f, 87.5f), 110f, 0f, 3.4f);
+            P("bench_6_ussr_game_ready", new Vector3(-22f, 0.0f, 75.5f), 200f, 0f, 1.8f);
+            P("bench_6_ussr_game_ready", new Vector3(-25f, 0.0f, 149.5f), 0f, 0f, 1.8f);
+            P("old_tree", new Vector3(-31f, 0.0f, 79f), 30f, 9f, 0f, false);
+            P("old_tree", new Vector3(-17.5f, 0.0f, 160f), 200f, 8f, 0f, false);
+            foreach (var t in new[] { new Vector3(WalkInR + 0.5f, 0.08f, 140f), new Vector3(WalkInL + 0.4f, 0.08f, 37.2f), new Vector3(WalkInL + 0.4f, 0.08f, 233.6f) })
+                P("trash_can", t, 0f, 0.9f);
+            P("soviet_trash_bin", new Vector3(-12.4f, 0.0f, 161.5f), 90f, 1.0f);
+            P("soviet_trash_bin", new Vector3(-12.8f, 0.0f, 87.5f), 90f, 1.0f);
+            P("uaz_001", new Vector3(-33f, 0.0f, 160f), 70f, 0f, 4.0f);
+            P("uaz_001", new Vector3(RoadHalf - 1.0f, 0.0f, 126f), 182f, 0f, 4.0f);
+            // a dead LAZ and a dead trolleybus left on the lot behind the stop (seen from the stop and from the bus)
+            P("laz-699_soviet_bus", new Vector3(WalkInR + 10f, 0.0f, 236f), 5f, 0f, 10.5f);
+            P("trolley_ziu682g", new Vector3(WalkInR + 11f, 0.0f, 262f), -170f, 0f, 11.8f);
+            P("free_lowpoly_barrels_set", new Vector3(WalkInR + 6f, 0.08f, 150f), 25f, 1.0f);
+            P("tires_trash_heap_-_low_poly_from_scan", new Vector3(WalkInR + 8f, 0.08f, 172f), 60f, 0f, 3f);
+            P("cc0_newspaper_stack_-_ready_to_unity_hdrp", new Vector3(WalkInR + 1.0f, 0.08f, 183.4f), 15f, 0f, 0.5f, false);
+            foreach (var (pz, px) in new[] { (40f, 1.5f), (120f, -1.0f), (206f, 2.0f), (96f, 5.2f) })
+                P("paper_debris", new Vector3(px, px > RoadHalf ? 0.09f : 0.012f, pz), pz * 7f, 0f, 1.4f, false);
+            foreach (var (pz, px) in new[] { (70f, 0.8f), (150f, -1.2f), (248f, -1.0f) })
+                P("manhole", new Vector3(px, 0.006f, pz), 0f, 0f, 0.8f, false);
+            // what is left of an evacuation checkpoint: OKP barriers across the left lane, a chain-link panel closing a courtyard gap
+            P("small_self-stand_fence_okp", new Vector3(-2.6f, 0.0f, 128.6f), 0f, 0f, 2.0f);
+            P("small_self-stand_fence_okp", new Vector3(-0.7f, 0.0f, 129.4f), 12f, 0f, 2.0f);
+            P("modular_chain_link_fence_set", new Vector3(-12.3f, 0.08f, 120f), 90f, 0f, 4.0f);
+
+            // the taksofon on the booth's back wall, over the old placeholder box
+            var booth = GameObject.Find("PhoneBooth");
+            if (booth != null)
+            {
+                var ph = NBStreetKit.Place("old_soviet_payphone", booth.transform, Vector3.zero, 0f, 0.55f, 0f, "Taksofon", false);
+                if (ph != null)
+                {
+                    ph.transform.localPosition = new Vector3(0f, 1.1f, 0.95f / 2f - 0.13f);
+                    ph.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                    n++;
+                }
+            }
+            Debug.Log($"NB street: Sketchfab models placed: {n}");
+        }
+
         static void BuildClutter(Transform props)
         {
             // benches along the left walk, trash, branches, crates, grass tufts at bases
