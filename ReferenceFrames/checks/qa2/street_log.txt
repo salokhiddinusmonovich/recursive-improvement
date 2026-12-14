@@ -1,0 +1,47 @@
+NB street perf: 52 lights, 10 particle systems, 70 fog cards, NBPerf found
+NB street perf: tier 2, shadows 1, lights 8 within 55 m, particles x0.75
+NBFINALE street loaded RobotsEnabled=False
+NBHT street stage=street
+NBHT street phase=Walk z=-18.5 t=71.3 finale=street
+NBHT street pos=(0.32, 0.00, 5.81) goal=(6.20, 0.15, 200.80) state=Walk t=79.9 near: [World/Ground/Road MeshCollider trig=False] [Player CharacterController trig=False]
+NBHT street pos=(0.52, 0.00, 37.81) goal=(6.20, 0.15, 200.80) state=Walk t=89.9 near: [World/Ground/Road MeshCollider trig=False] [Player CharacterController trig=False]
+NBHT street pos=(1.72, 0.00, 69.78) goal=(6.20, 0.15, 200.80) state=Walk t=99.9 near: [World/Ground/Road MeshCollider trig=False] [Player CharacterController trig=False]
+NBHT street pos=(2.97, 0.00, 101.65) goal=(6.20, 0.15, 200.80) state=Walk t=109.9 near: [World/Ground/WalkR MeshCollider trig=False] [World/Ground/CurbR MeshCollider trig=False] [World/Ground/Road MeshCollider trig=False] [Player CharacterController trig=False]
+NBHT street pos=(1.13, 0.00, 133.14) goal=(6.20, 0.15, 200.80) state=Walk t=119.9 near: [World/Ground/Road MeshCollider trig=False] [Player CharacterController trig=False]
+NBHT street pos=(2.01, 0.00, 165.07) goal=(6.20, 0.15, 200.80) state=Walk t=129.9 near: [World/Ground/Road MeshCollider trig=False] [Player CharacterController trig=False]
+NBHT street pos=(3.23, 0.00, 196.71) goal=(6.20, 0.15, 200.80) state=Walk t=139.9 near: [World/Props/can_rusted/can_rusted_1k MeshCollider trig=False] [World/Props/BusSignPole MeshCollider trig=False] [World/Ground/WalkR MeshCollider trig=False] [World/Ground/CurbR MeshCollider trig=False] [World/Ground/Road MeshCollider trig=False] [Player CharacterController trig=False]
+NBHT street phase=BusStop z=198.0 t=140.6 finale=street
+NB ending: arrive
+NBHT ending stage=arrive t=148.1
+NBHT street pos=(8.08, 0.30, 200.00) goal=(6.20, 0.15, 200.80) state=BusStop t=149.9 near: [World/Buildings/BusPad MeshCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Ground/Lawns MeshCollider trig=False] [World/Bounds/Wall BoxCollider trig=False] [Player CharacterControll
+NBHT street pos=(8.08, 0.30, 200.00) goal=(6.20, 0.15, 200.80) state=BusStop t=159.9 near: [World/Buildings/BusPad MeshCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Ground/Lawns MeshCollider trig=False] [World/Bounds/Wall BoxCollider trig=False] [Player CharacterControll
+NB ending: kneel
+NBHT ending stage=kneel t=166.3
+NB ending: doors_open
+NBHT ending stage=doors_open t=167.6
+NBHT street pos=(8.08, 0.30, 200.00) goal=(6.20, 0.15, 200.80) state=BusStop t=169.9 near: [World/Buildings/BusPad MeshCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Props/BusPavilion BoxCollider trig=False] [World/Ground/Lawns MeshCollider trig=False] [World/Bounds/Wall BoxCollider trig=False] [Player CharacterControll
+NBHT street pos=(4.74, 0.16, 208.78) goal=(6.20, 0.15, 200.80) state=BusStop t=179.9 near: [World/Ground/WalkR MeshCollider trig=False]
+NB ending: board_step
+NBHT ending stage=board_step t=182.7
+NB ending: seated
+NBHT ending stage=seated t=186.7
+NBHT street pos=(2.63, 0.30, 209.14) goal=(6.20, 0.15, 200.80) state=BusStop t=189.9 near:
+NB ending: cabin screen at (2.62, 2.38, 221.63)
+NB ending: ride
+NBHT ending stage=ride t=196.9
+NBHT street pos=(2.61, 0.40, 237.78) goal=(6.20, 0.15, 200.80) state=BusStop t=199.9 near:
+NB ending: screen
+NBHT ending stage=screen t=209.4
+NBHT street pos=(2.61, 0.40, 281.92) goal=(6.20, 0.15, 200.80) state=BusStop t=209.9 near:
+NB ending: black
+NBHT ending stage=black t=212.6
+NBHT street phase=End z=293.5 t=212.6 finale=street
+NB ending: cctv
+NBHT ending stage=cctv t=214.2
+NBHT street pos=(2.61, 0.40, 293.51) goal=(6.20, 0.15, 200.80) state=End t=219.9 near:
+NBHT street pos=(2.61, 0.40, 293.51) goal=(6.20, 0.15, 200.80) state=End t=229.9 near:
+NBHT street pos=(2.61, 0.40, 293.51) goal=(6.20, 0.15, 200.80) state=End t=239.9 near:
+NBHT street pos=(2.61, 0.40, 293.51) goal=(6.20, 0.15, 200.80) state=End t=249.9 near:
+NBHT street pos=(2.61, 0.40, 293.51) goal=(6.20, 0.15, 200.80) state=End t=259.9 near:
+NullReferenceException: Object reference not set to an instance of an object.
+  at UnityEngine.Bindings.ThrowHelper.ThrowNullReferenceException (System.Object obj) [0x00018] in <d4cad4403d1d40db92fd761794845050>:0 

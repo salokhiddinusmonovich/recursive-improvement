@@ -1,0 +1,88 @@
+NBROBOTLOOK lens ring on EyeL renderer=none bone=(0.43, 1.25, 2.48) ring=(0.42, 1.25, 2.47)
+NBROBOTLOOK cables=0 leds=0 lensRings=1
+NBCOLDOPEN hid 9 player-body renderers
+NBHT intro beat=0_coldopen frame=166
+NBHT intro beat=title frame=837
+NBHT intro beat=1_power frame=1004
+NBHT intro beat=2_eye frame=2569
+NBHT intro beat=3_arm frame=3777
+NBHT intro beat=4_voice frame=4337
+NBHT intro beat=5_breaker frame=5058
+NBHT intro_frames=0-5648 minCamToRobotHead=0.88m at 0_coldopen@800
+NBHT hunt_start frame=5648
+NBHT stare moved=0.693 frame=5739
+NBHT blink moved=4.57 frame=5781
+NBHT eyes_open moved=3.978 frame=5827
+NBHT away moved=3.12 frame=5863
+NBHT back moved=3.982 dist=32.14 frame=5909
+NBHT away moved=3.12 frame=5945
+NBHT back moved=3.987 dist=25.03 frame=5991
+NBHT away moved=3.12 frame=6027
+NBHT back moved=3.991 dist=17.92 frame=6073
+NBHT away moved=3.12 frame=6109
+NBHT back moved=3.995 dist=10.81 frame=6155
+NBHT away moved=3.13 frame=6191
+NBHT back moved=2.843 dist=4.89 frame=6237
+NBHT away moved=2.48 frame=6273
+NBHT back moved=3.169 dist=10.50 frame=6319
+NBHT away moved=2.48 frame=6355
+NBHT back moved=1.054 dist=14.03 frame=6401
+NBHT away moved=1.79 frame=6437
+NBHT back moved=0.000 dist=15.78 frame=6483
+NBHT away moved=1.93 frame=6519
+NBHT back moved=0.000 dist=17.65 frame=6565
+NBHT away moved=1.89 frame=6601
+NBHT back moved=3.136 dist=17.34 frame=6647
+NBHT away moved=2.41 frame=6683
+NBHT back moved=0.437 dist=16.91 frame=6729
+NBHT away moved=0.60 frame=6765
+NBHT back moved=2.219 dist=17.27 frame=6811
+NBHT kill_started frame=6811
+NBHT dead frame=7772
+NBHT respawned frame=7856
+NBHT still photos
+NBHT still corridor
+NBHT still cctv
+NBHT still office
+NBHT still hall
+NBHT still servers
+NBHT still stairs
+NBHT still tunnel
+NBHT brain rnd2=0 died=False t=40.0 deaths=1 lockerChecks=5 finds=0 adapts=0 blinks/min=0 Investigate=17s Search=39s Peek=8s Chase=2s Retreat=12s Patrol=26s hide[HideLocker_2]=1
+NBHT brain rnd2=1 died=True t=17.8 deaths=1 lockerChecks=6 finds=1 adapts=1 blinks/min=0 Investigate=17s Search=51s Peek=10s Chase=3s Retreat=12s Patrol=26s hide[HideLocker_2]=2
+NBHT brain rnd2=2 died=False t=40.0 deaths=2 lockerChecks=6 finds=1 adapts=1 blinks/min=0 Investigate=17s Search=51s Peek=10s Chase=3s Retreat=33s Patrol=38s Ambush=4s hide[HideLocker_2]=2
+NBHT fuse FusePickup_1 taken=True
+NBHT fuse FusePickup_2 taken=True
+NBHT fuse FusePickup_3 taken=True
+NBHT inst fuses_in=3 gate=False
+NBHT keys at (36.40, 0.00, 5.00) bot (35.40, 0.05, 5.00) d=1.00
+NBHT inst keys=True
+NBHT inst done=True cinematic_frames=11555-12159
+NBFINALE street loaded RobotsEnabled=False
+NBHT end state=Playing escaped=True frame=12399
+NBHT street stage=street
+NBHT street phase=Walk z=-18.5 t=4.5 finale=street
+NBHT street phase=BusStop z=198.0 t=73.7 finale=street
+NB ending: arrive
+NBHT ending stage=arrive t=81.3
+NB ending: kneel
+NBHT ending stage=kneel t=99.4
+NB ending: doors_open
+NBHT ending stage=doors_open t=100.7
+NB ending: board_step
+NBHT ending stage=board_step t=115.7
+NB ending: seated
+NBHT ending stage=seated t=119.7
+NB ending: cabin screen at (2.62, 2.38, 221.63)
+NB ending: ride
+NBHT ending stage=ride t=129.9
+NB ending: screen
+NBHT ending stage=screen t=142.4
+NB ending: black
+NBHT ending stage=black t=145.6
+NBHT street phase=End z=293.5 t=145.6 finale=street
+NB ending: cctv
+NBHT ending stage=cctv t=147.2
+NBROBOTLOOK lens ring on EyeL renderer=none bone=(0.43, 1.25, 2.48) ring=(0.42, 1.25, 2.47)
+NBROBOTLOOK cables=0 leds=0 lensRings=1
+NBHT street end done=False attacked=False stage=street t=360.0
