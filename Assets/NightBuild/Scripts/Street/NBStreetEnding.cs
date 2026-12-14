@@ -963,13 +963,13 @@ namespace NightBuild
                 Transform frame = busBody != null ? busBody : bus;
                 cabinScreen = new GameObject("CabinScreen"); cabinScreen.transform.SetParent(frame, false);
                 // ahead of the seat, up near the ceiling, facing back toward you
-                // placed from where your eyes are: 1.6 m ahead along your view, a little above eye level
+                // placed from where your eyes are: 1.2 m ahead along your view, a little above eye level
                 var pc = game != null && game.player != null ? game.player.cam : Camera.main;
                 Vector3 eye = pc != null ? pc.transform.position : seatPoint.position + Vector3.up * 0.75f;
                 Vector3 fwd = pc != null ? pc.transform.forward : seatPoint.forward; fwd.y = 0f;
                 if (fwd.sqrMagnitude < 0.01f) fwd = seatPoint.forward;
                 fwd.Normalize();
-                cabinScreen.transform.position = eye + fwd * 1.6f + Vector3.up * 0.36f;
+                cabinScreen.transform.position = eye + fwd * 1.2f + Vector3.Cross(Vector3.up, fwd) * 0.16f + Vector3.up * 0.3f;   // closer and a little right: clear of the hanging straps
                 cabinScreen.transform.rotation = Quaternion.LookRotation(-fwd, Vector3.up);
                 Debug.Log($"NB ending: cabin screen at {cabinScreen.transform.position}");
                 var mesh = new Mesh { name = "CabinScreen" };

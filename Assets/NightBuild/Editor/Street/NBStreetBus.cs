@@ -195,7 +195,7 @@ namespace NightBuild.EditorTools
             }
             // a tinted glass partition between the last seat and the door (common on low-floor buses): right in front of you
             {
-                float pz = d0 - 0.12f, x0 = hw - 0.98f, x1 = hw - 0.1f, y0 = fl + 0.08f, y1 = 1.98f;
+                float pz = d0 - 0.12f, x0 = hw - 0.98f, x1 = hw - 0.1f, y0 = fl + 0.08f, y1 = 1.34f;   // waist-high: it must not fill the seated view
                 var pb = new NBMeshB();
                 pb.Box(0, new Vector3(x0, y0, pz - 0.015f), new Vector3(x0 + 0.03f, y1, pz + 0.015f), 1f);
                 pb.Box(0, new Vector3(x1 - 0.03f, y0, pz - 0.015f), new Vector3(x1, y1, pz + 0.015f), 1f);
@@ -205,7 +205,7 @@ namespace NightBuild.EditorTools
                 pb.Quad(2, new Vector3(x1, y0, pz), new Vector3(x0, y0, pz), new Vector3(x0, y1, pz), new Vector3(x1, y1, pz), 0.5f);
                 pb.Quad(2, new Vector3(x0, y0, pz), new Vector3(x1, y0, pz), new Vector3(x1, y1, pz), new Vector3(x0, y1, pz), 0.5f);
                 var mPoleY = NBStreetKit.MatTex("ST_BusPole", null, Vector2.one, new Color(0.55f, 0.45f, 0.08f), 0.5f);
-                var mTint = NBStreetKit.MatTex("ST_BusTintGlass", null, Vector2.one, new Color(0.02f, 0.025f, 0.03f), 0.95f);
+                var mTint = NBStreetKit.MatTex("ST_BusTintGlass", null, Vector2.one, new Color(0.34f, 0.37f, 0.38f), 0.45f);   // frosted, light
                 var part = NBStreetKit.Obj("BusPartition", bodyT, pb.Build("BusPartition"), new[] { mTrim, mPoleY, mTint }, false, false, true);
                 var sh = Shader.Find("NightBuild/WindowReflection");
                 var rm = AssetDatabase.LoadAssetAtPath<Material>(NBStreetKit.Root + "/Gen/Mats/ST_BusReflection.mat");

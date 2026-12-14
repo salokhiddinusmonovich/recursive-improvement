@@ -196,17 +196,17 @@ namespace NightBuild.EditorTools
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
             var ca = prof.Add<ColorAdjustments>(true);
-            ca.postExposure.Override(2.35f); ca.contrast.Override(24f); ca.saturation.Override(-14f);   // readable, not mud: colour kept, contrast up
+            ca.postExposure.Override(2.45f); ca.contrast.Override(20f); ca.saturation.Override(-8f);   // readable, not mud: colour kept, contrast up
             ca.colorFilter.Override(Color.white);
-            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-9f); wb.tint.Override(-3f);   // cold, a touch of Pripyat green
+            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-3f); wb.tint.Override(-2f);   // cold, a touch of Pripyat green
             // cool blue-grey lift in the shadows, never pure black; sodium pools stay warm (no green cast)
-            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.96f, 0.98f, 1.05f, 0.015f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
-            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.9f, 0.97f, 1.12f, 0f)); smh.highlights.Override(new Vector4(1.1f, 1.0f, 0.86f, 0.02f));
+            var lgg = prof.Add<LiftGammaGain>(true); lgg.lift.Override(new Vector4(0.98f, 1.0f, 1.02f, 0.04f)); lgg.gain.Override(new Vector4(1f, 1f, 1f, -0.06f));
+            var smh = prof.Add<ShadowsMidtonesHighlights>(true); smh.shadows.Override(new Vector4(0.97f, 1.0f, 1.04f, 0.02f)); smh.highlights.Override(new Vector4(1.12f, 1.0f, 0.84f, 0.03f));
             var vig = prof.Add<Vignette>(true); vig.intensity.Override(0.28f); vig.smoothness.Override(0.55f);
             var fg = prof.Add<FilmGrain>(true); fg.type.Override(FilmGrainLookup.Thin2); fg.intensity.Override(0.16f); fg.response.Override(0.75f);
             var bl = prof.Add<Bloom>(true); bl.threshold.Override(1.8f); bl.intensity.Override(0.1f); bl.scatter.Override(0.6f); bl.tint.Override(new Color(1f, 0.78f, 0.55f));   // sodium lamps bleed warm into the fog
             // the look: warm sodium pools against cold blue-green shadows (Soviet night, Chernobyl stills)
-            var st = prof.Add<SplitToning>(true); st.shadows.Override(new Color(0.3f, 0.42f, 0.55f)); st.highlights.Override(new Color(1f, 0.7f, 0.42f)); st.balance.Override(-18f);
+            var st = prof.Add<SplitToning>(true); st.shadows.Override(new Color(0.44f, 0.5f, 0.52f)); st.highlights.Override(new Color(1f, 0.66f, 0.36f)); st.balance.Override(12f);   // grey-teal shadows, orange sodium
             var chr = prof.Add<ChromaticAberration>(true); chr.intensity.Override(0.05f);
             AssetDatabase.CreateAsset(prof, pp);
             foreach (var comp in prof.components) { comp.hideFlags = HideFlags.HideInInspector | HideFlags.HideInHierarchy; AssetDatabase.AddObjectToAsset(comp, prof); }   // or they are lost in the player
@@ -895,10 +895,19 @@ namespace NightBuild.EditorTools
         static void BuildSketchfab(Transform props)
         {
             int n = 0;
-            GameObject P(string key, Vector3 pos, float yaw, float h, float w = 0f, bool col = true)
+            GameObject P(string key, Vector3 pos, float yaw, float h, float w = 0f, bool col = true, float pitch = 0f)
             {
-                var g = NBStreetKit.Place(key, props, pos, yaw, h, w, key, col);
-                if (g != null) { n++; groundProps.Add(g.transform); }
+                var g = NBStreetKit.Place(key, props, pos, yaw, h, w, key, col, 0f, pitch);
+                if (g != null)
+                {
+                    n++; groundProps.Add(g.transform);
+                    // sit it on whatever is really under it (kerbs, pads, lawn): nothing floats, nothing sinks
+                    Physics.SyncTransforms();
+                    var own = g.GetComponentsInChildren<Collider>(true); foreach (var c in own) c.enabled = false;
+                    if (Physics.Raycast(pos + Vector3.up * 3f, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore))
+                        g.transform.position = new Vector3(g.transform.position.x, hit.point.y + (key == "manhole" || key == "paper_debris" ? 0.004f : 0f), g.transform.position.z);
+                    foreach (var c in own) c.enabled = true;
+                }
                 else Debug.LogWarning("NB street: Sketchfab model missing: " + key);
                 return g;
             }
@@ -949,8 +958,9 @@ namespace NightBuild.EditorTools
                 P("trash_can", t, 0f, 0.9f);
             P("soviet_trash_bin", new Vector3(-12.4f, 0.0f, 161.5f), 90f, 1.0f);
             P("soviet_trash_bin", new Vector3(-12.8f, 0.0f, 87.5f), 90f, 1.0f);
-            P("uaz_001", new Vector3(-33f, 0.0f, 160f), 70f, 0f, 4.0f);
-            P("uaz_001", new Vector3(RoadHalf - 1.0f, 0.0f, 126f), 182f, 0f, 4.0f);
+            // the UAZ came through an OBJ converter: its root turns it Z-up, so it stood on its tail; pitch it back
+            P("uaz_001", new Vector3(-33f, 0.0f, 160f), 70f, 0f, 4.0f, true, 90f);
+            P("uaz_001", new Vector3(-9.8f, 0.0f, 133f), 100f, 0f, 4.0f, true, 90f);
             // a dead LAZ and a dead trolleybus left on the lot behind the stop (seen from the stop and from the bus)
             P("laz-699_soviet_bus", new Vector3(WalkInR + 10f, 0.0f, 236f), 5f, 0f, 10.5f);
             P("trolley_ziu682g", new Vector3(WalkInR + 11f, 0.0f, 262f), -170f, 0f, 11.8f);
@@ -962,8 +972,20 @@ namespace NightBuild.EditorTools
             foreach (var (pz, px) in new[] { (70f, 0.8f), (150f, -1.2f), (248f, -1.0f) })
                 P("manhole", new Vector3(px, 0.006f, pz), 0f, 0f, 0.8f, false);
             // what is left of an evacuation checkpoint: OKP barriers across the left lane, a chain-link panel closing a courtyard gap
-            P("small_self-stand_fence_okp", new Vector3(-2.6f, 0.0f, 128.6f), 0f, 0f, 2.0f);
-            P("small_self-stand_fence_okp", new Vector3(-0.7f, 0.0f, 129.4f), 12f, 0f, 2.0f);
+            // two barriers angled off the left kerb (x -3.5..-1.6): the lane stays open from x -1.3 to the right kerb,
+            // a warm work lamp on the barrier and a detour arrow pointing into the gap
+            P("small_self-stand_fence_okp", new Vector3(-2.75f, 0.0f, 127.6f), 35f, 0f, 1.8f);
+            P("small_self-stand_fence_okp", new Vector3(-2.9f, 0.0f, 130.4f), -30f, 0f, 1.8f);
+            {
+                var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(NBStreetKit.Root + "/Tex/sign_detour.png");
+                var sg = NBStreetParts.SignPlate("Sign_Detour", props, tex, 0.9f, 0.225f, 0.02f);
+                sg.transform.position = new Vector3(-2.4f, 1.15f, 126.7f); sg.transform.rotation = Quaternion.identity;   // SignPlate faces -z: toward a player walking up the street
+                var post = new NBMeshB(); post.Box(0, new Vector3(-2.43f, 0f, 126.74f), new Vector3(-2.37f, 1.05f, 126.8f), 1f);
+                Obj("Sign_Detour_Post", props, post, NBStreetParts.mSteelDark, true);
+                var wl = PointLight("WorkLight", props, new Vector3(-2.2f, 1.6f, 127.2f), new Color(1f, 0.68f, 0.38f), 2.2f, 7f);
+                var bulb = new NBMeshB(); bulb.Box(0, new Vector3(-2.26f, 1.52f, 127.14f), new Vector3(-2.14f, 1.64f, 127.26f), 1f);
+                Obj("WorkLightBulb", props, bulb, NBStreetParts.mBulb, false);
+            }
             P("modular_chain_link_fence_set", new Vector3(-12.3f, 0.08f, 120f), 90f, 0f, 4.0f);
 
             // the taksofon on the booth's back wall, over the old placeholder box
