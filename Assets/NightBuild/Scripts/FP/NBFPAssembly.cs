@@ -175,6 +175,64 @@ namespace NightBuild
         /// slide it along the socket, it stops 1 cm short, a small corrective lift, CLUNK home; L holds it while R turns
         /// the bolt with a hex key in ratchet strokes (the bolt visibly turns and sinks); hands back off; its fingers
         /// ripple once; he flinches.
+        // ---------------- carrying the spare arm to the robot (salokh 12-14: "the arm flies, the arm disappears") ----------------
+        // It used to stay on the bench after you took it, then vanish when you fitted it. Now both hands carry it low
+        // across the view (R under the upper arm, L under the forearm) until the fit's cut goes black.
+        bool armCarry; Coroutine armCarryCo; NBLooseArm carried; int carryOR = -1, carryOL = -1;
+
+        void StartCarryArm(NBLooseArm spare)
+        {
+            if (!FPAssembly || spare == null || spare.Shoulder == null || player == null || player.cam == null) return;
+            if (armCarryCo != null) StopCoroutine(armCarryCo);
+            armCarry = true; carried = spare;
+            armCarryCo = StartCoroutine(CarryArm(spare));
+        }
+
+        /// instant: the screen is black, so the hands just let go (no drop animation needed).
+        IEnumerator StopCarryArm(bool instant)
+        {
+            if (!armCarry && armCarryCo == null) yield break;
+            armCarry = false;
+            if (armCarryCo != null) { StopCoroutine(armCarryCo); armCarryCo = null; }
+            var hands = NBFPHands.Instance;
+            if (hands != null)
+            {
+                if (carryOR >= 0) StartCoroutine(hands.End(hands.R, carryOR, instant ? 0.02f : 0.25f));
+                if (carryOL >= 0) yield return hands.End(hands.L, carryOL, instant ? 0.02f : 0.25f);
+            }
+            carryOR = carryOL = -1;
+        }
+
+        IEnumerator CarryArm(NBLooseArm spare)
+        {
+            var hands = NBFPHands.Ensure(); var R = hands.R; var L = hands.L;
+            carryOR = hands.Begin(R); carryOL = hands.Begin(L);
+            hands.Pose(R, NBFPHands.Fingers.PowerGrip, 0.2f); hands.Pose(L, NBFPHands.Fingers.PowerGrip, 0.2f);
+            Transform sh = spare.Shoulder;
+            Vector3 p0 = sh.position; Quaternion r0 = sh.rotation;
+            // the carry pose, in the (lagged) camera frame: low, across the view, shoulder end on the right
+            Vector3 CarryMid() { float t = Time.time; return hands.CamPoint(new Vector3(0.03f + Mathf.Sin(t * 1.3f) * 0.006f, -0.31f + Mathf.Sin(t * 2.1f) * 0.005f, 0.47f)); }
+            Vector3 CarryAlong() => hands.CamDir(new Vector3(-0.95f, 0.06f, 0.3f));
+            hands.MoveTo(R, () => spare.Upper - hands.CamDir(Vector3.up) * 0.035f, () => hands.CamDir(new Vector3(-0.15f, 0.2f, 1f)), () => hands.CamDir(Vector3.up), 0.45f);
+            hands.MoveTo(L, () => spare.Fore - hands.CamDir(Vector3.up) * 0.035f, () => hands.CamDir(new Vector3(0.15f, 0.2f, 1f)), () => hands.CamDir(Vector3.up), 0.55f);
+            NBStingers.Instance?.Ui(NBStingers.Instance.clank, 0.25f);
+            float lift = 0f;
+            while (armCarry && sh != null)
+            {
+                if (NBHunter.Current != null && NBHunter.Current.Active) { armCarry = false; break; }   // safety: never carry into the hunt
+                lift = Mathf.MoveTowards(lift, 1f, Time.deltaTime / 0.55f);
+                float k = Mathf.SmoothStep(0f, 1f, lift);
+                // target rotation: turn the arm so its length runs across the view
+                Quaternion want = Quaternion.FromToRotation(spare.Along, CarryAlong()) * sh.rotation;
+                Quaternion rot = Quaternion.Slerp(r0, want, k);
+                if (k >= 1f) rot = want;
+                sh.rotation = rot;
+                Vector3 target = sh.position + (CarryMid() - spare.Mid);   // shoulder position that puts Mid on the carry point
+                sh.position = Vector3.Lerp(p0, target, k);
+                yield return null;
+            }
+        }
+
         IEnumerator FPArmAttach(NBLooseArm spare, Transform robotArm)
         {
             var hands = NBFPHands.Ensure(); var R = hands.R; var L = hands.L;

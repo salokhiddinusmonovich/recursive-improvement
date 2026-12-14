@@ -108,6 +108,17 @@ namespace NightBuild
         public void Apply(Transform cam, Vector3 basePos, float pitch, float roll, float lean, float shake, float dt)
         {
             if (cam == null) return;
+            // salokh 12-14: "the cover shakes on launch". The main menu films the hero corner through the player camera,
+            // so this whole motion layer (breath, tremor, landing kicks from the per-frame backdrop teleports, trauma)
+            // ran on the title screen. Before Play the shot is steady; NBMenu keeps only its slow drift.
+            var nmMenu = NBNightManager.Instance;
+            if (nmMenu != null && nmMenu.State == NBNightManager.GameState.Intro && !nmMenu.InCutscene)
+            {
+                ResetMotion(); haveLast = false;
+                cam.localPosition = basePos;
+                cam.localRotation = Quaternion.Euler(pitch, 0f, roll);
+                return;
+            }
             dt = Mathf.Clamp(dt, 1e-4f, 0.1f);
             clock += dt;
             if (player == null) player = GetComponent<NBPlayer>();

@@ -409,6 +409,7 @@ namespace NightBuild
                 spare.Show();
                 PushOut(spare.Shoulder.gameObject); SnapDown(spare.Shoulder.gameObject);
                 yield return Fetch("obj_arm", () => spare.Mid, "act_arm", null, 1.8f);
+                StartCarryArm(spare);   // carried in both hands to the robot (Scripts/FP)
                 NBRealAudio.PlayIx("nb_ix_robot_arm_pickup", spare.Mid, 1f);
                 objective = NBLoc.T("obj_3");
                 yield return WaitUse(() => robotArm.position, 1.8f, "act_fit", 0.8f);
@@ -416,7 +417,7 @@ namespace NightBuild
                 uneaseOn = false;
                 BeginSimple();
                 headFollow = true;
-                if (FPAssembly && FPArmHands) yield return FPArmAttach(spare, robotArm);   // real hands: carried, seated, bolted (Scripts/FP)
+                if (FPAssembly && FPArmHands) { yield return StopCarryArm(false); yield return FPArmAttach(spare, robotArm); }   // real hands: carried, seated, bolted (Scripts/FP)
                 else if (Short) yield return ArmOneCut(spare, robotArm); else yield return ArmCuts(spare, robotArm);
                 player.Zoom = 0f;
             }
@@ -715,7 +716,7 @@ namespace NightBuild
             Vector3 side = Vector3.Cross(Vector3.up, toCam).normalized;
             // he lifts it off the bench: the weight, a clank
             if (st != null) st.Ui(st.clank, 0.5f);
-            yield return FadeTo(1f, 0.35f);
+            yield return FadeTo(1f, 0.35f); yield return StopCarryArm(true);   // the carried arm and hands go under the black
             spare.Hide();
             yield return new WaitForSeconds(0.4f);
             // cut 1: the arm held up to the empty shoulder, not seated yet
@@ -1061,7 +1062,7 @@ namespace NightBuild
         {
             var st = NBStingers.Instance;
             if (st != null) st.Ui(st.clank, 0.5f);
-            yield return FadeTo(1f, 0.3f);
+            yield return FadeTo(1f, 0.3f); yield return StopCarryArm(true);   // the carried arm and hands go under the black
             spare.Hide();
             Vector3 sh = robotArm.position;
             for (int i = 0; i < 5; i++)
