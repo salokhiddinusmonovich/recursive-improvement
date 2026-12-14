@@ -471,7 +471,7 @@ namespace NightBuild
                 var camT = Find(root, "CCTVCam_" + i); var scr = Find(root, "CCTVScreen_" + i);
                 if (camT == null) continue;
                 var f = new Feed { name = $"KAM {i} - {feedNames[i - 1]}", phase = i * 1.7f };
-                f.rt = new RenderTexture(320, 240, 16) { name = "CCTV_" + i };
+                f.rt = NBPerf.Tier <= 1 ? new RenderTexture(192, 144, 16) { name = "CCTV_" + i } : new RenderTexture(320, 240, 16) { name = "CCTV_" + i };
                 f.cam = camT.gameObject.AddComponent<Camera>();
                 f.cam.targetTexture = f.rt; f.cam.fieldOfView = 92f; f.cam.nearClipPlane = 0.1f; f.cam.farClipPlane = 40f; f.cam.enabled = false;
                 f.cam.cullingMask = ~0; f.cam.allowHDR = false; f.cam.allowMSAA = false;

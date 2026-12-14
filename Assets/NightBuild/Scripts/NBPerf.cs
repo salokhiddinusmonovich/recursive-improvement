@@ -17,6 +17,7 @@ namespace NightBuild
         public static int Tier { get; private set; } = 2;
         public static bool ShowFps;
         public static bool DynamicRes = true;
+        static readonly System.Collections.Generic.Dictionary<Bloom, bool> bloomOrig = new System.Collections.Generic.Dictionary<Bloom, bool>();
         // frame pacing: vsync off + a 60 fps cap by default (no coil whine / no 300 fps menus); vsync on follows the display
         public static bool VSync;
         public static void ApplyFrameCap()
@@ -26,7 +27,7 @@ namespace NightBuild
             Application.targetFrameRate = VSync ? -1 : 60;
         }
         public static float Scale { get; private set; } = 1f;     // the live render scale
-        public static float CctvRate => Tier <= 0 ? 0.4f : Tier == 1 ? 0.5f : Tier == 2 ? 0.7f : 1f;   // CCTV round-robin speed factor
+        public static float CctvRate => Tier <= 0 ? 0.3f : Tier == 1 ? 0.5f : Tier == 2 ? 0.7f : 1f;   // CCTV round-robin speed factor
         public static bool CctvShadows => Tier >= 3;
         public static NBPerf Instance;
 
@@ -129,6 +130,15 @@ namespace NightBuild
         /// far clip and per-camera shadows; called on tier change and when a scene loads
         public static void ApplyCameras()
         {
+            // the weakest tiers: no bloom (a full-screen blur chain), no torch shadow on Juda past
+            foreach (var v in FindObjectsByType<Volume>(FindObjectsSortMode.None))
+            {
+                if (v.sharedProfile == null) continue;
+                var prof = v.HasInstantiatedProfile() ? v.profile : v.sharedProfile;
+                if (prof.TryGet<Bloom>(out var bl)) { if (!bloomOrig.ContainsKey(bl)) bloomOrig[bl] = bl.active; bl.active = Tier >= 2 && bloomOrig[bl]; }
+            }
+            foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
+                if (l.name == "Flashlight") { if (!origShadow.ContainsKey(l)) origShadow[l] = l.shadows; l.shadows = Tier <= 0 ? LightShadows.None : origShadow[l]; }
             var m = Camera.main;
             if (m != null && m.targetTexture == null) m.farClipPlane = Tier <= 0 ? 45f : Tier == 1 ? 60f : Tier == 2 ? 80f : Mathf.Max(m.farClipPlane, 120f);
         }
@@ -151,6 +161,7 @@ namespace NightBuild
                 shadowScan = 3f; shadowLights.Clear();
                 foreach (var l in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 {
+                    if (l.name == "Flashlight" && Tier <= 0 && l.shadows != LightShadows.None) { if (!origShadow.ContainsKey(l)) origShadow[l] = l.shadows; l.shadows = LightShadows.None; }
                     if (l.type == LightType.Directional || l.name == "Flashlight" || l.name == "MoonThroughWindow" || l.gameObject.scene.name != "NightBuild") continue;   // window moons and the street manage their own
                     if (!origShadow.ContainsKey(l)) origShadow[l] = l.shadows;
                     if (origShadow[l] != LightShadows.None) shadowLights.Add(l);
@@ -187,7 +198,7 @@ namespace NightBuild
             float avg = acc / accN; acc = 0f; accN = 0;
             if (cooldown > 0f || Time.timeScale == 0f) return;
             float target = Tier <= 0 ? 1f / 30f : 1f / 60f;
-            if (avg > target * 1.08f && Scale > 0.5f) { Scale = Mathf.Max(0.5f, Scale - 0.05f); rt.renderScale = Scale; cooldown = 1f; Debug.Log($"NBPERF dynres down {Scale:0.00} ({1f / avg:0} fps)"); }
+            float minS = Tier <= 0 ? 0.42f : 0.5f; if (avg > target * 1.08f && Scale > minS) { Scale = Mathf.Max(minS, Scale - 0.05f); rt.renderScale = Scale; cooldown = 1f; Debug.Log($"NBPERF dynres down {Scale:0.00} ({1f / avg:0} fps)"); }
             else if (avg < target * 0.75f && Scale < scaleCap) { Scale = Mathf.Min(scaleCap, Scale + 0.05f); rt.renderScale = Scale; cooldown = 3f; }
         }
 

@@ -693,6 +693,26 @@ namespace NightBuild
         }
 
         /// The street finale, played by a bot: walk to the bus stop, glance back, blink now and then; the robot attacks.
+
+        // strict GPU frame time at a spot (forced 1080p x scale render + GPU sync each frame); used by the street bench
+        IEnumerator GpuSpot(string name, Vector3 at, float yaw, float secs = 6f)
+        {
+            P.Teleport(at, yaw, 0f);
+            double w = Time.realtimeSinceStartupAsDouble; while (Time.realtimeSinceStartupAsDouble - w < 2.0) yield return null;
+            var cam = P.cam; float sc = NBPerf.Scale;
+            var rtb = new RenderTexture(Mathf.RoundToInt(1920 * sc), Mathf.RoundToInt(1080 * sc), 24, RenderTextureFormat.DefaultHDR);
+            var oldT = cam.targetTexture; var gt = new List<float>(); double l2 = Time.realtimeSinceStartupAsDouble, s2 = l2;
+            while (l2 - s2 < secs)
+            {
+                yield return null;
+                cam.targetTexture = rtb; cam.Render(); cam.targetTexture = oldT;
+                UnityEngine.Rendering.AsyncGPUReadback.Request(rtb, 0, TextureFormat.RGBA32).WaitForCompletion();
+                double now = Time.realtimeSinceStartupAsDouble; gt.Add((float)(now - l2) * 1000f); l2 = now;
+            }
+            rtb.Release(); gt.Sort(); float gs = 0f; foreach (var x in gt) gs += x;
+            float gavg = gs / gt.Count, gp99 = gt[Mathf.Min(gt.Count - 1, (int)(gt.Count * 0.99f))];
+            Debug.Log($"NBBENCHGPU {name} tier={NBPerf.Names[NBPerf.Tier].Replace(' ', '_')} scale={sc:0.00} res={rtb.width}x{rtb.height} fps={1000f / gavg:0.0} framems={gavg:0.0} p99ms={gp99:0.0} 1%low={1000f / gp99:0.0}");
+        }
         IEnumerator StreetTest(string dir)
         {
             float t0 = Time.time;
@@ -701,6 +721,16 @@ namespace NightBuild
             yield return new WaitForSeconds(1.5f);
             P = FindFirstObjectByType<NBPlayer>();
             var sg = FindFirstObjectByType<NBStreetGame>();
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-nbStreetBench") >= 0 && P != null)
+            {
+                NBPerf.DynamicRes = false; Time.captureFramerate = 0; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                foreach (var (sn, sp, sy) in new[] { ("st_gate", new Vector3(1.5f, 0f, 6f), 0f), ("st_garages", new Vector3(4.8f, 0f, 104f), 8f), ("st_kiosk", new Vector3(5.2f, 0f, 176f), 15f), ("st_busstop", new Vector3(5.6f, 0f, 192f), -10f) })
+                {
+                    Vector3 fp = sp; if (Physics.Raycast(sp + Vector3.up * 3f, Vector3.down, out var fh2, 8f, ~(1 << 2), QueryTriggerInteraction.Ignore)) fp.y = fh2.point.y;
+                    yield return GpuSpot(sn, fp, sy);
+                }
+                Application.Quit(); yield break;
+            }
             if (P == null || sg == null || sg.busStop == null) { Debug.Log("NBHT street missing player/game"); Application.Quit(); yield break; }
             double et = 0; float nextBlink = Time.time + 4f, closeUntil = -1f; int shot = 0; string lastPhase = "";
             Vector3 goal = sg.busStop.position;
