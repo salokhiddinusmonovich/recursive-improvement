@@ -78,6 +78,7 @@ namespace NightBuild.EditorTools
             BuildRightSide(buildings, props);
             BuildTrees(trees);
             BuildClutter(props);
+            BuildSketchfab(props);
             BuildFog(fx);
             BuildBounds(world);
             var story = BuildStory(world, props, fx, lamps);
@@ -885,6 +886,69 @@ namespace NightBuild.EditorTools
         }
 
         // ======================= clutter =======================
+        /// Downloaded Soviet pieces (Sketchfab, CC BY 4.0, credited in ThirdParty/Street/CREDITS.md). They add to the street
+        /// rather than replace story props (the stop, the booth and the kiosk carry scripted beats): a row of khrushchevkas
+        /// filling the empty lots seen from the bus, a second Soviet shelter across the road, Zhiguli at the kerb, a garage
+        /// row, a K67 kiosk, a real taksofon inside the booth. Each is scaled to a real size and sat on the ground by Place.
+        static void BuildSketchfab(Transform props)
+        {
+            int n = 0;
+            GameObject P(string key, Vector3 pos, float yaw, float h, float w = 0f, bool col = true)
+            {
+                var g = NBStreetKit.Place(key, props, pos, yaw, h, w, key, col);
+                if (g != null) { n++; groundProps.Add(g.transform); }
+                else Debug.LogWarning("NB street: Sketchfab model missing: " + key);
+                return g;
+            }
+            // khrushchevkas behind the right-side wall: the windows of the bus no longer look onto a flat void
+            foreach (var z in new[] { 214f, 284f })
+                P("khrushchevka", new Vector3(WalkInR + 17f, 0.0f, z), -90f, 15f, 0f, false);
+            P("old_soviet_bus_stop", new Vector3(WalkInL + 0.7f, 0.08f, BusZ + 16f), 90f, 2.7f);
+            var car1 = P("vaz-2104_free", new Vector3(-RoadHalf + 1.0f, 0.0f, 58f), 0f, 0f, 4.1f);
+            var car2 = P("vaz-2104_free", new Vector3(-RoadHalf + 1.0f, 0.0f, 171f), 183f, 0f, 4.1f);
+            // no number plates (they were foreign): a copy of the body texture with blank plates
+            var body = AssetDatabase.LoadAssetAtPath<Texture2D>(NBStreetKit.ThirdDir + "/Sketchfab/vaz-2104_free/vaz_body_noplates.jpg");
+            if (body != null)
+            {
+                Material swap = null;
+                foreach (var car in new[] { car1, car2 })
+                {
+                    if (car == null) continue;
+                    foreach (var r in car.GetComponentsInChildren<Renderer>(true))
+                    {
+                        var ms = r.sharedMaterials;
+                        for (int i = 0; i < ms.Length; i++)
+                            if (ms[i] != null && ms[i].name.StartsWith("Body"))
+                            {
+                                if (swap == null)
+                                {
+                                    swap = new Material(ms[i]) { name = "SF_VazBody" };
+                                    swap.SetTexture("_BaseMap", body); if (swap.HasProperty("baseColorTexture")) swap.SetTexture("baseColorTexture", body);
+                                    AssetDatabase.CreateAsset(swap, NBStreetKit.Root + "/Gen/Mats/SF_VazBody.mat");
+                                }
+                                ms[i] = swap;
+                            }
+                        r.sharedMaterials = ms;
+                    }
+                }
+            }
+            P("abandoned_soviet_garages_pack_game-ready", new Vector3(WalkInR + 13f, 0.08f, 162f), -90f, 0f, 16f);
+            P("kiosk_k67", new Vector3(WalkInL + 0.9f, 0.08f, 151f), 90f, 2.6f);
+            // the taksofon on the booth's back wall, over the old placeholder box
+            var booth = GameObject.Find("PhoneBooth");
+            if (booth != null)
+            {
+                var ph = NBStreetKit.Place("old_soviet_payphone", booth.transform, Vector3.zero, 0f, 0.55f, 0f, "Taksofon", false);
+                if (ph != null)
+                {
+                    ph.transform.localPosition = new Vector3(0f, 1.1f, 0.95f / 2f - 0.13f);
+                    ph.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                    n++;
+                }
+            }
+            Debug.Log($"NB street: Sketchfab models placed: {n}");
+        }
+
         static void BuildClutter(Transform props)
         {
             // benches along the left walk, trash, branches, crates, grass tufts at bases

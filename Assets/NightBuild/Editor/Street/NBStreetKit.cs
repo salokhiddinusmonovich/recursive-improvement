@@ -413,6 +413,8 @@ namespace NightBuild.EditorTools
                 string p = $"{dir}/{key}/{key}_1k.gltf";
                 if (File.Exists(p)) return p;
             }
+            string sf = $"{ThirdDir}/Sketchfab/{key}/{key}.glb";      // CC BY models from Sketchfab (see CREDITS.md)
+            if (File.Exists(sf)) return sf;
             string md = $"{ThirdDir}/Models/{key}";
             if (Directory.Exists(md))
                 foreach (var ext in new[] { "*.glb", "*.gltf", "*.fbx", "*.obj" })
