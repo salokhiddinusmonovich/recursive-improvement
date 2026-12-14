@@ -40,6 +40,8 @@ namespace NightBuild
         {
             if (Instance != null) return;
             var g = new GameObject("NBPerf"); DontDestroyOnLoad(g); Instance = g.AddComponent<NBPerf>();
+            sceneT = Time.realtimeSinceStartup;
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "NightBuild") Instance.StartCoroutine(Instance.PrewarmFactory());
             int tier = PlayerPrefs.HasKey("nb_tier") ? PlayerPrefs.GetInt("nb_tier") : Detect(out _);
             ShowFps = PlayerPrefs.GetInt("nb_fps", 0) == 1;
             DynamicRes = PlayerPrefs.GetInt("nb_dynres", 1) == 1;
@@ -145,7 +147,53 @@ namespace NightBuild
 
         void OnEnable() { UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnScene; }
         void OnDisable() { UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnScene; }
-        void OnScene(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m) { ApplyCameras(); }
+        static float sceneT, worstDt; static int hitches; int goodWindows;
+        void OnApplicationQuit() { Debug.Log($"NBPERF worst frame {worstDt * 1000f:0} ms, hitches over 250 ms: {hitches}"); }
+        void OnScene(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m) { Debug.Log($"NBPERF scene done worst frame {worstDt * 1000f:0} ms, hitches {hitches}"); worstDt = 0f; hitches = 0; sceneT = Time.realtimeSinceStartup; ApplyCameras(); if (s.name == "Street") StartCoroutine(PrewarmStreet()); else if (s.name == "NightBuild") StartCoroutine(PrewarmFactory()); }
+
+        // first sight of a new material compiles its pipeline on the spot (a hitch mid-walk): draw the street once from a few
+        // points into a tiny texture while the screen is still black after the load
+        // the same for the factory, from every zone, while the menu is up (a fresh pipeline cache otherwise stalls the cold open)
+        static bool factoryWarm;
+        System.Collections.IEnumerator PrewarmFactory()
+        {
+            if (factoryWarm) yield break; factoryWarm = true;
+            yield return null; yield return null;
+            var main = Camera.main; if (main == null) yield break;
+            var go = new GameObject("NBPrewarmCam"); var c = go.AddComponent<Camera>(); c.CopyFrom(main); c.enabled = false;
+            var rtw = new RenderTexture(256, 144, 24, RenderTextureFormat.DefaultHDR); c.targetTexture = rtw;
+            float t0 = Time.realtimeSinceStartup; int n = 0;
+            var spots = new[] { new Vector3(-0.5f, 1.6f, 1.8f), new Vector3(8f, 1.6f, -1.95f), new Vector3(15f, 1.6f, -1.9f), new Vector3(20f, 1.6f, -1.95f), new Vector3(27f, 1.6f, -6f), new Vector3(27f, 1.6f, -18f),
+                                new Vector3(56f, 1.6f, -7f), new Vector3(23.5f, 1.6f, 5.5f), new Vector3(35f, 1.6f, 11.2f), new Vector3(50f, 1.6f, 8.6f), new Vector3(34.3f, 1.6f, -21f), new Vector3(30f, -2.4f, -8f) };
+            foreach (var sp in spots)
+                foreach (float yaw in new[] { 0f, 90f, 180f, 270f })
+                {
+                    go.transform.SetPositionAndRotation(sp, Quaternion.Euler(8f, yaw, 0f));
+                    c.Render(); n++;
+                    if (n % 4 == 0) yield return null;
+                }
+            c.targetTexture = null; rtw.Release(); Destroy(go);
+            Debug.Log($"NBPERF factory prewarm {n} views in {Time.realtimeSinceStartup - t0:0.0} s");
+        }
+
+        System.Collections.IEnumerator PrewarmStreet()
+        {
+            yield return null; yield return null;
+            var main = Camera.main; if (main == null) yield break;
+            var go = new GameObject("NBPrewarmCam"); var c = go.AddComponent<Camera>(); c.CopyFrom(main); c.enabled = false;
+            var rtw = new RenderTexture(256, 144, 24, RenderTextureFormat.DefaultHDR);
+            c.targetTexture = rtw;
+            float t0 = Time.realtimeSinceStartup; int n = 0;
+            foreach (float z in new[] { 0f, 30f, 60f, 90f, 120f, 150f, 176f, 200f, 230f })
+                foreach (float yaw in new[] { 0f, 90f, -90f, 180f })
+                {
+                    go.transform.SetPositionAndRotation(new Vector3(main.transform.position.x, 1.7f, z), Quaternion.Euler(0f, yaw, 0f));
+                    c.Render(); n++;
+                    if (n % 6 == 0) yield return null;
+                }
+            c.targetTexture = null; rtw.Release(); Destroy(go);
+            Debug.Log($"NBPERF street prewarm {n} views in {Time.realtimeSinceStartup - t0:0.0} s");
+        }
 
         // shadowed lights are the big cost (each shadowed point light renders the casters 6 times): only the nearest few keep
         // their shadow, by tier. The flashlight always keeps its own.
@@ -191,15 +239,25 @@ namespace NightBuild
             fpsAcc += dt; fpsN++; fpsT += dt;
             if (fpsT >= 0.5f) { fpsShow = fpsN / fpsAcc; fpsAcc = 0f; fpsN = 0; fpsT = 0f; }
 
-            // dynamic resolution
+            // hitch log: any frame over 0.25 s after the first 2 s of a scene, and the worst one per scene
+            if (Time.realtimeSinceStartup - sceneT > 2f)
+            {
+                if (dt > 0.25f) { hitches++; Debug.Log($"NBPERF hitch {dt * 1000f:0} ms scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name} t={Time.realtimeSinceStartup - sceneT:0.0}"); }
+                if (dt > worstDt) worstDt = dt;
+            }
+            // dynamic resolution. Frames over 0.1 s are loads/hitches, not load on the GPU: skipped. With the 60 fps cap the game can
+            // never run "faster than needed", so it steps back up after it has held the target for a while (not on spare headroom)
             if (!DynamicRes || rt == null || forcedScale > 0f) return;
+            if (dt > 0.1f || Time.timeScale == 0f || Time.realtimeSinceStartup - sceneT < 4f) return;
             acc += dt; accN++; cooldown -= dt;
             if (acc < 2f) return;
             float avg = acc / accN; acc = 0f; accN = 0;
-            if (cooldown > 0f || Time.timeScale == 0f) return;
+            if (cooldown > 0f) return;
             float target = Tier <= 0 ? 1f / 30f : 1f / 60f;
-            float minS = Tier <= 0 ? 0.42f : 0.5f; if (avg > target * 1.08f && Scale > minS) { Scale = Mathf.Max(minS, Scale - 0.05f); rt.renderScale = Scale; cooldown = 1f; Debug.Log($"NBPERF dynres down {Scale:0.00} ({1f / avg:0} fps)"); }
-            else if (avg < target * 0.75f && Scale < scaleCap) { Scale = Mathf.Min(scaleCap, Scale + 0.05f); rt.renderScale = Scale; cooldown = 3f; }
+            float minS = Tier <= 0 ? 0.42f : Tier == 1 ? 0.5f : 0.6f;
+            if (avg > target * 1.12f) { goodWindows = 0; if (Scale > minS) { Scale = Mathf.Max(minS, Scale - 0.05f); rt.renderScale = Scale; cooldown = 1f; Debug.Log($"NBPERF dynres down {Scale:0.00} ({1f / avg:0} fps)"); } }
+            else if (avg < target * 1.03f) { if (++goodWindows >= 3 && Scale < scaleCap) { goodWindows = 0; Scale = Mathf.Min(scaleCap, Scale + 0.05f); rt.renderScale = Scale; cooldown = 2f; Debug.Log($"NBPERF dynres up {Scale:0.00} ({1f / avg:0} fps)"); } }
+            else goodWindows = 0;
         }
 
         GUIStyle st;

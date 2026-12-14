@@ -540,6 +540,13 @@ namespace NightBuild
             bool facing = Vector3.Dot(pc.forward, (deskLook - pc.position).normalized) > 0.3f;
             WatchingCctv = AtDesk || (near && facing);
             if (!AtDesk && !(near && facing)) return;   // the monitors are off screen: nothing to draw
+            // weak GPUs: each extra camera render is a whole pipeline pass (a hitch on an iGPU); walking past, the screens
+            // keep their last picture and only the desk feed runs, every third frame, once you sit down
+            if (NBPerf.Tier <= 1)
+            {
+                if (AtDesk && Time.frameCount % 3 == 0) { feeds[deskFeed].cam.Render(); feeds[deskFeed].lastRender = now; }
+                return;
+            }
             // the active desk feed every frame (every other frame on the low tiers); the rest round-robin at ~5 fps each
             if (AtDesk && (NBPerf.Tier >= 3 || (Time.frameCount & 1) == 0)) { feeds[deskFeed].cam.Render(); feeds[deskFeed].lastRender = now; }
             feedClock += Time.deltaTime;
