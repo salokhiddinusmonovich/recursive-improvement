@@ -579,6 +579,7 @@ MonoBehaviour:
     - 0.9429161
     - 0.93115824
     - 0.91166073
+    rootSpeed: 0.0032486857
   - name: walk
     fps: 30
     frames: 40
@@ -1145,6 +1146,7 @@ MonoBehaviour:
     - 0.97250646
     - 0.96400905
     - 0.9561958
+    rootSpeed: 0.0030195303
   - name: jog
     fps: 30
     frames: 28
@@ -1543,6 +1545,7 @@ MonoBehaviour:
     - 1.0144409
     - 0.99051076
     - 0.9542045
+    rootSpeed: 0.00024476173
   - name: run
     fps: 30
     frames: 20
@@ -1829,6 +1832,7 @@ MonoBehaviour:
     - 1.015725
     - 1.0061668
     - 0.9845154
+    rootSpeed: 0.0010581797
   - name: crawl
     fps: 30
     frames: 60
@@ -2675,6 +2679,7 @@ MonoBehaviour:
     - 0.52206177
     - 0.51755506
     - 0.5143408
+    rootSpeed: 0.0011312452
   - name: idle
     fps: 30
     frames: 75
@@ -3731,6 +3736,7 @@ MonoBehaviour:
     - 0.9557995
     - 0.9562286
     - 0.9565725
+    rootSpeed: 0.00008902345
   - name: idle_zombie
     fps: 30
     frames: 40
@@ -4297,6 +4303,7 @@ MonoBehaviour:
     - 0.81541026
     - 0.8132886
     - 0.81178945
+    rootSpeed: 0.00017450406
   - name: attack
     fps: 30
     frames: 54
@@ -5059,6 +5066,7 @@ MonoBehaviour:
     - 0.813415
     - 0.81210643
     - 0.8112842
+    rootSpeed: 0.0010463068
   - name: lunge
     fps: 30
     frames: 30
@@ -5485,6 +5493,7 @@ MonoBehaviour:
     - 0.9045439
     - 0.90219396
     - 0.9006416
+    rootSpeed: 0.0007230154
   - name: standup_chair
     fps: 30
     frames: 31
@@ -5925,6 +5934,7 @@ MonoBehaviour:
     - 0.9569084
     - 0.95700055
     - 0.95697224
+    rootSpeed: 0.24514642
   - name: standup_floor
     fps: 30
     frames: 46
@@ -6575,6 +6585,7 @@ MonoBehaviour:
     - 0.91879815
     - 0.9392822
     - 0.95231295
+    rootSpeed: 0.101794176
   - name: hit
     fps: 30
     frames: 10
@@ -6721,3 +6732,4 @@ MonoBehaviour:
     - 0.9516202
     - 0.9544229
     - 0.95593596
+    rootSpeed: 0.08706527
