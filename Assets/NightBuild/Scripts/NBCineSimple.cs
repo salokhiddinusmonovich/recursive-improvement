@@ -893,6 +893,12 @@ namespace NightBuild
             robot.transform.position = new Vector3(0f, -50f, 0f);   // not there yet
             SetEyes(0f);
             // only our tube lights this stretch: the corridor's own lamps go dark for the shot and come back after
+            // the camera floats free for this shot: the player's own body and FP arms must not be in front of it
+            var hiddenBody = new System.Collections.Generic.List<Renderer>();
+            foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                if (r.enabled && (r.transform.IsChildOf(player.transform) || r.GetComponentInParent<NBEngineer>() != null || (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("NB_FPArms"))))
+                { r.enabled = false; hiddenBody.Add(r); }
+            Debug.Log($"NBCOLDOPEN hid {hiddenBody.Count} player-body renderers");
             var dimmed = new System.Collections.Generic.List<Light>();
             foreach (var L in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (L.enabled && L.type != LightType.Directional && Mathf.Abs(L.transform.position.z + 1.95f) < 3f && L.transform.position.x > 6f && L.transform.position.x < 34f && L.transform.position.y > -1f)
@@ -962,6 +968,7 @@ namespace NightBuild
             Card = " "; CardAlpha = 1f;   // hard cut to black
             Destroy(tube.gameObject); Destroy(fill.gameObject); Destroy(dress.gameObject); if (buzz != null) Destroy(buzz.gameObject); Destroy(sting.gameObject, 4f);
             foreach (var L in dimmed) if (L != null) L.enabled = true;
+            foreach (var r in hiddenBody) if (r != null) r.enabled = true;
             yield return new WaitForSeconds(0.9f);
             Card = "RECURSIVE IMPROVEMENT";
             for (float t = 0; t < 2.2f; t += Time.deltaTime) { CardAlpha = 1f; yield return null; }
