@@ -428,7 +428,7 @@ namespace NightBuild.EditorTools
         public static bool HasModel(string key) => ModelPath(key) != null && AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath(key)) != null;
 
         /// Places a model scaled to a height (or width if height <= 0), bottom-centre at pos, buried by 'sink' metres.
-        public static GameObject Place(string key, Transform parent, Vector3 pos, float yaw, float height, float width = 0f, string name = null, bool collider = true, float sink = 0f)
+        public static GameObject Place(string key, Transform parent, Vector3 pos, float yaw, float height, float width = 0f, string name = null, bool collider = true, float sink = 0f, float modelPitch = 0f)
         {
             string path = ModelPath(key);
             if (path == null) return null;
@@ -438,7 +438,7 @@ namespace NightBuild.EditorTools
             root.transform.SetParent(parent, false);
             var inst = (GameObject)PrefabUtility.InstantiatePrefab(src) ?? Object.Instantiate(src);
             inst.transform.SetParent(root.transform, false);
-            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.identity; inst.transform.localScale = Vector3.one;
+            inst.transform.localPosition = Vector3.zero; inst.transform.localRotation = Quaternion.Euler(modelPitch, 0f, 0f); inst.transform.localScale = Vector3.one;   // modelPitch: fix a Z-up export
             var b = NBPolyHaven.LocalBounds(root.transform, inst);
             if (b.size.sqrMagnitude < 1e-8f) { Object.DestroyImmediate(root); return null; }
             float s = 1f;

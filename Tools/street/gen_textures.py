@@ -287,6 +287,7 @@ def signs():
     sign("sign_noentry.png", "БЕГОНАЛАРГА КИРИШ ТАҚИҚЛАНАДИ", 1024, 160, (220, 214, 200), (150, 30, 24), FONT_B, None, 0.55)
     sign("sign_kiosk.png", "ГАЗЕТАЛАР  ЖУРНАЛЛАР", 1024, 128, (34, 70, 110), (230, 225, 210), FONT_B, None, 0.5, border=False)
     sign("sign_phone.png", "ТЕЛЕФОН", 512, 128, (170, 40, 30), (235, 230, 215), FONT_B, None, 0.45, border=False)
+    sign("sign_detour.png", "AYLANMA YO'L  \u2192", 768, 192, (230, 200, 40), (25, 22, 18), FONT_B, None, 0.35)
     sign("sign_bread.png", "НОН  СУТ", 1024, 160, (230, 225, 210), (40, 60, 120), FONT_B, None, 0.5, border=False)
     sign("sign_street.png", "ЗАВОД КЎЧАСИ", 768, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
     sign("sign_house.png", "17", 256, 192, (30, 60, 120), (235, 235, 230), FONT_B, None, 0.35)
