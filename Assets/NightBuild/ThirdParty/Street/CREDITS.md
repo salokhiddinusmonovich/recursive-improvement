@@ -147,3 +147,19 @@ Downloaded unmodified as glTF (GLB); in the game they are rescaled and placed. T
 | Kiosk K67 | Cnodax | https://sketchfab.com/3d-models/none-cb9ff244c8cd4c1aad7fc47184e91c21 |
 | Old Soviet Bench Rework | MrUnity | https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8 |
 | Old Soviet Payphone | Richard Speight | https://sketchfab.com/3d-models/none-5dbd7fd069744e55869c66566c981d4c |
+| Bench 6 USSR (Game ready) | Nikita Filimonov | https://sketchfab.com/3d-models/bench-6-ussr-game-ready-12e4fb18364a4590862eb871c60c6b45 |
+| Trash Can | Unka II | https://sketchfab.com/3d-models/trash-can-3e4c8c57443c437c97e2f94cc7373a21 |
+| Soviet Trash Bin | Nathan Powell | https://sketchfab.com/3d-models/soviet-trash-bin-510bece0bc46428593d847816b036743 |
+| UAZ 001 | hawol | https://sketchfab.com/3d-models/uaz-001-09016f12adde42e996c29209635e2b92 |
+| LAZ-699 Soviet Bus | spacelynxcanfly | https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452 |
+| trolley ZIU-682G | gildermanvladimir089 | https://sketchfab.com/3d-models/trolley-ziu-682g-682-ad0b00db23164b13998150433c73fb4f |
+| Modular Chain Link Fence Set | FrodoUndead | https://sketchfab.com/3d-models/modular-chain-link-fence-set-bd85a8005ff0403cab2f1e9845016b8f |
+| FREE Lowpoly Barrels Set | Gamefruit | https://sketchfab.com/3d-models/free-lowpoly-barrels-set-18860cfaa1054b33a5c99bca9250e8da |
+| Tires trash heap - low poly from scan | boat_dfk | https://sketchfab.com/3d-models/tires-trash-heap-low-poly-from-scan-2a00a391cf0e43a3bd4a45c3ad3238aa |
+| Paper debris | Sousinho | https://sketchfab.com/3d-models/paper-debris-457624d2526744d8890d50d811ef45d7 |
+| Rusty Soviet Slide | shtran | https://sketchfab.com/3d-models/rusty-soviet-slide-ed352ad8725a47c79c786ddc398936ed |
+| Seesaw Type-1 | targa | https://sketchfab.com/3d-models/seesaw-type-1-9855438bf7d14f9b8a83e779c03e937f |
+| Newspaper Stack | karlwirbelwind | https://sketchfab.com/3d-models/cc0-newspaper-stack-ready-to-unity-hdrp-c4311a0b918643af97904e10c7a34efc |
+| Manhole | DJMaesen | https://sketchfab.com/3d-models/manhole-bbf5c9aa04c24fbaba328728d955777d |
+| Old tree | evolveduk | https://sketchfab.com/3d-models/old-tree-3cb4d59eb4844dc4802480e9ee53785e |
+| Small self-stand fence OKP | Aleksey Kozhemyakin | https://sketchfab.com/3d-models/small-self-stand-fence-okp-9c78bf2e37bb44a98a25db07ce749487 |
