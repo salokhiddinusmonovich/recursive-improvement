@@ -280,9 +280,10 @@ namespace NightBuild
                 float kd = Vector3.Distance(player.transform.position, keyRing.position);
                 keyJingleT -= Time.deltaTime;
                 if (kd < 8f && keyJingleT <= 0f) { keyJingleT = 6f; NBSoundtrack.Play3D(NBSoundtrack.Clip("Recorded/nb_rec_metal_clang_01"), keyRing.position, 0.22f, 2.4f, 10f, 1f); }
-                if (keyGlint == null) { keyGlint = new GameObject("KeyGlint").AddComponent<Light>(); keyGlint.type = LightType.Point; keyGlint.range = 0.5f; keyGlint.color = new Color(1f, 0.9f, 0.6f); keyGlint.shadows = LightShadows.None; keyGlint.transform.position = keyRing.position + Vector3.up * 0.08f; }
+                if (keyGlint == null) { keyGlint = new GameObject("KeyGlint").AddComponent<Light>(); keyGlint.type = LightType.Point; keyGlint.range = 1.2f; keyGlint.color = new Color(1f, 0.9f, 0.6f); keyGlint.shadows = LightShadows.None; keyGlint.transform.position = keyRing.position + Vector3.up * 0.08f; }
                 var cmT = player.cam.transform; Vector3 tk = keyRing.position - cmT.position;
-                keyGlint.intensity = (night != null && night.LampOn && tk.magnitude < 9f && Vector3.Dot(cmT.forward, tk.normalized) > 0.97f) ? 2.5f : 0f;
+                // a soft pulse within 7 m, no flashlight or exact aim needed (first-timers walked past it)
+                keyGlint.intensity = tk.magnitude < 7f ? 1.2f + 0.8f * Mathf.Sin(Time.time * 4f) + (Vector3.Dot(cmT.forward, tk.normalized) > 0.95f ? 1f : 0f) : 0f;
             }
             else if (keyGlint != null) Destroy(keyGlint.gameObject);
             // the guard's keys

@@ -162,7 +162,7 @@ namespace NightBuild
             var main = Camera.main; if (main == null) yield break;
             var go = new GameObject("NBPrewarmCam"); var c = go.AddComponent<Camera>(); c.CopyFrom(main); c.enabled = false;
             var rtw = new RenderTexture(256, 144, 24, RenderTextureFormat.DefaultHDR); c.targetTexture = rtw;
-            float t0 = Time.realtimeSinceStartup; int n = 0;
+            float t0 = Time.realtimeSinceStartup; int n = 0; warming++;
             var spots = new[] { new Vector3(-0.5f, 1.6f, 1.8f), new Vector3(8f, 1.6f, -1.95f), new Vector3(15f, 1.6f, -1.9f), new Vector3(20f, 1.6f, -1.95f), new Vector3(27f, 1.6f, -6f), new Vector3(27f, 1.6f, -18f),
                                 new Vector3(56f, 1.6f, -7f), new Vector3(23.5f, 1.6f, 5.5f), new Vector3(35f, 1.6f, 11.2f), new Vector3(50f, 1.6f, 8.6f), new Vector3(34.3f, 1.6f, -21f), new Vector3(30f, -2.4f, -8f) };
             foreach (var sp in spots)
@@ -172,7 +172,7 @@ namespace NightBuild
                     c.Render(); n++;
                     if (n % 4 == 0) yield return null;
                 }
-            c.targetTexture = null; rtw.Release(); Destroy(go);
+            c.targetTexture = null; rtw.Release(); Destroy(go); warming--;
             Debug.Log($"NBPERF factory prewarm {n} views in {Time.realtimeSinceStartup - t0:0.0} s");
         }
 
@@ -183,7 +183,7 @@ namespace NightBuild
             var go = new GameObject("NBPrewarmCam"); var c = go.AddComponent<Camera>(); c.CopyFrom(main); c.enabled = false;
             var rtw = new RenderTexture(256, 144, 24, RenderTextureFormat.DefaultHDR);
             c.targetTexture = rtw;
-            float t0 = Time.realtimeSinceStartup; int n = 0;
+            float t0 = Time.realtimeSinceStartup; int n = 0; warming++;
             foreach (float z in new[] { 0f, 30f, 60f, 90f, 120f, 150f, 176f, 200f, 230f })
                 foreach (float yaw in new[] { 0f, 90f, -90f, 180f })
                 {
@@ -191,7 +191,7 @@ namespace NightBuild
                     c.Render(); n++;
                     if (n % 6 == 0) yield return null;
                 }
-            c.targetTexture = null; rtw.Release(); Destroy(go);
+            c.targetTexture = null; rtw.Release(); Destroy(go); warming--;
             Debug.Log($"NBPERF street prewarm {n} views in {Time.realtimeSinceStartup - t0:0.0} s");
         }
 
@@ -261,9 +261,16 @@ namespace NightBuild
         }
 
         GUIStyle st;
+        static int warming; GUIStyle wst;
         void OnGUI()
         {
-            if (!ShowFps || Event.current.type != EventType.Repaint) return;
+            if (Event.current.type != EventType.Repaint) return;
+            if (warming > 0)
+            {
+                if (wst == null) wst = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(14, Screen.height / 45), alignment = TextAnchor.LowerRight, normal = { textColor = new Color(0.85f, 0.85f, 0.8f, 0.85f) } };
+                GUI.Label(new Rect(Screen.width - 420, Screen.height - 60, 400, 44), "Yuklanmoqda" + new string('.', 1 + (int)(Time.realtimeSinceStartup * 3f) % 3), wst);
+            }
+            if (!ShowFps) return;
             if (st == null) st = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(12, Screen.height / 60), normal = { textColor = new Color(0.8f, 1f, 0.8f) } };
             GUI.Label(new Rect(10, 6, 400, 40), $"{fpsShow:0} FPS  {1000f / Mathf.Max(1f, fpsShow):0.0} ms  {Names[Tier]}  {Mathf.RoundToInt(Scale * 100)}%", st);
         }

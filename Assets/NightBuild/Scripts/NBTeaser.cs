@@ -639,6 +639,9 @@ namespace NightBuild
                 Debug.Log($"NBHT inst fuses_in={g.Inserted} gate={g.GateOpen}");
                 // the guard's keys in the archive (the robot guards them), then the dock doors
                 var kr = g.KeyRing;
+                // what a player has to go on: the yellow lamp; the keys must be under it, glinting, with a prompt
+                var kLamp = GameObject.Find("KeysLamp");
+                if (kr != null) Debug.Log($"NBQA keys signpost lamp={(kLamp != null)} lampToKeys={(kLamp != null ? Vector3.Distance(new Vector3(kLamp.transform.position.x, 0, kLamp.transform.position.z), new Vector3(kr.position.x, 0, kr.position.z)) : -1f):0.00} m" + (kLamp == null ? "  FAIL: no signpost" : ""));
                 if (kr != null)
                 {
                     Vector3 kp = kr.position; float kbest = 99f;

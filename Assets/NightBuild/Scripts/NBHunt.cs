@@ -137,13 +137,13 @@ namespace NightBuild
 
         // ---------------- webcam blink mode ----------------
         int camStage;              // 0 off, 1 asking, 2 calibrating, 3 result
-        string camNote; float camNoteT;
+        string camNote; float camNoteT; string camToast; float camToastT;
         public static bool BlinkMode => NBBlink.Enabled && NBBlink.Calibrated && NBBlink.Available;
 
-        public static bool WebcamPref { get => PlayerPrefs.GetInt("nb_webcam", 0) == 1; set { PlayerPrefs.SetInt("nb_webcam", value ? 1 : 0); PlayerPrefs.Save(); } }
+        public static bool WebcamPref { get => PlayerPrefs.GetInt("nb_webcam_v2", 0) == 1; set { PlayerPrefs.SetInt("nb_webcam_v2", value ? 1 : 0); PlayerPrefs.Save(); } }
         // skipping only counts once Enter has been released since this screen opened (a held Enter from the menu skipped calibration)
         bool skipArmed;
-        bool SkipPressed() { if (Auto) return false; if (!NBInput.Held(NBKey.Enter)) skipArmed = true; return skipArmed && NBInput.SkipHold(); }
+        bool SkipPressed() { if (Auto) return false; if (Input.GetKey(KeyCode.Escape)) return true; if (!NBInput.Held(NBKey.Enter)) skipArmed = true; return skipArmed && NBInput.SkipHold(); }
         bool camBusy;
 
         IEnumerator CameraSetup()
@@ -173,7 +173,7 @@ namespace NightBuild
             {
                 NBBlink.SetEnabled(true);
                 float w = 0f;
-                camNote = "KAMERA ULANMOQDA…  (o'tkazib yuborish: ENTER ni bosib turing)";
+                camNote = "KAMERA ULANMOQDA…  (o'tkazib yuborish: ESC)";
                 bool skip = false;
                 while (!NBBlink.Available && string.IsNullOrEmpty(NBBlink.LastError) && w < 6f && !skip) { w += Time.deltaTime; skip = SkipPressed(); yield return null; }
                 if (!NBBlink.Available && !skip)
@@ -214,20 +214,11 @@ namespace NightBuild
                 : !NBBlink.Available ? "Kamera ulanmagan yoki band (boshqa dastur ishlatyapti). Uni yoping."
                 : !NBBlink.FaceTracked ? "Kamera ishlayapti, lekin yuz ko'rinmadi — yorug'likni yoqing, kameraga qarang."
                 : "Kalibrlash muvaffaqiyatsiz — yuzni 3 soniya to'g'ri tuting.";
-            camNote = ok ? why : why + "\n[R] — qayta urinish";
+            camNote = why;
             if (!ok) NBBlink.SetEnabled(false);
             Debug.Log($"NBHUNT camera ok={ok} err={NBBlink.LastError} avail={NBBlink.Available} face={NBBlink.FaceTracked} reason='{why}'");
-            if (!ok && pick == 1)
-            {
-                for (float t5 = 0; t5 < 4f; t5 += Time.deltaTime)
-                {
-                    if (Input.GetKeyDown(KeyCode.R)) { camStage = 0; yield return CameraSetupInner(); yield break; }
-                    yield return null;
-                }
-                camStage = 0; yield break;
-            }
-            yield return new WaitForSeconds(2.2f);
-            camStage = 0;
+            // the result is a short toast over the game (never a blocking screen); retry lives in Sozlamalar -> KAMERA -> Kalibrlash
+            camStage = 0; camToast = camNote; camToastT = Time.unscaledTime + 2.5f;
         }
 
         /// Offscreen test eyes: open, then (when the test asks) closed for a while.
@@ -340,6 +331,13 @@ namespace NightBuild
                 GUI.Label(new Rect(W - 140 * k, 20 * k, 120 * k, 40 * k), ic, sSmall);
                 GUI.color = prev;
             }
+            if (camStage == 0 && camToast != null && Time.unscaledTime < camToastT)
+            {
+                float th = sSmall.CalcHeight(new GUIContent(camToast), W * 0.6f) + 16;
+                GUI.color = new Color(0, 0, 0, 0.6f); GUI.DrawTexture(new Rect(W * 0.2f, H * 0.82f, W * 0.6f, th), black); GUI.color = Color.white;
+                sSmall.normal.textColor = new Color(0.92f, 0.9f, 0.86f);
+                GUI.Label(new Rect(W * 0.2f + 8, H * 0.82f + 8, W * 0.6f - 16, th - 16), camToast, sSmall);
+            }
             if (camStage > 0)
             {
                 GUI.color = Color.black; GUI.DrawTexture(new Rect(0, 0, W, H), black); GUI.color = Color.white;
@@ -360,9 +358,10 @@ namespace NightBuild
                     GUI.color = new Color(1, 1, 1, 0.2f); GUI.DrawTexture(new Rect(W / 2 - 130 * k, H * 0.52f + 4 * k, 290 * k, 6 * k), Texture2D.whiteTexture);
                     GUI.color = new Color(0.9f, 0.88f, 0.82f); GUI.DrawTexture(new Rect(W / 2 - 130 * k, H * 0.52f + 4 * k, 290 * k * Mathf.Clamp01(NBBlink.EyeOpen01), 6 * k), Texture2D.whiteTexture);
                     GUI.color = Color.white;
-                    if (!string.IsNullOrEmpty(camNote)) GUI.Label(new Rect(W * 0.1f, H * 0.6f, W * 0.8f, 60 * k), camNote, sBig);
+                    if (!string.IsNullOrEmpty(camNote)) GUI.Label(new Rect(W * 0.1f, H * 0.6f, W * 0.8f, sBig.CalcHeight(new GUIContent(camNote), W * 0.8f) + 8), camNote, sBig);
+                    GUI.Label(new Rect(W * 0.1f, H * 0.9f, W * 0.8f, 40 * k), "ESC — kamerasiz o'ynash", sSmall);
                 }
-                else GUI.Label(new Rect(W * 0.1f, H * 0.4f, W * 0.8f, 120 * k), camNote, sBig);
+                else GUI.Label(new Rect(W * 0.1f, H * 0.4f, W * 0.8f, sBig.CalcHeight(new GUIContent(camNote ?? ""), W * 0.8f) + 8), camNote, sBig);
                 return;
             }
             if (headphones)

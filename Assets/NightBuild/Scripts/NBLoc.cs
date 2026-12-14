@@ -379,7 +379,7 @@ namespace NightBuild
             ["i_obj_breaker"] = new[] { "Put the fuses in the breaker (basement)", "Вставь предохранители в щиток (подвал)", "Saqlagichlarni shchitga qo'ying — PODVAL: zinadan pastga, qizil chiroqlar ortidan, [E]" },
             ["i_obj_gate"] = new[] { "The gate is open. Get out!", "Ворота открыты. Беги!", "Darvoza ochiq. Qoching!" },
             ["i_take"] = new[] { "[E] Take the fuse", "[E] Взять предохранитель", "[E] Saqlagichni olish" },
-            ["i_obj_keys"] = new[] { "Power is on. Find the guard's keys", "Питание есть. Найди ключи охранника", "Tok bor. Qorovul kalitlari — ARXIV xonasida, sharqiy devordagi yashik ustida (qorovul postidan o'tib, koridorda o'ngdagi eshik, sariq chiroq)" },
+            ["i_obj_keys"] = new[] { "Power is on. Find the guard's keys", "Питание есть. Найди ключи охранника", "Tok bor. Kalit: ARXIV xonasi — qorovul postidan keyin o'ngdagi eshik, sariq chiroq ostidagi yashik" },
             ["i_cctv"] = new[] { "[E] Sit at the monitors", "[E] Сесть к мониторам", "[E] Monitorlar oldiga o'tirish" },
             ["i_cctv_help"] = new[] { "1-6 / ← →  camera     E / Esc  stand up", "1-6 / ← →  камера     E / Esc  встать", "1-6 / ← →  kamera     E / Esc  turish" },
             ["i_cctv_lost"] = new[] { "NO SIGNAL", "НЕТ СИГНАЛА", "SIGNAL YO'Q" },
