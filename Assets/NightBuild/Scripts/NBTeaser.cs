@@ -748,13 +748,21 @@ namespace NightBuild
                 if (Time.time > nextBlink) { closeUntil = Time.time + 0.35f; nextBlink = Time.time + Random.Range(3f, 6f); }
                 NBBlink.FeedSyntheticEAR(Time.time < closeUntil ? 0.08f : 0.30f, et);
                 string ph = sg.State.ToString();
+                if (P == null) break;
+                if ((Time.frameCount % 300) == 0)
+                {
+                    var near = new System.Text.StringBuilder();
+                    foreach (var c in Physics.OverlapSphere(P.transform.position + Vector3.up * 0.9f + Vector3.forward * 0.6f, 1.2f, ~0, QueryTriggerInteraction.Collide))
+                    { var tr = c.transform; string path = tr.name; for (int k = 0; k < 3 && tr.parent != null; k++) { tr = tr.parent; path = tr.name + "/" + path; } near.Append($" [{path} {c.GetType().Name} trig={c.isTrigger}]"); }
+                    Debug.Log($"NBHT street pos={P.transform.position} goal={goal} state={ph} t={Time.time - t0:0.0} near:{near}");
+                }
                 if (ph != lastPhase) { Debug.Log($"NBHT street phase={ph} z={P.transform.position.z:0.0} t={Time.time - t0:0.0} finale={NBFinale.Stage}"); lastPhase = ph; Grab(Path.Combine(dir, $"street_{++shot}_{ph}.jpg")); }
                 if (sg.State == NBStreetGame.Phase.Walk || sg.State == NBStreetGame.Phase.Glimpse || sg.State == NBStreetGame.Phase.Stalk)
                 {
                     Vector3 p = P.transform.position;
                     Vector3 to = new Vector3(goal.x, p.y, goal.z);
                     // the pavement first, then cut across to the shelter
-                    if (Mathf.Abs(goal.z - p.z) > 6f) to = new Vector3(Mathf.Lerp(p.x, goal.x, 0.02f), p.y, goal.z);
+                    if (Mathf.Abs(goal.z - p.z) > 6f) { var navPath = new UnityEngine.AI.NavMeshPath(); if (UnityEngine.AI.NavMesh.SamplePosition(p, out var na, 3f, UnityEngine.AI.NavMesh.AllAreas) && UnityEngine.AI.NavMesh.SamplePosition(goal, out var nb2, 3f, UnityEngine.AI.NavMesh.AllAreas) && UnityEngine.AI.NavMesh.CalculatePath(na.position, nb2.position, UnityEngine.AI.NavMesh.AllAreas, navPath) && navPath.corners.Length > 1) { to = navPath.corners[1]; if ((to - p).sqrMagnitude < 0.04f && navPath.corners.Length > 2) to = navPath.corners[2]; to.y = p.y; } else to = new Vector3(Mathf.Lerp(p.x, goal.x, 0.02f), p.y, goal.z); }   // walk the navmesh route, like a player going round the barriers
                     p = Vector3.MoveTowards(p, to, Time.deltaTime * 3.2f);
                     if (Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out var hit, 6f, ~(1 << 2), QueryTriggerInteraction.Ignore)) p.y = hit.point.y;
                     bool back = ((int)((Time.time - walkT) / 3f)) % 4 == 3;
