@@ -879,6 +879,22 @@ namespace NightBuild
 
         /// 20 s cold open: the dark NII corridor, UNIT-7 standing at the far end under one lamp; the lights stutter and
         /// each time they come back it is closer. Cut to black: "3 SOAT OLDIN".
+        static bool BodyRenderer(Renderer r, Transform playerT) =>
+            r.transform.IsChildOf(playerT) || r.GetComponentInParent<NBEngineer>() != null || r.name.StartsWith("Engineer") || r.name == "armsmesh" ||
+            r.transform.root.name == "Engineer" || (r.sharedMaterial != null && (r.sharedMaterial.name.StartsWith("NB_FPArms") || r.sharedMaterial.name.StartsWith("NB_Eng_")));
+        IEnumerator KeepBodyHidden(System.Collections.Generic.List<Renderer> hidden)
+        {
+            int extra = 0;
+            while (NBStorySimple.Beat == "0_coldopen")
+            {
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+                    if (!r.forceRenderingOff && BodyRenderer(r, player.transform)) { r.forceRenderingOff = true; hidden.Add(r); extra++; }
+                yield return new WaitForSeconds(0.25f);
+            }
+            foreach (var r in hidden) if (r != null) r.forceRenderingOff = false;
+            Debug.Log($"NBCOLDOPEN body shown again (caught {extra} late renderers)");
+        }
+
         IEnumerator ColdOpen(Vector3 seat, Vector3 filmView)
         {
             // Sound-led 17 s hook. Black and a dying tube; a dressed corridor lit by ONE flickering tube; every time the
@@ -896,9 +912,10 @@ namespace NightBuild
             // the camera floats free for this shot: the player's own body and FP arms must not be in front of it
             var hiddenBody = new System.Collections.Generic.List<Renderer>();
             foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None))
-                if (r.enabled && (r.transform.IsChildOf(player.transform) || r.GetComponentInParent<NBEngineer>() != null || (r.sharedMaterial != null && r.sharedMaterial.name.StartsWith("NB_FPArms"))))
-                { r.enabled = false; hiddenBody.Add(r); }
+                if (!r.forceRenderingOff && (r.transform.IsChildOf(player.transform) || r.GetComponentInParent<NBEngineer>() != null || r.name.StartsWith("Engineer") || r.name == "armsmesh" || (r.sharedMaterial != null && (r.sharedMaterial.name.StartsWith("NB_FPArms") || r.sharedMaterial.name.StartsWith("NB_Eng_")))))
+                { r.forceRenderingOff = true; hiddenBody.Add(r); }   // forceRenderingOff: NBEngineer/FP toggle .enabled every frame
             Debug.Log($"NBCOLDOPEN hid {hiddenBody.Count} player-body renderers");
+            StartCoroutine(KeepBodyHidden(hiddenBody));   // the engineer model can spawn after this point: keep catching it
             var dimmed = new System.Collections.Generic.List<Light>();
             foreach (var L in FindObjectsByType<Light>(FindObjectsSortMode.None))
                 if (L.enabled && L.type != LightType.Directional && Mathf.Abs(L.transform.position.z + 1.95f) < 3f && L.transform.position.x > 6f && L.transform.position.x < 34f && L.transform.position.y > -1f)
@@ -968,7 +985,7 @@ namespace NightBuild
             Card = " "; CardAlpha = 1f;   // hard cut to black
             Destroy(tube.gameObject); Destroy(fill.gameObject); Destroy(dress.gameObject); if (buzz != null) Destroy(buzz.gameObject); Destroy(sting.gameObject, 4f);
             foreach (var L in dimmed) if (L != null) L.enabled = true;
-            foreach (var r in hiddenBody) if (r != null) r.enabled = true;
+            foreach (var r in hiddenBody) if (r != null) r.forceRenderingOff = false;
             yield return new WaitForSeconds(0.9f);
             Card = "RECURSIVE IMPROVEMENT";
             for (float t = 0; t < 2.2f; t += Time.deltaTime) { CardAlpha = 1f; yield return null; }

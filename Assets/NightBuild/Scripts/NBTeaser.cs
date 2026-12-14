@@ -236,9 +236,9 @@ namespace NightBuild
                     if (auditRun) { for (int af = 0; af < 20; af++) yield return null; NBAudit.Run("intro_" + lastBeat, new Vector3(-0.5f, 1f, 1.5f), 7f); Grab(Path.Combine(dir, $"audit_{lastBeat}.jpg")); }
                 }
                 if (P != null && robot != null && P.cam != null) { float dcr = Vector3.Distance(P.cam.transform.position, robot.HeadPos); if (dcr < minCamRobot) { minCamRobot = dcr; minCamBeat = lastBeat + "@" + frame; }
-                    if (frame == 800 || frame == 780) { foreach (var vy in new[] { 0.1f, 0.2f, 0.3f, 0.55f })
+                    if (frame == 800 || frame == 780) { foreach (var sm in FindObjectsByType<SkinnedMeshRenderer>(FindObjectsSortMode.None)) if (sm.enabled && !sm.forceRenderingOff && sm.gameObject.activeInHierarchy && Vector3.Distance(sm.bounds.ClosestPoint(P.cam.transform.position), P.cam.transform.position) < 2f) Debug.Log($"NBCOLDSKIN f={frame} {sm.name} layer={sm.gameObject.layer} parent={(sm.transform.parent != null ? sm.transform.parent.name : "-")} root={sm.transform.root.name}"); foreach (var vy in new[] { 0.1f, 0.2f, 0.3f, 0.55f })
                         { var ray = P.cam.ViewportPointToRay(new Vector3(0.5f, vy, 0f)); var hitN = new System.Text.StringBuilder();
-                          foreach (var rr in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) if (rr.enabled && rr.gameObject.activeInHierarchy && rr.bounds.IntersectRay(ray, out float dd) && dd < 4f) hitN.Append($" {rr.name}[{(rr.sharedMaterial != null ? rr.sharedMaterial.name : "-")}]@{dd:0.00}");
+                          foreach (var rr in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) if (rr.enabled && !rr.forceRenderingOff && rr.gameObject.activeInHierarchy && rr.bounds.IntersectRay(ray, out float dd) && dd < 4f) hitN.Append($" {rr.name}[{(rr.sharedMaterial != null ? rr.sharedMaterial.name : "-")}]@{dd:0.00}");
                           Debug.Log($"NBCOLDDIAG f={frame} vy={vy}{hitN}"); } } }
                 if (Time.time - t0 > 600f) break; yield return null;
             }
