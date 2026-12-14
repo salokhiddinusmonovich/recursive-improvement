@@ -762,7 +762,23 @@ namespace NightBuild
                     Vector3 p = P.transform.position;
                     Vector3 to = new Vector3(goal.x, p.y, goal.z);
                     // the pavement first, then cut across to the shelter
-                    if (Mathf.Abs(goal.z - p.z) > 6f) { var navPath = new UnityEngine.AI.NavMeshPath(); if (UnityEngine.AI.NavMesh.SamplePosition(p, out var na, 3f, UnityEngine.AI.NavMesh.AllAreas) && UnityEngine.AI.NavMesh.SamplePosition(goal, out var nb2, 3f, UnityEngine.AI.NavMesh.AllAreas) && UnityEngine.AI.NavMesh.CalculatePath(na.position, nb2.position, UnityEngine.AI.NavMesh.AllAreas, navPath) && navPath.corners.Length > 1) { to = navPath.corners[1]; if ((to - p).sqrMagnitude < 0.04f && navPath.corners.Length > 2) to = navPath.corners[2]; to.y = p.y; } else to = new Vector3(Mathf.Lerp(p.x, goal.x, 0.02f), p.y, goal.z); }   // walk the navmesh route, like a player going round the barriers
+                    // walk like a person: straight at the goal, and when something solid is in the way, try the nearest open heading
+                    // (right first, as the detour sign points). Only after 6 s stuck falls back to the navmesh, and says so
+                    if (Mathf.Abs(goal.z - p.z) > 6f && humanStuck < 6f)
+                    {
+                        Vector3 dir0 = to - p; dir0.y = 0f; dir0.Normalize(); bool found = false;
+                        foreach (float ang in new[] { 0f, 25f, -25f, 50f, -50f, 75f, -75f, 100f, -100f })
+                        {
+                            Vector3 d = Quaternion.Euler(0f, ang, 0f) * dir0;
+                            if (!Physics.CapsuleCast(p + Vector3.up * 0.45f, p + Vector3.up * 1.5f, 0.3f, d, 0.7f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                            { to = p + d * 2f; found = true; if (ang != 0f && Time.frameCount % 60 == 0) Debug.Log($"NBHT street human detour {ang:0} deg at z={p.z:0.0} x={p.x:0.0}"); break; }
+                        }
+                        Vector3 before = P.transform.position;
+                        if (!found || (Time.frameCount % 30 == 0 && (before - lastHumanPos).sqrMagnitude < 0.09f)) humanStuck += found ? 0.5f : Time.deltaTime; else if (found) humanStuck = Mathf.Max(0f, humanStuck - Time.deltaTime);
+                        if (Time.frameCount % 30 == 0) lastHumanPos = before;
+                        if (humanStuck >= 6f) Debug.Log($"NBSTREETSTUCK a human walker is stuck at {p} (falling back to the navmesh route)");
+                    }
+                    else if (Mathf.Abs(goal.z - p.z) > 6f) { var navPath = new UnityEngine.AI.NavMeshPath(); if (UnityEngine.AI.NavMesh.SamplePosition(p, out var na, 3f, UnityEngine.AI.NavMesh.AllAreas) && UnityEngine.AI.NavMesh.SamplePosition(goal, out var nb2, 3f, UnityEngine.AI.NavMesh.AllAreas) && UnityEngine.AI.NavMesh.CalculatePath(na.position, nb2.position, UnityEngine.AI.NavMesh.AllAreas, navPath) && navPath.corners.Length > 1) { to = navPath.corners[1]; if ((to - p).sqrMagnitude < 0.04f && navPath.corners.Length > 2) to = navPath.corners[2]; to.y = p.y; } else to = new Vector3(Mathf.Lerp(p.x, goal.x, 0.02f), p.y, goal.z); }   // walk the navmesh route, like a player going round the barriers
                     p = Vector3.MoveTowards(p, to, Time.deltaTime * 3.2f);
                     if (Physics.Raycast(p + Vector3.up * 2f, Vector3.down, out var hit, 6f, ~(1 << 2), QueryTriggerInteraction.Ignore)) p.y = hit.point.y;
                     bool back = ((int)((Time.time - walkT) / 3f)) % 4 == 3;
@@ -779,6 +795,7 @@ namespace NightBuild
             Application.Quit();
         }
 
+        float humanStuck; Vector3 lastHumanPos;
         IEnumerator StareOrAway(float sec, Vector3 spot, float awayYaw)
         {
             for (float t = 0; t < sec; t += Time.deltaTime)
